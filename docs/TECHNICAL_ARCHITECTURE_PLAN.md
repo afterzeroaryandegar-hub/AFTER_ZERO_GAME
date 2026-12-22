@@ -445,3 +445,31 @@ All these are planned validation cases. They have NOT been run; no runtime or pe
 - Hardware minimums, FPS targets, renderer, asset budgets: **OPEN; NO BENCHMARKS RUN**.
 - No engine scaffold, production code, or production assets created.
 
+
+
+## 23. Confirmed fixed development hardware baseline — 2026-12-22
+
+The user confirmed that the only available development laptop cannot be upgraded. Treat the following as a fixed constraint unless the user explicitly reports a replacement machine:
+
+| Component | Confirmed specification | Architecture/production implication |
+|---|---|---|
+| CPU | Intel Core i3-1005G1, 10th generation, 2 cores / 4 threads | Keep editor and runtime workloads modest; avoid CPU-heavy background processing and large concurrent simulation workloads. |
+| RAM | 4 GB installed; 3.8 GB usable | Critical constraint. Windows, editor, browser, and content tools compete for a very small memory budget; editor/runtime concurrency may cause paging, stalls, or out-of-memory failures. |
+| GPU | Integrated Intel UHD Graphics; no discrete GPU identified | Shared system memory and limited graphics headroom. Renderer support and real scene performance must be tested; do not infer support or performance from the GPU name alone. |
+| OS | Windows 10 Pro, build 19044.1288 | Record exact OS/driver state during compatibility testing; do not assume current driver/API support without checking the actual machine. |
+| Upgrade path | User states the laptop cannot be upgraded | Do not plan around adding RAM or a discrete GPU. Treat this as the fixed minimum development and test target. |
+
+### Consequences for Stage 3
+
+- This machine is the baseline development and first-pass runtime target, not merely a secondary low-end test device.
+- Four gigabytes of RAM is the primary risk. Running the game editor, exported game, Blender, browser research, and other tools simultaneously must not be assumed feasible.
+- Prefer a low-overhead workflow: one major application at a time, small project files, compact textures, limited geometry/material complexity, restrained shadows and post-processing, small authored test scenes, and conservative background processes.
+- Blender remains a proposed tool, but complex modeling, sculpting, simulations, and large scenes are unsuitable assumptions for this machine. Asset work may need to be split into small tasks and performed with other genuinely free resources only if their licensing and access are verified.
+- Godot 4.8 remains a candidate, not an approved choice. Its editor launch, import workload, Compatibility/Forward+/Mobile renderer availability, and exported-game performance must be verified on this exact laptop before the engine and renderer can be approved.
+- Compatibility is now a higher-priority renderer candidate to evaluate because older/integrated graphics support is important; this is a test priority, not a renderer decision. Forward+ must not be presumed viable, and Mobile must not be presumed lightweight enough.
+- No numerical FPS promise, minimum playable settings, or claim of successful 3D production is justified yet.
+- Stage 3 must include a feasibility checkpoint on this machine: editor opens and remains stable; a minimal representative 3D scene imports/runs; memory use and paging are observed; exported build launches; a small gameplay loop is measured. Record exact OS build, GPU driver, renderer, scene contents, RAM/commit usage, FPS/frametime and failures.
+- If the editor or a representative exported build cannot operate acceptably, pause engine approval and revise the production approach before any implementation gate is opened. Do not silently move the minimum requirement to a stronger computer.
+- The 4 GB constraint may require a reduced MVP presentation and production workflow, but any material reduction to approved game scope or visual identity requires the user's approval.
+
+**Status:** Hardware specifications are user-confirmed. No benchmark, engine launch, renderer test, editor stability test, or gameplay performance test has been run. All remain **NOT RUN**.
