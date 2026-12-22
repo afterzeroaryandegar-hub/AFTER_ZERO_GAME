@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=34 format=3]
 
 [sub_resource type="BoxMesh" id="BoxMesh_building"]
 size = Vector3(7.0, 4.0, 6.0)
@@ -80,6 +80,38 @@ roughness = 1.0
 [sub_resource type="StandardMaterial3D" id="Material_lamp"]
 albedo_color = Color(0.30, 0.29, 0.24, 1)
 roughness = 0.9
+
+
+[sub_resource type="BoxMesh" id="BoxMesh_car_body"]
+size = Vector3(2.0, 0.62, 4.0)
+[sub_resource type="BoxMesh" id="BoxMesh_car_cabin"]
+size = Vector3(1.62, 0.72, 2.0)
+[sub_resource type="BoxMesh" id="BoxMesh_car_window"]
+size = Vector3(0.08, 0.42, 1.55)
+[sub_resource type="CylinderMesh" id="CylinderMesh_car_tire"]
+top_radius = 0.34
+bottom_radius = 0.34
+height = 0.2
+radial_segments = 8
+[sub_resource type="BoxMesh" id="BoxMesh_road_mark"]
+size = Vector3(0.12, 0.012, 1.1)
+[sub_resource type="BoxMesh" id="BoxMesh_debris"]
+size = Vector3(0.7, 0.12, 0.32)
+[sub_resource type="StandardMaterial3D" id="Material_car_body"]
+albedo_color = Color(0.29, 0.27, 0.22, 1)
+roughness = 1.0
+[sub_resource type="StandardMaterial3D" id="Material_car_glass"]
+albedo_color = Color(0.09, 0.13, 0.14, 1)
+roughness = 0.5
+[sub_resource type="StandardMaterial3D" id="Material_tire"]
+albedo_color = Color(0.055, 0.06, 0.055, 1)
+roughness = 1.0
+[sub_resource type="StandardMaterial3D" id="Material_road_mark"]
+albedo_color = Color(0.58, 0.53, 0.39, 1)
+roughness = 1.0
+[sub_resource type="StandardMaterial3D" id="Material_debris"]
+albedo_color = Color(0.24, 0.20, 0.15, 1)
+roughness = 1.0
 
 [node name="NeighborhoodBlockout" type="Node3D"]
 
@@ -232,6 +264,64 @@ material_override = SubResource("Material_lamp")
 position = Vector3(0, 3.9, 0)
 mesh = SubResource("SphereMesh_lamp")
 material_override = SubResource("Material_glass")
+[node name="AbandonedCar" type="Node3D" parent="."]
+position = Vector3(14.0, 0.0, 8.0)
+[node name="Body" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("BoxMesh_car_body")
+material_override = SubResource("Material_car_body")
+[node name="Cabin" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(0, 1.18, -0.12)
+mesh = SubResource("BoxMesh_car_cabin")
+material_override = SubResource("Material_car_body")
+[node name="LeftGlass" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(-0.84, 1.2, -0.12)
+mesh = SubResource("BoxMesh_car_window")
+material_override = SubResource("Material_car_glass")
+[node name="RightGlass" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(0.84, 1.2, -0.12)
+mesh = SubResource("BoxMesh_car_window")
+material_override = SubResource("Material_car_glass")
+[node name="WheelFrontLeft" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(-1.0, 0.36, -1.2)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("CylinderMesh_car_tire")
+material_override = SubResource("Material_tire")
+[node name="WheelFrontRight" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(1.0, 0.36, -1.2)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("CylinderMesh_car_tire")
+material_override = SubResource("Material_tire")
+[node name="WheelRearLeft" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(-1.0, 0.36, 1.2)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("CylinderMesh_car_tire")
+material_override = SubResource("Material_tire")
+[node name="WheelRearRight" type="MeshInstance3D" parent="AbandonedCar"]
+position = Vector3(1.0, 0.36, 1.2)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("CylinderMesh_car_tire")
+material_override = SubResource("Material_tire")
+[node name="RoadMarkA" type="MeshInstance3D" parent="."]
+position = Vector3(-2.0, 0.042, 8.0)
+mesh = SubResource("BoxMesh_road_mark")
+material_override = SubResource("Material_road_mark")
+[node name="RoadMarkB" type="MeshInstance3D" parent="."]
+position = Vector3(2.0, 0.042, 8.0)
+mesh = SubResource("BoxMesh_road_mark")
+material_override = SubResource("Material_road_mark")
+[node name="RoadDebris" type="Node3D" parent="."]
+position = Vector3(-3.2, 0.12, 9.8)
+[node name="BoardA" type="MeshInstance3D" parent="RoadDebris"]
+rotation = Vector3(0, 0.28, 0.12)
+mesh = SubResource("BoxMesh_debris")
+material_override = SubResource("Material_debris")
+[node name="BoardB" type="MeshInstance3D" parent="RoadDebris"]
+position = Vector3(0.35, 0.04, 0.2)
+rotation = Vector3(0, -0.42, -0.08)
+mesh = SubResource("BoxMesh_debris")
+material_override = SubResource("Material_wood")
+
 [node name="StreetLampB" type="Node3D" parent="."]
 position = Vector3(5.5, 0, 7.0)
 [node name="Pole" type="MeshInstance3D" parent="StreetLampB"]
