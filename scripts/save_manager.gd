@@ -1,7 +1,7 @@
 extends Node
 ## Versioned offline save with atomic replacement, backup recovery and MVP world state.
 
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 4
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
@@ -32,6 +32,17 @@ func save_game(player: Node3D) -> bool:
 		if not pickup_id.is_empty():
 			collected_pickups[pickup_id] = bool(pickup.get("collected"))
 
+	var zombie_states: Dictionary = {}
+	for zombie in get_tree().get_nodes_in_group("zombies"):
+		if not is_instance_valid(zombie):
+			continue
+		var zombie_id: String = str(zombie.get("persistent_id"))
+		if not zombie_id.is_empty():
+			zombie_states[zombie_id] = {
+				"health": int(zombie.get("health")),
+				"is_dead": bool(zombie.get("is_dead"))
+			}
+
 	var payload := {
 		"version": SAVE_VERSION,
 		"health": clampi(int(player.get("health")), 1, 100),
@@ -45,6 +56,7 @@ func save_game(player: Node3D) -> bool:
 		"inventory": InventoryManager.snapshot(),
 		"searched_containers": searched_containers,
 		"collected_pickups": collected_pickups,
+		"zombies": zombie_states,
 		"safehouse_level": safehouse_level,
 		"objective_completed": SessionController.objective_completed
 	}
@@ -123,6 +135,13 @@ func _restore_world_state(data: Dictionary) -> void:
 		else:
 			for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
 				pickup.call("restore_collected", false)
+		if version >= 4:
+			var zombie_states: Dictionary = data.get("zombies", {})
+			for zombie in get_tree().get_nodes_in_group("zombies"):
+				var zombie_id: String = str(zombie.get("persistent_id"))
+				if zombie_states.has(zombie_id):
+					var state: Dictionary = zombie_states[zombie_id]
+					zombie.call("restore_state", int(state.get("health", 0)), bool(state.get("is_dead", false)))
 		var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
 		if not safehouses.is_empty():
 			safehouses[0].call("restore_progress", int(data.get("safehouse_level", 0)))
@@ -163,7 +182,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		return false
 	var data: Dictionary = payload
 	var version: int = int(data.get("version", -1))
-	if version not in [1, 2, SAVE_VERSION]:
+	if version not in [1, 2, 3, SAVE_VERSION]:
 		return false
 	for key in ["health", "hunger", "thirst"]:
 		var value: Variant = data.get(key)
@@ -194,6 +213,19 @@ func _is_compatible_payload(payload: Variant) -> bool:
 				return false
 			for pickup_id in collected.keys():
 				if String(pickup_id).is_empty() or typeof(collected[pickup_id]) != TYPE_BOOL:
+					return false
+		if version >= 4:
+			var zombies: Variant = data.get("zombies", null)
+			if not (zombies is Dictionary):
+				return false
+			for zombie_id in zombies.keys():
+				if String(zombie_id).is_empty() or not (zombies[zombie_id] is Dictionary):
+					return false
+				var zombie_state: Dictionary = zombies[zombie_id]
+				var zombie_health: Variant = zombie_state.get("health", null)
+				if typeof(zombie_health) != TYPE_INT or int(zombie_health) < 0 or int(zombie_health) > 100:
+					return false
+				if typeof(zombie_state.get("is_dead", null)) != TYPE_BOOL:
 					return false
 		var level: Variant = data.get("safehouse_level", null)
 		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 1:
