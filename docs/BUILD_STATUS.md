@@ -102,3 +102,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Updated GitHub Actions to run the test script after project import and headless scene launch; changes under `tests/**` now trigger the workflow.
 - The test script preserves existing local primary/backup saves before testing and restores them afterward; if it cannot safely preserve existing files, it aborts rather than overwriting them.
 - The suite has been committed but has NOT RUN yet. GitHub Actions runner provisioning remains the execution blocker. No automated test is marked Passed until actual Godot output is available.
+
+
+## Isometric neighborhood blockout milestone
+
+- Added `scenes/neighborhood_blockout.tscn` as a first environment pass and instanced it into the main gameplay scene.
+- The blockout contains three low-cost building masses with roof slabs and static collision, a road strip, two sidewalk strips, and three simple low-poly trees.
+- The blockout is deliberately made from built-in primitive meshes/materials; it is not final art, does not include interiors, doors, windows, detailed props, navigation, or polished collision for vegetation.
+- This expands the gameplay camera's visible space beyond an empty test plane while keeping the approved elevated oblique/isometric third-person presentation.
+- This is source implementation only. Godot scene import/parse, runtime collision behavior, camera framing, visual quality, and performance remain NOT VERIFIED until the queued Godot Actions run executes successfully.
