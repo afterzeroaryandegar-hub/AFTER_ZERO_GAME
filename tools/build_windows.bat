@@ -20,7 +20,12 @@ if not exist "export_presets.cfg" (
 )
 if not exist "build" mkdir "build"
 
-echo Using: %GODOT_BIN%
+for /f "tokens=1" %%V in ('"%GODOT_BIN%" --version') do set "GODOT_VERSION=%%V"
+echo Using: %GODOT_BIN% ^(%GODOT_VERSION%^)
+if not "%GODOT_VERSION:~0,3%"=="4.8" (
+    echo ERROR: This project is pinned to Godot 4.8.
+    exit /b 6
+)
 "%GODOT_BIN%" --headless --path . --export-release "Windows Desktop" "build\AFTER_ZERO.exe"
 if errorlevel 1 (
     echo ERROR: Windows export failed. Check that the matching Godot 4.8 export templates are installed.
