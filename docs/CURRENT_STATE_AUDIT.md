@@ -1,0 +1,176 @@
+# AFTER ZERO — Current-State Audit
+
+**Status:** IN PROGRESS — initial repository and historical-source pass completed; full audit exit gate not yet met.  
+**Audit date:** 2026-12-22  
+**Authority:** This is an evidence-based audit of the repositories and historical Git objects. It does not authorize migration, merging, deletion, engine selection, or implementation.
+
+## 1. Executive summary
+
+- The new development repository is a clean documentation-only workspace. Its current `main` tree contains four files: `README.md`, `docs/PROJECT_GOVERNANCE.md`, `docs/PRODUCT_SCOPE.md`, and this audit report after creation. It contains no Godot project, gameplay code, or production assets.
+- The legacy repository's current `main` tree contains only `STUDIO_MEMORY/CONVERSATION_ARCHIVE/2026-12-22-memory-protocol.md`. The old 2D game source and project assets are absent from the current branch.
+- The old 2D source is still reachable in Git history (for example commit `0da486f52a3909c3ac8cfefd670d0c311b05fd87` and the initial backup `01dec8df023b18c9dfdd6d773aff0dc576dfe1db`). This is historical evidence, not an active project or a migration source.
+- The legacy memory branch `chore/studio-memory-system` contains the three active root reference files plus older/historical material under `STUDIO_MEMORY/` and `حافظه.md`. The project's declared active references remain `حافظه دائمی.md`, `حافظه شخصی.md`, and `تصمیم های نهایی.md`; extra historical files are not promoted to active authority by this audit.
+- No game implementation is authorized. No files or code have been migrated, and no PR or branch has been merged or modified as part of this audit.
+
+## 2. Repository state
+
+### 2.1 New development repository
+
+Repository: `afterzeroaryandegar-hub/AFTER_ZERO_GAME`  
+Visibility: Private  
+Default branch: `main`  
+Current head at audit: `e86bcb184a7f7f04b81b059961650aa0d1fd74a4`  
+Current branches: `main` only (unprotected).
+
+Tracked files observed:
+- `README.md`
+- `docs/PROJECT_GOVERNANCE.md`
+- `docs/PRODUCT_SCOPE.md`
+- `docs/CURRENT_STATE_AUDIT.md` (this report)
+
+Pull requests: none found.
+
+Assessment: clean documentation baseline; no engine/runtime baseline exists yet. This is consistent with the pre-production gate.
+
+### 2.2 Legacy memory/decision repository
+
+Repository: `afterzeroaryandegar-hub/AFTER_ZERO`  
+Visibility: Private  
+Default branch: `main`  
+Current `main` head at audit: `2fba0cd3fe2c1981a7306e61349179d24352727c`  
+Current branches observed: `main` and `chore/studio-memory-system`; neither is protected.
+
+Current `main` tree contains only:
+- `STUDIO_MEMORY/CONVERSATION_ARCHIVE/2026-12-22-memory-protocol.md`
+
+The `chore/studio-memory-system` branch contains the three active root references:
+- `حافظه دائمی.md`
+- `حافظه شخصی.md`
+- `تصمیم های نهایی.md`
+
+It also contains older/historical material under `STUDIO_MEMORY/` and the root `حافظه.md`. Those additional paths are recorded as repository contents only; they are not treated as active sources of truth under the current project arrangement.
+
+### 2.3 Legacy source cleanup and recoverability
+
+The current legacy `main` no longer contains the 2D game project. The cleanup is visible in the commit history on 2026-12-22, including commits titled:
+- `Remove obsolete legacy 2D project file: ...`
+- `Remove obsolete 2D implementation and raw legacy transcript`
+- `chore: clear legacy project files; retain studio decisions separately`
+
+The current tree is therefore not a usable game project. Historical Git commits still expose the prior source tree, including the original project at `0da486f...` and initial backup `01dec8d...`. Recovery from history is technically possible through Git, but no restore action is proposed or performed. Any future retrieval must be selective and treated as read-only reference until a specific design/logic candidate is approved for re-authoring.
+
+## 3. Historical 2D prototype — static source review
+
+Reference snapshot: `0da486f52a3909c3ac8cfefd670d0c311b05fd87`  
+Initial backup: `01dec8df023b18c9dfdd6d773aff0dc576dfe1db`  
+Tree size at both snapshots: 49 paths.  
+Engine recorded by `project.godot`: Godot 4.8, GL Compatibility renderer.  
+Presentation/architecture: 2D `Node2D` / `CharacterBody2D`, isometric tile drawing, 2D collision and simple vector/rectangle character drawings; not a 3D project.
+
+### 3.1 Systems present in the historical baseline
+
+| Area | Observed implementation | Audit assessment for approved 3D MVP |
+|---|---|---|
+| Player | 2D movement, sprint/crouch, facing, basic melee, health/death, noise emission | Design concepts may inform controls and threat readability; code is 2D-specific and should be re-authored |
+| Zombies | 2D patrol/chase, detection area, raycast visibility, weather/crouch visibility modifiers, noise investigation, group alerts | AI state concepts are potentially reusable as design references; no 3D navigation, animation, or runtime proof |
+| Survival | Hunger, thirst, fatigue, simple inventory, resource collection, crafting and consumption | Only hunger/thirst overlap the approved MVP proposal; the historical implementation is rudimentary and not the six-need design |
+| Combat | Directional 2D melee range checks and weapon definitions/durability | Not suitable as 3D combat code; high-level weapon data concepts only |
+| World | Small deterministic isometric tile field and fixed obstacles | Not a city generator, chunk system, or 3D world |
+| Save | JSON save schema v3, player/needs/inventory/resources/structures/zombies/time/weapons/weather | Serialization concepts are references only; schema and validation are insufficient as a production baseline |
+| Time/weather | 2D light modulation and rain/fog/storm overlays; weather modifies visibility | High-level atmosphere concepts only; 3D lighting/render implementation must be redesigned |
+| Building | 2D grid placement for barricade-like structures with resource costs | Not a modular 3D building/destruction system |
+| UI/localization | Runtime-created HUD, Persian/English strings, RTL helper and bundled font | Localization intent and text data may be reference material; UI must be redesigned for the new camera and interaction model |
+
+The baseline contains no evidence of the approved 3D camera, 3D character controller, 3D building/interior presentation, full six-need model, large persistent city, generational succession, or approved medical workflow.
+
+### 3.2 Historical asset/license observation
+
+- The old project includes Vazirmatn font files and a bundled SIL Open Font License 1.1 text. The font license permits bundling/redistribution with software when the license notice and conditions are preserved.
+- Historical advanced branch trees also contain four-direction pixel-art SVG character sheets and ten prototype WAV audio files. Their presence does not establish suitability for the approved 3D art direction or complete third-party rights clearance.
+- The Blender/MPFB2 and pixel-art pipeline artifacts described below are historical branch artifacts, not approved production dependencies.
+- No historical art/audio asset is approved for use in the new project by this audit.
+
+## 4. Historical development branches and pull requests
+
+### 4.1 Current branch state
+
+- Legacy repository: `main`, `chore/studio-memory-system`.
+- New repository: `main` only.
+- Historical feature/integration branch names are no longer listed as live branches. Some commits and PR records remain reachable.
+- Branch protection was reported as disabled for the observed current branches.
+
+### 4.2 Pull request inventory
+
+The legacy repository has 22 PR records in the available search result:
+- **Merged: 5** — #1, #2, #3, #9, #19. Important distinction: #1–#3 targeted `main`; #9 merged into an art-pipeline feature branch; #19 merged into an integration branch, not the current `main`.
+- **Closed, not merged: 16** — #4–#8, #10–#18, #20, #22.
+- **Open Draft: 1** — #21, the GitHub-backed memory-system PR targeting `main`.
+
+Selected historical PR scope:
+- #4: gameplay expansion packages (combat/defense, loot/inventory, firearms, buildings/interiors, survivor/shelter framework).
+- #5: technical architecture and pipeline documentation.
+- #6: shared input, world streaming, data resources, and safer saves.
+- #7: vertical-slice foundation (opening flow, generated city, interiors, audio/UI, chunk streaming, save/load, smoke tests).
+- #8–#11: 2.5D/pixel-art Blender pipeline and quality/readiness work.
+- #13–#16: Android touch-control initialization and layout changes.
+- #17: survival/shelter/zombie AI/save smoke-test expansion.
+- #18: save validation, backup recovery, migrations, settings validation, and local validation procedure.
+- #19: integration of gameplay-core-loop work into a non-main integration branch.
+- #20: closed unmerged integration/hardening PR.
+- #22: closed unmerged chunk restore, zombie ownership, build placement, and save schema 9 migration changes.
+
+PR #21 remains open and Draft; no merge is authorized. PR #22 is closed and `merged=false`; its non-null merge_commit_sha field is not treated as proof of merge because the PR metadata explicitly reports `merged=false`. No PR was modified during this audit.
+
+### 4.3 Historical integration snapshots
+
+- PR #19 integration commit `af6f54f71515c04c6bb2289b6d6ec15c5f2978b2`: 116 tracked paths, including 33 GDScript files, 10 WAV files, 3 SVG sheets, 10 Resource files, 5 scenes, docs, and smoke-test files.
+- PR #22 head commit `4062df04479e2153883fb40bd9f82e89161b21f0`: 118 tracked paths; includes additional local validation and stability-audit documents.
+- PR #9 art-pipeline integration commit `26ae8efe7a3bc147c03f1a76ebee54673e8ada27`: 127 tracked paths, including Python Blender/art QA scripts and JSON catalogs.
+- These are historical commit trees, not live branches and not the new repository's baseline.
+
+## 5. Validation evidence and limitations
+
+- The historical PR descriptions report some earlier successful Godot 4.8 import/parse runs on earlier branch heads. Those results cannot be carried forward to later heads or the current repository.
+- PR #17/#18 descriptions report GitHub Actions runner allocation failures before test steps; these are infrastructure failures, not code-test passes or code-test failures.
+- PR #22 explicitly records Godot 4.8 import/parse and smoke tests as **NOT RUN** on its head.
+- The historical local validation guide requires Godot 4.8 import/parse and a vertical-slice smoke scene; the latest stability audit explicitly marks both as NOT RUN in the available environment.
+- Static inspection of files and PR diffs is not runtime validation.
+- The new repository has no game build to execute. Runtime, visual, performance, input, save/load, and platform QA are all **NOT RUN**.
+
+## 6. Candidate concepts for deliberate re-authoring — not code migration
+
+Potentially useful concepts to evaluate against the approved MVP:
+1. **Zombie threat readability:** patrol, line-of-sight checks, sound investigation, last-known-position search, and simple group alert. Re-author for 3D navigation, animation, perception, and performance.
+2. **Resource discovery loop:** searchable containers, limited resource classes, and a return-to-safe-location loop. Re-author with the approved MVP item model and UI.
+3. **Survival feedback:** hunger/thirst as the MVP's first candidate needs, with warnings and low-friction consumption. Do not reuse the old constant rates or imply it implements the six approved needs.
+4. **Save integrity patterns:** schema versioning, validation-before-mutation, atomic writes, backup recovery, and migration tests from historical branches. Design a new 3D save contract from scratch.
+5. **Data-driven definitions:** weapon/building Resources and stable IDs in historical branches may inform future data design if needed by MVP.
+6. **Localization:** Persian/English strings and RTL intent may be useful references; all new UI layouts and accessibility behavior require fresh design.
+
+Not MVP-critical unless later evidence changes the scope: full city generation, production-scale chunk streaming, deep survivor simulation, complete firearms catalogue, broad Android support, full medical simulation, and a large Blender character pipeline.
+
+No source file, asset, Resource, scene, or workflow from the old repository has been copied into `AFTER_ZERO_GAME`.
+
+## 7. Risks and unresolved audit items
+
+- **Historical source validation:** old project source was reviewed statically; no executable/runtime validation was performed on the historical snapshots.
+- **Advanced branch completeness:** not every file in every closed PR head has undergone a full line-by-line review. Any candidate code requires focused review before it can be considered for re-authoring.
+- **Asset rights:** only the bundled font license was directly inspected. Other prototype audio/art/pipeline dependencies need provenance and license verification before any reuse.
+- **Renderer/engine:** no Godot renderer, engine version, or 3D architecture is selected for the new build.
+- **Hardware/performance:** no owner-machine hardware profile or target FPS baseline is available in this repository audit; no inference is made.
+- **Save design:** historical schema 9 migration work is unmerged and untested on its recorded PR head; it is not a validated foundation for the new 3D project.
+- **Repository organization:** the old memory branch has historical extra files beyond the three active root references; the current authority boundary is documented but no cleanup is performed here.
+- **PR #21:** open Draft; the memory-system changes remain on its branch. No merge is performed.
+- **Git history/recovery:** old code is absent from current main but remains reachable in history. No restoration, cherry-pick, branch recreation, or migration is performed.
+
+## 8. Stage 2 exit gate — still open
+
+Stage 2 must not be marked complete until:
+- the current and relevant historical trees, branches, commits, and PR dependency relationships are reconciled;
+- the selected historical code/assets relevant to the approved MVP receive focused static review and license/provenance checks;
+- the status of all candidate reusable concepts is classified as **re-author**, **reference only**, or **discard** with rationale;
+- runtime/test claims are separated from static evidence, and all unrun checks are explicitly recorded;
+- risks and blockers that affect Stage 3 architecture are documented;
+- the audit report is read back and verified after its final update.
+
+Until then, Stage 2 remains **IN PROGRESS** and no game implementation is authorized.
