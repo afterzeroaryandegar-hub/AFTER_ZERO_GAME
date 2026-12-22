@@ -401,3 +401,13 @@ P1 is now active as the next production workstream. Its approved scope and imple
 ## P1-A state and clock contract — 2026-12-23
 
 Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema v4, no authoritative persisted simulation clock, and no injury/infection/treatment persistence models. The contract defines the proposed v5 fields, v1–v4 migration path, isolated validation before restore, and a monotonic simulation clock using absolute deadlines. The real-to-game time scale, day length, focus-loss behavior and catch-up policy remain OPEN; no gameplay time conversion has been hardcoded. P1-A is **DESIGN CONTRACT RECORDED / IMPLEMENTATION NOT STARTED**. P0 Godot runtime remains blocked and unverified.
+
+
+## P1-A source audit — 2026-12-23
+
+- Audited the current v4 `SaveManager`, `SessionController`, `PauseMenu`, `PlayerController`, and `project.godot` configuration.
+- Recorded the exact legacy v1–v4 validation/restoration behavior and the required explicit ordered migration mapping in `docs/P1_STATE_CLOCK_CONTRACT.md`.
+- Confirmed in source that SessionController is still objective/reset-only; PauseMenu toggles `SceneTree.paused` and runs while paused; no SimulationClock autoload exists; hunger/thirst still advance from player physics delta.
+- Focus-loss, OS-suspension, long-stall/catch-up and pause-during-combat policies remain OPEN. The current pause toggle is not treated as final policy.
+- Encounter-end behavior for DEC-029/030/037 has not yet been verified against the authoritative decision text and relevant AI source; no safe-interval duration is inferred.
+- This is documentation/source audit only. v5 migration code, lifecycle/clock implementation, and runtime tests have NOT STARTED / NOT RUN. P0 remains environment-blocked.
