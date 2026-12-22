@@ -35,3 +35,12 @@ The prototype also tracks hunger and thirst. Press **E** near the food or water 
 ## Safehouse and saving
 
 A small safehouse is present in the prototype. Move close to its open entrance and press **E** to save the player's health, hunger, thirst and position. A compatible save is loaded automatically when the game starts. The current implementation uses one local save slot with a backup file; it is an early prototype and has not yet been runtime-tested.
+
+
+## Survival consequences
+
+If hunger or thirst reaches zero, the player begins taking periodic damage. At zero health the run ends; press **R** to restart. These are early prototype rules and remain subject to balancing.
+
+## Automated smoke tests
+
+The repository includes a headless integration script at `tests/smoke_test.gd`. GitHub Actions is configured to import the project, launch the main scene and run scene/save/survival checks. The test suite is not considered passed until a workflow run actually executes it.
