@@ -1,0 +1,111 @@
+# AFTER ZERO — P1 Survival & Injury System Specification
+
+**Status:** P1 initiated — design-to-implementation baseline  
+**Date:** 2026-12-23  
+**Authority:** Approved decisions DEC-014, DEC-016–020, DEC-022–055 and the product scope/decision register. Where this document does not define a value, the value remains OPEN; this document does not silently approve new mechanics or balance.
+
+## 1. P1 objective and exit gate
+
+Deliver integrated, persistent, readable survival and treatment systems covering all six approved needs: hunger, thirst, sleep/fatigue, health, body temperature, and illness/infection; plus approved physical injury families, treatment, zombie-bite infection progression, medicine availability, and medical-support decisions.
+
+P1 is complete only when:
+- all six needs and injury/infection states are integrated with the simulation clock and player state;
+- player-facing feedback follows the low-micromanagement principle;
+- treatment, medical support, and medicine rules follow the approved decision register;
+- all persistent state is validated, migrated, saved, restored, and backup-safe;
+- regression tests cover transitions, edge cases, persistence, and interactions;
+- executable behavior is runtime-verified when a Godot 4.8 environment becomes available.
+
+P0 remains a separate mandatory runtime-validation gate. P1 source work may proceed, but must not be reported as runtime-verified while P0's execution environment remains blocked.
+
+## 2. Non-negotiable experience rules
+
+- Needs normally progress in the background. Show actionable warnings only when a meaningful decision is required; avoid constant meter-watching and repetitive interactions (DEC-016).
+- Hunger/thirst remain simple needs, not manual calorie/water-quality simulations (DEC-017).
+- Fatigue accumulates in the background; rest/sleep is available in a safe location, severe fatigue affects performance, and emergencies may interrupt rest (DEC-018).
+- Health is an understandable overall condition, not a medical dashboard. Injuries must create meaningful consequences without repetitive treatment micromanagement (DEC-019).
+- Injury severity has exactly three player-facing levels: minor, serious, critical (DEC-020).
+- Injury families: wounds/bites, impact injuries, and burns. Infection is a complication, not a separate physical injury family. Do not simulate dozens of body-part conditions (DEC-022).
+- Critical injury must provide a legible rescue opportunity where applicable; do not impose one universal fixed rescue timer (DEC-024).
+- Zombie infection is deterministic from unresolved bite accumulation, not random. One unresolved bite is suspicious; 2–4 is active; 5+ is critical under the approved initial thresholds, subject to future balance validation (DEC-027–029, DEC-037).
+- Active zombie infection has a 24 in-game-hour treatment window. Critical infection has a separate 48 in-game-hour rescue window and requires the special medicine; doctor-only treatment is insufficient at this stage (DEC-040–042).
+- During active infection, either one full dose of the special anti-infection medicine treats it immediately, or a shelter doctor can treat it in 12 in-game hours. The doctor route must complete before the active window expires (DEC-032, DEC-038, DEC-041, DEC-043).
+- A physical zombie-bite wound is distinct from zombie infection: its treatment requires a doctor at the shelter treatment station and takes a base 6 in-game hours (DEC-046–047).
+- Ordinary physical injuries: minor/ordinary treatment base 4 in-game hours; serious injuries base 12 in-game hours, at the shelter treatment station, without requiring a doctor. Treatment of bite wounds is excluded from this route (DEC-045, DEC-048).
+- Treatment continues in the background after it is started. New injuries do not cancel existing treatment. Eligible treatments begin together, without queues or a concurrency cap. Treatment station upgrades affect duration only (DEC-044, DEC-049–055).
+- Treatment UX is one simple start action, a summary of number of active treatments and time to the nearest completion, and one consolidated completion notification where appropriate (DEC-051–054).
+
+## 3. System boundaries
+
+### 3.1 Survival needs
+- Hunger and thirst: retain existing MVP values and item restoration as transitional implementation; existing depletion rates are explicitly provisional and must not be treated as approved final balance.
+- Sleep/fatigue: implement background accumulation, safe-location rest/sleep, recovery, interruption, and gradual performance effects. Numeric rates, thresholds, sleep duration, and interruption rules remain OPEN unless separately approved.
+- Body temperature: implement a background condition influenced by approved world/environment context only after the relevant environment/time/weather inputs are defined. Exposure bands, clothing/heat sources, thresholds, rates, and health consequences remain OPEN.
+- Illness/infection: provide a general illness state distinct from deterministic zombie-bite infection. Contaminated water is an approved possible illness source. Illness types, incubation, treatment, medicine, rates, and consequences remain OPEN unless a specific approved decision resolves them.
+- Health: unify health and injury consequences without removing the current overall health readout. Avoid double-counting damage between needs and injury effects.
+
+### 3.2 Physical injuries
+Represent injuries as persistent records with a stable identifier, family, severity, treatment category/state, and only the minimum fields needed for deterministic simulation and save migration. Do not expose per-body-part medical detail.
+- Wound/bite: bleeding and bite-wound consequences as approved; zombie infection is a separate linked condition.
+- Impact: movement/combat impairment appropriate to severity; detailed mapping remains OPEN.
+- Burn: performance/health impairment appropriate to severity; detailed mapping remains OPEN.
+- Critical injury: rescue/urgent state with clear warning and condition-dependent opportunity; per-injury rescue logic requires design closure before implementation.
+
+### 3.3 Zombie infection
+Keep a dedicated unresolved-infection case with accumulated unresolved bites, stage, active/critical deadlines, and one-shot warning flags. The bite accumulation rules must follow the approved definition of an encounter and unresolved-case rules in DEC-029 and DEC-037. Do not infer infection from random rolls.
+
+### 3.4 Treatment and shelter medical support
+- Separate physical injury treatment records from zombie-infection treatment.
+- Support independent background treatment timers and simultaneous eligible treatments.
+- Shelter treatment station is required for physical injury treatment; a doctor is required specifically for physical zombie-bite wound treatment and for the doctor route of active infection.
+- Special anti-infection medicine can treat active infection immediately and is the only approved rescue route during critical infection.
+- Treatment station upgrade changes treatment time only. Exact upgrade multipliers remain OPEN.
+- Medical specialist/support benefits beyond the approved treatment routes remain constrained to the decision register; do not invent autonomous medical services.
+
+## 4. Persistence and migration requirements
+
+- Extend the existing save payload with a new schema version; preserve compatibility with versions 1–4.
+- Validate all new fields before mutating live state. Invalid primary payload must fall back to a valid backup.
+- Persist need values, injury records, zombie-infection case/deadlines/warning flags, active treatment records, and any required treatment-station/medical-support state.
+- Use in-game time/deadline values that remain consistent across save/load and offline pauses. Do not advance simulation merely because real-world time elapsed while the offline game is closed unless an approved decision explicitly requires it.
+- Restart/new-run behavior must reset all P1 state without leaving stale treatment or warning state.
+- Add migration tests for each prior schema and malformed/partial new-schema payloads.
+
+## 5. Player-facing feedback
+
+- Normal conditions remain quiet and compact.
+- Show a warning only when a threshold requires a meaningful action; distinguish ordinary need warnings from serious/critical injury and infection deadlines.
+- Do not display exact medical internals, per-injury progress bars, or separate countdowns for every wound.
+- Treatment summary: count of treatments in progress, nearest completion time, and overall treatment status.
+- Zombie infection: stage, actionable deadline, and one-shot warning schedule as approved.
+- Warnings must be canceled or reconciled after successful treatment; save/load must not duplicate already-issued one-shot warnings.
+
+## 6. Implementation work packages
+
+1. **P1-A — State and simulation contracts:** define typed data records, clock/deadline contract, save schema extension, validation and migration plan.
+2. **P1-B — Six needs:** implement sleep/fatigue, temperature, general illness, and integrate hunger/thirst/health without provisional values becoming final balance.
+3. **P1-C — Injury model:** add injury records, three severity levels, family effects, critical rescue contract, and deterministic damage entry points.
+4. **P1-D — Zombie bite/infection:** implement encounter accumulation, suspicious/active/critical transitions, 24h active and 48h critical windows, warnings, and treatment routes.
+5. **P1-E — Medical support/treatment:** implement shelter treatment station, doctor requirements, background parallel treatments, upgrades affecting duration only, summaries and completion notifications.
+6. **P1-F — Integration and QA:** update HUD/interactions, persistence/migrations, automated regression coverage, source audit, and Godot runtime verification when available.
+
+## 7. Explicit open design/balance items — do not guess
+
+- Sleep/fatigue accumulation and recovery rates, severe thresholds, performance effects, and exact safe-rest interaction.
+- Temperature model inputs, exposure bands, protective equipment/clothing, thresholds, and consequences.
+- General illness catalog, sources beyond approved contaminated-water risk, incubation/progression, treatment and medicine.
+- Exact mapping from injury family/severity to effects; bleeding model; critical rescue conditions and opportunity.
+- Exact encounter boundary implementation where not already specified by DEC-029; reconcile any conflicting legacy wording before coding.
+- Special medicine spawn algorithm and distribution guarantee details; preserve at least one real opportunity per generated city as required by DEC-033.
+- Critical-stage warning schedule beyond the approved 24h/6h/1h milestones (DEC-042).
+- Treatment-station upgrade duration multipliers.
+- Numerical tuning of all need/injury effects and warning thresholds.
+
+Any open item that materially changes gameplay must be resolved from existing approved decisions or presented for user approval before implementation. Do not invent a final value to make a task appear complete.
+
+## 8. QA strategy and current limitations
+
+- Add deterministic unit-style checks for state transitions, timers, thresholds, treatment eligibility, and warning idempotence.
+- Add integration checks for shelter/doctor/medicine interactions, injury while another treatment is active, save/load round-trips, backup recovery, and migrations 1–4 to the new schema.
+- Preserve the existing smoke suite and expand it; do not reduce coverage.
+- Static source checks are not runtime passes. Godot parser/import, scene launch, test execution, Windows export, and target-hardware performance remain unverified until executed in Godot 4.8.
