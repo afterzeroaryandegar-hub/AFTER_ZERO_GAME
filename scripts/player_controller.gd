@@ -1,13 +1,15 @@
 extends CharacterBody3D
 ## Minimal keyboard controller for the first AFTER ZERO 3D foundation.
-## Movement is camera-relative and intentionally has no sprint/jump systems yet.
+## Movement is camera-relative; health is exposed for the first zombie combat loop.
 
 const MOVE_SPEED: float = 4.5
+const MAX_HEALTH: int = 100
 
 @onready var camera: Camera3D = $Camera3D
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 
 var gravity: float = 9.8
+var health: int = MAX_HEALTH
 
 
 func _ready() -> void:
@@ -37,7 +39,6 @@ func _physics_process(delta: float) -> void:
 	right.y = 0.0
 	right = right.normalized()
 
-	# Input.get_vector returns a negative Y value for the forward action.
 	var move_direction: Vector3 = (
 		right * input_vector.x + forward * -input_vector.y
 	).normalized()
@@ -49,6 +50,10 @@ func _physics_process(delta: float) -> void:
 		body_mesh.rotation.y = atan2(move_direction.x, move_direction.z)
 
 	move_and_slide()
+
+
+func take_damage(amount: int) -> void:
+	health = maxi(0, health - maxi(0, amount))
 
 
 func _configure_input() -> void:
