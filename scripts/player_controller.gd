@@ -229,6 +229,12 @@ func _bind_key(action_name: StringName, keycode: Key) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
 
+	for existing_event in InputMap.action_get_events(action_name):
+		if existing_event is InputEventKey:
+			var existing_key := existing_event as InputEventKey
+			if existing_key.physical_keycode == keycode:
+				return
+
 	var event := InputEventKey.new()
 	event.physical_keycode = keycode
 	InputMap.action_add_event(action_name, event)
