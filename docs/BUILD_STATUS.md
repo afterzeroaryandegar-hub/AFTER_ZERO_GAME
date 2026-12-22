@@ -140,3 +140,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Scene static checks passed: `load_steps=19` matches 6 external resources + 12 subresources + scene; all 12 SubResource references resolve; expected BodyMesh, PlayerCollision, Camera3D, head, limbs, and backpack nodes are present.
 - Scene was fetched again after commit and exact content readback matched.
 - Godot editor import, scene parse, runtime appearance, animation, and performance remain **NOT VERIFIED**. GitHub Actions remains unused due the exhausted quota; no manual user testing requested or performed.
+
+
+## Neighborhood environmental storytelling pass — 2026-12-22
+
+- Added a low-poly abandoned vehicle to the roadside using shared primitive meshes and muted rough materials: body, cabin, side glazing and four tires.
+- Added two restrained road-center marking segments and a small roadside debris cluster to break up the clean blockout surfaces.
+- No scripts, player movement, zombie behavior, pickups, save logic, or existing collision shapes were changed. The car and debris are visual props only; physical vehicle collision is not implemented.
+- Static source checks passed: `load_steps=34` matches 33 subresources plus the scene; every referenced `SubResource` identifier resolves; the file was fetched after commit and exact readback matched.
+- This remains low-poly blockout art. Godot import/parse, camera composition, visual quality, prop scale, and performance are **NOT VERIFIED** in runtime. CI remains blocked by the previously reported Actions quota; no workflow run was attempted.
