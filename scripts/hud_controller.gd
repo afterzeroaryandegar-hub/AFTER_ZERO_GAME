@@ -30,8 +30,24 @@ func _refresh_status() -> void:
 		current_hunger,
 		current_thirst,
 		message,
-		_threat_status_line()
+		_threat_status_line(),
+		_survival_status_line()
 	]
+
+
+func _survival_status_line() -> String:
+	var hunger_value: float = float(player.get("hunger"))
+	var thirst_value: float = float(player.get("thirst"))
+	var warnings: PackedStringArray = []
+	if hunger_value <= 0.0:
+		warnings.append("STARVING")
+	elif hunger_value < 20.0:
+		warnings.append("HUNGRY")
+	if thirst_value <= 0.0:
+		warnings.append("DEHYDRATED")
+	elif thirst_value < 20.0:
+		warnings.append("THIRSTY")
+	return "SURVIVAL  STABLE" if warnings.is_empty() else "SURVIVAL  " + "  •  ".join(warnings)
 
 
 func _threat_status_line() -> String:
