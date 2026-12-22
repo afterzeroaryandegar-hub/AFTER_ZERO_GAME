@@ -385,3 +385,9 @@ The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EX
 - A direct count of `_check(...)` call sites in `tests/smoke_test.gd` found **153** assertion calls (one helper declaration is separate); no built-in `assert(...)` calls are present. Previous references to 154 were off by one and have been corrected in active documentation.
 - Six scene files passed static consistency checks for declared `load_steps`, tracked external resource paths, and SubResource ID references. This is not a Godot import or runtime pass.
 - Details and the explicit verification boundary are recorded in `docs/P0_EXECUTION_ENVIRONMENT_AUDIT.md`.
+
+
+## GitHub Actions diagnostic retry — 2026-12-23
+
+- One rerun of the latest failed job was accepted by GitHub, then failed again before any observable workflow step executed. Attempt 2 job ID: `158078963744`; steps endpoint returned an empty array.
+- The blocker remains upstream of Godot project validation; exact runner/account cause is unknown. No additional reruns are planned until execution conditions change.
