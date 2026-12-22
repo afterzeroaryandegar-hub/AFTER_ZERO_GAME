@@ -579,3 +579,100 @@ The user confirmed DEC-061: AFTER ZERO's primary audience target is mainstream /
 - Exact FPS/frametime thresholds, minimum OS, memory headroom and preset mappings remain OPEN pending evidence and benchmark.
 
 **Status:** audience class CONFIRMED (DEC-061); 1080p primary baseline CONFIRMED; numerical player hardware specifications OPEN; renderer OPEN; no runtime benchmark run.
+
+
+## 27. Renderer-neutral visual and performance acceptance matrix — 2026-12-22
+
+**Purpose:** establish a repeatable, renderer-neutral evaluation protocol for Compatibility, Mobile and Forward+ against the confirmed mainstream / mid-range Windows PC audience and 1920×1080 primary baseline (DEC-061). This section defines what must be measured; it does not approve a renderer, numerical hardware specification, FPS target, or production implementation.
+
+### 27.1 Comparison rules
+
+- Compare exported Windows builds, not editor viewport performance.
+- Use the same Godot 4.8 build, project content, camera path, scene state, asset quality, resolution (1920×1080), window mode, and test duration for each renderer.
+- Record the exact GPU, CPU, system RAM, GPU/VRAM reporting method, OS build, graphics driver, renderer, rendering driver/API, and relevant project settings for every run.
+- Record the actual driver selected at runtime. For RenderingDevice renderers, distinguish Vulkan from Direct3D 12; record any fallback to Compatibility. Do not treat a fallback run as a successful test of the originally requested renderer.
+- Use release/export builds for acceptance measurements. Run a separate diagnostic build only when profiling tools require it; do not mix its timings into release results.
+- Warm up shader compilation and asset caches before steady-state measurement, but separately record first-launch and first-encounter shader-compilation stutter.
+- Run each steady-state scenario at least three times after warm-up and report median plus worst observed result. A single best run is not evidence.
+- Disable VSync and frame caps for raw throughput measurements; then repeat a capped/cadence test at the eventual approved target once a numerical frame target is selected. Record both configurations.
+- Do not change gameplay simulation, zombie count, world state, or object visibility rules to make one renderer appear faster. Visual settings may be adjusted only through a documented equivalent-quality mapping.
+
+### 27.2 Representative benchmark scene and camera path
+
+The benchmark content must be one fixed, reproducible slice of the approved MVP neighborhood, not an artificial empty test scene. It must include:
+
+1. **Exterior street view:** player, several buildings, opaque walls, roof/upper-wall visibility behavior, vegetation, clutter, and the longest intended street sightline.
+2. **Interior view:** a representative room with furniture/props, player and zombie visibility, one or more openings, and the approved interior/exterior lighting transition.
+3. **Mixed transition:** a fixed camera/player path moving from street to building interior and back, exercising occlusion, roof hiding, visibility changes, and loading/streaming if present in the MVP.
+4. **Gameplay load:** the maximum intended MVP simultaneous visible zombie and interactable counts, with the same AI/simulation state in each run. This is a rendering comparison, not permission to increase MVP scope.
+5. **Visual stress view:** the densest approved composition of foliage, props, geometry, shadows and overlapping objects, chosen to expose overdraw, draw-call and shadow costs.
+
+The benchmark scene, object counts, camera coordinates/path, lighting state, and run duration must be frozen and documented before measurements begin. If final production assets are not yet available, clearly label placeholder content and repeat the comparison when representative art replaces it.
+
+### 27.3 Required measurements
+
+| Area | Required record | Evaluation intent |
+|---|---|---|
+| Frame delivery | Average FPS; 1% low; frame-time p50/p95/p99; count and duration of visible spikes | Stable delivery matters more than peak FPS |
+| CPU/GPU | CPU frame time and relevant main/render-thread timings; GPU frame time where measurable; utilization where trustworthy | Identify CPU-bound vs GPU-bound behavior |
+| Memory | Process working set/peak RAM; committed memory; VRAM usage or best available estimate; load-time peak | Detect memory pressure and headroom risks |
+| Loading/stutter | Initial launch, scene entry/exit, first shader/material use, asset import/load, transition spikes | Separate cold-start costs from steady-state performance |
+| Stability | Crashes, hangs, device loss, rendering corruption, driver fallback, errors/warnings | Any reproducible stability failure blocks acceptance |
+| Visual fidelity | Side-by-side captures at identical camera/time; shadow quality, lighting, material response, color/tonal consistency, foliage/prop readability, aliasing and artifacts | Confirm the renderer can deliver the approved stylized 3D identity |
+| Occlusion/readability | Player, zombies, interactables, escape routes and room boundaries remain legible during roof/wall visibility changes | Prevent visual quality from obscuring gameplay-critical information |
+| Compatibility | Launch success, API/driver support, fallback behavior and repeatability on the representative target machine | Establish actual supported hardware envelope |
+
+If a metric cannot be measured reliably on a device, mark it unavailable and explain the limitation; do not fabricate or silently substitute a value.
+
+### 27.4 Visual acceptance gates
+
+A renderer is eligible only if all of the following are true on the representative mainstream target:
+
+- The approved stylized 3D/isometric direction remains visually coherent at 1080p.
+- Player and zombie silhouettes, interaction targets, navigation-relevant geometry and escape routes remain readable.
+- Exterior/interior transitions and roof/upper-wall visibility do not produce flicker, accidental concealment or confusing depth ordering.
+- Shadows and lighting communicate form and danger without unacceptable artifacts or distracting instability.
+- Materials, vegetation and environment clutter remain legible; visual reductions used for performance do not turn the scene into a materially different art direction.
+- Any feature unavailable in a renderer has a tested, acceptable alternative or is explicitly excluded from the MVP visual requirement. Do not assume volumetric fog, advanced GI, screen-space effects or other renderer-specific features are mandatory unless the art direction actually requires them.
+
+A renderer that cannot satisfy a gameplay-readability gate is not acceptable merely because its FPS is higher.
+
+### 27.5 Performance and stability gates
+
+- Numerical FPS, 1% low, frame-time, RAM and VRAM pass thresholds remain **OPEN** until the team defines the intended mainstream test configuration and approves explicit targets.
+- No 30 FPS minimum or 60 FPS recommended target is implied by this matrix; those remain candidates only.
+- Once thresholds are approved, each required scenario must pass on the declared mainstream target and the declared minimum supported target. Report the worst scenario, not only the average scene.
+- No reproducible crash, device loss, corrupted rendering, save/data corruption, or uncontrolled memory growth is acceptable.
+- A renderer that meets average FPS but exhibits unacceptable p95/p99 frame-time spikes, shader stutter or memory pressure does not pass.
+- The minimum supported tier may use Low settings and a lower approved performance target, but must preserve the same simulation, gameplay rules, zombie population and essential visual readability.
+
+### 27.6 Decision record and weighting
+
+For each renderer, publish a side-by-side evidence table containing:
+- feature/API eligibility and any fallback;
+- visual gate results (Pass / Fail / Not Run) with annotated captures;
+- performance and memory measurements for every scenario;
+- stability and repeatability results;
+- renderer-specific workarounds and their maintenance cost;
+- unresolved risks and the hardware range actually tested.
+
+**Decision order:** (1) hard compatibility and stability gates, (2) gameplay readability and art-direction gates, (3) sustained frame-time and memory headroom on the mainstream target, (4) quality headroom/scaling toward High and Ultra, and (5) secondary benefit of supporting weaker PCs. Do not select by feature count, average FPS alone, or theoretical compatibility.
+
+### 27.7 Current status and prerequisites
+
+- Matrix and protocol: **DEFINED / PLANNED**.
+- Representative benchmark scene: **NOT BUILT**.
+- Representative mainstream and minimum test PCs: **NOT YET SPECIFIED/BOOKED**.
+- Exported renderer builds, captures, profiling and measurements: **NOT RUN**.
+- Renderer selection: **OPEN**.
+- Numerical performance and player hardware specifications: **OPEN**.
+
+This is a Stage 3 planning artifact only. It does not authorize a Godot project scaffold, production code, production assets, or runtime implementation before the Stage 0–8 production gate and user approval.
+
+### 27.8 Godot 4.8 evidence
+
+The official renderer comparison documents materially different API requirements, feature availability and rendering cost profiles: Compatibility uses OpenGL and supports the broadest hardware range; Mobile and Forward+ require RenderingDevice-capable modern APIs, with Mobile offering a reduced feature set and Forward+ the full feature set. The official 3D optimization guidance also identifies occlusion, transparency, instancing and lighting as important performance considerations. These engine-level facts inform the test dimensions but do not predict AFTER ZERO's measured performance.
+
+- https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
+- https://docs.godotengine.org/en/4.8/tutorials/performance/optimizing_3d_performance.html
+- https://docs.godotengine.org/en/4.8/about/system_requirements.html
