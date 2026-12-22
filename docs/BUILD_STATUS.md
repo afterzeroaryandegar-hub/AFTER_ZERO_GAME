@@ -354,3 +354,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Configuration checks passed for all three autoloads, schema-v4 persistence hooks, searchable-container and pickup state, zombie restore state, shelter visual state, objective loop, pause UI, and Windows export preset/build helper.
 - `tests/smoke_test.gd` now contains 154 source assertions, including inventory capacity, loot, consumption, shelter progression, objective completion, pause/resume, save migrations v1–v3, and world-state restoration. These assertions are authored but have **NOT RUN**.
 - Godot 4.8 executable is not present in the assistant execution environment. No Actions workflow was started. Runtime/parser, Windows export and performance remain **NOT VERIFIED**.
+
+## Stage closure and remaining Godot validation gate — 2026-12-23
+
+- Management Stage 2 (current-state audit) is complete; evidence is recorded in `docs/CURRENT_STATE_AUDIT.md`.
+- Management Stage 3 (technical architecture and technology plan) is **DESIGN COMPLETE**. The approved baseline is Godot 4.8 with Compatibility / GL Compatibility as the initial validation renderer. The complete decisions and rationale are in `docs/TECHNICAL_ARCHITECTURE_PLAN.md` and `docs/STAGE_3_EXIT_REVIEW.md`.
+- Production stages 4–10 are source-complete within the approved MVP scope. This is not a claim that the MVP is a tested or deliverable binary.
+- The only remaining technical gate is actual Godot 4.8 validation: import/parser, main-scene launch, 154 smoke assertions, save/load and migrations, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target.
+- **Godot validation: NOT RUN / NOT VERIFIED.** The current record does not claim a passing workflow, exported executable, or 40–50 FPS performance result.
