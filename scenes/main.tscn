@@ -1,6 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
+[ext_resource type="Script" path="res://scripts/hud_controller.gd" id="3_hud"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(40, 0.2, 40)
@@ -61,3 +63,17 @@ position = Vector3(12, 14, 12)
 projection = 1
 size = 18.0
 current = true
+
+[node name="Zombie" parent="." instance=ExtResource("2_zombie")]
+position = Vector3(4, 0.02, 2)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")
+
+[node name="HealthLabel" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 260.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 24
+text = "HEALTH  100 / 100"
