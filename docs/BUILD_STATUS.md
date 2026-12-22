@@ -111,3 +111,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - The blockout is deliberately made from built-in primitive meshes/materials; it is not final art, does not include interiors, doors, windows, detailed props, navigation, or polished collision for vegetation.
 - This expands the gameplay camera's visible space beyond an empty test plane while keeping the approved elevated oblique/isometric third-person presentation.
 - This is source implementation only. Godot scene import/parse, runtime collision behavior, camera framing, visual quality, and performance remain NOT VERIFIED until the queued Godot Actions run executes successfully.
+
+## Neighborhood readability pass — 2026-12-22
+
+- Added dark inset-style window glazing and distinct door panels to the three existing building masses.
+- Added a simple shop awning to distinguish the storefront from residential buildings.
+- Added two low-poly street lamps as silhouette and scale landmarks along the road.
+- Reused shared primitive meshes/materials to keep draw-resource variety controlled; this remains a blockout/detail pass, not final environment art.
+- Static source check: the neighborhood scene declares 22 subresources and `load_steps=23`, matching the scene resource count. This check does not prove Godot parsing or visual correctness.
+- GitHub Actions execution is currently unavailable because the repository/account Actions quota has been exhausted (user-reported). CI is therefore **BLOCKED / NOT RUN**; no workflow rerun is attempted. Godot import, runtime collision, camera framing, exported Windows build, and target-device performance remain **NOT VERIFIED**.
