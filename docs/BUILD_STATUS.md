@@ -369,3 +369,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 The user has directed that their first personal test occur only after the final complete AFTER ZERO game is ready. The MVP described above is an internal foundation milestone, not the user's handoff target. Passing Godot validation does not close the project; it permits continued production toward the full approved product vision. No intermediate manual test is to be requested from the user. See `docs/FINAL_PRODUCT_ROADMAP.md` for the production workstreams and final release gate.
 
 The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EXE, runtime pass, or performance result is claimed.
+
+
+## P0 execution environment audit — 2026-12-23
+
+- A fresh environment audit is recorded in `docs/P0_EXECUTION_ENVIRONMENT_AUDIT.md`.
+- No Godot 4.8 executable exists in the assistant container; the official release download attempt failed because DNS could not resolve `github.com`.
+- The latest 20 GitHub Actions runs (61–80) all concluded failure. The latest job completed before runner assignment (`runner_id: 0`, no steps); its job log is unavailable (404). The precise cause is **unknown** from available evidence; quota exhaustion is not asserted as verified.
+- The current integration does not expose a workflow-dispatch action. No dispatch or rerun was performed.
+- Import/parser, runtime launch, all 154 smoke assertions, runtime persistence/migrations, Windows export, clean launch, and target-device performance remain **NOT RUN / NOT VERIFIED**. P0 remains OPEN and environment-blocked.
