@@ -428,3 +428,11 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Clock accumulation remains separable from gameplay-hour conversion. No deadline advancement/conversion policy is enabled until time-scale/day-length/pause/catch-up decisions are resolved.
 - Contract commit: `81a304c2aa633064f340ade4e5d9c78367f3e337`; read-back SHA: `1835ccb07a3df150b1ee130c78e46cd3d3a25e5a`.
 - Status remains design/contract work only: no P1-A code implementation and no Godot runtime verification. P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-B — Six survival needs contract (2026-12-23)
+
+- Added `docs/P1_NEEDS_CONTRACT.md` defining ownership, compatibility with v4 health/hunger/thirst fields, UX constraints, persistence boundaries and deterministic regression coverage.
+- Source audit confirmed current health/hunger/thirst ranges and that current hunger/thirst decay and depletion-damage constants are MVP implementation values, not approved final balance.
+- Fatigue rates/thresholds/rest interruption, temperature/environment model, general-illness catalog/progression/treatment, and cross-domain health-effect rules remain OPEN. DEC-015 is PROPOSED, not approved.
+- This is documentation/contract work only. P1-B gameplay implementation NOT STARTED; Godot runtime NOT VERIFIED; P0 remains OPEN / ENVIRONMENT-BLOCKED.
