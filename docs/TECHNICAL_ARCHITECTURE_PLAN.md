@@ -1537,3 +1537,12 @@ The workflow is recognized as active by GitHub, but observed job attempts termin
 ## 41. First survival and scavenging prototype
 
 The player now tracks health, hunger and thirst. Hunger and thirst decrease at provisional prototype rates; pressing E collects the nearest resource pickup within the interaction radius. The main scene contains one food pickup and one water pickup, each restoring its associated stat. The HUD displays all three values. Rates, amounts and interaction distance remain tuning placeholders and are not final balance decisions. These systems are source-complete for the initial slice but have not been runtime-verified.
+
+
+## 42. Safehouse and local persistence slice
+
+A simple three-sided safehouse has been added as a low-cost static scene with colliding walls and an open entrance. The E interaction checks for a nearby safehouse before checking scavenging pickups. Interacting with the safehouse calls the SaveManager autoload and reports success/failure through the HUD.
+
+The initial local save format is versioned JSON under `user://after_zero_save.json`. Version 1 stores player health, hunger, thirst and world position. Writes go to a temporary file, rotate the previous primary save to a backup, then rename the temporary file into place; if finalization fails, the prior save is restored. Loading validates the version and position array, clamps numeric survival values, and attempts the backup when the primary file cannot be parsed. The player loads a compatible save during startup.
+
+This is an initial single-slot persistence implementation, not a final save architecture. Schema migrations, multiple slots, world/entity persistence, corruption recovery UX and release-level durability testing remain open. Runtime behavior is not verified; no Godot executable is available in the current environment and GitHub Actions runners have not started.
