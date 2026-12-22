@@ -1061,3 +1061,113 @@ These are planned verification scenarios, not completed tests.
 - Runtime, frame-rate variance, stall, save/load and identity tests: **NOT RUN**.
 - This section authorizes no project scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
 
+## 31. Module dependency graph, interface contracts and composition boundaries (proposed) — 2026-12-22
+
+**Purpose:** turn the ownership and data-flow rules in Sections 12 and 29 into a practical module-boundary proposal. This section is a design aid, not a finalized Godot project structure or authorization to create files/scenes.
+
+### 31.1 Dependency rules
+
+Use a directed dependency model. A module may depend on a narrower contract exposed by another module, but must not reach into its private mutable state.
+
+| Consumer | May depend on | Must not depend on |
+|---|---|---|
+| Input adapters | Player action interfaces, UI navigation interfaces | Inventory internals, health fields, world persistence implementation |
+| Player controller | Movement configuration, physics/world query interfaces, interaction request interface | HUD nodes, save files, zombie internal state |
+| Interaction coordinator | Interactable contract, player/world query interfaces, validated command results | Concrete container/door internals or inventory storage fields |
+| Interactable implementations | Static definitions and narrow inventory/resource command interfaces | UI nodes, session lifecycle internals, direct save-file APIs |
+| Survival domain | Approved need definitions, simulation-time input, validated consume effects | HUD widgets, input devices, render frame timing |
+| Inventory domain | Item definitions, capacity/quantity rules, validated domain commands | Container scene internals, UI controls, persistence file paths |
+| Zombie AI | Perception observations, navigation interface, attack request contract | Player health/inventory internals, HUD, save serializer |
+| Health/damage domain | Damage request data, approved combat rules, target identity/validation interface | Zombie decision state, animation nodes, UI layout |
+| Shelter progression | Approved progression inputs and owned state | Full settlement simulation, presentation nodes |
+| UI/audio | Read-only view models and domain events; intent/request interfaces | Authoritative gameplay mutation and persistence internals |
+| Save coordinator | Snapshot/restore contracts and lifecycle authorization | Private domain fields or scene-tree traversal as the source of truth |
+| Session controller | Narrow lifecycle interfaces for owned runtime domains | Private gameplay algorithms and per-frame implementation details |
+
+Dependency direction should remain inward toward stable domain contracts and outward toward presentation adapters. Avoid cyclic module references. If two modules need to coordinate, use a narrow application-level coordinator or a typed command/result boundary.
+
+### 31.2 Suggested module layers
+
+A candidate logical layering is:
+
+1. **Foundation/configuration:** static definitions, IDs, typed result/error categories, shared value types and version metadata. Must remain small; it is not a dumping ground for global helpers.
+2. **Domain logic:** survival, inventory, health/damage, interaction rules, zombie decision state and shelter progression. Owns authoritative mutable state and rules.
+3. **World/actor adapters:** player and zombie actors, interactable scene adapters, navigation and world-query adapters. Translate engine/scene behavior into domain requests and observations.
+4. **Application orchestration:** SessionController, interaction routing where cross-domain coordination is required, save lifecycle coordination and run construction.
+5. **Presentation:** UI, audio, camera feedback, animation presentation and input mapping. Reads view data and emits intents.
+6. **Persistence boundary:** serialization, schema validation, migration and local file transactions. It depends on domain snapshot/restore contracts, not on arbitrary scene nodes.
+
+These are logical responsibilities, not a requirement to create six folders or assemblies. A small MVP may combine closely related modules while preserving ownership and dependency direction.
+
+### 31.3 Interface contract shape
+
+Prefer small, explicit contracts. Each contract should define:
+- request/input data and its validation responsibility;
+- success result and expected rejection categories;
+- emitted event(s), and the point at which publication is valid;
+- read-only query/snapshot shape where needed;
+- lifecycle availability (which session states permit the operation);
+- persistence participation (whether the owned state is saved and restored);
+- stable identity requirements and versioning implications.
+
+Avoid exposing mutable dictionaries, scene-node references or unrestricted setters across module boundaries. Use typed data transfer values or immutable snapshots for cross-domain reads. Engine-specific objects should remain at adapter boundaries unless a concrete requirement makes that impossible.
+
+### 31.4 Composition and scene-tree boundary
+
+The Godot scene tree should compose runtime objects and engine adapters, not become the only representation of game state.
+
+- Scene nodes may own physical/presentation components such as collision shapes, meshes, animation players, cameras, navigation agents and audio emitters.
+- Domain state may live in focused RefCounted/Node-based objects or other suitable structures after the engine decision and API review; the final representation is not selected here.
+- A node's path, instance ID or parent chain must not be used as a persistent domain identity.
+- Scene instantiation should receive validated configuration/identity explicitly rather than searching globally for arbitrary nodes.
+- Runtime registration/unregistration should be explicit for persistent entities and world-query participants.
+- Scene teardown must unregister owned participants before releasing references; stale registry entries must be detectable.
+- Avoid both extremes: a monolithic scene with all logic in one script, and a speculative micro-module architecture with excessive indirection for a compact MVP.
+
+### 31.5 Godot-specific implementation mapping — deferred
+
+Potential Godot mechanisms include scenes/nodes for composition, Resources for static definitions, signals for notifications, typed GDScript or another approved scripting boundary for contracts, and autoloads only for genuinely application-wide services.
+
+No mechanism is adopted solely because it exists in the engine. Before implementation, validate in the selected Godot version:
+- lifetime and ownership semantics of candidate domain objects;
+- typed signal and callable behavior needed by contracts;
+- resource loading and reference behavior;
+- scene instantiation and teardown ordering;
+- testability of domain logic outside a full rendered scene;
+- serialization boundaries and stable-ID validation.
+
+The final folder layout, class names, autoload list, script language, and exact node composition remain OPEN until engine approval and detailed implementation planning.
+
+### 31.6 Boundary violation examples
+
+Reject or flag these patterns during review:
+- HUD directly setting hunger, thirst, health or inventory quantity;
+- ZombieActor directly writing PlayerActor health;
+- a container directly modifying InventoryState's private collection;
+- SaveCoordinator serializing every node by walking the scene tree;
+- SurvivalState reading render delta or querying a HUD node;
+- gameplay domains depending on concrete audio/animation nodes;
+- persistent identity derived from a scene path or transient instance ID;
+- two modules importing each other's private implementation to complete one action.
+
+Preferred alternatives are validated commands, read-only snapshots, domain events and narrow coordinator contracts.
+
+### 31.7 Verification plan and current status
+
+Design-time review should trace each MVP action across the dependency graph and verify there is one authoritative state owner. Later implementation tests should cover:
+- domain logic execution without rendering or scene-tree dependencies where practical;
+- rejected commands leaving all authoritative state unchanged;
+- event emission only after successful state transitions;
+- scene registration/unregistration without stale persistent references;
+- save snapshot/restore through contracts rather than arbitrary node traversal;
+- static dependency checks or code review for prohibited cycles and private-state access;
+- scene teardown and failed run construction without leaked active participants.
+
+**Current status:**
+- Logical dependency direction and layer proposal: **DEFINED / PROPOSED**.
+- Cross-module contract checklist and scene/domain boundary: **DEFINED / PROPOSED**.
+- Final Godot class/folder/node mapping and scripting choice: **OPEN**.
+- Godot-specific API/lifetime validation: **NOT RUN**.
+- Dependency, unit, integration and teardown tests: **NOT RUN**.
+- This section authorizes no scaffold, code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
+
