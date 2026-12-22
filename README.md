@@ -24,3 +24,6 @@ A GitHub Actions workflow at `.github/workflows/godot-smoke-test.yml` is configu
 ## Current gameplay prototype
 
 The current source milestone includes a controllable player, one simple zombie that detects and pursues the player, periodic contact-range damage, and a minimal health display. This is an early mechanics slice only; runtime behavior is pending automated validation and it is not a release build.
+
+
+**CI status:** GitHub recognizes the Godot smoke-test workflow, but current runs stop before a runner starts (no steps/logs). Project import and runtime validation are therefore still pending; this is not recorded as a passing or code-failing Godot test.
