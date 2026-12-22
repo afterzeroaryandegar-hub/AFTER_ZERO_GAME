@@ -95,8 +95,8 @@ func take_damage(amount: int, blockable: bool = true) -> void:
 	if is_dead:
 		return
 	var incoming_damage: int = maxi(0, amount)
-	if is_blocking and blockable:
-		incoming_damage = floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER)
+	if is_blocking and blockable and incoming_damage > 0:
+		incoming_damage = maxi(1, floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER))
 	var applied_damage: int = mini(health, incoming_damage)
 	health -= applied_damage
 	if is_blocking and blockable:
