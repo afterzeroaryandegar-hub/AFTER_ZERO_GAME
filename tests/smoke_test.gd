@@ -88,11 +88,15 @@ func _run_tests() -> void:
 		food_cache.call("restore_searched", false)
 		water_cache.call("restore_searched", false)
 		scrap_cache.call("restore_searched", false)
+		food_pickup.call("restore_collected", false)
+		water_pickup.call("restore_collected", false)
 		_check(save_manager.call("load_game", player), "Versioned save restores the MVP world-state snapshot")
 		await process_frame
 		_check(InventoryManager.get_count(&"food") == 1 and InventoryManager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
 		_check(InventoryManager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
 		_check(bool(food_cache.get("searched")) and bool(water_cache.get("searched")) and bool(scrap_cache.get("searched")), "Save/load restores each searchable container state")
+		_check(bool(food_pickup.get("collected")) and bool(water_pickup.get("collected")), "Save/load restores consumed loose pickup states")
+		_check(not food_pickup.get_node("Visual").visible and not water_pickup.get_node("Visual").visible, "Restored collected pickups remain hidden and cannot be reused")
 		_check(int(safehouse.get("progress_level")) == 1, "Save/load restores safehouse progression")
 		_check(SessionController.objective_completed, "Save/load restores completed objective state")
 		_check(_has_physical_key_binding(&"pause", KEY_ESCAPE), "Pause action is bound to Escape")
@@ -301,7 +305,7 @@ func _run_tests() -> void:
 			_check(is_equal_approx(float(player.get("hunger")), 74.5), "Interaction selects the nearest pickup when multiple resources are in range")
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Food collection provides contextual interaction feedback")
 			await process_frame
-			_check(not is_instance_valid(food_pickup), "Collected nearest food pickup is removed from the active scene")
+			_check(is_instance_valid(food_pickup) and bool(food_pickup.get("collected")) and not food_pickup.get_node("Visual").visible, "Collected food pickup remains persisted but hidden")
 			_check(is_instance_valid(water_pickup), "Non-selected water pickup remains available")
 
 			water_node.global_position = original_water_position
@@ -311,7 +315,7 @@ func _run_tests() -> void:
 			_check(is_equal_approx(float(player.get("thirst")), 91.25), "E-key interaction collects nearby water and restores thirst")
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Water collection provides contextual interaction feedback")
 			await process_frame
-			_check(not is_instance_valid(water_pickup), "Collected water pickup is removed from the active scene")
+			_check(is_instance_valid(water_pickup) and bool(water_pickup.get("collected")) and not water_pickup.get_node("Visual").visible, "Collected water pickup remains persisted but hidden")
 
 		player.set("health", 66)
 		player.set("hunger", 22.0)
