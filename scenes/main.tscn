@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
@@ -28,8 +28,35 @@ radius = 0.35
 height = 1.8
 
 [sub_resource type="StandardMaterial3D" id="Material_player"]
-albedo_color = Color(0.72, 0.78, 0.62, 1)
-roughness = 0.9
+albedo_color = Color(0.34, 0.38, 0.29, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_player_head"]
+radius = 0.25
+height = 0.5
+radial_segments = 7
+rings = 4
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_player_limb"]
+radius = 0.12
+height = 0.78
+radial_segments = 6
+rings = 3
+
+[sub_resource type="BoxMesh" id="BoxMesh_player_pack"]
+size = Vector3(0.46, 0.56, 0.22)
+
+[sub_resource type="StandardMaterial3D" id="Material_player_skin"]
+albedo_color = Color(0.58, 0.48, 0.37, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_player_pants"]
+albedo_color = Color(0.16, 0.19, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_player_pack"]
+albedo_color = Color(0.25, 0.22, 0.15, 1)
+roughness = 1.0
 
 [node name="Main" type="Node3D"]
 
@@ -55,9 +82,41 @@ position = Vector3(0, 0.02, 0)
 script = ExtResource("1_player")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="Player"]
-position = Vector3(0, 0.9, 0)
+position = Vector3(0, 1.0, 0)
 mesh = SubResource("CapsuleMesh_player")
 material_override = SubResource("Material_player")
+
+[node name="Head" type="MeshInstance3D" parent="Player/BodyMesh"]
+position = Vector3(0, 0.78, 0.04)
+mesh = SubResource("SphereMesh_player_head")
+material_override = SubResource("Material_player_skin")
+
+[node name="LeftArm" type="MeshInstance3D" parent="Player/BodyMesh"]
+position = Vector3(-0.38, 0.02, 0.04)
+rotation = Vector3(0, 0, -0.38)
+mesh = SubResource("CapsuleMesh_player_limb")
+material_override = SubResource("Material_player_skin")
+
+[node name="RightArm" type="MeshInstance3D" parent="Player/BodyMesh"]
+position = Vector3(0.38, 0.02, 0.04)
+rotation = Vector3(0, 0, 0.38)
+mesh = SubResource("CapsuleMesh_player_limb")
+material_override = SubResource("Material_player_skin")
+
+[node name="LeftLeg" type="MeshInstance3D" parent="Player/BodyMesh"]
+position = Vector3(-0.16, -0.66, 0)
+mesh = SubResource("CapsuleMesh_player_limb")
+material_override = SubResource("Material_player_pants")
+
+[node name="RightLeg" type="MeshInstance3D" parent="Player/BodyMesh"]
+position = Vector3(0.16, -0.66, 0)
+mesh = SubResource("CapsuleMesh_player_limb")
+material_override = SubResource("Material_player_pants")
+
+[node name="Backpack" type="MeshInstance3D" parent="Player/BodyMesh"]
+position = Vector3(0, 0.12, -0.28)
+mesh = SubResource("BoxMesh_player_pack")
+material_override = SubResource("Material_player_pack")
 
 [node name="PlayerCollision" type="CollisionShape3D" parent="Player"]
 position = Vector3(0, 0.9, 0)
