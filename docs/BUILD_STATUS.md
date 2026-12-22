@@ -50,3 +50,13 @@ No successful local run or performance benchmark is claimed by this document. Th
 ## CI execution finding — 2026-12-22
 
 GitHub accepted and activated the workflow, but the observed runs terminated before any job step started. The job records report `runner_id: 0`, empty step lists, and the log-download endpoint returns no job log. This indicates a runner/provisioning or account-level Actions execution problem; it is **not evidence of a Godot project parse/runtime failure**. The workflow triggers were narrowed to relevant pull-request file changes plus manual dispatch to avoid duplicate push/PR runs. Until a runner starts and executes the steps, automated project validation remains **BLOCKED / NOT RUN**.
+
+
+## First survival and scavenging source milestone
+
+- Added hunger and thirst values with provisional passive depletion rates.
+- Added an E-key interaction that collects the nearest resource pickup within a short radius.
+- Added one food pickup and one water pickup; each restores its corresponding survival stat.
+- Expanded the HUD to show health, hunger and thirst.
+- These rates and interaction distances are prototype tuning values, not approved final balance.
+- Resource collection, stat depletion and HUD updates remain **NOT RUNTIME-VERIFIED**. No successful Godot smoke test has yet been recorded.
