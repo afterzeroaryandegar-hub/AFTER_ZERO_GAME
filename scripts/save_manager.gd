@@ -8,7 +8,7 @@ const BACKUP_PATH: String = "user://after_zero_save.bak"
 
 
 func save_game(player: Node3D) -> bool:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or int(player.get("health")) <= 0:
 		return false
 
 	var payload := {
