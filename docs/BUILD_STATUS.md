@@ -167,3 +167,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Expanded automated smoke coverage for hit damage, non-lethal damage, cooldown enforcement, defeating the zombie, terminal state/visibility, and directional rejection.
 - These are MVP prototype combat values and remain subject to balance review. No animation, weapon inventory, hit effects, knockback, or ranged combat is included.
 - Static source review only; Godot parsing, runtime combat behavior, and performance remain **NOT VERIFIED**. GitHub Actions quota remains exhausted, so CI was not run.
+
+
+## Combat threat-feedback HUD source milestone — 2026-12-22
+
+- Extended the HUD to display the nearest living zombie's current and maximum health, update the value as damage is applied, and report when all registered zombies are defeated.
+- Expanded the headless smoke-test source to check initial threat display, health refresh after a melee hit, and the cleared-threat state after defeating the zombie.
+- This is source implementation and test-authoring only. The Godot parser, HUD runtime updates, combat integration, and performance remain **NOT VERIFIED**.
+- GitHub Actions remains intentionally unused while the account quota is exhausted. No manual user testing is requested before the complete MVP build is ready.
