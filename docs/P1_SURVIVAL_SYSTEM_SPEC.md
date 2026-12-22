@@ -109,3 +109,8 @@ Any open item that materially changes gameplay must be resolved from existing ap
 - Add integration checks for shelter/doctor/medicine interactions, injury while another treatment is active, save/load round-trips, backup recovery, and migrations 1–4 to the new schema.
 - Preserve the existing smoke suite and expand it; do not reduce coverage.
 - Static source checks are not runtime passes. Godot parser/import, scene launch, test execution, Windows export, and target-hardware performance remain unverified until executed in Godot 4.8.
+
+
+## P1-A state and clock contract
+
+The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK_CONTRACT.md`. It defines the current v4 source baseline, proposed v5 schema extension, isolated migration/validation, atomic restore, a single monotonic simulation clock, absolute deadlines, pause/offline invariants, and the precedence of DEC-041 over the older active-infection window in DEC-031/039. Clock scale, in-game day length, focus-loss and catch-up policies remain OPEN; no conversion constant has been invented. P1-A remains design-only until these dependencies and domain validators are closed.
