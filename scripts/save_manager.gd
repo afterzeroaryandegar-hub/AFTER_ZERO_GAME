@@ -1,7 +1,7 @@
 extends Node
 ## Versioned offline save with atomic replacement, backup recovery and MVP world state.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
@@ -115,9 +115,14 @@ func _restore_world_state(data: Dictionary) -> void:
 		for container in get_tree().get_nodes_in_group("searchable_containers"):
 			var identity: String = str(container.get("persistent_id"))
 			container.call("restore_searched", bool(searched.get(identity, false)))
-		for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
-			var pickup_id: String = str(pickup.get("persistent_id"))
-			pickup.call("restore_collected", bool(data.get("collected_pickups", {}).get(pickup_id, false)))
+		if version >= 3:
+			var collected_pickups: Dictionary = data.get("collected_pickups", {})
+			for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+				var pickup_id: String = str(pickup.get("persistent_id"))
+				pickup.call("restore_collected", bool(collected_pickups.get(pickup_id, false)))
+		else:
+			for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+				pickup.call("restore_collected", false)
 		var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
 		if not safehouses.is_empty():
 			safehouses[0].call("restore_progress", int(data.get("safehouse_level", 0)))
@@ -158,7 +163,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		return false
 	var data: Dictionary = payload
 	var version: int = int(data.get("version", -1))
-	if version not in [1, SAVE_VERSION]:
+	if version not in [1, 2, SAVE_VERSION]:
 		return false
 	for key in ["health", "hunger", "thirst"]:
 		var value: Variant = data.get(key)
@@ -183,12 +188,13 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		for identity in searched.keys():
 			if String(identity).is_empty() or typeof(searched[identity]) != TYPE_BOOL:
 				return false
-		var collected: Variant = data.get("collected_pickups", null)
-		if not (collected is Dictionary):
-			return false
-		for pickup_id in collected.keys():
-			if String(pickup_id).is_empty() or typeof(collected[pickup_id]) != TYPE_BOOL:
+		if version >= 3:
+			var collected: Variant = data.get("collected_pickups", null)
+			if not (collected is Dictionary):
 				return false
+			for pickup_id in collected.keys():
+				if String(pickup_id).is_empty() or typeof(collected[pickup_id]) != TYPE_BOOL:
+					return false
 		var level: Variant = data.get("safehouse_level", null)
 		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 1:
 			return false
