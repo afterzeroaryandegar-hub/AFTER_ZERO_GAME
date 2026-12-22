@@ -87,7 +87,7 @@ Legacy references:
 | 0 — Governance and documentation | **Completed** | This governance baseline; master prompt v8.0, operating charter, and approved-decision register reviewed |
 | 1 — Product definition and scope | **Completed** | `docs/PRODUCT_SCOPE.md` approved by the user; MVP boundary recorded as DEC-060; remaining product questions explicitly deferred with rationale |
 | 2 — Full current-state audit | **Completed** | `docs/CURRENT_STATE_AUDIT.md` reviewed and read-back verified; current/historical trees and PRs inventoried; code/assets statically assessed; runtime checks explicitly Not Run |
-| 3 — Technical architecture and technology plan | **In Progress** | Expanded `docs/TECHNICAL_ARCHITECTURE_PLAN.md` with scene ownership, camera/interior visibility, zombie navigation/perception, interactable persistence contracts, versioned save/recovery design, renderer comparison, graphics-profile mapping, zero-cost content pipeline, and validation plan; exact GitHub read-back verified. Godot 4.8 remains recommended but unapproved; renderer remains open; all runtime/performance validation is Not Run |
+| 3 — Technical architecture and technology plan | **In Progress / Blocked** | `docs/TECHNICAL_ARCHITECTURE_PLAN.md` Sections 1–33 plus `docs/STAGE_3_EXIT_REVIEW.md`; logical architecture documented, but engine approval, renderer benchmark/ADR, target hardware/performance gates, and several technical validations remain open |
 | 4–8 | Not Started | Blocked by the ordered stage gates |
 
 Game implementation remains unauthorized until stages 0–8 are completed and the user approves the production plan.
