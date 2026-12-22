@@ -337,7 +337,7 @@ The safehouse/save milestone was checked against the committed source files. Sce
 
 ### Stage 10 — Integration and Windows delivery preparation (four work packages)
 - Upgraded persistence to schema version 4 for inventory, searched-container state, consumed pickups, zombie health/death state, safehouse progression and objective completion; schema versions 1, 2 and 3 remain readable.
-- Added validation for inventory keys/stack bounds, container-state types, shelter level and objective state before applying a save.
+- Added validation for inventory keys/stack bounds, container/pickup state types, zombie health/death state, shelter level and objective state before applying a save.
 - Added a Windows Desktop x86_64 export preset and a reproducible Windows batch build helper.
 - Added release gates and build provenance instructions. **No Windows executable has been exported in this environment**; the Godot 4.8 editor/export templates and a Windows runtime are required to finish the binary release gate.
 
@@ -345,3 +345,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Source changes and smoke-test coverage are committed. The Godot executable is not installed in the assistant execution environment; GitHub Actions is still not used because the account quota was previously exhausted.
 - Godot parser/import, runtime integration, smoke execution, Windows export, and target-device performance remain NOT RUN / NOT VERIFIED. No exported build or runtime success is claimed.
 - The MVP scope remains bounded: no full city generation, deep community simulation, generational succession, multiplayer, or large-scale horde systems were added.
+
+
+### Final source consistency review — 2026-12-23
+
+- Re-fetched all modified gameplay scripts, main/safehouse/container/pickup/zombie scenes, project configuration, smoke-test source, export preset, build helper and release documents from the production branch.
+- Static scene checks passed: all six reviewed scenes have matching `load_steps` counts, all referenced SubResource IDs resolve, and every main-scene external resource path resolves to a tracked project file.
+- Configuration checks passed for all three autoloads, schema-v4 persistence hooks, searchable-container and pickup state, zombie restore state, shelter visual state, objective loop, pause UI, and Windows export preset/build helper.
+- `tests/smoke_test.gd` now contains 154 source assertions, including inventory capacity, loot, consumption, shelter progression, objective completion, pause/resume, save migrations v1–v3, and world-state restoration. These assertions are authored but have **NOT RUN**.
+- Godot 4.8 executable is not present in the assistant execution environment. No Actions workflow was started. Runtime/parser, Windows export and performance remain **NOT VERIFIED**.
