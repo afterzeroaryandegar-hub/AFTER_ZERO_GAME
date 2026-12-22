@@ -194,8 +194,8 @@ The safehouse/save milestone was checked against the committed source files. Sce
 
 ## Player guard / damage mitigation source milestone — 2026-12-22
 
-- Added a hold-to-guard defensive action on Left/Right Shift. While guarding, incoming damage is reduced by 50% using integer floor rounding; the HUD interaction message reports `BLOCKED: N` with the damage actually applied.
-- Guarding is input-driven and does not add a stamina system or invulnerability; attacks still cause reduced damage, and zero-damage rounding is possible for very small hits.
+- Added a hold-to-guard defensive action on Left/Right Shift. While guarding, blockable incoming damage is reduced by 50% using integer floor rounding, with a minimum of 1 applied damage for any positive hit; the HUD interaction message reports `BLOCKED: N` with the damage actually applied.
+- Guarding is input-driven and does not add a stamina system or invulnerability; even very small positive hits retain minimum chip damage.
 - Expanded smoke-test source coverage for the mitigation amount and block feedback message.
 - Source-level implementation only. Godot parsing, input behavior, runtime damage handling, and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
 
@@ -262,3 +262,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Added a smoke-test assertion for the starvation tick while Guard is active: full health loss remains 5 and the message must be `DAMAGE TAKEN: 5`.
 - Player controller commit: `f5353b6ced11767bc8a7d8be7a40fac7b8073467`; smoke-test commit: `9663a925c716d71881bc2c74a4ecb9e269796c07`.
 - Source-level change and review only. Godot parse/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted; no manual user testing requested before the integrated MVP build.
+
+
+## Guard minimum chip-damage correction — 2026-12-22
+
+- Source review found that integer floor rounding could turn a positive 1-point blockable hit into zero damage while Guard was held, creating unintended full immunity to very small hits.
+- Guard mitigation now preserves a minimum of 1 applied damage for every positive blockable hit; the existing 10-to-5 mitigation behavior remains unchanged. Zero or negative incoming values are not increased.
+- Expanded `tests/smoke_test.gd` to assert that a 1-point hit during Guard reduces health by 1 and reports `BLOCKED: 1`.
+- This is source-level implementation and test-authoring only. Godot parse/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted; user manual testing remains deferred until the integrated MVP build is ready.
