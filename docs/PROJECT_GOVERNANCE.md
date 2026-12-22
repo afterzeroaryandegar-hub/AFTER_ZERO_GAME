@@ -77,4 +77,4 @@ Legacy references:
 - Default branch: `main`.
 - Existing content at bootstrap: `README.md`.
 - Game code, engine scaffold, and production assets: not started.
-- Management stage 0: in progress; this document establishes the initial governance baseline. The stage remains open until its source-of-truth and workflow checks are reviewed.
+- Management stage 0: **completed**; the v8.0 master framework was recovered from the legacy permanent archive, the operating charter and approved-decision register were reviewed, repository boundaries and workflow were documented, and this file was read back after creation.
