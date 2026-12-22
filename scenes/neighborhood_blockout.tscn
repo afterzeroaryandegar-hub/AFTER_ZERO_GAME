@@ -1,0 +1,153 @@
+[gd_scene load_steps=14 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_building"]
+size = Vector3(7.0, 4.0, 6.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_building"]
+size = Vector3(7.0, 4.0, 6.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_roof"]
+size = Vector3(7.5, 0.35, 6.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_road"]
+size = Vector3(40.0, 0.04, 5.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sidewalk"]
+size = Vector3(40.0, 0.16, 1.1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_trunk"]
+top_radius = 0.16
+bottom_radius = 0.24
+height = 1.8
+radial_segments = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_canopy"]
+radius = 1.05
+height = 2.1
+radial_segments = 7
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.43, 0.39, 0.31, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_roof"]
+albedo_color = Color(0.22, 0.19, 0.17, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_road"]
+albedo_color = Color(0.16, 0.17, 0.16, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_sidewalk"]
+albedo_color = Color(0.38, 0.38, 0.34, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_wood"]
+albedo_color = Color(0.27, 0.19, 0.13, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_foliage"]
+albedo_color = Color(0.20, 0.30, 0.20, 1)
+roughness = 1.0
+
+[node name="NeighborhoodBlockout" type="Node3D"]
+
+[node name="Road" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.015, 8)
+mesh = SubResource("BoxMesh_road")
+material_override = SubResource("Material_road")
+
+[node name="NorthSidewalk" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.08, 5.0)
+mesh = SubResource("BoxMesh_sidewalk")
+material_override = SubResource("Material_sidewalk")
+
+[node name="SouthSidewalk" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.08, 11.0)
+mesh = SubResource("BoxMesh_sidewalk")
+material_override = SubResource("Material_sidewalk")
+
+[node name="HouseWest" type="StaticBody3D" parent="."]
+position = Vector3(-13, 2, -10)
+
+[node name="Walls" type="MeshInstance3D" parent="HouseWest"]
+mesh = SubResource("BoxMesh_building")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="HouseWest"]
+shape = SubResource("BoxShape3D_building")
+
+[node name="Roof" type="MeshInstance3D" parent="HouseWest"]
+position = Vector3(0, 2.15, 0)
+mesh = SubResource("BoxMesh_roof")
+material_override = SubResource("Material_roof")
+
+[node name="HouseEast" type="StaticBody3D" parent="."]
+position = Vector3(13, 2, -10)
+
+[node name="Walls" type="MeshInstance3D" parent="HouseEast"]
+mesh = SubResource("BoxMesh_building")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="HouseEast"]
+shape = SubResource("BoxShape3D_building")
+
+[node name="Roof" type="MeshInstance3D" parent="HouseEast"]
+position = Vector3(0, 2.15, 0)
+mesh = SubResource("BoxMesh_roof")
+material_override = SubResource("Material_roof")
+
+[node name="ShopSouthWest" type="StaticBody3D" parent="."]
+position = Vector3(-13, 2, 13)
+
+[node name="Walls" type="MeshInstance3D" parent="ShopSouthWest"]
+mesh = SubResource("BoxMesh_building")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="ShopSouthWest"]
+shape = SubResource("BoxShape3D_building")
+
+[node name="Roof" type="MeshInstance3D" parent="ShopSouthWest"]
+position = Vector3(0, 2.15, 0)
+mesh = SubResource("BoxMesh_roof")
+material_override = SubResource("Material_roof")
+
+[node name="TreeA" type="Node3D" parent="."]
+position = Vector3(-8, 0, -5)
+
+[node name="Trunk" type="MeshInstance3D" parent="TreeA"]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("CylinderMesh_trunk")
+material_override = SubResource("Material_wood")
+
+[node name="Canopy" type="MeshInstance3D" parent="TreeA"]
+position = Vector3(0, 2.1, 0)
+mesh = SubResource("SphereMesh_canopy")
+material_override = SubResource("Material_foliage")
+
+[node name="TreeB" type="Node3D" parent="."]
+position = Vector3(8, 0, -6)
+
+[node name="Trunk" type="MeshInstance3D" parent="TreeB"]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("CylinderMesh_trunk")
+material_override = SubResource("Material_wood")
+
+[node name="Canopy" type="MeshInstance3D" parent="TreeB"]
+position = Vector3(0, 2.1, 0)
+mesh = SubResource("SphereMesh_canopy")
+material_override = SubResource("Material_foliage")
+
+[node name="TreeC" type="Node3D" parent="."]
+position = Vector3(8, 0, 15)
+
+[node name="Trunk" type="MeshInstance3D" parent="TreeC"]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("CylinderMesh_trunk")
+material_override = SubResource("Material_wood")
+
+[node name="Canopy" type="MeshInstance3D" parent="TreeC"]
+position = Vector3(0, 2.1, 0)
+mesh = SubResource("SphereMesh_canopy")
+material_override = SubResource("Material_foliage")
