@@ -1,0 +1,62 @@
+extends CharacterBody3D
+## Lightweight single-target zombie AI for the first playable slice.
+## This deliberately uses direct pursuit; navigation/pathfinding is not part of this pass.
+
+@export var target_path: NodePath = NodePath("../Player")
+@export var detection_range: float = 10.0
+@export var attack_range: float = 1.45
+@export var move_speed: float = 2.0
+@export var attack_damage: int = 10
+@export var attack_interval: float = 1.25
+
+@onready var target: Node3D = get_node_or_null(target_path) as Node3D
+
+var gravity: float = 9.8
+var attack_cooldown: float = 0.0
+var state: StringName = &"idle"
+
+
+func _ready() -> void:
+	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+
+
+func _physics_process(delta: float) -> void:
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
+
+	if not is_instance_valid(target):
+		state = &"idle"
+		_stop_horizontal_motion()
+		move_and_slide()
+		return
+
+	var offset: Vector3 = target.global_position - global_position
+	offset.y = 0.0
+	var distance: float = offset.length()
+
+	if distance <= attack_range:
+		state = &"attack"
+		_stop_horizontal_motion()
+		if attack_cooldown <= 0.0 and target.has_method("take_damage"):
+			target.call("take_damage", attack_damage)
+			attack_cooldown = attack_interval
+	elif distance <= detection_range:
+		state = &"pursue"
+		var direction: Vector3 = offset.normalized()
+		velocity.x = direction.x * move_speed
+		velocity.z = direction.z * move_speed
+		rotation.y = atan2(direction.x, direction.z)
+	else:
+		state = &"idle"
+		_stop_horizontal_motion()
+
+	move_and_slide()
+
+
+func _stop_horizontal_motion() -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
