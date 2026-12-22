@@ -94,6 +94,10 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int, blockable: bool = true) -> void:
 	if is_dead:
 		return
+	health = clampi(health, 0, MAX_HEALTH)
+	if health <= 0:
+		_die()
+		return
 	var incoming_damage: int = maxi(0, amount)
 	if is_blocking and blockable and incoming_damage > 0:
 		incoming_damage = maxi(1, floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER))
@@ -107,17 +111,29 @@ func take_damage(amount: int, blockable: bool = true) -> void:
 		_die()
 
 
-func restore_stat(stat_name: StringName, amount: float) -> void:
-	if is_dead:
-		return
+func restore_stat(stat_name: StringName, amount: float) -> bool:
+	if is_dead or amount <= 0.0:
+		return false
+
 	match stat_name:
 		&"hunger":
-			hunger = minf(MAX_SURVIVAL_STAT, hunger + maxf(0.0, amount))
+			var restored_hunger: float = minf(MAX_SURVIVAL_STAT, hunger + amount)
+			if restored_hunger <= hunger:
+				return false
+			hunger = restored_hunger
+			return true
 		&"thirst":
-			thirst = minf(MAX_SURVIVAL_STAT, thirst + maxf(0.0, amount))
+			var restored_thirst: float = minf(MAX_SURVIVAL_STAT, thirst + amount)
+			if restored_thirst <= thirst:
+				return false
+			thirst = restored_thirst
+			return true
+	return false
 
 
 func _update_survival(delta: float) -> void:
+	if is_dead or delta <= 0.0:
+		return
 	hunger = maxf(0.0, hunger - HUNGER_DECAY_PER_SECOND * delta)
 	thirst = maxf(0.0, thirst - THIRST_DECAY_PER_SECOND * delta)
 
