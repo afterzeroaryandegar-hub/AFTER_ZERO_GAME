@@ -95,7 +95,7 @@ Game implementation remains unauthorized until stages 0–8 are completed and th
 
 ### Fixed hardware baseline update — 2026-12-22
 
-The user confirmed that the non-upgradeable development laptop has an Intel Core i3-1005G1 (2C/4T), 4 GB RAM (3.8 GB usable), integrated Intel UHD Graphics with no discrete GPU identified, and Windows 10 Pro build 19044.1288. This is now the fixed development and first-pass runtime target for Stage 3 planning. The 4 GB RAM limit is the primary feasibility risk. The architecture plan records low-overhead workflow constraints and a mandatory on-device engine/editor/renderer/exported-build feasibility checkpoint. No engine or renderer has been approved, no project implementation has started, and all hardware/performance tests remain **Not Run**.
+The user confirmed that the non-upgradeable development laptop has an Intel Core i3-1005G1 (2C/4T), 4 GB RAM (3.8 GB usable), integrated Intel UHD Graphics with no discrete GPU identified, and Windows 10 Pro build 19044.1288. This is the fixed development-workstation baseline for Stage 3 planning, not the game's minimum player-hardware target. Local runtime testing may be attempted when feasible but is not a product-quality gate. The 4 GB RAM limit is the primary feasibility risk. The architecture plan records low-overhead workflow constraints and a mandatory on-device engine/editor/renderer/exported-build feasibility checkpoint. No engine or renderer has been approved, no project implementation has started, and all hardware/performance tests remain **Not Run**.
 
 
 ## 10. Clarification: product target is not limited by the user's laptop — 2026-12-22
@@ -103,3 +103,8 @@ The user confirmed that the non-upgradeable development laptop has an Intel Core
 The user's current laptop is a known development environment, not a mandatory minimum-spec target for the shipped game. The primary objective is a high-quality AFTER ZERO experience. The fact that the game or editor may not run on this laptop is not, by itself, grounds to cancel the project or reduce its approved quality, visual identity, or core gameplay.
 
 The intended player hardware class and minimum/recommended specifications must be established separately through market/product requirements and representative testing; they are currently OPEN. Keep the zero-cost development constraint in force. Assess workstation limitations as workflow/tooling constraints, not as automatic product constraints. Do not assume paid cloud compute or another machine is available. Optimize the game for the eventual declared player hardware range, not for arbitrary maximum hardware.
+
+
+## 11. Hardware-target interpretation correction — 2026-12-22
+
+The non-upgradeable Intel Core i3-1005G1 / 4 GB RAM / integrated Intel UHD laptop is the known development workstation only. It is not the minimum hardware specification for AFTER ZERO players and does not cap the product's approved quality target. Player minimum/recommended specifications remain OPEN and must be established separately through audience/market requirements and representative exported-build testing. A local test failure is a workstation/tooling constraint, not automatic grounds to downgrade the game.
