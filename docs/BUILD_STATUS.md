@@ -278,3 +278,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Updated the receiver to ignore zero and negative damage before changing health or hit-reaction state; positive damage behavior is unchanged.
 - Expanded the combat smoke-test source to assert that zero damage neither reduces health nor triggers/extends stagger, and negative damage cannot heal the zombie or trigger/extend stagger.
 - This is source-level review and test authoring only. Godot parsing, runtime combat behavior and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted; user testing remains deferred until the complete integrated MVP build is ready.
+
+
+## Player damage feedback boundary — 2026-12-23
+
+- Follow-up review found that a zero/negative damage call while Guard was active could still emit the misleading HUD message `BLOCKED: 0`, despite no damage being applied.
+- Guard feedback is now emitted only for positive blockable incoming damage. Zero/negative calls leave health and the prior interaction message unchanged.
+- Smoke-test source now covers zero and negative damage on both player and zombie receivers: no healing, no health loss, no false block message, and no zombie stagger side effect.
+- Source-level checks only; Godot parsing, runtime behavior and smoke execution remain **NOT RUN / NOT VERIFIED**. CI remains unused while the account Actions quota is exhausted. No user manual test is requested before the integrated MVP build.
