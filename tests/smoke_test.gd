@@ -309,6 +309,14 @@ func _run_tests() -> void:
 		player.set("thirst", 100.0)
 		InventoryManager.clear()
 		SessionController.reset_run()
+		_check(not SessionController.complete_at_safehouse(), "Supply objective cannot complete without food and water")
+		_check(not InventoryManager.is_valid_snapshot({"food": 100}), "Inventory rejects save snapshots above the stack limit")
+		var legacy_v1 := {"version": 1, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0]}
+		_check(bool(save_manager.call("_is_compatible_payload", legacy_v1)), "Save schema version 1 remains readable")
+		var legacy_v2 := {"version": 2, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 1}, "searched_containers": {}, "safehouse_level": 0, "objective_completed": false}
+		_check(bool(save_manager.call("_is_compatible_payload", legacy_v2)), "Save schema version 2 migrates without collected-pickup fields")
+		var invalid_v3 := {"version": 3, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 100}, "searched_containers": {}, "collected_pickups": {}, "safehouse_level": 0, "objective_completed": false}
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v3)), "Save schema version 3 rejects out-of-range inventory snapshots")
 		_check(InventoryManager.add_item(&"invalid_item", 1) == 0, "Inventory rejects unsupported item identifiers")
 		_check(InventoryManager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
 		_check(InventoryManager.get_count(&"food") == 99, "Inventory reports the clamped food stack")
