@@ -1532,3 +1532,8 @@ The scene and scripts were committed and read back from GitHub. Runtime behavior
 ## 40. CI runner provisioning limitation
 
 The workflow is recognized as active by GitHub, but observed job attempts terminate before the first step. Job metadata shows `runner_id: 0`, no step records, and no downloadable job log. This is recorded as a CI runner/provisioning or account-level Actions execution block, not as a project-code failure. Workflow triggers were narrowed to relevant pull-request paths and manual dispatch to reduce duplicate runs. Godot import/parse and headless scene launch therefore remain **NOT RUN** until a runner actually executes the workflow.
+
+
+## 41. First survival and scavenging prototype
+
+The player now tracks health, hunger and thirst. Hunger and thirst decrease at provisional prototype rates; pressing E collects the nearest resource pickup within the interaction radius. The main scene contains one food pickup and one water pickup, each restoring its associated stat. The HUD displays all three values. Rates, amounts and interaction distance remain tuning placeholders and are not final balance decisions. These systems are source-complete for the initial slice but have not been runtime-verified.
