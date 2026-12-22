@@ -286,3 +286,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Guard feedback is now emitted only for positive blockable incoming damage. Zero/negative calls leave health and the prior interaction message unchanged.
 - Smoke-test source now covers zero and negative damage on both player and zombie receivers: no healing, no health loss, no false block message, and no zombie stagger side effect.
 - Source-level checks only; Godot parsing, runtime behavior and smoke execution remain **NOT RUN / NOT VERIFIED**. CI remains unused while the account Actions quota is exhausted. No user manual test is requested before the integrated MVP build.
+
+
+## Combat, defense and input consistency pass — 2026-12-23
+
+- Completed a focused source review of melee targeting, attack reach/arc, cooldown, zombie damage/death/stagger, Guard mitigation and player-facing damage feedback.
+- Hardened runtime input setup: the key-binding helper now checks for an existing physical-key binding before adding it, so repeated controller initialization cannot accumulate duplicate movement, interaction, attack or Guard bindings.
+- Expanded regression-test source coverage for idempotent Guard/attack/interaction bindings, out-of-range melee targets, and targets outside the forward attack arc. Existing front-hit, behind-target rejection, cooldown, lethal/non-lethal damage, Guard mitigation and non-blockable survival-damage coverage remains in place.
+- No new combat feature or balance value was introduced; the pass closes input-map duplication and explicit edge-case coverage within the approved simple combat/defense scope.
