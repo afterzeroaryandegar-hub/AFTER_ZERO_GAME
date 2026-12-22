@@ -214,25 +214,30 @@ func _try_interact() -> void:
 		return
 
 	var nearest_container: Node3D
+	var nearest_searched_container: Node3D
 	var container_distance: float = SCAVENGE_RANGE
+	var searched_distance: float = SCAVENGE_RANGE
 	for candidate in get_tree().get_nodes_in_group("searchable_containers"):
 		if not (candidate is Node3D):
 			continue
 		var container := candidate as Node3D
 		var distance: float = global_position.distance_to(container.global_position)
-		if distance <= container_distance:
+		if distance > SCAVENGE_RANGE:
+			continue
+		if bool(container.get("searched")):
+			if distance < searched_distance:
+				searched_distance = distance
+				nearest_searched_container = container
+		elif distance < container_distance:
 			container_distance = distance
 			nearest_container = container
 
 	if is_instance_valid(nearest_container) and nearest_container.has_method("search"):
-		var was_searched: bool = bool(nearest_container.get("searched"))
 		var found: int = int(nearest_container.call("search"))
-		if found > 0:
-			interaction_message = "FOUND %d %s" % [found, str(nearest_container.get("item_id")).to_upper()]
-		elif was_searched:
-			interaction_message = "ALREADY SEARCHED"
-		else:
-			interaction_message = "INVENTORY FULL"
+		interaction_message = "FOUND %d %s" % [found, str(nearest_container.get("item_id")).to_upper()] if found > 0 else "INVENTORY FULL"
+		return
+	if is_instance_valid(nearest_searched_container):
+		interaction_message = "ALREADY SEARCHED"
 		return
 
 	var nearest_pickup: Node3D
