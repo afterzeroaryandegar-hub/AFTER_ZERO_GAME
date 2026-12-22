@@ -396,3 +396,8 @@ The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EX
 ## P1 initiation — 2026-12-23
 
 P1 is now active as the next production workstream. Its approved scope and implementation boundaries are recorded in `docs/P1_SURVIVAL_SYSTEM_SPEC.md`. No P1 gameplay implementation or runtime behavior is claimed complete yet. The initial P1 work package is state/simulation contracts and save-schema planning; unresolved balance/design values remain explicitly open. P0 Godot runtime validation remains blocked and separate.
+
+
+## P1-A state and clock contract — 2026-12-23
+
+Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema v4, no authoritative persisted simulation clock, and no injury/infection/treatment persistence models. The contract defines the proposed v5 fields, v1–v4 migration path, isolated validation before restore, and a monotonic simulation clock using absolute deadlines. The real-to-game time scale, day length, focus-loss behavior and catch-up policy remain OPEN; no gameplay time conversion has been hardcoded. P1-A is **DESIGN CONTRACT RECORDED / IMPLEMENTATION NOT STARTED**. P0 Godot runtime remains blocked and unverified.
