@@ -121,3 +121,8 @@ The user has explicitly confirmed that the shipped game must run on the user's f
 - DEC-062 in the AFTER_ZERO decision register is the controlling product direction; DEC-061's mid-range-PC priority is no longer the hardware floor.
 - No game build exists and no local runtime/benchmark test has been performed. Godot approval and renderer selection remain open; the laptop's ability to run the editor is a separate feasibility check.
 
+
+
+### Resolution policy addendum — 2026-12-22
+
+DEC-064 confirms that 1080p is not a mandatory minimum-laptop requirement. Output resolution and/or render scale may be lowered if needed to preserve acceptable visual quality while pursuing the unchanged 40 FPS floor / 50 FPS preferred target. Exact values remain open pending exported-build benchmarks. Higher-end systems may scale resolution and visual quality upward. No benchmark or implementation is claimed complete.
