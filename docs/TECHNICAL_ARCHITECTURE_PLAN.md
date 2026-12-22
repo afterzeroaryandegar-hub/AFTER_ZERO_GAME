@@ -941,3 +941,123 @@ At implementation time, add unit/integration tests around command validation, st
 - Godot-specific implementation/API validation: **NOT RUN**.
 - Unit, integration, performance and runtime tests: **NOT RUN**.
 - No implementation, scaffold or production assets are authorized by this section; Stage 0–8 gate and explicit production-plan approval remain mandatory.
+
+## 30. World/session lifecycle, time model and simulation consistency (proposed) — 2026-12-22
+
+**Purpose:** define how an MVP run is created, advanced, paused, saved, restored and closed, and how world identity/time remain coherent across those transitions. This is a technical proposal only. It does not decide gameplay time scale, pause policy, survival rates, save triggers, world-generation rules or other player-facing behavior.
+
+### 30.1 Session lifecycle and transition ownership
+
+SessionController should own the high-level lifecycle through explicit states. A candidate state model is:
+
+- **Booting:** load static configuration and validate required content; no gameplay simulation advances.
+- **Menu/Ready:** no active run simulation; a new-run or load request may be accepted.
+- **CreatingRun:** construct the selected MVP world instance, initialize run-owned domains and validate required identities before exposing control.
+- **Running:** gameplay simulation advances according to the approved time and pause policy.
+- **Paused:** simulation advancement is suspended according to the eventual product pause rule; presentation may continue for menus and settings.
+- **Saving:** capture a consistent snapshot and complete the persistence transaction; gameplay advancement during this state must follow one explicit policy rather than an accidental mixture.
+- **Loading:** validate and migrate save data in an isolated model, construct/restore the target session, then activate it only after restoration succeeds.
+- **RunEnded:** the run has reached an approved terminal outcome; no ordinary gameplay simulation continues.
+- **ShuttingDown:** stop producers, resolve or reject pending operations safely, release session-owned resources and return to a non-running state.
+
+Only SessionController may authorize transitions between these lifecycle states. Each transition should have:
+1. a defined source and destination state;
+2. preconditions and validation;
+3. an explicit success/failure result;
+4. a policy for pending interactions, transactions and save operations;
+5. a rollback or safe fallback when activation fails.
+
+A failed load must not leave a partially restored world active. A failed new-run construction must not be reported as a playable session. Repeated or out-of-order transition requests should be rejected or safely coalesced according to a documented rule.
+
+### 30.2 Separate clocks and time domains
+
+Do not use one ambiguous "time" value for every system. Keep these concepts distinct:
+
+- **Render time:** presentation cadence controlled by rendered frames; never authoritative for survival progression or world simulation.
+- **Physics time:** fixed engine physics-step cadence for movement and collision.
+- **Simulation/game time:** authoritative elapsed time used by gameplay systems such as needs, timed effects and AI scheduling.
+- **Session elapsed time:** duration measured for the active run/session; whether it includes paused/menu periods is a product/analytics decision and should not be conflated with game time.
+- **Calendar/world time:** optional in-world clock/calendar representation derived from authoritative simulation time if the approved design requires it.
+- **Monotonic real time:** a non-wall-clock source for measuring elapsed real duration inside a running process. It must not be replaced by local date/time, which can jump due to clock edits or time-zone changes.
+
+The MVP should initially implement only the time domains required by approved features. Do not add a calendar, seasons, offline progression or elaborate time service solely for hypothetical future systems.
+
+### 30.3 Simulation advancement and frame-rate independence
+
+- Gameplay progression must be based on elapsed simulation time or a controlled fixed-step accumulator, never on "amount per rendered frame".
+- Physics-sensitive movement and collision should use the engine's fixed physics process. Systems that need a stable simulation step should consume a controlled simulation delta rather than independently reading render delta.
+- For lower-frequency systems (for example, survival needs or scheduled AI decisions), use explicit elapsed-time accumulation and bounded catch-up work.
+- Define a maximum catch-up policy to prevent a long stall or debugger pause from causing an unbounded burst of simulation steps. The chosen behavior must not silently invent elapsed gameplay time.
+- Do not promise bit-for-bit deterministic replay from a fixed timestep alone. Physics, navigation, floating-point behavior, engine/platform differences and update ordering may still affect outcomes.
+- If reproducible world construction is later required, isolate deterministic generation inputs and versioned generation rules from runtime simulation; do not treat that as proof that the entire simulation is deterministic.
+- Numerical step sizes, accumulator limits, AI update cadence and survival update intervals remain OPEN pending implementation constraints, profiling and approved gameplay tuning.
+
+### 30.4 Pause, stall, focus loss and process suspension
+
+The product must explicitly choose what happens when the player pauses, opens settings, loses window focus, minimizes the application, the OS suspends the process, or the application is closed. These cases are not interchangeable.
+
+Technical requirements:
+- Route pause/resume through SessionController; individual gameplay systems must not independently infer pause state from UI visibility.
+- A paused session must not continue advancing gameplay time unless a deliberately approved feature requires a limited exception.
+- UI animation/audio behavior during pause is presentation policy and must not accidentally advance gameplay state.
+- On resume after a long process stall, apply the documented catch-up/clamp policy; do not convert the entire wall-clock gap into survival damage or AI movement by accident.
+- Offline progression while the application is closed is not part of the MVP architecture unless separately approved. Do not calculate it from the system clock by default.
+- Focus-loss auto-pause, pause availability during combat and save-on-quit behavior remain product decisions.
+
+### 30.5 World identity, authored MVP and future generation boundary
+
+For the MVP:
+- Treat the compact connected neighborhood as a deliberately authored or controlled world sample.
+- Give the run a stable world identity and each persistent authored entity a stable ID consistent with Section 28.
+- Keep world identity, run identity, content/build version and save-schema version as distinct fields; they answer different compatibility questions.
+- A new run creates a new run identity. Loading restores the identity recorded in the save rather than silently generating a different world.
+- Do not introduce production-scale chunk streaming, procedural city generation or seed-based district assembly as an MVP dependency.
+
+For the longer-term product direction:
+- A future generated city may require a world seed, generator version, content catalog version and deterministic mapping from generated coordinates/regions to persistent IDs.
+- Seed alone is not sufficient for compatibility if generation algorithms, content definitions or placement rules change.
+- Any future generator must define how authored exceptions, player modifications, removed content and persistent entities reconcile across versions.
+- Keep these future concerns behind a documented world-construction boundary so the authored MVP does not carry a speculative procedural-generation framework.
+
+Whether a seed is user-visible, fixed, random or selected per run remains OPEN for the full-product design and is not required for the authored MVP sample.
+
+### 30.6 Save/load consistency across lifecycle transitions
+
+- SaveCoordinator requests a snapshot only from a stable lifecycle state and at a defined transaction boundary.
+- A snapshot must identify the world/run it belongs to and include the relevant content/build compatibility metadata defined by the eventual save contract.
+- Loading should validate the envelope and references before mutating the active session; construct/restore into an isolated target session where practical.
+- Do not permit two overlapping save/load operations to race over the same active session or file set. Serialize or explicitly reject conflicting lifecycle operations.
+- If save is allowed during gameplay, define whether simulation is paused or continues while the snapshot is captured. The snapshot must still represent one coherent logical point in time.
+- A successful file write is not equivalent to a successful session transition; report save completion and load activation as separate confirmed outcomes.
+- Exact save triggers and player-facing behavior remain governed by Section 28.8 and future product decisions.
+
+### 30.7 Verification scenarios
+
+Design and later test the following cases:
+- create a new authored MVP run and verify its world/run identities are unique and internally consistent;
+- pause and resume repeatedly without simulation-time drift;
+- compare survival progression across different render frame rates while holding simulation elapsed time constant;
+- simulate a long frame stall and verify the bounded catch-up policy;
+- lose focus/minimize/resume under each approved focus policy;
+- request save during a multi-domain transaction and verify a coherent snapshot boundary;
+- reject overlapping save/load requests without corrupting the active session;
+- load a save for the same authored world and verify identity/reference integrity;
+- reject or recover from a save whose world/content compatibility metadata is unsupported;
+- verify that application closure does not create unintended offline progression;
+- confirm that the MVP world path does not invoke or depend on a future procedural city generator.
+
+These are planned verification scenarios, not completed tests.
+
+### 30.8 Current status and open items
+
+- Session lifecycle ownership and candidate states: **DEFINED / PROPOSED**.
+- Separation of render, physics, simulation, session and real-time clocks: **DEFINED / PROPOSED**.
+- Frame-rate-independent progression and bounded catch-up principles: **DEFINED / PROPOSED**.
+- MVP authored-world versus future procedural-generation boundary: **DEFINED / PROPOSED**.
+- Exact pause/focus-loss/quit policy, game-time scale, calendar semantics and offline progression: **OPEN / product decisions**.
+- Fixed-step size, catch-up limits, time accumulation implementation and deterministic guarantees: **OPEN / implementation and profiling**.
+- World/run identity fields and compatibility metadata: **PROPOSED / to be reconciled with the final save schema**.
+- Godot-specific lifecycle/time API validation: **NOT RUN**.
+- Runtime, frame-rate variance, stall, save/load and identity tests: **NOT RUN**.
+- This section authorizes no project scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
+
