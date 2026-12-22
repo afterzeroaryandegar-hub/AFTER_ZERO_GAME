@@ -1553,3 +1553,14 @@ This is an initial single-slot persistence implementation, not a final save arch
 The initial survival loop now has a consequence: if hunger or thirst reaches zero, the player takes 5 health damage every 5 seconds until the depleted meter is restored or health reaches zero. This is a prototype tuning value, not a final balance decision. At zero health the player enters a terminal death state, movement and interaction stop, and R reloads the main scene. The zombie stops pursuing/attacking a dead target. Dead player state cannot be saved.
 
 A headless integration script at `tests/smoke_test.gd` is intended to validate main-scene instantiation, required scene objects and groups, save/load value round-trip, backup rotation and corrupt-primary fallback, rejection of dead saves, and starvation damage. It protects pre-existing user save files by moving them aside and restoring them after the test; it aborts if preservation cannot be guaranteed. GitHub Actions now runs this suite after import and scene launch and watches the `tests/**` path. The test suite is committed but has not run. Godot parse/runtime correctness is still unverified until the workflow actually executes on a runner.
+
+
+---
+
+## Production implementation status addendum — 2026-12-23
+
+The earlier draft statements in this document that prohibit implementation before management stages 0–8 are superseded by the approved production authorization in `docs/PRODUCT_SCOPE.md` and DEC-065. They are retained as historical draft text, not an active production gate.
+
+The current production branch has a bounded MVP implementation in progress. Source systems now cover the first survival loop, searchable resource containers, a limited inventory, a one-step safehouse progression outcome, a supply-run objective, pause/save controls, and a Windows export configuration. This does not mean the long-term product architecture is fully implemented: city streaming, full community simulation, succession, advanced zombie perception, and other deferred systems remain outside the MVP.
+
+The architecture remains a draft where its open decisions are explicitly marked. The current renderer is still a provisional Compatibility choice, not a benchmark-approved final selection. The Windows export preset is committed, but no exported binary or runtime verification is claimed.
