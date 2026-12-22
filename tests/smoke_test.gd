@@ -129,11 +129,19 @@ func _run_tests() -> void:
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
 
 		if food_pickup != null:
-			food_pickup.call("collect", player)
-			_check(is_equal_approx(float(player.get("hunger")), 74.5), "Food pickup restores hunger")
+			player.global_position = (food_pickup as Node3D).global_position
+			player.call("_try_interact")
+			_check(is_equal_approx(float(player.get("hunger")), 74.5), "E-key interaction collects nearby food and restores hunger")
+			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Food collection provides contextual interaction feedback")
+			await process_frame
+			_check(not is_instance_valid(food_pickup), "Collected food pickup is removed from the active scene")
 		if water_pickup != null:
-			water_pickup.call("collect", player)
-			_check(is_equal_approx(float(player.get("thirst")), 91.25), "Water pickup restores thirst")
+			player.global_position = (water_pickup as Node3D).global_position
+			player.call("_try_interact")
+			_check(is_equal_approx(float(player.get("thirst")), 91.25), "E-key interaction collects nearby water and restores thirst")
+			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Water collection provides contextual interaction feedback")
+			await process_frame
+			_check(not is_instance_valid(water_pickup), "Collected water pickup is removed from the active scene")
 
 		player.set("health", 66)
 		player.set("hunger", 22.0)
