@@ -815,3 +815,129 @@ Before persistence can be considered production-ready, test at minimum:
 - Godot API/platform behavior validation: **NOT RUN**.
 - Implementation, corruption tests and runtime round-trip tests: **NOT RUN**.
 - This section authorizes no project scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
+
+
+## 29. Runtime system boundaries and data/event flow (proposed) — 2026-12-22
+
+**Purpose:** connect the existing scene-ownership, zombie, interaction and persistence proposals into one coherent runtime model. This section defines technical responsibility and communication boundaries; it does not add or approve new gameplay features, balance values, or player-facing rules.
+
+### 29.1 Authority and ownership map
+
+| System/domain | Owns and may change | Must not own |
+|---|---|---|
+| SessionController | Session lifecycle, pause/resume transitions, high-level orchestration and controlled system startup/shutdown | Individual survival, inventory, combat or AI rules |
+| WorldRoot / WorldStateRegistry | Active world instances, world identity, spatial registries and references to persistent world entities | Player inventory, UI presentation or global gameplay rules |
+| PlayerActor | Movement, physical collision, facing/orientation and player-local action requests | Authoritative item definitions, world loot state or save-file operations |
+| SurvivalState | The authoritative mutable values and rules for the MVP-exposed hunger/thirst needs; emits threshold/state changes | HUD widgets, input handling or direct world-object mutation |
+| Health/Damage domain | Health state, damage acceptance, recovery/death transition requests, and damage-source validation according to approved rules | Zombie perception, UI layout or persistence file operations |
+| InventoryState | Owned item quantities and approved inventory constraints; accepts validated add/remove/consume commands | World search decisions, item UI layout or direct file writes |
+| InteractionCoordinator | Candidate selection, request routing and shared interaction validation policy | Owning the mutable state of every door/container/resource object |
+| Interactable entity | Its own interaction conditions and mutable local state; exposes a narrow interaction and persistence contract | Player input polling, HUD control or global session lifecycle |
+| ZombieActor / AI | Its local state machine, perception result handling, navigation intent, movement and attack request | Direct mutation of player health/inventory or save data |
+| WorldStimulus service (proposed) | Short-lived world stimuli such as noise observations, with position, strength/category and expiry | Deciding how every zombie reacts or changing zombie state directly |
+| ShelterProgression | The approved minimal MVP shelter/community outcome and its transition rules | Full settlement simulation or UI widget state |
+| UI / Audio presentation | Rendered feedback from state and events; player intent emission | Authoritative gameplay state or persistence |
+| SaveCoordinator | Snapshot orchestration, schema validation, file transaction, backup, migration and recovery | Deciding gameplay rules or silently repairing ambiguous domain data |
+
+A domain is the single authority for its mutable state. Other systems submit commands or consume read-only snapshots/events rather than writing into its internal fields.
+
+### 29.2 Command, event and query separation
+
+Use three distinct communication concepts:
+- **Command:** a request to perform an action that may be rejected (for example, interact, consume item, apply damage, open door, save session). The receiving domain validates it and returns an explicit result.
+- **Event:** a fact that has already occurred (for example, item added, door opened, need threshold crossed, zombie detected stimulus, player damaged, shelter outcome changed). Events notify interested systems; they are not requests and should not be used as an implicit permission to mutate unrelated domains.
+- **Query/snapshot:** read-only information needed for presentation or decision-making (for example, current hunger/thirst display values, interaction candidate metadata, world registry lookup, save snapshot). Queries must not mutate gameplay state.
+
+Prefer direct typed calls for tightly owned local operations and signals/events for cross-domain notifications. Do not introduce a general-purpose message bus unless the concrete number of producers/consumers justifies it. Event payloads should be small, typed, version-independent runtime data; do not pass scene-node references into the save schema.
+
+### 29.3 Representative gameplay data flows
+
+**Player interaction**
+1. Player input emits an interaction intent.
+2. InteractionProbe identifies a candidate using current range/visibility rules.
+3. InteractionCoordinator routes the request to that candidate.
+4. The interactable revalidates range, line of sight, availability and its current state at activation time.
+5. The interactable performs only its owned state transition and returns a result.
+6. If successful, it emits a domain event; InventoryState or another owner receives an explicit validated command if the interaction grants or consumes a resource.
+7. UI/audio react to the result/event. They do not decide whether the interaction succeeded.
+
+**Zombie perception and attack**
+1. Zombie perception evaluates bounded visual/audio observations.
+2. A relevant observation changes the ZombieActor's local AI state (for example, investigate or pursue).
+3. Navigation produces movement intent; the actor applies movement through its physical controller.
+4. When attack conditions are met, the zombie submits a damage request with source identity and attack context.
+5. Health/Damage validates target, range, timing and applicable approved combat rules, then changes health if accepted.
+6. Damage/health events notify UI/audio and any relevant survival/death orchestration.
+7. Zombie AI never writes player health directly.
+
+**Survival and resource consumption**
+1. SurvivalState advances only the MVP-exposed need simulation using the approved time model.
+2. It emits a threshold/state-change event when a relevant boundary is crossed, not an unbounded per-frame stream.
+3. HUD displays the read-only values and warnings.
+4. A consume request is validated by InventoryState and the relevant gameplay domain; inventory quantity and need state must be changed through a controlled transaction so one cannot update while the other fails.
+5. SaveCoordinator captures a consistent snapshot only after any in-progress gameplay transaction has reached a defined safe boundary.
+
+The time model, update rates, numerical need rates and exact thresholds remain governed by product decisions and are not specified here.
+
+### 29.4 Update cadence and performance boundaries
+
+- Separate frame-sensitive presentation/physics work from lower-frequency decision work. Player movement and collision follow the engine's appropriate physics cadence; UI presentation follows the rendered frame or change notifications.
+- Zombie perception and path refresh should be budgeted and staggered rather than recomputed indiscriminately every rendered frame. Exact cadence and population limits require profiling.
+- Survival simulation should use a controlled elapsed-time accumulator or equivalent deterministic time source, not frame count, so results do not vary with rendering FPS. Exact tick size and offline/pause behavior remain open.
+- World stimuli should have bounded lifetime and should be discarded after expiry; consumers should avoid scanning every stimulus every frame.
+- Do not let quality presets change simulation cadence, zombie population, need progression or gameplay outcomes.
+- Any deferred/off-screen update optimization must preserve causality when the player can observe the result. It must not teleport actors, skip required attacks or create state changes that contradict visible elapsed time.
+- Avoid unbounded per-frame allocations, repeated full-world searches and per-frame path recomputation. Measure before selecting optimization complexity.
+
+### 29.5 State transition and transaction integrity
+
+- A state transition should have one authoritative owner and an explicit accepted/rejected result.
+- Multi-domain actions (such as consuming a resource to change a need) require a defined transaction order and failure behavior; do not perform half of the action if the other half is rejected.
+- Event publication should occur after the authoritative state change succeeds. A rejected command must not emit a success event.
+- Events that may be triggered repeatedly should define idempotency or duplicate suppression where needed.
+- Pause, resume, load, restart and shutdown transitions should be orchestrated by SessionController so systems do not continue advancing while the session is in a non-running state. The exact pause policy is a product rule and remains open.
+- Save snapshots must be captured at a consistent boundary and must not serialize a half-completed cross-domain transaction.
+
+### 29.6 Dependency direction and cycle prevention
+
+Recommended dependency direction:
+- Input/UI -> command or intent -> owning gameplay domain.
+- Gameplay domain -> typed event -> UI/audio/other interested domains.
+- AI -> observation/command -> damage/interaction domains; never direct mutation of player state.
+- SessionController -> lifecycle orchestration -> domains.
+- SaveCoordinator -> read-only snapshot requests and validated restore contracts -> domains.
+- Static definitions -> runtime domains as read-only configuration.
+
+Avoid circular ownership (for example, SurvivalState calling HUD methods, ZombieActor reaching into PlayerActor health fields, or an interactable directly editing inventory internals). Where two domains need to coordinate, introduce a narrow coordinator or explicit command/result contract rather than a broad global singleton.
+
+### 29.7 Failure handling and diagnostics
+
+- Every command that can fail should return a reason category suitable for logs and, where relevant, a player-facing message.
+- Distinguish expected rejection (out of range, unavailable, insufficient quantity, invalid state) from technical failure (missing definition, invalid reference, unexpected exception/error).
+- Do not convert technical errors into silent success or silently discard required state.
+- Diagnostics should include relevant stable IDs and system/domain context, but avoid unnecessary personal data.
+- Repeated failures should be rate-limited in logs where appropriate; do not hide the first actionable failure.
+- Runtime error handling must not claim a save, interaction, damage or state transition succeeded unless the owning domain confirms success.
+
+### 29.8 Architecture verification plan
+
+Before implementation approval, prepare design-level sequence diagrams or equivalent test cases for:
+- successful and rejected interaction with a searchable container;
+- resource consumption where inventory and survival state must update together;
+- zombie stimulus -> investigate/pursue -> attack request -> accepted/rejected damage;
+- pause/resume and session shutdown without background simulation drift;
+- save snapshot during/after a cross-domain action;
+- missing or duplicate stable ID and unresolved static definition;
+- high zombie count with staggered perception/path updates and no player-visible causality violation.
+
+At implementation time, add unit/integration tests around command validation, state ownership, event order, transaction rollback/failure, and deterministic time progression. These are planned tests, not completed tests.
+
+### 29.9 Current status and open items
+
+- Domain ownership and dependency direction: **DEFINED / PROPOSED**.
+- Command/event/query distinction and representative flows: **DEFINED / PROPOSED**.
+- Update cadence principles and transaction integrity: **DEFINED / PROPOSED**.
+- Exact tick rates, simulation values, AI cadence, population limits and combat rules: **OPEN / governed by product decisions and profiling**.
+- Godot-specific implementation/API validation: **NOT RUN**.
+- Unit, integration, performance and runtime tests: **NOT RUN**.
+- No implementation, scaffold or production assets are authorized by this section; Stage 0–8 gate and explicit production-plan approval remain mandatory.
