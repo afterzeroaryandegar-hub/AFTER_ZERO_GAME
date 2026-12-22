@@ -305,3 +305,43 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - HUD: added explicit survival state feedback (`HUNGRY`, `THIRSTY`, `STARVING`, `DEHYDRATED`, or `SURVIVAL STABLE`) alongside the numeric meters.
 - Added regression-test source coverage for no-op pickup preservation, independent decay, bounded recovery, invalid restoration rejection, depletion timing, simultaneous depletion behavior, recovery before the damage tick, and HUD warning/recovery feedback.
 - This closes the four Stage 5 source work packages (health, need decay, depletion consequences, and recovery/HUD integration) within the approved MVP scope. Godot parser/runtime and smoke execution remain unverified; this record describes source implementation and review only.
+
+
+## Integrated MVP production closure pass — stages 5–10 — 2026-12-23
+
+### Stage 5 — Survival (four work packages)
+- Health integrity and death state; independent hunger/thirst decay; shared non-blockable depletion damage; bounded recovery and survival HUD warnings.
+- Food/water pickups are only consumed when they produce a real stat increase.
+- Source implementation and regression assertions recorded in the preceding Survival completion pass.
+
+### Stage 6 — Exploration and loot (four work packages)
+- Added stable-ID searchable containers for food, water and scrap to the authored neighborhood.
+- Added a validated, stack-limited inventory with explicit add/remove/snapshot/restore APIs.
+- Added inventory consumption controls for food and water; full survival meters do not consume items.
+- Added inventory counts and contextual loot feedback to the HUD; searched containers hide and disable collision.
+
+### Stage 7 — Shelter and progression (three work packages)
+- Added a one-step safehouse upgrade requiring three scrap.
+- Added a visible barricade state after the upgrade; the upgrade is capped and cannot be purchased repeatedly.
+- Persisted the shelter level and consumed upgrade material in the versioned save state.
+
+### Stage 8 — Objective and gameplay loop (three work packages)
+- Added the bounded MVP supply-run objective: obtain at least one food and one water item, then return to the safehouse.
+- The objective only completes through safehouse interaction; completion is surfaced in the HUD and stops further run simulation.
+- Restart from the terminal state clears the run save and resets inventory/objective state.
+
+### Stage 9 — UI and player experience (three work packages)
+- Expanded the HUD with survival warnings, inventory quantities and objective state.
+- Added Escape pause/resume, manual save, restart, quit and master-volume control.
+- Added visible key prompts for searching, consuming resources, shelter upgrade and pause.
+
+### Stage 10 — Integration and Windows delivery preparation (four work packages)
+- Upgraded persistence to schema version 2 for inventory, searched-container state, safehouse progression and objective completion; schema version 1 remains readable.
+- Added validation for inventory keys/stack bounds, container-state types, shelter level and objective state before applying a save.
+- Added a Windows Desktop x86_64 export preset and a reproducible Windows batch build helper.
+- Added release gates and build provenance instructions. **No Windows executable has been exported in this environment**; the Godot 4.8 editor/export templates and a Windows runtime are required to finish the binary release gate.
+
+### Verification boundary
+- Source changes and smoke-test coverage are committed. The Godot executable is not installed in the assistant execution environment; GitHub Actions is still not used because the account quota was previously exhausted.
+- Godot parser/import, runtime integration, smoke execution, Windows export, and target-device performance remain NOT RUN / NOT VERIFIED. No exported build or runtime success is claimed.
+- The MVP scope remains bounded: no full city generation, deep community simulation, generational succession, multiplayer, or large-scale horde systems were added.
