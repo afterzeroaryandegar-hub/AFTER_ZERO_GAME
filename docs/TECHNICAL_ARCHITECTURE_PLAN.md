@@ -1579,7 +1579,7 @@ The production save contract now captures player health/needs/position, inventor
 
 ### 1. Engine and renderer baseline
 
-- **Engine:** Godot 4.8 — CONFIRMED as the MVP engine baseline by the user (DEC-066).
+- **Engine:** Godot 4.8 — CONFIRMED as the MVP engine baseline in the approved Stage 3 technical baseline. (DEC-066 refers to the later final-game personal playtest policy, not the engine choice.)
 - **Renderer:** Godot Compatibility / GL Compatibility — SELECTED as the initial MVP validation baseline. It is the lowest-risk starting configuration for the known Intel UHD integrated graphics target and is already configured in `project.godot`.
 - The Compatibility choice is a selected baseline for the first integrated build, not a benchmark pass. The Godot validation gate must check import, scene launch, rendering correctness, exported build and performance. Change renderer only if measured failure or a material visual requirement justifies it; record any change as a decision.
 - No parallel engine migration or renderer experimentation is authorized while the current baseline is being validated.
