@@ -170,10 +170,10 @@ script = ExtResource("3_hud")
 [node name="StatusLabel" type="Label" parent="HUD"]
 offset_left = 24.0
 offset_top = 20.0
-offset_right = 620.0
-offset_bottom = 86.0
-theme_override_font_sizes/font_size = 22
-text = "HEALTH  100 / 100     HUNGER  100     THIRST  100\nWASD: MOVE   SPACE: ATTACK   SHIFT: GUARD   E: INTERACT / SAVE"
+offset_right = 920.0
+offset_bottom = 190.0
+theme_override_font_sizes/font_size = 17
+text = "HEALTH  100 / 100     HUNGER  100     THIRST  100\nWASD: MOVE   SPACE: ATTACK   SHIFT: GUARD   E: SEARCH / SAVE\nF: EAT   G: DRINK   B: UPGRADE SHELTER   ESC: PAUSE"
 
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 script = ExtResource("7_pause_menu")
