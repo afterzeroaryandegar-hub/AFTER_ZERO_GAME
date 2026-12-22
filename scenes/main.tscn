@@ -153,4 +153,4 @@ offset_top = 20.0
 offset_right = 620.0
 offset_bottom = 86.0
 theme_override_font_sizes/font_size = 22
-text = "HEALTH  100 / 100     HUNGER  100     THIRST  100\nE: INTERACT / SAVE AT SAFEHOUSE"
+text = "HEALTH  100 / 100     HUNGER  100     THIRST  100\nWASD: MOVE   SPACE: ATTACK   E: INTERACT / SAVE"
