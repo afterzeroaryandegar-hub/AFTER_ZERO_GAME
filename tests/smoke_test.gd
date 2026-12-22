@@ -22,7 +22,85 @@ func _run_tests() -> void:
 
 	if not _preserve_existing_save_files():
 		push_error("Unable to safely preserve existing save files; aborting tests.")
-		_restore_existing_save_files()
+		if player != null and food_cache != null and water_cache != null and scrap_cache != null and safehouse != null:
+		if zombie != null:
+			zombie.set_physics_process(false)
+		player.set("health", 100)
+		player.set("hunger", 100.0)
+		player.set("thirst", 100.0)
+		InventoryManager.clear()
+		SessionController.reset_run()
+		_check(InventoryManager.add_item(&"invalid_item", 1) == 0, "Inventory rejects unsupported item identifiers")
+		_check(InventoryManager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
+		_check(InventoryManager.get_count(&"food") == 99, "Inventory reports the clamped food stack")
+		InventoryManager.clear()
+
+		player.global_position = (food_cache as Node3D).global_position
+		player.call("_try_interact")
+		_check(InventoryManager.get_count(&"food") == 2, "Player interaction searches a food container and adds its loot")
+		_check(bool(food_cache.get("searched")), "Successful container search marks the container searched")
+		_check(str(player.get("interaction_message")) == "FOUND 2 FOOD", "Container search reports the found item and quantity")
+		player.call("_try_interact")
+		_check(InventoryManager.get_count(&"food") == 2, "A searched container cannot duplicate its loot")
+		_check(str(player.get("interaction_message")) == "ALREADY SEARCHED", "Repeated search reports the searched state")
+
+		player.global_position = (water_cache as Node3D).global_position
+		player.call("_try_interact")
+		_check(InventoryManager.get_count(&"water") == 2, "Water container adds water to inventory")
+		player.global_position = (scrap_cache as Node3D).global_position
+		player.call("_try_interact")
+		_check(InventoryManager.get_count(&"scrap") == 3, "Scrap container supplies the shelter upgrade resource")
+
+		player.set("hunger", 10.0)
+		player.call("_consume_inventory_item", &"food", &"hunger", 35.0)
+		_check(is_equal_approx(float(player.get("hunger")), 45.0), "Food item consumption restores hunger")
+		_check(InventoryManager.get_count(&"food") == 1, "Successful food consumption removes one inventory item")
+		player.set("thirst", 20.0)
+		player.call("_consume_inventory_item", &"water", &"thirst", 35.0)
+		_check(is_equal_approx(float(player.get("thirst")), 55.0), "Water item consumption restores thirst")
+		_check(InventoryManager.get_count(&"water") == 1, "Successful water consumption removes one inventory item")
+		player.set("hunger", 100.0)
+		player.call("_consume_inventory_item", &"food", &"hunger", 35.0)
+		_check(InventoryManager.get_count(&"food") == 1, "Full survival stat does not consume inventory food")
+
+		player.global_position = (safehouse as Node3D).global_position
+		_check(bool(safehouse.call("upgrade", player)), "Safehouse upgrades when the required scrap is available")
+		_check(int(safehouse.get("progress_level")) == 1, "Safehouse progression reaches its single MVP upgrade level")
+		_check(InventoryManager.get_count(&"scrap") == 0, "Safehouse upgrade consumes the required scrap")
+		_check(not bool(safehouse.call("upgrade", player)), "Safehouse cannot exceed its MVP progression cap")
+		_check(SessionController.complete_at_safehouse(), "Supply objective completes with food and water at the safehouse")
+		_check(SessionController.objective_completed, "Session records the completed supply-run objective")
+		hud.call("_refresh_status")
+		_check(status_label.text.contains("OBJECTIVE COMPLETE"), "HUD displays the completed supply-run objective")
+		safehouse.call("interact", player)
+		_check(str(player.get("interaction_message")).contains("SUPPLY RUN COMPLETE"), "Safehouse return reports the completed supply run")
+
+		var pause_overlay: Control = pause_menu.get_node_or_null("PauseOverlay") as Control
+		_check(pause_overlay != null, "Pause menu creates its overlay")
+		pause_menu.call("_set_paused", true)
+		_check(get_tree().paused and pause_overlay.visible, "Pause menu pauses the game and shows its overlay")
+		pause_menu.call("_set_paused", false)
+		_check(not get_tree().paused and not pause_overlay.visible, "Resume clears pause state and hides the overlay")
+
+		InventoryManager.clear()
+		SessionController.objective_completed = false
+		safehouse.call("restore_progress", 0)
+		food_cache.call("restore_searched", false)
+		water_cache.call("restore_searched", false)
+		scrap_cache.call("restore_searched", false)
+		_check(save_manager.call("load_game", player), "Versioned save restores the MVP world-state snapshot")
+		await process_frame
+		_check(InventoryManager.get_count(&"food") == 1 and InventoryManager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
+		_check(InventoryManager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
+		_check(bool(food_cache.get("searched")) and bool(water_cache.get("searched")) and bool(scrap_cache.get("searched")), "Save/load restores each searchable container state")
+		_check(int(safehouse.get("progress_level")) == 1, "Save/load restores safehouse progression")
+		_check(SessionController.objective_completed, "Save/load restores completed objective state")
+		_check(_has_physical_key_binding(&"pause", KEY_ESCAPE), "Pause action is bound to Escape")
+		_check(_has_physical_key_binding(&"consume_food", KEY_F), "Food consumption is bound to F")
+		_check(_has_physical_key_binding(&"consume_water", KEY_G), "Water consumption is bound to G")
+		_check(_has_physical_key_binding(&"upgrade_shelter", KEY_B), "Shelter upgrade is bound to B")
+
+	_restore_existing_save_files()
 		quit(1)
 		return
 
@@ -44,12 +122,20 @@ func _run_tests() -> void:
 	var water_pickup: Node = main_scene.get_node_or_null("WaterPickup")
 	var hud: Node = main_scene.get_node_or_null("HUD")
 	var status_label: Label = main_scene.get_node_or_null("HUD/StatusLabel") as Label
+	var food_cache: Node = main_scene.get_node_or_null("FoodCache")
+	var water_cache: Node = main_scene.get_node_or_null("WaterCache")
+	var scrap_cache: Node = main_scene.get_node_or_null("ScrapCache")
+	var pause_menu: Node = main_scene.get_node_or_null("PauseMenu")
 	_check(player != null, "Player instance exists")
 	_check(zombie != null, "Zombie instance exists")
 	_check(safehouse != null, "Safehouse instance exists")
 	_check(food_pickup != null, "Food pickup instance exists")
 	_check(water_pickup != null, "Water pickup instance exists")
 	_check(hud != null and status_label != null, "HUD and status label exist")
+	_check(food_cache != null and water_cache != null and scrap_cache != null, "Three searchable loot containers exist")
+	_check(pause_menu != null, "Pause menu exists")
+	_check(root.get_node_or_null("InventoryManager") != null, "InventoryManager autoload exists")
+	_check(root.get_node_or_null("SessionController") != null, "SessionController autoload exists")
 
 	if player != null:
 		_check(get_nodes_in_group("safehouses").size() == 1, "Safehouse registers its interaction group")
