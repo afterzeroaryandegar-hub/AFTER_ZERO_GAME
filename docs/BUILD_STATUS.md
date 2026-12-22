@@ -378,3 +378,10 @@ The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EX
 - The latest 20 GitHub Actions runs (61–80) all concluded failure. The latest job completed before runner assignment (`runner_id: 0`, no steps); its job log is unavailable (404). The precise cause is **unknown** from available evidence; quota exhaustion is not asserted as verified.
 - The current integration does not expose a workflow-dispatch action. No dispatch or rerun was performed.
 - Import/parser, runtime launch, all 153 smoke assertions, runtime persistence/migrations, Windows export, clean launch, and target-device performance remain **NOT RUN / NOT VERIFIED**. P0 remains OPEN and environment-blocked.
+
+
+## Source-level verification correction — 2026-12-23
+
+- A direct count of `_check(...)` call sites in `tests/smoke_test.gd` found **153** assertion calls (one helper declaration is separate); no built-in `assert(...)` calls are present. Previous references to 154 were off by one and have been corrected in active documentation.
+- Six scene files passed static consistency checks for declared `load_steps`, tracked external resource paths, and SubResource ID references. This is not a Godot import or runtime pass.
+- Details and the explicit verification boundary are recorded in `docs/P0_EXECUTION_ENVIRONMENT_AUDIT.md`.
