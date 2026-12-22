@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=23 format=3]
 
 [sub_resource type="BoxMesh" id="BoxMesh_building"]
 size = Vector3(7.0, 4.0, 6.0)
@@ -50,6 +50,36 @@ roughness = 1.0
 [sub_resource type="StandardMaterial3D" id="Material_foliage"]
 albedo_color = Color(0.20, 0.30, 0.20, 1)
 roughness = 1.0
+
+
+[sub_resource type="BoxMesh" id="BoxMesh_window"]
+size = Vector3(1.15, 0.9, 0.12)
+[sub_resource type="BoxMesh" id="BoxMesh_door"]
+size = Vector3(1.0, 1.9, 0.14)
+[sub_resource type="BoxMesh" id="BoxMesh_awning"]
+size = Vector3(2.4, 0.22, 1.0)
+[sub_resource type="CylinderMesh" id="CylinderMesh_lamp"]
+top_radius = 0.07
+bottom_radius = 0.09
+height = 3.8
+radial_segments = 6
+[sub_resource type="SphereMesh" id="SphereMesh_lamp"]
+radius = 0.22
+height = 0.44
+radial_segments = 6
+rings = 3
+[sub_resource type="StandardMaterial3D" id="Material_glass"]
+albedo_color = Color(0.12, 0.18, 0.19, 1)
+roughness = 0.35
+[sub_resource type="StandardMaterial3D" id="Material_trim"]
+albedo_color = Color(0.16, 0.15, 0.13, 1)
+roughness = 1.0
+[sub_resource type="StandardMaterial3D" id="Material_door"]
+albedo_color = Color(0.28, 0.20, 0.14, 1)
+roughness = 1.0
+[sub_resource type="StandardMaterial3D" id="Material_lamp"]
+albedo_color = Color(0.30, 0.29, 0.24, 1)
+roughness = 0.9
 
 [node name="NeighborhoodBlockout" type="Node3D"]
 
@@ -151,3 +181,64 @@ material_override = SubResource("Material_wood")
 position = Vector3(0, 2.1, 0)
 mesh = SubResource("SphereMesh_canopy")
 material_override = SubResource("Material_foliage")
+
+[node name="WestWindowLeft" type="MeshInstance3D" parent="HouseWest"]
+position = Vector3(-1.9, 0.45, 3.06)
+mesh = SubResource("BoxMesh_window")
+material_override = SubResource("Material_glass")
+[node name="WestWindowRight" type="MeshInstance3D" parent="HouseWest"]
+position = Vector3(1.9, 0.45, 3.06)
+mesh = SubResource("BoxMesh_window")
+material_override = SubResource("Material_glass")
+[node name="WestDoor" type="MeshInstance3D" parent="HouseWest"]
+position = Vector3(0, -1.0, 3.07)
+mesh = SubResource("BoxMesh_door")
+material_override = SubResource("Material_door")
+[node name="EastWindowLeft" type="MeshInstance3D" parent="HouseEast"]
+position = Vector3(-1.9, 0.45, 3.06)
+mesh = SubResource("BoxMesh_window")
+material_override = SubResource("Material_glass")
+[node name="EastWindowRight" type="MeshInstance3D" parent="HouseEast"]
+position = Vector3(1.9, 0.45, 3.06)
+mesh = SubResource("BoxMesh_window")
+material_override = SubResource("Material_glass")
+[node name="EastDoor" type="MeshInstance3D" parent="HouseEast"]
+position = Vector3(0, -1.0, 3.07)
+mesh = SubResource("BoxMesh_door")
+material_override = SubResource("Material_door")
+[node name="ShopWindowLeft" type="MeshInstance3D" parent="ShopSouthWest"]
+position = Vector3(-1.9, 0.45, 3.06)
+mesh = SubResource("BoxMesh_window")
+material_override = SubResource("Material_glass")
+[node name="ShopWindowRight" type="MeshInstance3D" parent="ShopSouthWest"]
+position = Vector3(1.9, 0.45, 3.06)
+mesh = SubResource("BoxMesh_window")
+material_override = SubResource("Material_glass")
+[node name="ShopDoor" type="MeshInstance3D" parent="ShopSouthWest"]
+position = Vector3(0, -1.0, 3.07)
+mesh = SubResource("BoxMesh_door")
+material_override = SubResource("Material_door")
+[node name="ShopAwning" type="MeshInstance3D" parent="ShopSouthWest"]
+position = Vector3(0, 0.0, 3.55)
+mesh = SubResource("BoxMesh_awning")
+material_override = SubResource("Material_roof")
+[node name="StreetLampA" type="Node3D" parent="."]
+position = Vector3(-5.5, 0, 7.0)
+[node name="Pole" type="MeshInstance3D" parent="StreetLampA"]
+position = Vector3(0, 1.9, 0)
+mesh = SubResource("CylinderMesh_lamp")
+material_override = SubResource("Material_lamp")
+[node name="Head" type="MeshInstance3D" parent="StreetLampA"]
+position = Vector3(0, 3.9, 0)
+mesh = SubResource("SphereMesh_lamp")
+material_override = SubResource("Material_glass")
+[node name="StreetLampB" type="Node3D" parent="."]
+position = Vector3(5.5, 0, 7.0)
+[node name="Pole" type="MeshInstance3D" parent="StreetLampB"]
+position = Vector3(0, 1.9, 0)
+mesh = SubResource("CylinderMesh_lamp")
+material_override = SubResource("Material_lamp")
+[node name="Head" type="MeshInstance3D" parent="StreetLampB"]
+position = Vector3(0, 3.9, 0)
+mesh = SubResource("SphereMesh_lamp")
+material_override = SubResource("Material_glass")
