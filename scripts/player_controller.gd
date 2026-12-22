@@ -1,15 +1,21 @@
 extends CharacterBody3D
-## Minimal keyboard controller for the first AFTER ZERO 3D foundation.
-## Movement is camera-relative; health is exposed for the first zombie combat loop.
+## Camera-relative player controller and first survival/scavenging prototype.
 
 const MOVE_SPEED: float = 4.5
 const MAX_HEALTH: int = 100
+const MAX_SURVIVAL_STAT: float = 100.0
+# Prototype tuning values; balance is intentionally provisional.
+const HUNGER_DECAY_PER_SECOND: float = 0.04
+const THIRST_DECAY_PER_SECOND: float = 0.06
+const SCAVENGE_RANGE: float = 2.25
 
 @onready var camera: Camera3D = $Camera3D
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 
 var gravity: float = 9.8
 var health: int = MAX_HEALTH
+var hunger: float = MAX_SURVIVAL_STAT
+var thirst: float = MAX_SURVIVAL_STAT
 
 
 func _ready() -> void:
@@ -19,6 +25,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_survival(delta)
+
+	if Input.is_action_just_pressed("interact"):
+		_try_scavenge()
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif velocity.y < 0.0:
@@ -56,6 +67,36 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - maxi(0, amount))
 
 
+func restore_stat(stat_name: StringName, amount: float) -> void:
+	match stat_name:
+		&"hunger":
+			hunger = minf(MAX_SURVIVAL_STAT, hunger + maxf(0.0, amount))
+		&"thirst":
+			thirst = minf(MAX_SURVIVAL_STAT, thirst + maxf(0.0, amount))
+
+
+func _update_survival(delta: float) -> void:
+	hunger = maxf(0.0, hunger - HUNGER_DECAY_PER_SECOND * delta)
+	thirst = maxf(0.0, thirst - THIRST_DECAY_PER_SECOND * delta)
+
+
+func _try_scavenge() -> void:
+	var nearest_pickup: Node3D
+	var nearest_distance: float = SCAVENGE_RANGE
+
+	for candidate in get_tree().get_nodes_in_group("scavenge_pickups"):
+		if not candidate is Node3D:
+			continue
+		var pickup := candidate as Node3D
+		var distance: float = global_position.distance_to(pickup.global_position)
+		if distance <= nearest_distance:
+			nearest_distance = distance
+			nearest_pickup = pickup
+
+	if is_instance_valid(nearest_pickup) and nearest_pickup.has_method("collect"):
+		nearest_pickup.call("collect", self)
+
+
 func _configure_input() -> void:
 	_bind_key("move_forward", KEY_W)
 	_bind_key("move_forward", KEY_UP)
@@ -65,6 +106,7 @@ func _configure_input() -> void:
 	_bind_key("move_left", KEY_LEFT)
 	_bind_key("move_right", KEY_D)
 	_bind_key("move_right", KEY_RIGHT)
+	_bind_key("interact", KEY_E)
 
 
 func _bind_key(action_name: StringName, keycode: Key) -> void:
