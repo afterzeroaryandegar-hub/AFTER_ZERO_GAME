@@ -1,0 +1,46 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/safehouse_controller.gd" id="1_safehouse"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(5.0, 0.25, 4.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall"]
+size = Vector3(5.0, 2.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_roof"]
+size = Vector3(5.2, 0.2, 4.2)
+
+[sub_resource type="StandardMaterial3D" id="Material_safehouse"]
+albedo_color = Color(0.36, 0.31, 0.24, 1)
+roughness = 1.0
+
+[node name="Safehouse" type="Node3D"]
+script = ExtResource("1_safehouse")
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.125, 0)
+mesh = SubResource("BoxMesh_floor")
+material_override = SubResource("Material_safehouse")
+
+[node name="BackWall" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.2, -1.9)
+mesh = SubResource("BoxMesh_wall")
+material_override = SubResource("Material_safehouse")
+
+[node name="LeftWall" type="MeshInstance3D" parent="."]
+position = Vector3(-2.4, 1.2, 0)
+rotation = Vector3(0, 1.570796, 0)
+mesh = SubResource("BoxMesh_wall")
+material_override = SubResource("Material_safehouse")
+
+[node name="RightWall" type="MeshInstance3D" parent="."]
+position = Vector3(2.4, 1.2, 0)
+rotation = Vector3(0, 1.570796, 0)
+mesh = SubResource("BoxMesh_wall")
+material_override = SubResource("Material_safehouse")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.3, 0)
+mesh = SubResource("BoxMesh_roof")
+material_override = SubResource("Material_safehouse")
