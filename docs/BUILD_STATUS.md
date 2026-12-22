@@ -80,3 +80,8 @@ The current execution environment does not contain a Godot binary and cannot rea
 - HUD displays contextual interaction/save feedback.
 - Save format version is currently 1; migration tooling and multi-slot saves are not implemented.
 - All of these behaviors remain **NOT RUNTIME-VERIFIED**. Source consistency checks are not a substitute for executing Godot.
+
+
+## Latest repository consistency pass
+
+The safehouse/save milestone was checked against the committed source files. Scene resource counts match declarations; all referenced source resource paths resolve within the retrieved project files; the SaveManager autoload points to an existing script; the safehouse group and E-key interaction are connected; the save/load fields agree; the safehouse has collision shapes on its three walls; and the HUD reads the player's interaction feedback. These are static repository checks only. The environment has no installed Godot executable, and the latest GitHub Actions job again ended before runner assignment (runner_id 0, no steps). Runtime validation remains blocked.
