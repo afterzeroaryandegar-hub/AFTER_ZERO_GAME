@@ -1,12 +1,12 @@
 # AFTER ZERO — Current-State Audit
 
-**Status:** IN PROGRESS — initial repository and historical-source pass completed; full audit exit gate not yet met.  
+**Status:** COMPLETED — Stage 2 audit exit evidence recorded. Runtime validation remains NOT RUN and is not claimed by this audit.  
 **Audit date:** 2026-12-22  
 **Authority:** This is an evidence-based audit of the repositories and historical Git objects. It does not authorize migration, merging, deletion, engine selection, or implementation.
 
 ## 1. Executive summary
 
-- The new development repository is a clean documentation-only workspace. Its current `main` tree contains four files: `README.md`, `docs/PROJECT_GOVERNANCE.md`, `docs/PRODUCT_SCOPE.md`, and this audit report after creation. It contains no Godot project, gameplay code, or production assets.
+- The new development repository is a clean documentation-only workspace. Its current `main` tree contains four files: `README.md`, `docs/PROJECT_GOVERNANCE.md`, `docs/PRODUCT_SCOPE.md`, and this audit report. It contains no Godot project, gameplay code, or production assets.
 - The legacy repository's current `main` tree contains only `STUDIO_MEMORY/CONVERSATION_ARCHIVE/2026-12-22-memory-protocol.md`. The old 2D game source and project assets are absent from the current branch.
 - The old 2D source is still reachable in Git history (for example commit `0da486f52a3909c3ac8cfefd670d0c311b05fd87` and the initial backup `01dec8df023b18c9dfdd6d773aff0dc576dfe1db`). This is historical evidence, not an active project or a migration source.
 - The legacy memory branch `chore/studio-memory-system` contains the three active root reference files plus older/historical material under `STUDIO_MEMORY/` and `حافظه.md`. The project's declared active references remain `حافظه دائمی.md`, `حافظه شخصی.md`, and `تصمیم های نهایی.md`; extra historical files are not promoted to active authority by this audit.
@@ -158,7 +158,7 @@ No source file, asset, Resource, scene, or workflow from the old repository has 
 The later historical snapshot `4062df04479e2153883fb40bd9f82e89161b21f0` was inspected for the main MVP-relevant systems:
 
 - `WorldGenerator` generates a 50–70 district 2D city layout with deterministic seeds and landmark records. This is outside the approved MVP footprint and is based on 2D coordinates/data; classify as **reference only for future world-generation design**, not code reuse.
-- `WorldStreamer` uses `Node2D`, `Vector2`, and 2D chunk coordinates. A focused static read found an apparent unresolved identifier in `_refresh_chunks()`: it declares `coordinate` but calls `_chunk_id(record_coordinate)` on the next line, where `record_coordinate` is not declared in that function scope. This is a likely GDScript compile blocker. No Godot import/parse was run, so this is a static finding, not a reported runtime test result. The file is **not reusable as-is**.
+- `WorldStreamer` uses `Node2D`, `Vector2`, and 2D chunk coordinates. A focused static read found an apparent unresolved identifier in `_refresh_chunks()`: it declares `coordinate` but calls `_chunk_id(record_coordinate)` on the next line, where `record_coordinate` is not declared in that function scope. The comparison snapshot from PR #19 uses `_chunk_id(coordinate)` at the same location; the unresolved identifier appears in the later PR #22 head. This is a likely GDScript compile blocker. No Godot import/parse was run, so this is a static finding, not a reported runtime test result. The file is **not reusable as-is**.
 - The advanced `SaveSystem` uses schema 9, type/range validation, temporary-file writes, backup recovery, and migration hooks. These are useful **design references for re-authoring** a new save contract, but the code is tied to the old 2D scene model and was not runtime-tested on PR #22's head.
 - The advanced `SurvivalSystem` still exposes hunger, thirst, and fatigue plus inventory/loot interactions. It does not implement the approved six-need system or the approved treatment/infection decisions. Only the basic hunger/thirst interaction concept is **reference-only** for the MVP.
 - The advanced `Zombie` retains 2D raycast perception, noise investigation, group alerts, sprite animation, and 2D navigation/door behavior. Perception-state concepts may be **re-authored** for a 3D navigation stack; the source code is not transferable as-is.
@@ -184,14 +184,17 @@ The later historical snapshot `4062df04479e2153883fb40bd9f82e89161b21f0` was ins
 - **PR #21:** open Draft; the memory-system changes remain on its branch. No merge is performed.
 - **Git history/recovery:** old code is absent from current main but remains reachable in history. No restoration, cherry-pick, branch recreation, or migration is performed.
 
-## 8. Stage 2 exit gate — still open
+## 8. Stage 2 exit review — COMPLETED
 
-Stage 2 must not be marked complete until:
-- the current and relevant historical trees, branches, commits, and PR dependency relationships are reconciled;
-- the selected historical code/assets relevant to the approved MVP receive focused static review and license/provenance checks;
-- the status of all candidate reusable concepts is classified as **re-author**, **reference only**, or **discard** with rationale;
-- runtime/test claims are separated from static evidence, and all unrun checks are explicitly recorded;
-- risks and blockers that affect Stage 3 architecture are documented;
-- the audit report is read back and verified after its final update.
+Stage 2 exit evidence:
+- Current trees and active branches for both repositories were fetched; historical project snapshots and the relevant integration/art-pipeline commit trees were inspected.
+- All 22 legacy PR records were inventoried by state, merge status, base/head, and relevant dependency chain. PR #21 remains open Draft; PR #22 is closed with `merged=false`. No PR was changed or merged.
+- The old 2D baseline and selected later MVP-relevant source files were statically reviewed, including player, zombie, survival, world, save, time/weather, combat, building, world generation, chunk streaming, settings, and survivor systems.
+- Selected art/audio and pipeline manifests were inspected. The font's OFL terms and the MPFB2 code/core-asset licensing distinction were recorded; other prototype asset rights remain unverified and those assets are not approved for reuse.
+- Reusable concepts were classified with rationale in Sections 6.1–6.2: re-author selected logic/patterns, reference-only design concepts, and discard out-of-scope pixel-art/2.5D assets/pipeline.
+- Runtime/visual/performance/device testing is explicitly **NOT RUN**. Static findings are not represented as test results. The PR #22 WorldStreamer unresolved identifier is recorded as a likely static compile blocker.
+- The current-state report was created, updated with focused findings, fetched again from GitHub, and its full content matched the submitted content; the returned blob SHA matched the update result.
 
-Until then, Stage 2 remains **IN PROGRESS** and no game implementation is authorized.
+**Stage 2 is COMPLETE.** The audit establishes the new repository as a documentation-only baseline and the old project as historical reference reachable through Git history. No source, asset, scene, workflow, or branch was migrated or restored. No engine or renderer has been selected.
+
+**Stage 3 — Technical architecture and technology plan — is now the active management stage.** It must evaluate the approved 3D MVP against zero-cost engine/tool options, rendering, scene/world structure, persistence, performance, and pipeline feasibility before any implementation. Game implementation remains unauthorized until Stages 0–8 are complete and the user approves the production plan.
