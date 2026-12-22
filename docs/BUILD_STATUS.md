@@ -362,3 +362,10 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Production stages 4–10 are source-complete within the approved MVP scope. This is not a claim that the MVP is a tested or deliverable binary.
 - The only remaining technical gate is actual Godot 4.8 validation: import/parser, main-scene launch, 154 smoke assertions, save/load and migrations, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target.
 - **Godot validation: NOT RUN / NOT VERIFIED.** The current record does not claim a passing workflow, exported executable, or 40–50 FPS performance result.
+
+
+## Final-product delivery policy — 2026-12-23
+
+The user has directed that their first personal test occur only after the final complete AFTER ZERO game is ready. The MVP described above is an internal foundation milestone, not the user's handoff target. Passing Godot validation does not close the project; it permits continued production toward the full approved product vision. No intermediate manual test is to be requested from the user. See `docs/FINAL_PRODUCT_ROADMAP.md` for the production workstreams and final release gate.
+
+The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EXE, runtime pass, or performance result is claimed.
