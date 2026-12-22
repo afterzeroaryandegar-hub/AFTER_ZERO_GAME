@@ -1,7 +1,7 @@
 # AFTER ZERO — Technical Architecture and Technology Plan
 
-**Status:** Draft — Stage 3 in progress.  
-**Decision state:** Godot 4.8 is the preferred engine candidate, not yet a final approved engine decision. Renderer is deliberately unselected.  
+**Status:** Stage 3 design complete — Godot validation gate remains open.  
+**Decision state:** Godot 4.8 confirmed; Compatibility renderer selected as the initial validation baseline.  
 **Scope authority:** Approved product scope in `docs/PRODUCT_SCOPE.md` and decision register DEC-008–DEC-060 in the legacy repository.
 
 ## 1. Architecture objectives
@@ -1569,3 +1569,65 @@ The architecture remains a draft where its open decisions are explicitly marked.
 ## Persistence implementation addendum — schema v4 — 2026-12-23
 
 The production save contract now captures player health/needs/position, inventory, searchable-container state, consumed loose pickups, baseline zombie health/death state, safehouse progression, and objective completion. The loader validates the schema before applying it and retains migration paths for schema versions 1–3. This is an MVP persistence boundary; it is not full world/chunk persistence.
+
+
+---
+
+## Stage 3 final architecture baseline — DESIGN COMPLETE (2026-12-23)
+
+**Authority:** This addendum is the current controlling Stage 3 decision record for the approved AFTER ZERO MVP. It supersedes earlier draft statements in this document that described Godot 4.8 as merely a candidate, prohibited implementation, or left every baseline choice undecided. It does not claim that any Godot runtime test or performance benchmark has passed.
+
+### 1. Engine and renderer baseline
+
+- **Engine:** Godot 4.8 — CONFIRMED as the MVP engine baseline by the user (DEC-066).
+- **Renderer:** Godot Compatibility / GL Compatibility — SELECTED as the initial MVP validation baseline. It is the lowest-risk starting configuration for the known Intel UHD integrated graphics target and is already configured in `project.godot`.
+- The Compatibility choice is a selected baseline for the first integrated build, not a benchmark pass. The Godot validation gate must check import, scene launch, rendering correctness, exported build and performance. Change renderer only if measured failure or a material visual requirement justifies it; record any change as a decision.
+- No parallel engine migration or renderer experimentation is authorized while the current baseline is being validated.
+
+### 2. Product and world architecture
+
+- Windows PC, single-player, fully offline; stylized 3D elevated oblique/isometric presentation.
+- MVP is a compact, connected, controlled/authored neighborhood, not a production-scale procedural city or chunk-streaming system.
+- One player, one baseline zombie archetype, bounded searchable containers and loot, limited inventory, hunger/thirst survival loop, one safehouse progression outcome, supply-run objective, pause/restart and local persistence.
+- Full community simulation, generational succession, multiplayer, large hordes, full medical simulation, vehicles, broad destruction and production-scale city generation remain outside MVP.
+- Keep gameplay state, static definitions, scene presentation, UI and persistence responsibilities separated. Persistent world objects use stable IDs and validate state before applying saves.
+- Current schema-v4 implementation is the approved MVP persistence boundary; schema migrations 1–3 are retained. It is not a commitment to full-world/chunk persistence.
+
+### 3. Content and toolchain baseline
+
+- **3D authoring:** Blender, using original project assets.
+- **Interchange:** glTF 2.0 / GLB for model, material and animation handoff into Godot.
+- **Runtime and project integration:** Godot-native scenes, resources, scripts and import settings.
+- Git/GitHub remains the source-control and review system.
+- Every adopted asset must have its source, license, permitted commercial use and any attribution/redistribution conditions recorded before inclusion. No old 2D pixel-art, 2.5D pipeline or unverified legacy asset is implicitly approved.
+- No paid service, paid plugin, paid asset, API credit or cloud runtime may become a required dependency.
+
+### 4. Graphics and performance policy
+
+- Four user-facing quality tiers: Low, Medium, High and Ultra.
+- Auto-Detect may recommend a conservative profile, but application requires user confirmation; manual control remains available.
+- Profiles may scale render resolution/scale, texture quality, shadows, lighting/AO, geometry/LOD, vegetation/clutter, effects and post-processing. They must not alter gameplay rules or simulation requirements.
+- The minimum known target remains the user's fixed Intel Core i3-1005G1 / 4 GB RAM / Intel UHD / Windows 10 Pro laptop (DEC-062). Stronger PCs should scale quality upward.
+- Performance target remains 40 FPS floor and 50 FPS preferred (DEC-063). Resolution is flexible; 1080p is not mandatory on the minimum target (DEC-064).
+- These are acceptance targets, not measured results. Exact resolution, frametime distribution, 1% low, memory ceiling and scene stress cases are determined and recorded during the Godot exported-build validation. No target is silently lowered.
+
+### 5. Technical risk and mitigation disposition
+
+| Risk | Current mitigation / disposition |
+|---|---|
+| 3D camera readability and interior occlusion | Fixed elevated oblique/isometric camera direction; use deterministic roof/upper-wall visibility rules and validate a representative building in Godot |
+| Zombie navigation and perception | Keep MVP to one baseline archetype and bounded neighborhood; validate collision/navigation and encounter behavior in Godot |
+| Persistence integrity | Versioned schema v4, validation-before-apply, backup/recovery path and migration coverage; execute the authored smoke suite in Godot |
+| Renderer and integrated-GPU performance | Compatibility baseline, scalable quality tiers and flexible render scale; measure exported Low profile on the minimum target |
+| Asset licensing and provenance | Blender/glTF baseline; per-asset provenance/license record; reject unverified legacy assets |
+| Scope growth | Approved MVP inclusions/exclusions in PRODUCT_SCOPE.md remain controlling; scope change requires explicit review and approval |
+
+### 6. Stage 3 exit decision
+
+**Stage 3 — Technical Architecture and Technology Plan: DESIGN COMPLETE.**
+
+All non-runtime planning decisions required to implement and validate the approved MVP are now recorded: engine baseline, renderer baseline, product/world boundaries, scene/system ownership principles, persistence boundary, content pipeline, graphics-profile policy, performance targets, risks and mitigations.
+
+The sole remaining technical gate is **Godot 4.8 validation**. It includes project import/parser, main-scene launch, the committed 154-assertion smoke suite, save/load and migration behavior, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target. These checks are NOT RUN / NOT VERIFIED until actual execution evidence exists.
+
+This design closure does not claim a deliverable build, does not waive QA, and does not request manual testing from the user before the first deliverable is ready.
