@@ -93,3 +93,11 @@ The approved experience target describes a meaningful long-horizon play experien
 - The current Godot 4.8 technical validation gate is still **NOT RUN / NOT VERIFIED**; the assistant environment does not currently have the Godot executable, and the repository records GitHub Actions quota/runner limitations.
 - No Windows executable, runtime pass, or performance benchmark is claimed.
 - P1–P8 are not represented as implemented. Their detailed work packages and acceptance criteria must be elaborated from the approved design baseline as production proceeds.
+
+
+## P1 initiation update — 2026-12-23
+
+- P1 survival and injury workstream is initiated.
+- Added `docs/P1_SURVIVAL_SYSTEM_SPEC.md`, consolidating approved decisions DEC-014, DEC-016–020 and DEC-022–055 into implementation boundaries, persistence requirements, QA gates, and explicit open items.
+- P1 is **DESIGN BASELINE RECORDED / IMPLEMENTATION NOT YET STARTED**. The first implementation package is P1-A (state/simulation contracts), after reconciling the exact in-game clock and unresolved DEC-029 encounter-boundary wording.
+- P0 Godot runtime validation remains **BLOCKED / NOT RUN** and is not waived by P1 work.
