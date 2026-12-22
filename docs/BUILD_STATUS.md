@@ -244,3 +244,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Smoke coverage added for dead-player rejection and unsupported resource types, asserting that the pickup remains available and no success is reported.
 - Source commits: pickup `37cb4edea54007f3c97d1b7ed0379620dad0b8ef`, player controller `53be4033d68eb5659264b9eddda370ff6f76cc4f`, smoke test `852ad751e770a4641ecbcd64970b26a7e8510530`.
 - This is source-level implementation and review only. Godot parsing/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**; GitHub Actions remains unused while quota is exhausted. User manual testing remains deferred until the complete approved MVP build is ready.
+
+
+## Guard scope correction — 2026-12-22
+
+- Source review found that the shared player damage receiver applied the 50% guard multiplier to every damage source, including periodic starvation damage. This incorrectly allowed holding Guard to mitigate hunger/thirst consequences.
+- Updated `take_damage(amount, blockable = true)` so only blockable damage is reduced; the survival depletion path explicitly marks starvation damage as non-blockable.
+- Expanded `tests/smoke_test.gd` to keep Guard active during a starvation tick and assert the full 5 damage is applied. Existing combat guard coverage still checks that a 10-point blockable hit is reduced to 5.
+- Player controller commit: `0d9439f32f9802426c01f75a6f5612d3bbcb6938`; smoke-test commit: `744ec5e5ff1ddaca7bc6bcc29def215b91de2af6`.
+- Source review and test-authoring only. Godot parse/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted; no manual user testing requested before the integrated MVP build.
