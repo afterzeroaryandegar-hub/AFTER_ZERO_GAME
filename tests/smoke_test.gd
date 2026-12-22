@@ -60,6 +60,18 @@ func _run_tests() -> void:
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
 
+		player.set("health", 66)
+		player.set("hunger", 22.0)
+		player.set("thirst", 33.0)
+		_check(save_manager.call("save_game", player) == true, "Second save rotates the previous save to backup")
+		var corrupt_file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		_check(corrupt_file != null, "Primary save can be opened for corruption-recovery test")
+		if corrupt_file != null:
+			corrupt_file.store_string("{ invalid json")
+			corrupt_file.close()
+		_check(save_manager.call("load_game", player) == true, "Corrupt primary save falls back to backup")
+		_check(int(player.get("health")) == 73, "Backup restores previous health value")
+
 		player.set("health", 0)
 		_check(save_manager.call("save_game", player) == false, "Dead player state cannot be saved")
 		player.set("health", 100)
