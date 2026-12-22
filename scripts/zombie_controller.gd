@@ -8,19 +8,40 @@ extends CharacterBody3D
 @export var move_speed: float = 2.0
 @export var attack_damage: int = 10
 @export var attack_interval: float = 1.25
+@export var max_health: int = 70
 
 @onready var target: Node3D = get_node_or_null(target_path) as Node3D
 
 var gravity: float = 9.8
+var health: int = 70
+var is_dead: bool = false
 var attack_cooldown: float = 0.0
 var state: StringName = &"idle"
 
 
 func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	health = maxi(1, max_health)
+	add_to_group("zombies")
+
+
+func take_damage(amount: int) -> void:
+	if is_dead:
+		return
+	health = maxi(0, health - maxi(0, amount))
+	if health <= 0:
+		is_dead = true
+		state = &"dead"
+		velocity = Vector3.ZERO
+		set_physics_process(false)
+		collision_layer = 0
+		collision_mask = 0
+		hide()
 
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 
 	if not is_on_floor():

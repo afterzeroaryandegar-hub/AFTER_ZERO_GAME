@@ -159,3 +159,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - The suite preserves pre-existing primary/backup save files before execution and restores them afterward; inability to preserve them safely aborts the run.
 - Static review confirms the new test references the existing scene nodes, script methods, and player properties. This is a source-level review only; the expanded suite has **NOT RUN** because GitHub Actions quota remains exhausted and no local Godot execution has been performed by the assistant.
 - Next test gate: run Godot 4.8 headless import, main-scene launch, then `res://tests/smoke_test.gd`; do not mark any check passed until its actual output is captured.
+
+## Player defense / baseline combat source milestone — 2026-12-22
+
+- Added a Space-key melee attack with a 2.0-unit reach, a forward-facing arc check, 35 damage, and a 0.8-second cooldown. The attack selects the nearest eligible zombie; it cannot hit targets behind the player.
+- Added baseline zombie health (70) and a terminal defeated state. At zero health the zombie stops processing, loses collision participation, and is hidden rather than freed, keeping references stable for save/test and future encounter logic.
+- Expanded automated smoke coverage for hit damage, non-lethal damage, cooldown enforcement, defeating the zombie, terminal state/visibility, and directional rejection.
+- These are MVP prototype combat values and remain subject to balance review. No animation, weapon inventory, hit effects, knockback, or ranged combat is included.
+- Static source review only; Godot parsing, runtime combat behavior, and performance remain **NOT VERIFIED**. GitHub Actions quota remains exhausted, so CI was not run.

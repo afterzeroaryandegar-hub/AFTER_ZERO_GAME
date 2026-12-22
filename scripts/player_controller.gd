@@ -10,6 +10,10 @@ const STARVATION_DAMAGE_INTERVAL: float = 5.0
 const STARVATION_DAMAGE: int = 5
 const SCAVENGE_RANGE: float = 2.25
 const SAFEHOUSE_RANGE: float = 3.5
+const ATTACK_RANGE: float = 2.0
+const ATTACK_DAMAGE: int = 35
+const ATTACK_INTERVAL: float = 0.8
+const ATTACK_ARC_DOT: float = 0.35
 
 @onready var camera: Camera3D = $Camera3D
 @onready var body_mesh: MeshInstance3D = $BodyMesh
@@ -21,6 +25,7 @@ var thirst: float = MAX_SURVIVAL_STAT
 var interaction_message: String = ""
 var is_dead: bool = false
 var survival_damage_timer: float = STARVATION_DAMAGE_INTERVAL
+var attack_cooldown: float = 0.0
 var spawn_position: Vector3
 
 
@@ -42,10 +47,13 @@ func _physics_process(delta: float) -> void:
 			get_tree().reload_current_scene()
 		return
 
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	_update_survival(delta)
 
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
+	if Input.is_action_just_pressed("attack"):
+		_try_attack()
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -118,6 +126,43 @@ func _die() -> void:
 	interaction_message = "YOU DIED  •  PRESS R TO RESTART"
 
 
+func _try_attack() -> void:
+	if is_dead:
+		return
+	if attack_cooldown > 0.0:
+		interaction_message = "ATTACK NOT READY"
+		return
+
+	var facing: Vector3 = body_mesh.global_basis.z
+	facing.y = 0.0
+	facing = facing.normalized()
+	var nearest_zombie: Node3D
+	var nearest_distance: float = ATTACK_RANGE
+
+	for candidate in get_tree().get_nodes_in_group("zombies"):
+		if not (candidate is Node3D) or not candidate.has_method("take_damage"):
+			continue
+		var zombie := candidate as Node3D
+		if bool(zombie.get("is_dead")):
+			continue
+		var offset: Vector3 = zombie.global_position - global_position
+		offset.y = 0.0
+		var distance: float = offset.length()
+		if distance > nearest_distance or distance <= 0.001:
+			continue
+		if facing.dot(offset.normalized()) < ATTACK_ARC_DOT:
+			continue
+		nearest_distance = distance
+		nearest_zombie = zombie
+
+	attack_cooldown = ATTACK_INTERVAL
+	if is_instance_valid(nearest_zombie):
+		nearest_zombie.call("take_damage", ATTACK_DAMAGE)
+		interaction_message = "HIT CONFIRMED"
+	else:
+		interaction_message = "ATTACK MISSED"
+
+
 func _try_interact() -> void:
 	var nearest_safehouse: Node3D
 	var safehouse_distance: float = SAFEHOUSE_RANGE
@@ -164,6 +209,7 @@ func _configure_input() -> void:
 	_bind_key("move_right", KEY_D)
 	_bind_key("move_right", KEY_RIGHT)
 	_bind_key("interact", KEY_E)
+	_bind_key("attack", KEY_SPACE)
 	_bind_key("restart", KEY_R)
 
 
