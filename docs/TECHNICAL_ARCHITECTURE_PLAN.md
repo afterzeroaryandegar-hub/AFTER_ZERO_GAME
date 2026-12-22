@@ -1394,3 +1394,45 @@ Later verification should include:
 - No telemetry, logger implementation, crash handler, support-bundle exporter or runtime code has been created.
 - This section authorizes no scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
 
+
+
+## 34. Minimum supported development laptop and scalable quality envelope
+
+### 34.1 Confirmed product direction
+
+The user confirmed that AFTER ZERO must run on the user's current fixed laptop with acceptable visual quality and performance, while stronger PCs should provide better visual quality and/or performance. This changes the laptop from a development-only constraint into the weakest required player-hardware target as well.
+
+Known baseline:
+- CPU: Intel Core i3-1005G1, 2 cores / 4 threads.
+- Memory: 4 GB RAM (3.8 GB usable).
+- GPU: integrated Intel UHD; no discrete GPU.
+- OS: Windows 10 Pro build 19044.1288.
+- The laptop is non-upgradeable.
+
+### 34.2 Architectural consequences
+
+- Treat this laptop as the minimum target for feasibility and product acceptance, not merely as an editor workstation.
+- Keep core gameplay, simulation rules, interaction, save integrity and essential visual communication available on the minimum configuration. Stronger hardware may improve presentation and throughput but must not unlock mandatory gameplay systems.
+- Use scalable rendering and content budgets. The lowest profile must be intentionally designed and measured on the baseline laptop; higher profiles may increase render scale, shadow quality, lighting effects, geometry/LOD detail, vegetation density, particles and post-processing only where those costs are bounded.
+- Avoid unbounded per-frame work, excessive dynamic lights/shadows, high-overdraw effects, unnecessary transparency, dense simultaneous AI updates and memory-heavy asset duplication. Prefer authored limits, LOD/culling, staggered non-critical simulation and compact reusable assets; validate each choice in the actual project.
+- Keep editor workflow and runtime budget separate: the editor may be memory-constrained even when an exported build performs acceptably. Conversely, successful editor launch does not prove the exported game meets its target.
+- Stronger-PC profiles are a quality uplift, not a reason to increase the baseline game's essential CPU/RAM/GPU requirements.
+
+### 34.3 Evidence gates — no invented performance promises
+
+The phrase “acceptable performance” is confirmed as a product requirement, but numerical acceptance criteria are not yet approved. Do not invent FPS, 1% low, frametime, resolution, RAM or VRAM thresholds. Once a minimal representative playable build exists and production is authorized:
+1. Confirm installed Godot version and editor stability on the laptop.
+2. Build and export a reproducible test build with pinned settings.
+3. Profile representative worst-case gameplay, including camera view, scene complexity, AI population and effects at the intended low profile.
+4. Record resolution, renderer/API, driver, build commit, settings, warm-up, repeated frame-time distributions, CPU/GPU load where available, peak process memory, load times, stutter and crash behavior.
+5. Define pass/fail gates with the user based on observed usability and repeatable measurements; do not substitute editor FPS for exported-build performance.
+6. Compare stronger-PC profiles only after the minimum target is stable.
+
+### 34.4 Current status and restrictions
+
+- Product direction: **CONFIRMED**.
+- Exact resolution, FPS/frametime, RAM/VRAM budgets and Low-profile values: **OPEN**.
+- Godot engine approval and renderer selection: **OPEN**.
+- Editor launch, exported build, runtime profiling and benchmark on the laptop: **NOT RUN**.
+- No project scaffold, benchmark scene, game code or production assets are authorized by this section. Existing Stage 0–8 gate and explicit production-plan approval remain in force.
+
