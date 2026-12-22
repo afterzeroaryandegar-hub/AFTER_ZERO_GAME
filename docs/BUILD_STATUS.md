@@ -85,3 +85,20 @@ The current execution environment does not contain a Godot binary and cannot rea
 ## Latest repository consistency pass
 
 The safehouse/save milestone was checked against the committed source files. Scene resource counts match declarations; all referenced source resource paths resolve within the retrieved project files; the SaveManager autoload points to an existing script; the safehouse group and E-key interaction are connected; the save/load fields agree; the safehouse has collision shapes on its three walls; and the HUD reads the player's interaction feedback. These are static repository checks only. The environment has no installed Godot executable, and the latest GitHub Actions job again ended before runner assignment (runner_id 0, no steps). Runtime validation remains blocked.
+
+
+## Survival consequence and death-loop source milestone
+
+- Hunger or thirst reaching zero now starts a periodic health-damage timer; the initial prototype tuning is 5 health every 5 seconds while either meter remains empty.
+- Health reaching zero enters a terminal death state, stops player control, and displays a restart instruction.
+- Pressing R reloads the main scene for a fresh run.
+- Zombie pursuit/attack stops when the target's health reaches zero.
+- Saving a dead player is rejected.
+- These rules are provisional prototype tuning and remain NOT RUNTIME-VERIFIED.
+
+## Automated gameplay smoke-test suite
+
+- Added `tests/smoke_test.gd` for headless scene instantiation, required actor/object presence, group registration, save/load round-trip, backup rotation, corrupt-primary fallback, dead-save rejection, and starvation damage.
+- Updated GitHub Actions to run the test script after project import and headless scene launch; changes under `tests/**` now trigger the workflow.
+- The test script preserves existing local primary/backup saves before testing and restores them afterward; if it cannot safely preserve existing files, it aborts rather than overwriting them.
+- The suite has been committed but has NOT RUN yet. GitHub Actions runner provisioning remains the execution blocker. No automated test is marked Passed until actual Godot output is available.
