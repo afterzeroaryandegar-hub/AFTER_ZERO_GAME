@@ -204,8 +204,8 @@ func _try_interact() -> void:
 			nearest_pickup = pickup
 
 	if is_instance_valid(nearest_pickup) and nearest_pickup.has_method("collect"):
-		nearest_pickup.call("collect", self)
-		interaction_message = "RESOURCE COLLECTED"
+		var collected: bool = bool(nearest_pickup.call("collect", self))
+		interaction_message = "RESOURCE COLLECTED" if collected else "CANNOT COLLECT RESOURCE"
 	else:
 		interaction_message = "NOTHING IN REACH"
 
