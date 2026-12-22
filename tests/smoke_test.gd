@@ -5,6 +5,8 @@ var failures: int = 0
 var save_manager: Node
 var original_save_moved: bool = false
 var original_backup_moved: bool = false
+const SAVE_PATH: String = "user://after_zero_save.json"
+const BACKUP_PATH: String = "user://after_zero_save.bak"
 
 
 func _initialize() -> void:
@@ -18,7 +20,10 @@ func _run_tests() -> void:
 		quit(1)
 		return
 
-	_preserve_existing_save_files()
+	if not _preserve_existing_save_files():
+		push_error("Unable to safely preserve existing save files; aborting tests.")
+		quit(1)
+		return
 
 	var packed_scene: PackedScene = load("res://scenes/main.tscn")
 	_check(packed_scene != null, "Main scene resource loads")
@@ -80,9 +85,9 @@ func _check(condition: bool, description: String) -> void:
 		push_error("FAIL: " + description)
 
 
-func _preserve_existing_save_files() -> void:
-	var save_path: String = save_manager.get("SAVE_PATH")
-	var backup_path: String = save_manager.get("BACKUP_PATH")
+func _preserve_existing_save_files() -> bool:
+	var save_path: String = SAVE_PATH
+	var backup_path: String = BACKUP_PATH
 	if FileAccess.file_exists(save_path):
 		original_save_moved = DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(save_path),
@@ -93,11 +98,16 @@ func _preserve_existing_save_files() -> void:
 			ProjectSettings.globalize_path(backup_path),
 			ProjectSettings.globalize_path(backup_path + ".test-preserved")
 		) == OK
+	if FileAccess.file_exists(save_path) and not original_save_moved:
+		return false
+	if FileAccess.file_exists(backup_path) and not original_backup_moved:
+		return false
+	return true
 
 
 func _restore_existing_save_files() -> void:
-	var save_path: String = save_manager.get("SAVE_PATH")
-	var backup_path: String = save_manager.get("BACKUP_PATH")
+	var save_path: String = SAVE_PATH
+	var backup_path: String = BACKUP_PATH
 	for path in [save_path, save_path + ".tmp", backup_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
