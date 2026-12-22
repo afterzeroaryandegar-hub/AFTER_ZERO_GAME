@@ -37,4 +37,4 @@ The export preset and build script are source artifacts only. No Windows executa
 
 ## Production implementation update — 2026-12-23
 
-The current branch now includes the bounded exploration/inventory loop, one-step shelter upgrade, supply-run objective, pause menu, and schema-v3 persistence for searched containers and consumed loose pickups. The Windows export preset and build helper are committed. Binary export and all runtime gates are still pending; do not distribute this branch as a verified release.
+The current branch now includes the bounded exploration/inventory loop, one-step shelter upgrade, supply-run objective, pause menu, and schema-v4 persistence for searched containers, consumed loose pickups, zombie state, shelter progress and objective completion. The Windows export preset and build helper are committed. Binary export and all runtime gates are still pending; do not distribute this branch as a verified release.
