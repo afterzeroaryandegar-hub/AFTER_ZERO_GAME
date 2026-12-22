@@ -1,6 +1,6 @@
 # AFTER ZERO — Product Vision and Scope Baseline
 
-**Status:** Draft — Management Stage 1 in progress  
+**Status:** Product scope approved — Management Stage 1 complete  
 **Authority:** This document organizes the current product definition for planning. It does not supersede or silently modify approved decisions. The legacy decision register remains authoritative.
 
 ## 1. Product statement
@@ -53,7 +53,7 @@ These pillars are confirmed at the product level. Detailed mechanics and balance
 
 ## 7. MVP and release scope
 
-**MVP boundary status: RECOMMENDED PROPOSAL — NOT YET APPROVED.**
+**MVP boundary status: APPROVED by user on 2026-12-22 (DEC-060).**
 
 The one-month limited-playable-MVP target is a planning constraint, not a delivery guarantee. The final schedule and feature boundary must be reconciled with the Stage 2 current-state audit, Stage 3 feasibility/architecture, Stage 4 content pipeline, and Stage 5 task estimates.
 
@@ -71,7 +71,7 @@ The player should be able to:
 
 ### 7.2 Recommended MVP inclusions
 
-These are proposed minimum boundaries, not approved changes to the broader design:
+These are the approved minimum boundaries for the MVP. They do not replace or cancel the broader approved design:
 
 - **Playable foundation:** one controllable player character; readable elevated oblique/isometric camera; movement, collision, interaction, basic feedback, pause, and save/load sufficient for a short session.
 - **Bounded world sample:** one compact, connected neighborhood rather than a large city; a small number of representative residential and commercial spaces. The approved residential/commercial/industrial three-district city sample remains a broader target and is not required in full for this MVP.
@@ -121,10 +121,10 @@ Any feature proposed for addition to the MVP must identify the player value, imp
 
 The following remain open. Deferral means they are intentionally not blockers for the product-level boundary at this stage; it does not mean they are decided.
 
-- **Audience and difficulty profile — DEFER to Stage 1 product review:** the MVP can validate the basic loop before market positioning is finalized, but audience assumptions must be recorded before release planning.
-- **Core session length and exact objective — PROVISIONAL for MVP:** use a short repeatable session; finalize objective and target duration during the approved MVP review and Stage 5 milestone breakdown.
-- **Exact opening sequence and narrative framing — DEFER:** preserve the approved residential-house start; script, characters, and narrative delivery are not required to define the technical MVP boundary.
-- **MVP feature list and exclusions — PENDING USER APPROVAL:** this recommended proposal is the basis for acceptance, not an approved decision yet.
+- **Audience and difficulty profile — DEFER to Stage 5 / release-planning review:** not required to lock the MVP feature boundary; audience assumptions must be recorded before release positioning and content-rating decisions.
+- **Core session length and exact objective — DEFER to Stage 5:** the approved MVP requires a short, repeatable session with a meaningful objective; exact duration and objective wording will be fixed during milestone planning.
+- **Exact opening sequence and narrative framing — DEFER to Stage 4:** preserve the approved residential-house start; script, characters, and narrative delivery are not required to close product scope.
+- **MVP feature list and exclusions — PENDING USER APPROVAL:** the MVP boundary and exclusions in Sections 7.1–7.3 were approved by the user on 2026-12-22 (DEC-060).
 - **Minimum city footprint, content density, and chunk dimensions — DEFER to Stages 2–3:** audit the current project and assess streaming/persistence feasibility before choosing dimensions or promising scale.
 - **Community recruitment, relationships, roles, and succession — DEFER detailed design:** retain community as a product pillar; prove only a minimal shelter/community outcome in the proposed MVP.
 - **Combat, stealth, avoidance, and encounter balance — DEFER detailed rules to product/gameplay design:** the MVP needs one simple, testable threat loop, not final balance.
@@ -145,9 +145,11 @@ Authoritative references:
 
 ## 10. Stage 1 exit criteria
 
-Stage 1 can close only when:
+Stage 1 is **COMPLETE** as of 2026-12-22. Its exit evidence is:
 - the product statement, platform, mode, and core pillars are consistent with approved decisions;
 - confirmed decisions, proposals, and open questions are clearly separated;
 - MVP scope and exclusions are defined at a level that can be audited technically;
 - unresolved product questions are either answered with user approval or explicitly deferred with rationale;
-- the resulting scope is accepted before Stage 2 begins.
+- the resulting scope and MVP boundary were accepted by the user before Stage 2 begins.
+
+Stage 2 — Current-state audit — is now the active management stage. No implementation is authorized until Stages 0–8 are complete and the production plan is approved.
