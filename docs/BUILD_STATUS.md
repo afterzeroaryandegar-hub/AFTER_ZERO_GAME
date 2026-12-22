@@ -190,3 +190,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Lethal hits still enter the existing terminal defeated state without starting a stagger reaction.
 - Expanded smoke-test source coverage to assert that a non-lethal melee hit activates the stagger timer.
 - This is source implementation and static review only. Godot parsing, collision response, runtime feel, and performance remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
+
+
+## Player guard / damage mitigation source milestone — 2026-12-22
+
+- Added a hold-to-guard defensive action on Left/Right Shift. While guarding, incoming damage is reduced by 50% using integer floor rounding; the HUD interaction message reports `BLOCKED: N` with the damage actually applied.
+- Guarding is input-driven and does not add a stamina system or invulnerability; attacks still cause reduced damage, and zero-damage rounding is possible for very small hits.
+- Expanded smoke-test source coverage for the mitigation amount and block feedback message.
+- Source-level implementation only. Godot parsing, input behavior, runtime damage handling, and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
