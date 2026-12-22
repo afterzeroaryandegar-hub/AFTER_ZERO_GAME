@@ -361,21 +361,39 @@ Save ownership:
 
 ## 17. Renderer decision matrix and current recommendation status
 
-| Criterion | Forward+ | Mobile | Compatibility |
-|---|---|---|---|
-| Primary target | Desktop 3D and advanced features | Mobile and desktop 3D with reduced cost | Broad/older hardware |
-| Graphics API path | Vulkan / D3D12 / Metal | Vulkan / D3D12 / Metal | OpenGL |
-| Advanced renderer features | Broadest | Subset | Core 3D only |
-| Baseline rendering cost | Highest base cost, scales better | Medium | Low base cost, can scale poorly |
-| Main risk for this project | Excludes older GPUs without RenderingDevice support; highest baseline cost | Some advanced desktop effects/features unavailable | Feature limitations and possible cost growth with many lights/shadows |
+The Godot 4.8 version-pinned official renderer documentation was reviewed on 2026-12-22.
 
-Current technical position:
-- Forward+ remains the first candidate to prototype because the product is a Windows desktop 3D game and the stylized art direction may benefit from advanced lighting/shadow controls.
-- Compatibility remains a serious fallback candidate if target hardware reach is broad and the art direction can be achieved without advanced rendering features.
-- Mobile should not be selected merely because its name sounds lightweight; it still requires modern RenderingDevice-capable hardware and is optimized for a different balance of features/cost.
-- Do not promise renderer switching as a shipped user option. Renderer is a project-level compatibility decision, not automatically a graphics quality preset.
-- The documented Godot 4.8 editor minimums are not the game's minimum hardware requirements. The editor's recommended desktop GPU guidance is Vulkan 1.2 for Forward+/Mobile and OpenGL 4.6 for Compatibility; actual game requirements must come from a representative exported build and measured target hardware.
-- No renderer is approved. A controlled A/B test must compare the same representative scene, camera, materials, lighting, shadows, foliage/props and interior visibility across candidate renderers.
+| Criterion | Compatibility | Mobile | Forward+ |
+|---|---|---|---|
+| Graphics API | OpenGL | Vulkan / Direct3D 12 / Metal | Vulkan / Direct3D 12 / Metal |
+| Hardware reach | Broadest; older/low-end hardware | Requires RenderingDevice-capable newer hardware | Requires RenderingDevice-capable newer hardware |
+| 3D feature set | Core 3D | Most rendering features, with limits | Full renderer feature set |
+| Base rendering cost | Low base cost; scaling cost can rise | Medium base and scaling cost | Highest base cost; scales better with many lights |
+| Strengths | Broad compatibility; core 3D, SSAO, glow, MSAA 3D | Middle feature/performance balance | Advanced lighting, GI, volumetric fog, SSR, TAA/FSR2 and compute |
+| Main risk | Some advanced effects unavailable; lighting cost can rise with many lights | Not a legacy-GPU solution despite its name | Highest baseline cost; excludes hardware without RenderingDevice support |
+
+Godot 4.8 positions Compatibility for older/low-end desktop hardware and 3D projects that do not need advanced effects; Mobile for newer hardware needing a reduced-cost feature set; and Forward+ for newer desktop hardware and the complete feature set.
+
+Project-specific assessment:
+- Compatibility is the strongest candidate for broad legacy-PC reach. Its core 3D feature set can support stylized art, but lighting, shadows and baked-lighting workflow must respect its limits.
+- Mobile is a legitimate middle option, not an automatic low-end choice. It still requires Vulkan/Direct3D 12/Metal support and does not provide Compatibility's broad older-GPU reach.
+- Forward+ offers the richest lighting and post-processing toolkit, but those effects are not automatically necessary for an elevated stylized survival game. Its higher base cost must be justified by visible improvements in the representative scene.
+- No renderer is selected or ranked as the final winner. The target player hardware class remains open.
+
+Decision method:
+1. Define minimum and recommended player hardware classes from the intended audience and quality target; do not use Godot editor requirements as game requirements.
+2. After the production gate, create one controlled benchmark scene: street/building exterior, interior, roof occlusion, zombie/player encounter, representative materials, vegetation/props and intended lighting.
+3. Reproduce the intended visual result on each renderer where supported. Where an effect is unavailable, document a renderer-appropriate alternative rather than silently reducing the visual target.
+4. Measure exported builds on representative minimum and recommended hardware: FPS, 1% lows, frametime, CPU/GPU utilization, RAM/VRAM behavior, load time, stability and visual quality.
+5. Select one project renderer by ADR. Low/Medium/High/Ultra remain settings within that renderer; do not promise runtime renderer switching.
+
+Godot 4.8 system-requirement documentation gives editor and simple exported-project baselines, but explicitly warns that actual requirements vary with project scope, renderer, resolution and settings. Those figures are not AFTER ZERO's hardware specification.
+
+**Current status:** Renderer OPEN. Controlled comparison PLANNED. Runtime benchmarks NOT RUN.
+
+Official version-pinned sources:
+- https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
+- https://docs.godotengine.org/en/4.8/about/system_requirements.html
 
 ## 18. Graphics profiles and Auto-Detect mapping (proposed)
 
@@ -435,7 +453,7 @@ All these are planned validation cases. They have NOT been run; no runtime or pe
 ## 22. Stage 3 decision status after this review
 
 - Engine: Godot 4.8 remains **RECOMMENDED, NOT APPROVED**.
-- Renderer: **OPEN**; Forward+ first prototype candidate, Compatibility fallback candidate, Mobile lower priority for Windows-only MVP.
+- Renderer: **OPEN**; Compatibility / Mobile / Forward+ require a controlled comparison against the approved target player hardware and visual benchmark.
 - Camera projection: orthographic is a hypothesis, **OPEN**.
 - Scene ownership and subsystem boundaries: **PROPOSED**.
 - MVP world: one bounded connected authored/controlled neighborhood; production-scale chunk streaming excluded from MVP, **PROPOSED ARCHITECTURE**.
@@ -449,7 +467,7 @@ All these are planned validation cases. They have NOT been run; no runtime or pe
 
 ## 23. Confirmed fixed development hardware baseline — 2026-12-22
 
-The user confirmed that the only available development laptop cannot be upgraded. Treat the following as a fixed constraint unless the user explicitly reports a replacement machine:
+The user confirmed that the available development laptop cannot be upgraded. Treat the following as a fixed development-workstation constraint unless the user explicitly reports a replacement machine. It is not the minimum player-hardware specification:
 
 | Component | Confirmed specification | Architecture/production implication |
 |---|---|---|
@@ -457,11 +475,11 @@ The user confirmed that the only available development laptop cannot be upgraded
 | RAM | 4 GB installed; 3.8 GB usable | Critical constraint. Windows, editor, browser, and content tools compete for a very small memory budget; editor/runtime concurrency may cause paging, stalls, or out-of-memory failures. |
 | GPU | Integrated Intel UHD Graphics; no discrete GPU identified | Shared system memory and limited graphics headroom. Renderer support and real scene performance must be tested; do not infer support or performance from the GPU name alone. |
 | OS | Windows 10 Pro, build 19044.1288 | Record exact OS/driver state during compatibility testing; do not assume current driver/API support without checking the actual machine. |
-| Upgrade path | User states the laptop cannot be upgraded | Do not plan around adding RAM or a discrete GPU. Treat this as the fixed minimum development and test target. |
+| Upgrade path | User states the laptop cannot be upgraded | Do not plan around adding RAM or a discrete GPU. Treat this as the fixed development-workstation baseline only; do not infer player hardware requirements from it. |
 
 ### Consequences for Stage 3
 
-- This machine is the baseline development and first-pass runtime target, not merely a secondary low-end test device.
+- This machine is the known development workstation and may be used for local smoke tests when feasible. It is not the product's minimum player target or a quality gate.
 - Four gigabytes of RAM is the primary risk. Running the game editor, exported game, Blender, browser research, and other tools simultaneously must not be assumed feasible.
 - Prefer a low-overhead workflow: one major application at a time, small project files, compact textures, limited geometry/material complexity, restrained shadows and post-processing, small authored test scenes, and conservative background processes.
 - Blender remains a proposed tool, but complex modeling, sculpting, simulations, and large scenes are unsuitable assumptions for this machine. Asset work may need to be split into small tasks and performed with other genuinely free resources only if their licensing and access are verified.
@@ -469,7 +487,7 @@ The user confirmed that the only available development laptop cannot be upgraded
 - Compatibility is now a higher-priority renderer candidate to evaluate because older/integrated graphics support is important; this is a test priority, not a renderer decision. Forward+ must not be presumed viable, and Mobile must not be presumed lightweight enough.
 - No numerical FPS promise, minimum playable settings, or claim of successful 3D production is justified yet.
 - Stage 3 must include a feasibility checkpoint on this machine: editor opens and remains stable; a minimal representative 3D scene imports/runs; memory use and paging are observed; exported build launches; a small gameplay loop is measured. Record exact OS build, GPU driver, renderer, scene contents, RAM/commit usage, FPS/frametime and failures.
-- If the editor or a representative exported build cannot operate acceptably, pause engine approval and revise the production approach before any implementation gate is opened. Do not silently move the minimum requirement to a stronger computer.
+- If the editor or a representative exported build cannot operate acceptably on this laptop, record a workstation/tooling limitation and evaluate a genuinely accessible zero-cost workflow. This alone does not change the game's minimum player specification or justify reducing the approved quality target.
 - The 4 GB constraint may require a reduced MVP presentation and production workflow, but any material reduction to approved game scope or visual identity requires the user's approval.
 
 **Status:** Hardware specifications are user-confirmed. No benchmark, engine launch, renderer test, editor stability test, or gameplay performance test has been run. All remain **NOT RUN**.
@@ -486,3 +504,24 @@ The user clarified that the primary objective is to build a very good game; it i
 - Performance optimization remains necessary for the declared player hardware range. The goal is not unrestricted hardware demand; it is a deliberate quality/performance target for the intended audience.
 - Do not downgrade the game's quality target merely to make the current laptop run it. Any major scope or visual-identity change still requires user approval.
 - Existing hardware benchmark/test status remains NOT RUN. Stage 3 must distinguish workstation feasibility from player-platform feasibility and define separate evidence for each.
+
+
+## 25. Version-pinned renderer evidence review and hardware-target correction — 2026-12-22
+
+The official Godot 4.8 documentation was checked directly.
+
+Findings:
+- Compatibility uses OpenGL and is explicitly positioned for older/low-end desktop hardware; it supports core 3D but lacks several advanced rendering features.
+- Mobile and Forward+ use the RenderingDevice backend with Vulkan, Direct3D 12 or Metal. Both require newer API-capable hardware; Mobile offers a reduced feature set and medium rendering cost, while Forward+ provides the full feature set with the highest base rendering cost.
+- Godot 4.8's documented minimum for the editor is 4 GB RAM and its recommended editor configuration is 8 GB. The exported-project baseline is for simple projects and varies with scope, renderer, resolution and settings. These are engine guidance figures, not AFTER ZERO player requirements.
+- The renderer documentation does not justify selecting a renderer without first defining the intended player hardware class and comparing representative exported builds.
+
+Corrections:
+- Any earlier wording that described the laptop as a fixed minimum player/runtime target is superseded. It is the known non-upgradeable development workstation and a possible local test device; it does not cap the game's visual quality.
+- A prior assistant-written reference to a "2010–2011-era" Low quality target is not present as an approved item in DEC-059 or the retrieved confirmed-decision register. It is NOT an approved requirement and must not be used to derive hardware specifications unless the user explicitly confirms it.
+- DEC-059 remains authoritative: Low / Medium / High / Ultra profiles; numerical values and benchmark thresholds remain open. Profile settings must not change simulation or gameplay behavior.
+
+Current conclusions:
+- Godot 4.8 remains RECOMMENDED, NOT APPROVED.
+- Renderer remains OPEN. No benchmark, editor test or exported-build test has been run.
+- Next Stage 3 design work: define a defensible player hardware class and a renderer-neutral visual/performance acceptance matrix, then specify the controlled comparison to run after the production gate.
