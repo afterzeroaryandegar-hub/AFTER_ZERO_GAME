@@ -23,6 +23,8 @@ func _refresh_status() -> void:
 	var current_hunger: int = roundi(float(player.get("hunger")))
 	var current_thirst: int = roundi(float(player.get("thirst")))
 	var message: String = str(player.get("interaction_message"))
+	if bool(player.get("is_blocking")):
+		message = "GUARDING" if message.is_empty() else "GUARDING  •  " + message
 	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d\n%s\n%s" % [
 		current_health,
 		current_hunger,
