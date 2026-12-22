@@ -9,6 +9,8 @@ extends CharacterBody3D
 @export var attack_damage: int = 10
 @export var attack_interval: float = 1.25
 @export var max_health: int = 70
+@export var hit_stagger_duration: float = 0.22
+@export var hit_knockback_speed: float = 2.8
 
 @onready var target: Node3D = get_node_or_null(target_path) as Node3D
 
@@ -16,6 +18,8 @@ var gravity: float = 9.8
 var health: int = 70
 var is_dead: bool = false
 var attack_cooldown: float = 0.0
+var hit_stagger_remaining: float = 0.0
+var hit_reaction_velocity: Vector3 = Vector3.ZERO
 var state: StringName = &"idle"
 
 
@@ -37,6 +41,13 @@ func take_damage(amount: int) -> void:
 		collision_layer = 0
 		collision_mask = 0
 		hide()
+	else:
+		var away_from_target: Vector3 = global_position - (target.global_position if is_instance_valid(target) else global_position + Vector3.FORWARD)
+		away_from_target.y = 0.0
+		if away_from_target.length_squared() < 0.001:
+			away_from_target = Vector3.BACK
+		hit_reaction_velocity = away_from_target.normalized() * hit_knockback_speed
+		hit_stagger_remaining = maxf(0.0, hit_stagger_duration)
 
 
 func _physics_process(delta: float) -> void:
@@ -48,6 +59,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
+
+	if hit_stagger_remaining > 0.0:
+		hit_stagger_remaining = maxf(0.0, hit_stagger_remaining - delta)
+		velocity.x = hit_reaction_velocity.x
+		velocity.z = hit_reaction_velocity.z
+		move_and_slide()
+		return
 
 	if not is_instance_valid(target) or int(target.get("health")) <= 0:
 		state = &"idle"
