@@ -60,3 +60,10 @@ GitHub accepted and activated the workflow, but the observed runs terminated bef
 - Expanded the HUD to show health, hunger and thirst.
 - These rates and interaction distances are prototype tuning values, not approved final balance.
 - Resource collection, stat depletion and HUD updates remain **NOT RUNTIME-VERIFIED**. No successful Godot smoke test has yet been recorded.
+
+
+## Source-level consistency review
+
+A repository-side static consistency pass was completed against the committed files (without executing Godot). It confirmed that the main scene is configured, all referenced `res://` source paths exist in the retrieved project set, scene `load_steps` counts match their external/subresource declarations plus the scene resource, the scavenging input/group names agree, and the CI workflow points to the official Godot 4.8 builds release. These checks are **source consistency checks only**; they do not replace Godot parsing, scene instantiation or runtime tests.
+
+The current execution environment does not contain a Godot binary and cannot reach GitHub releases directly. GitHub Actions attempts are failing before a runner is assigned (`runner_id: 0`, no steps/logs). Runtime verification remains blocked and is not claimed as passed.
