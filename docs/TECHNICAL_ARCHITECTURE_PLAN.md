@@ -676,3 +676,142 @@ The official renderer comparison documents materially different API requirements
 - https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
 - https://docs.godotengine.org/en/4.8/tutorials/performance/optimizing_3d_performance.html
 - https://docs.godotengine.org/en/4.8/about/system_requirements.html
+
+
+## 28. Save/load architecture and recovery model (proposed) — 2026-12-22
+
+**Status:** Architecture proposal for Stage 3 review. This section does not finalize player-facing save rules, slot count, autosave frequency, save restrictions, or death/continuation behavior. Those remain product decisions and must not be inferred from this technical design.
+
+### 28.1 Design goals and boundaries
+
+The persistence layer must:
+- Preserve only the state required to resume the approved MVP, without serializing the entire live scene tree.
+- Separate persistent gameplay state from transient presentation/runtime state.
+- Reject malformed, incompatible, or semantically invalid data before it mutates the active game session.
+- Avoid silent data loss: interrupted writes should leave either the previous valid save or a newly committed valid save recoverable.
+- Support explicit schema evolution through ordered migrations.
+- Work fully offline using local storage; no account, server, cloud sync, paid service, or network dependency.
+- Remain independent of the legacy 2D SaveSystem implementation. Historical integrity patterns may inform review, but its code and schema are not to be copied.
+
+### 28.2 Proposed ownership and data flow
+
+- **SessionController:** coordinates save/load requests and session transitions; it does not serialize arbitrary nodes directly.
+- **SaveCoordinator (proposed service):** captures a consistent snapshot, builds the save envelope, validates load candidates, coordinates writes, backups and migrations.
+- **Domain owners:** PlayerState, SurvivalState, InventoryState, WorldStateRegistry, ZombieState owners and ShelterProgression expose narrow snapshot/restore contracts for data they own.
+- **WorldStateRegistry:** indexes only persistable world entities by stable ID and delegates state capture/application to the owning entity or domain service.
+- **Static definitions:** item definitions, archetype configuration, scene/resource references and tuning data are loaded from the installed game build; save files store stable identifiers and mutable values, not duplicated copies of static content.
+- **UI:** requests save/load through session-facing APIs and displays success/failure; it does not write files or mutate serialized data itself.
+
+Proposed flow:
+1. A save request is accepted only at a consistent session boundary selected by the eventual game rules.
+2. The coordinator asks each persistence owner for a data-only snapshot.
+3. The snapshot is assembled into a versioned envelope and validated.
+4. The new candidate is written to a temporary file, flushed/closed, and checked for basic readability/integrity.
+5. The previous valid file is retained as a backup before the candidate is promoted to the primary save, using the safest replacement operation supported by the target platform.
+6. A load request reads into temporary data structures, checks envelope and schema, applies migrations in memory, validates cross-references and ranges, and only then creates/restores the runtime session.
+7. If the primary save fails validation, recovery may inspect the backup and report which source was used. Recovery must never silently overwrite the only remaining valid copy.
+
+### 28.3 Candidate save envelope
+
+The exact serialization format and field names remain open. A conceptual envelope should carry:
+
+| Field group | Purpose |
+|---|---|
+| Format identifier | Distinguishes AFTER ZERO save data from unrelated files |
+| Schema version | Selects the exact migration path |
+| Game/build compatibility metadata | Helps detect saves from incompatible builds; exact policy remains open |
+| Save identity and timestamps | Distinguishes save records and supports diagnostics; timestamp policy remains open |
+| World/session identity | Identifies the authored MVP world/run without embedding the full scene |
+| Player state | Stable player identity plus required mutable player values |
+| Survival state | MVP-exposed hunger and thirst values; other approved needs are not automatically part of MVP save scope |
+| Inventory/resources | Stable item definition IDs, quantities and any approved mutable item state |
+| Persistent world state | Stable world-object IDs plus compact state for searched/consumed/changed objects that must persist |
+| Zombie state | Only the MVP-required subset of persistent zombie state; exact persistence policy remains open |
+| Shelter outcome | The minimal approved MVP progression result |
+| Integrity metadata | Detects accidental truncation/corruption; algorithm and compatibility policy remain open |
+
+Do not serialize transient UI focus, hover state, camera smoothing, particles, temporary audio playback, pathfinding caches, navigation internals, or other reconstructible runtime details unless a demonstrated gameplay requirement justifies them.
+
+### 28.4 Stable identity and reference integrity
+
+- Every world object whose mutable state must survive a load needs a deterministic, unique persistent ID within the save's world identity.
+- IDs must not depend on scene-tree path, node instance ID, memory address, load order, or display name.
+- Authored objects should receive IDs through a controlled authoring/validation process; runtime-spawned persistent objects need a deterministic identity strategy before they can be included in a save.
+- Duplicate, empty, unknown or conflicting IDs must fail validation or enter an explicitly designed recovery path; they must not be silently merged.
+- Save references between inventory definitions, world objects, doors/portals and other persistent entities must be checked against the definitions/entities available in the current build.
+- If a content change removes or renames a referenced definition, migration must explicitly map, replace, compensate or reject it. Never guess a replacement item or world object.
+
+### 28.5 Validation and safe restoration
+
+Validation should occur in layers:
+1. **File/envelope:** readable data, expected format identifier, supported schema version, integrity metadata.
+2. **Structural:** required fields present, correct data types, collection-size limits, no duplicate keys/IDs where uniqueness is required.
+3. **Domain ranges:** finite numeric values and approved bounds; valid quantities and enum/state values.
+4. **Reference integrity:** all required definition IDs and persistent entity references resolve.
+5. **World consistency:** player/world/session identifiers match the intended world; dependent state is coherent.
+6. **Migration compatibility:** every required migration step exists and completes without ambiguous data loss.
+
+Load into a temporary model first. Do not partially mutate the active session while validation is still in progress. On failure, return a typed diagnostic (for example: unsupported version, malformed file, missing definition, failed migration, or integrity mismatch) and preserve the original save files.
+
+The exact numeric ranges and domain invariants must come from approved gameplay rules, not invented by the persistence layer.
+
+### 28.6 Atomic write, backup and recovery
+
+- Write the candidate to a sibling temporary file on the same storage volume where possible; this reduces cross-volume replacement risk.
+- Close and flush the candidate before attempting promotion. Use the platform's documented replace/rename semantics and verify the result rather than assuming every filesystem behaves identically.
+- Retain at least one prior known-good recovery copy as an architecture recommendation; final backup count, retention and user-facing management remain open.
+- Never delete the prior valid save before the replacement has been successfully written and verified.
+- On startup/load, distinguish primary-valid, primary-invalid-with-valid-backup, and no-valid-copy outcomes.
+- A recovered backup should be reported to the player and should not silently erase the damaged primary; preserve evidence until a safe subsequent save or an explicit user-facing cleanup policy is defined.
+- Disk-full, permission-denied, interrupted-write and unexpected shutdown cases require explicit error handling and test coverage.
+
+### 28.7 Schema migration and build compatibility
+
+- Use an explicit integer schema version and ordered, deterministic migrations (for example, version N to N+1); avoid a single opaque migration that attempts to infer every historical format.
+- Migrations operate on data-only structures before runtime restoration.
+- Each migration must define required inputs, outputs, defaults/compensation, and conditions under which the save must be rejected.
+- Preserve unknown optional fields only if forward-compatibility behavior is deliberately specified; do not silently reinterpret unknown required fields.
+- Keep representative fixture saves for each supported schema and test migration, validation and recovery against them.
+- The number of backward-compatible game versions and whether older builds may open newer saves remain product/release policy decisions.
+
+### 28.8 Save triggers and player-facing policy — OPEN
+
+This architecture deliberately does not decide:
+- manual save availability or save-slot count;
+- autosave triggers, interval or frequency;
+- whether saving is allowed during combat, movement, interior transitions or other gameplay states;
+- whether the MVP uses checkpoint, single-run, persistent-world or other save semantics;
+- behavior on player death, restart, quit or application crash;
+- whether the player can copy, export, delete or roll back save files through the UI.
+
+Once product rules are approved, map each trigger to a consistent snapshot boundary and test that no half-applied gameplay transaction can be persisted.
+
+### 28.9 Offline storage, privacy and operational constraints
+
+- Store saves locally in the platform-appropriate per-user application data location, not inside the installation directory by default; confirm the final Godot/Windows path policy during implementation planning.
+- No telemetry, account identity, network calls or cloud synchronization are required.
+- Do not store credentials or unnecessary personal information in save data.
+- Treat local save files as untrusted input: users can edit them, files can be corrupted, and paths can be replaced. Validation is required even for files created by the game itself.
+- Save format and backup behavior must remain documented and diagnosable without requiring a network connection.
+
+### 28.10 Verification plan and current status
+
+Before persistence can be considered production-ready, test at minimum:
+- new save and successful round-trip load;
+- repeated save replacement while preserving the prior valid copy;
+- interrupted/partial write and disk-full behavior;
+- malformed, truncated and unsupported-version files;
+- duplicate/unknown persistent IDs and missing content references;
+- each schema migration using a fixture from the prior version;
+- primary-save corruption with valid-backup recovery;
+- no valid save available;
+- long-session repeated save/load without state drift or memory/resource leaks.
+
+**Current status:**
+- Ownership and data-flow proposal: **DEFINED / PROPOSED**.
+- Conceptual envelope and validation layers: **DEFINED / PROPOSED**.
+- Stable-ID, atomic-write, backup and migration strategy: **DEFINED / PROPOSED**.
+- Save format, exact schema, save triggers and player-facing semantics: **OPEN**.
+- Godot API/platform behavior validation: **NOT RUN**.
+- Implementation, corruption tests and runtime round-trip tests: **NOT RUN**.
+- This section authorizes no project scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
