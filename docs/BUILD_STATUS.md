@@ -411,3 +411,11 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Focus-loss, OS-suspension, long-stall/catch-up and pause-during-combat policies remain OPEN. The current pause toggle is not treated as final policy.
 - Encounter-end behavior for DEC-029/030/037 has not yet been verified against the authoritative decision text and relevant AI source; no safe-interval duration is inferred.
 - This is documentation/source audit only. v5 migration code, lifecycle/clock implementation, and runtime tests have NOT STARTED / NOT RUN. P0 remains environment-blocked.
+
+
+## P1-D encounter boundary source audit — 2026-12-23
+
+- Re-read authoritative DEC-029/030/037 from the memory decision register. An encounter starts with a direct zombie attack and ends only after the player escapes all pursuit/attack and remains safe briefly; exact safe-state criterion/duration are OPEN. Bite thresholds remain 1 suspicious, 2–4 active, 5+ critical. New bites join the same unresolved infection case until treatment/clearance, even across encounters.
+- Audited `scripts/zombie_controller.gd`: current local states are idle/pursue/attack/dead; it switches to idle immediately beyond detection range and has no encounter ID/coordinator, bite event, aggregate multi-zombie threat state, or safe-duration timer.
+- A local zombie switching to idle is not sufficient evidence that the player is globally safe. P1-D needs a shared encounter coordinator and explicit bite events; it must not clear an unresolved infection case when an encounter closes.
+- No safe-duration value or safe-state predicate was invented. Encounter coordinator and infection integration remain NOT IMPLEMENTED; runtime tests remain NOT RUN.
