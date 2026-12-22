@@ -25,6 +25,8 @@ func collect(player: Node) -> bool:
 		return false
 	if stat_to_restore != &"hunger" and stat_to_restore != &"thirst":
 		return false
-	player.call("restore_stat", stat_to_restore, restore_amount)
+	var restored: bool = bool(player.call("restore_stat", stat_to_restore, restore_amount))
+	if not restored:
+		return false
 	queue_free()
 	return true
