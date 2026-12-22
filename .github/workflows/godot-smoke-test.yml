@@ -8,6 +8,7 @@ on:
       - "project.godot"
       - "scenes/**"
       - "scripts/**"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
@@ -47,3 +48,9 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT_BIN" --headless --path . --quit-after 5
+
+      - name: Run headless gameplay and save integration checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/smoke_test.gd
