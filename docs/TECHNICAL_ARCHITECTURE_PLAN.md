@@ -539,7 +539,7 @@ Source: https://store.steampowered.com/hwsurvey/?platform=pc (November 2026; ret
 
 ### 26.2 Provisional audience assumption
 
-For architecture planning only, the recommended audience hypothesis is **mainstream Windows PC gaming hardware**, with 1080p as the primary baseline display and a meaningful Low preset for less capable supported PCs. This is a proposal, not an approved market-positioning decision or a published minimum specification.
+For architecture planning only, the recommended audience hypothesis is **mainstream Windows PC gaming hardware**, with 1080p as the primary baseline display and a meaningful Low preset for less capable supported PCs. This audience direction is CONFIRMED by the user (DEC-061). It is not a published minimum specification.
 
 The current evidence is insufficient to set exact minimum/recommended CPU models, GPU models, VRAM, RAM floor, storage, FPS, or OS support policy. Do not copy the user's development-laptop specifications into player requirements.
 
@@ -548,7 +548,7 @@ The current evidence is insufficient to set exact minimum/recommended CPU models
 | Class | Intended role | Planning status | Required evidence before numerical spec |
 |---|---|---|---|
 | Minimum supported | Lowest declared configuration on which the exported game remains stable and playable at Low | OPEN | Worst-case representative scene; CPU/GPU/RAM/VRAM and frametime; sustained play; driver/API compatibility |
-| Mainstream / recommended | Expected experience at the default quality preset and primary resolution | PROPOSED audience target | Representative build with target visual quality, stable frametime, load/memory headroom |
+| Mainstream / recommended | Expected experience at the default quality preset and primary resolution | CONFIRMED audience class; numerical specification OPEN | Representative build with target visual quality, stable frametime, load/memory headroom |
 | High-end | Higher visual settings/resolution for stronger PCs | OPEN | Verify High/Ultra visual deltas and scaling without changing simulation/gameplay |
 
 ### 26.4 Provisional acceptance framework (not yet numerical approval)
@@ -567,8 +567,15 @@ The current evidence is insufficient to set exact minimum/recommended CPU models
 - Do not select Forward+ solely because it has the most features; do not select Compatibility solely because it has the broadest reach.
 - A single renderer will be selected for the project. User-facing quality presets will tune settings inside that renderer.
 
-### 26.6 Open user-facing product decision
+### 26.6 Confirmed audience trade-off and remaining technical decisions
 
-Before a final player minimum/recommended specification is published, confirm the intended audience trade-off: broad support including older/low-end PCs, or a mainstream PC baseline that prioritizes higher visual quality and allows a stronger minimum GPU. Until confirmed, keep both options open and do not commit to a renderer or numerical system requirements.
+The user confirmed DEC-061: AFTER ZERO's primary audience target is mainstream / mid-range Windows PC gaming hardware, with 1920×1080 as the primary visual and performance baseline. The product should prioritize the intended visual quality for this class rather than optimize first for broad legacy/low-end PC coverage.
 
-**Status:** market context reviewed; audience hypothesis PROPOSED; numerical player hardware specifications OPEN; no runtime benchmark run.
+- Lower-end PCs remain a desirable supported tier where technically feasible; Low must preserve the approved art direction and all gameplay/simulation behavior. Broad legacy-PC compatibility is not the dominant product constraint.
+- Mainstream / recommended is now the CONFIRMED audience class, but its numerical CPU/GPU/RAM/VRAM specification remains OPEN.
+- Minimum supported hardware remains OPEN and must be established through representative exported-build testing. It may be below the mainstream class if stability and playability are demonstrated.
+- High-end remains an additional scaling tier, not the primary optimization target.
+- Renderer remains OPEN. Re-evaluate Compatibility, Mobile and Forward+ against the confirmed mainstream target and the representative visual benchmark; do not select one by assumption.
+- Exact FPS/frametime thresholds, minimum OS, memory headroom and preset mappings remain OPEN pending evidence and benchmark.
+
+**Status:** audience class CONFIRMED (DEC-061); 1080p primary baseline CONFIRMED; numerical player hardware specifications OPEN; renderer OPEN; no runtime benchmark run.
