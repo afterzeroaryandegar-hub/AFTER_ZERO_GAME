@@ -57,6 +57,13 @@ func _run_tests() -> void:
 		_check(_has_physical_key_binding(&"block", KEY_SHIFT), "Guard action is bound to the physical Shift key")
 		_check(_has_physical_key_binding(&"attack", KEY_SPACE), "Attack action is bound to the physical Space key")
 		_check(_has_physical_key_binding(&"interact", KEY_E), "Interaction action is bound to the physical E key")
+		var guard_binding_count: int = InputMap.action_get_events(&"block").size()
+		var attack_binding_count: int = InputMap.action_get_events(&"attack").size()
+		var interact_binding_count: int = InputMap.action_get_events(&"interact").size()
+		player.call("_configure_input")
+		_check(InputMap.action_get_events(&"block").size() == guard_binding_count, "Repeated controller setup does not duplicate Guard bindings")
+		_check(InputMap.action_get_events(&"attack").size() == attack_binding_count, "Repeated controller setup does not duplicate attack bindings")
+		_check(InputMap.action_get_events(&"interact").size() == interact_binding_count, "Repeated controller setup does not duplicate interaction bindings")
 
 		if zombie != null:
 			if hud != null and status_label != null:
@@ -132,6 +139,14 @@ func _run_tests() -> void:
 			player.set("attack_cooldown", 0.0)
 			player.call("_try_attack")
 			_check(int(zombie.get("health")) == 70, "Player attack does not hit targets behind the player")
+			zombie.global_position = player.global_position + Vector3(0.0, 0.0, 2.1)
+			player.set("attack_cooldown", 0.0)
+			player.call("_try_attack")
+			_check(int(zombie.get("health")) == 70, "Player attack does not hit targets beyond maximum reach")
+			zombie.global_position = player.global_position + Vector3(1.88, 0.0, 0.68)
+			player.set("attack_cooldown", 0.0)
+			player.call("_try_attack")
+			_check(int(zombie.get("health")) == 70, "Player attack rejects targets outside the forward attack arc")
 
 		if safehouse != null:
 			safehouse.call("interact", player)
