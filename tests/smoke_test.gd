@@ -69,6 +69,9 @@ func _run_tests() -> void:
 			_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 10", "Player receives clear damage feedback after zombie attack")
 			player.set("health", 100)
 			player.set("is_blocking", true)
+			if hud != null and status_label != null:
+				hud.call("_refresh_status")
+				_check(status_label.text.contains("GUARDING"), "HUD visibly indicates active guard")
 			player.call("take_damage", 10)
 			_check(int(player.get("health")) == 95, "Holding block reduces incoming damage by half")
 			_check(str(player.get("interaction_message")) == "BLOCKED: 5", "Successful block reports the reduced damage")
