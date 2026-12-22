@@ -43,10 +43,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_dead:
+	if is_dead or SessionController.objective_completed:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("restart"):
-			get_tree().reload_current_scene()
+			_restart_run()
 		return
 
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
@@ -57,6 +57,12 @@ func _physics_process(delta: float) -> void:
 		_try_interact()
 	if Input.is_action_just_pressed("attack"):
 		_try_attack()
+	if Input.is_action_just_pressed("consume_food"):
+		_consume_inventory_item(&"food", &"hunger", 35.0)
+	if Input.is_action_just_pressed("consume_water"):
+		_consume_inventory_item(&"water", &"thirst", 35.0)
+	if Input.is_action_just_pressed("upgrade_shelter"):
+		_try_upgrade_shelter()
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -207,6 +213,28 @@ func _try_interact() -> void:
 		nearest_safehouse.call("interact", self)
 		return
 
+	var nearest_container: Node3D
+	var container_distance: float = SCAVENGE_RANGE
+	for candidate in get_tree().get_nodes_in_group("searchable_containers"):
+		if not (candidate is Node3D):
+			continue
+		var container := candidate as Node3D
+		var distance: float = global_position.distance_to(container.global_position)
+		if distance <= container_distance:
+			container_distance = distance
+			nearest_container = container
+
+	if is_instance_valid(nearest_container) and nearest_container.has_method("search"):
+		var was_searched: bool = bool(nearest_container.get("searched"))
+		var found: int = int(nearest_container.call("search"))
+		if found > 0:
+			interaction_message = "FOUND %d %s" % [found, str(nearest_container.get("item_id")).to_upper()]
+		elif was_searched:
+			interaction_message = "ALREADY SEARCHED"
+		else:
+			interaction_message = "INVENTORY FULL"
+		return
+
 	var nearest_pickup: Node3D
 	var pickup_distance: float = SCAVENGE_RANGE
 
@@ -226,7 +254,46 @@ func _try_interact() -> void:
 		interaction_message = "NOTHING IN REACH"
 
 
+func _consume_inventory_item(item_id: StringName, stat_name: StringName, restore_amount: float) -> void:
+	if is_dead or InventoryManager.get_count(item_id) <= 0:
+		interaction_message = "NO %s IN INVENTORY" % String(item_id).to_upper()
+		return
+	if not restore_stat(stat_name, restore_amount):
+		interaction_message = "%s ALREADY FULL" % String(stat_name).to_upper()
+		return
+	if InventoryManager.remove_item(item_id, 1):
+		interaction_message = "USED %s" % String(item_id).to_upper()
+
+
+func _try_upgrade_shelter() -> void:
+	var nearest_safehouse: Node3D
+	var nearest_distance: float = SAFEHOUSE_RANGE
+	for candidate in get_tree().get_nodes_in_group("safehouses"):
+		if not (candidate is Node3D):
+			continue
+		var shelter := candidate as Node3D
+		var distance: float = global_position.distance_to(shelter.global_position)
+		if distance <= nearest_distance:
+			nearest_distance = distance
+			nearest_safehouse = shelter
+	if is_instance_valid(nearest_safehouse) and nearest_safehouse.has_method("upgrade"):
+		nearest_safehouse.call("upgrade", self)
+	else:
+		interaction_message = "NO SAFEHOUSE IN REACH"
+
+
+func _restart_run() -> void:
+	get_tree().paused = false
+	SaveManager.clear_save_data()
+	SessionController.reset_run()
+	get_tree().reload_current_scene()
+
+
 func _configure_input() -> void:
+	_bind_key("pause", KEY_ESCAPE)
+	_bind_key("consume_food", KEY_F)
+	_bind_key("consume_water", KEY_G)
+	_bind_key("upgrade_shelter", KEY_B)
 	_bind_key("move_forward", KEY_W)
 	_bind_key("move_forward", KEY_UP)
 	_bind_key("move_back", KEY_S)
