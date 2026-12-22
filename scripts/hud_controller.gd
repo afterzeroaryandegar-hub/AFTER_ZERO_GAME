@@ -37,6 +37,9 @@ func _threat_status_line() -> String:
 	if zombies.is_empty():
 		return "THREAT  NONE"
 
+	var player_node: Node3D = player as Node3D
+	if player_node == null:
+		return "THREAT  UNKNOWN"
 	var nearest_zombie: Node3D
 	var nearest_distance: float = INF
 	var living_zombie_count: int = 0
@@ -48,7 +51,7 @@ func _threat_status_line() -> String:
 		living_zombie_count += 1
 		if not (candidate is Node3D):
 			continue
-		var distance: float = player.global_position.distance_to(candidate.global_position)
+		var distance: float = player_node.global_position.distance_to(candidate.global_position)
 		if distance < nearest_distance:
 			nearest_distance = distance
 			nearest_zombie = candidate as Node3D
