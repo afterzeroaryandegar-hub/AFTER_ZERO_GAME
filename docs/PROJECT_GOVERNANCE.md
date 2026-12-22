@@ -40,7 +40,7 @@ Documentation and planning artifacts required to complete the management stages 
 
 | Stage | Scope | Exit evidence |
 |---|---|---|
-| 0 | Governance and documentation baseline | Repository boundaries, authority rules, zero-cost policy, workflow, stage gates, and source-of-truth map documented |
+| 0 | Governance and documentation baseline | **Completed:** repository boundaries, authority rules, zero-cost policy, workflow, stage gates, and source-of-truth map documented and reviewed |
 | 1 | Product definition and scope | Product vision, target audience/platform, core pillars, MVP boundary, confirmed decisions, proposals, and open questions separated |
 | 2 | Full current-state audit | New repository, relevant legacy records, branches, commits, pull requests, available code/assets, and reusable candidates audited without migration |
 | 3 | Technical architecture | Engine/tool evaluation, architecture options, constraints, risks, data/save model, performance strategy, and ADRs prepared |
