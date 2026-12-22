@@ -235,3 +235,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - The helper checks actual `InputEventKey.physical_keycode` entries registered by the player controller; it does not simulate a physical keyboard press or prove in-game input behavior.
 - Test source commit: `588943faff294e13e55a778f2af28359affb6403`.
 - Godot parse/runtime and the smoke suite remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted; manual user testing remains deferred until the complete approved MVP build is ready.
+
+
+## Scavenging rejection and failure feedback — 2026-12-22
+
+- Hardened pickup collection: `collect(player)` now returns a boolean, rejects invalid players, dead players, and unsupported resource stat types, and only queues the pickup for deletion after a valid hunger/thirst restoration request.
+- Player interaction now reports `CANNOT COLLECT RESOURCE` when a nearby pickup rejects collection instead of falsely reporting success.
+- Smoke coverage added for dead-player rejection and unsupported resource types, asserting that the pickup remains available and no success is reported.
+- Source commits: pickup `37cb4edea54007f3c97d1b7ed0379620dad0b8ef`, player controller `53be4033d68eb5659264b9eddda370ff6f76cc4f`, smoke test `852ad751e770a4641ecbcd64970b26a7e8510530`.
+- This is source-level implementation and review only. Godot parsing/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**; GitHub Actions remains unused while quota is exhausted. User manual testing remains deferred until the complete approved MVP build is ready.
