@@ -38,15 +38,33 @@ func _run_tests() -> void:
 	await process_frame
 
 	var player: Node3D = main_scene.get_node_or_null("Player") as Node3D
+	var zombie: CharacterBody3D = main_scene.get_node_or_null("Zombie") as CharacterBody3D
+	var safehouse: Node3D = main_scene.get_node_or_null("Safehouse") as Node3D
+	var food_pickup: Node = main_scene.get_node_or_null("FoodPickup")
+	var water_pickup: Node = main_scene.get_node_or_null("WaterPickup")
 	_check(player != null, "Player instance exists")
-	_check(main_scene.get_node_or_null("Zombie") != null, "Zombie instance exists")
-	_check(main_scene.get_node_or_null("Safehouse") != null, "Safehouse instance exists")
-	_check(main_scene.get_node_or_null("FoodPickup") != null, "Food pickup instance exists")
-	_check(main_scene.get_node_or_null("WaterPickup") != null, "Water pickup instance exists")
+	_check(zombie != null, "Zombie instance exists")
+	_check(safehouse != null, "Safehouse instance exists")
+	_check(food_pickup != null, "Food pickup instance exists")
+	_check(water_pickup != null, "Water pickup instance exists")
 
 	if player != null:
 		_check(get_nodes_in_group("safehouses").size() == 1, "Safehouse registers its interaction group")
 		_check(get_nodes_in_group("scavenge_pickups").size() == 2, "Both pickups register their interaction group")
+
+		if zombie != null:
+			await physics_frame
+			_check(str(zombie.get("state")) == "pursue", "Zombie detects and pursues the player in range")
+			player.set("health", 100)
+			zombie.global_position = player.global_position + Vector3(0.0, 0.0, 0.5)
+			await physics_frame
+			_check(str(zombie.get("state")) == "attack", "Zombie enters attack range")
+			_check(int(player.get("health")) == 90, "Zombie attack applies configured player damage")
+			player.set("health", 100)
+
+		if safehouse != null:
+			safehouse.call("interact", player)
+			_check(str(player.get("interaction_message")).contains("GAME SAVED"), "Safehouse interaction saves player state")
 
 		player.set("health", 73)
 		player.set("hunger", 44.5)
@@ -59,6 +77,13 @@ func _run_tests() -> void:
 		_check(int(player.get("health")) == 73, "Health value round-trips")
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
+
+		if food_pickup != null:
+			food_pickup.call("collect", player)
+			_check(is_equal_approx(float(player.get("hunger")), 74.5), "Food pickup restores hunger")
+		if water_pickup != null:
+			water_pickup.call("collect", player)
+			_check(is_equal_approx(float(player.get("thirst")), 91.25), "Water pickup restores thirst")
 
 		player.set("health", 66)
 		player.set("hunger", 22.0)
