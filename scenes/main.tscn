@@ -1,8 +1,9 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
 [ext_resource type="Script" path="res://scripts/hud_controller.gd" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/scavenge_pickup.tscn" id="4_pickup"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(40, 0.2, 40)
@@ -67,13 +68,23 @@ current = true
 [node name="Zombie" parent="." instance=ExtResource("2_zombie")]
 position = Vector3(4, 0.02, 2)
 
+[node name="FoodPickup" parent="." instance=ExtResource("4_pickup")]
+position = Vector3(-2, 0.0, -2)
+stat_to_restore = &"hunger"
+restore_amount = 30.0
+
+[node name="WaterPickup" parent="." instance=ExtResource("4_pickup")]
+position = Vector3(2, 0.0, -4)
+stat_to_restore = &"thirst"
+restore_amount = 30.0
+
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("3_hud")
 
-[node name="HealthLabel" type="Label" parent="HUD"]
+[node name="StatusLabel" type="Label" parent="HUD"]
 offset_left = 24.0
 offset_top = 20.0
-offset_right = 260.0
+offset_right = 620.0
 offset_bottom = 58.0
-theme_override_font_sizes/font_size = 24
-text = "HEALTH  100 / 100"
+theme_override_font_sizes/font_size = 22
+text = "HEALTH  100 / 100     HUNGER  100     THIRST  100"
