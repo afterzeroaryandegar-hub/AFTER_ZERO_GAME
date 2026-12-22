@@ -85,7 +85,8 @@ Legacy references:
 | Stage | Status | Evidence |
 |---|---|---|
 | 0 — Governance and documentation | **Completed** | This governance baseline; master prompt v8.0, operating charter, and approved-decision register reviewed |
-| 1 — Product definition and scope | **In Progress** | `docs/PRODUCT_SCOPE.md` drafted from approved decisions; MVP boundary and open product questions remain unresolved |
-| 2–8 | Not Started | Blocked by the ordered stage gates |
+| 1 — Product definition and scope | **Completed** | `docs/PRODUCT_SCOPE.md` approved by the user; MVP boundary recorded as DEC-060; remaining product questions explicitly deferred with rationale |
+| 2 — Full current-state audit | **In Progress** | Stage 1 exit accepted; audit is now the active workstream |
+| 3–8 | Not Started | Blocked by the ordered stage gates |
 
 Game implementation remains unauthorized until stages 0–8 are completed and the user approves the production plan.
