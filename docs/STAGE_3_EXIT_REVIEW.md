@@ -97,4 +97,4 @@ Godot 4.8 is the approved engine baseline for the MVP. The project is configured
 
 Stage 3's non-runtime exit criteria are closed by the final baseline recorded in `TECHNICAL_ARCHITECTURE_PLAN.md`: Godot 4.8 engine, Compatibility validation renderer, bounded MVP architecture, schema-v4 persistence boundary, Blender/glTF content pipeline, four graphics profiles with user-confirmed Auto-Detect, DEC-062/063/064 hardware and performance policy, and documented risks/mitigations.
 
-**Stage 3: DESIGN COMPLETE.** The only remaining technical work is Godot 4.8 validation. Import/parser, scene launch, 154 smoke assertions, save/migration runtime, Windows export and minimum-target performance remain **NOT RUN / NOT VERIFIED**. No result is presumed.
+**Stage 3: DESIGN COMPLETE.** The only remaining technical work is Godot 4.8 validation. Import/parser, scene launch, 153 smoke assertions, save/migration runtime, Windows export and minimum-target performance remain **NOT RUN / NOT VERIFIED**. No result is presumed.
