@@ -30,9 +30,9 @@ func _ready() -> void:
 
 
 func take_damage(amount: int) -> void:
-	if is_dead:
+	if is_dead or amount <= 0:
 		return
-	health = maxi(0, health - maxi(0, amount))
+	health = maxi(0, health - amount)
 	if health <= 0:
 		is_dead = true
 		state = &"dead"
