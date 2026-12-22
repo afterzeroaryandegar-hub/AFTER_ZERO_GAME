@@ -91,3 +91,8 @@ Legacy references:
 | 4–8 | Not Started | Blocked by the ordered stage gates |
 
 Game implementation remains unauthorized until stages 0–8 are completed and the user approves the production plan.
+
+
+### Fixed hardware baseline update — 2026-12-22
+
+The user confirmed that the non-upgradeable development laptop has an Intel Core i3-1005G1 (2C/4T), 4 GB RAM (3.8 GB usable), integrated Intel UHD Graphics with no discrete GPU identified, and Windows 10 Pro build 19044.1288. This is now the fixed development and first-pass runtime target for Stage 3 planning. The 4 GB RAM limit is the primary feasibility risk. The architecture plan records low-overhead workflow constraints and a mandatory on-device engine/editor/renderer/exported-build feasibility checkpoint. No engine or renderer has been approved, no project implementation has started, and all hardware/performance tests remain **Not Run**.
