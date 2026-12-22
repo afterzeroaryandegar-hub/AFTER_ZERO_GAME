@@ -18,6 +18,8 @@ func _ready() -> void:
 func search() -> int:
 	if searched:
 		return 0
+	if InventoryManager.get_count(StringName(item_id)) + item_quantity > InventoryManager.MAX_STACK:
+		return 0
 	var added: int = InventoryManager.add_item(StringName(item_id), item_quantity)
 	if added <= 0:
 		return 0
