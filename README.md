@@ -1,2 +1,16 @@
 # AFTER_ZERO_GAME
 Development repository for AFTER ZERO — a 3D isometric zombie survival game. Contains the game's source code, systems, assets, documentation, and development tools. The original repository remains dedicated to project memory and approved design decisions.
+
+
+## Open the first prototype
+
+1. Use Godot **4.8**.
+2. In the Project Manager, choose **Import** and select this repository folder's `project.godot`.
+3. Open the project and press **F6/F5** (or the Run Project button).
+4. Move the placeholder character with **WASD** or the **arrow keys**.
+
+The first scene is intentionally primitive: a ground plane, capsule placeholder, orthographic isometric-style camera and basic movement. It is a foundation for validation, not a representative art-quality build.
+
+## Current verification status
+
+Source files have been committed, but the project has **not yet been imported or run locally** in Godot 4.8. Renderer suitability, laptop performance, exported builds and the 40–50 FPS target remain unverified. See [Build Status](docs/BUILD_STATUS.md).
