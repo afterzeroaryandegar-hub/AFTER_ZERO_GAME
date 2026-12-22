@@ -78,3 +78,8 @@ Therefore:
 
 **Stage 3 remains IN PROGRESS / BLOCKED.** This review does not authorize Stages 4–8 to start out of order, and it does not authorize implementation. Once the listed technical evidence and approvals are available, Stage 3 can be closed with a defensible decision record. Stages 4–8 then proceed sequentially.
 
+
+
+## Addendum — DEC-064 resolution flexibility (2026-12-22)
+
+The minimum laptop does not have a mandatory 1080p requirement. A lower output resolution and/or render scale is acceptable if required to meet the unchanged 40 FPS floor / 50 FPS preferred target with acceptable visual quality. The exact resolution is deliberately left open until representative exported-build benchmarks can compare candidates. This does not close Stage 3, select a renderer, approve an engine, or authorize production implementation.
