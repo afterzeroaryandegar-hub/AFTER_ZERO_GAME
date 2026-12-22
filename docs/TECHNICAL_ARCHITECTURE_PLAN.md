@@ -1436,3 +1436,32 @@ The phrase “acceptable performance” is confirmed as a product requirement, b
 - Editor launch, exported build, runtime profiling and benchmark on the laptop: **NOT RUN**.
 - No project scaffold, benchmark scene, game code or production assets are authorized by this section. Existing Stage 0–8 gate and explicit production-plan approval remain in force.
 
+
+
+## 35. Quantified laptop performance target — 40 to 50 FPS
+
+### 35.1 Confirmed target
+
+The user requests AFTER ZERO to achieve at least the 40–50 FPS range on the fixed baseline laptop. Operational interpretation:
+- **40 FPS:** minimum target floor in ordinary representative gameplay scenes.
+- **50 FPS:** preferred target for a smoother experience.
+- These are design/acceptance targets, not measured results or a performance guarantee.
+
+Baseline remains Intel Core i3-1005G1 (2C/4T), 4 GB RAM (3.8 GB usable), integrated Intel UHD Graphics, Windows 10 Pro. The low graphics profile must preserve acceptable visual quality while pursuing this target. Stronger PCs should scale upward in quality and frame rate.
+
+### 35.2 Frame-time interpretation
+
+- 40 FPS corresponds to approximately 25 ms per frame.
+- 50 FPS corresponds to approximately 20 ms per frame.
+- Average FPS alone is insufficient. Benchmark reports must include frame-time distribution, sustained behavior, stutter/spikes and, when the measurement method supports it, 1% low.
+
+### 35.3 Still-open benchmark contract
+
+The following are not yet specified and must not be guessed: output resolution, exact representative/worst-case scene, duration/warm-up, acceptable 1% low, permitted frame-time spikes, peak process memory and thermal/power conditions. Define these before final acceptance testing. Test exported builds, not editor FPS alone.
+
+### 35.4 Validation and contingency
+
+No project build or benchmark has been run; target attainment is **NOT VERIFIED**. Once production is authorized, create repeatable benchmark scenes, profile the exported low preset on the laptop, record hardware/driver/renderer/build/settings and memory/frame-time data, then assess the 40 FPS floor and 50 FPS preferred target. If evidence shows a shortfall, optimize scene budgets, simulation scheduling, asset memory and rendering costs; do not silently lower the approved target. Revisit scope or the target only through an explicit user-approved decision.
+
+**Status:** 40–50 FPS target **CONFIRMED**; resolution and detailed pass/fail contract **OPEN**; implementation and tests **NOT RUN**.
+
