@@ -215,3 +215,233 @@ Stage 3 can close only when:
 - Save schema and scene/system boundaries: **PROPOSED — require further Stage 3 design**.
 - Blender/glTF content pipeline: **PROPOSED — license and import validation required**.
 - Runtime tests, profiling, and hardware benchmarks: **NOT RUN**.
+
+## 12. Detailed scene ownership and runtime boundaries (proposed)
+
+The scene tree should make ownership explicit and avoid a monolithic world controller. A candidate composition is:
+
+```text
+GameRoot
+├── SessionController
+├── WorldRoot
+│   ├── Environment
+│   ├── NavigationRoot
+│   ├── DistrictBlockout
+│   ├── BuildingInstances
+│   ├── RuntimeWorldObjects
+│   └── ZombiePopulation
+├── PlayerRoot
+│   ├── CharacterBody3D
+│   ├── CollisionShape3D
+│   ├── VisualRig
+│   ├── InteractionProbe
+│   └── CameraRig
+├── UIRoot
+└── AudioRoot
+```
+
+Ownership rules:
+- SessionController owns run lifecycle, pause state, new/load/restart transitions and high-level save orchestration; it does not own individual gameplay rules.
+- WorldRoot owns loaded world instances and world-level registries. It does not become the owner of player inventory or UI state.
+- PlayerRoot owns movement, local health presentation and player-local interaction intent. Survival values and inventory data should live in focused components/services with explicit APIs.
+- Each interactable world object owns its own runtime state and stable persistent ID. A WorldStateRegistry indexes persistable objects by ID and delegates serialization to the owning object.
+- UI reads state and emits player intents; it does not directly mutate gameplay internals.
+- Static definitions (item definitions, zombie archetype tuning, interaction metadata) remain separate from mutable run state.
+- Avoid global singletons for ordinary gameplay objects. A small session-level service locator/autoload may be justified for save coordination or settings, but its responsibilities must remain narrow.
+
+Candidate scene boundaries: one main session scene, one reusable player scene, one reusable zombie scene, reusable interactable scenes, and a small set of authored building/block scenes. Keep interiors as separately owned sub-scenes only where they materially simplify visibility, navigation, or persistence.
+
+## 13. Camera, visibility, and interior readability (proposed)
+
+- Use a perspective or orthographic camera only after a visual blockout comparison. For a stable isometric presentation, orthographic is the leading hypothesis because it avoids perspective scale changes; it is not yet approved.
+- Camera rotation and zoom should be constrained to a small, deliberate range if free rotation harms spatial orientation or building readability.
+- Use a camera-relative movement basis, projected onto the ground plane, so input direction remains consistent with the view.
+- Do not rely on transparent roofs as the default occlusion solution. Prefer deterministic room/building visibility groups: when the player enters or is occluded by a building, hide or fade only the roof/upper wall pieces that obstruct the player and relevant threats.
+- Visibility transitions must preserve gameplay readability: the player, nearby threats, doors, lootable containers and interaction targets must remain visible. Avoid hiding entire buildings if that conceals threats or breaks spatial context.
+- Interior/exterior navigation should use explicit connected navigation regions/portals. Doors may control traversability; do not assume visual door state automatically updates navigation.
+- Prototype one representative building with an exterior approach, door, one interior room, roof/upper-wall occlusion and one zombie path before scaling building content.
+- Godot's renderer-specific occlusion and culling behavior must be verified against the chosen renderer; frustum culling alone does not solve hidden streets/buildings in dense blocks.
+
+## 14. Zombie navigation and perception (proposed)
+
+Baseline MVP AI should be deterministic, explainable and inexpensive:
+1. Idle/patrol or dormant.
+2. Detect player using bounded perception checks (distance plus field-of-view and line-of-sight where appropriate).
+3. Investigate the last known stimulus position (visual or audio).
+4. Pursue using navigation path queries.
+5. Attack only inside a validated range/telegraph window.
+6. Lose target, search briefly, then disengage/return to a low-cost state.
+
+Implementation boundaries:
+- ZombieActor owns local state machine, movement and attack execution.
+- Perception logic produces observations/events; it does not directly change player health or inventory.
+- A lightweight world stimulus service may publish noise events with position, radius/strength and lifetime. The zombie decides whether the event is relevant.
+- Use NavigationRegion3D/NavMesh for walkable ground and NavigationAgent3D only as a helper, not as the owner of the AI state machine.
+- Keep navigation regions separated by floor/interior where needed. Door/portal traversal must be explicit and tested; stairs/ramps need representative geometry tests.
+- Repath on target movement thresholds or state changes, not blindly on every frame. Use staggered perception/navigation update intervals for groups.
+- MVP population should be capped by a measured budget. Off-screen zombies may use simplified decision updates, but must not teleport or violate player-visible cause and effect.
+- Avoid full crowd simulation, dynamic building destruction navigation rebuilds, and advanced group tactics in the MVP.
+
+Godot documentation identifies NavigationRegion3D as the traversable region used by NavigationAgent3D and describes region connection requirements; NavigationAgent3D path updates and avoidance behavior need to be implemented according to the engine documentation and verified in a prototype.
+
+## 15. Interaction and world-object persistence contract (proposed)
+
+A world interactable should expose a narrow contract:
+- stable_id (unique within the save namespace);
+- interaction eligibility (range, visibility/line-of-sight, state);
+- interaction prompt/category;
+- perform_interaction(actor_context);
+- capture_persistent_state() and apply_persistent_state(data).
+
+Examples include a door, searchable container, resource node and shelter station. The player interaction probe selects a candidate; the interactable validates the request again when activated. This prevents UI focus from becoming authority over game state.
+
+Stable ID rules:
+- IDs must be authored or deterministically generated from stable scene identity; never derive them from runtime node order or transient instance IDs.
+- Duplicate IDs in a loaded world are a validation error, not silently overwritten.
+- Save only objects whose mutable state affects future gameplay (e.g. looted container, opened/locked door, consumed resource, destroyed/disabled MVP object).
+- Static props with no mutable gameplay state do not need save records.
+
+## 16. Save data model and recovery strategy (proposed)
+
+Use a versioned, explicit save envelope. JSON is a reasonable initial interchange/debug format for a small offline MVP, but final serialization format should be selected after a size/robustness check.
+
+Candidate logical schema:
+
+```json
+{
+  "schema_version": 1,
+  "game_build": "development",
+  "save_id": "stable-save-slot-id",
+  "saved_at_utc": "ISO-8601 timestamp",
+  "session": {
+    "world_seed": 0,
+    "elapsed_game_time": 0,
+    "day_index": 1
+  },
+  "player": {
+    "world_position": [0.0, 0.0, 0.0],
+    "world_rotation_y": 0.0,
+    "health": 100.0,
+    "needs": {"hunger": 0.0, "thirst": 0.0},
+    "inventory": []
+  },
+  "world_objects": [
+    {"stable_id": "building_a/container_01", "type": "searchable_container", "state": {}}
+  ],
+  "zombies": [],
+  "shelter": {"progress_state": "initial"}
+}
+```
+
+This is a conceptual schema, not a final field/unit definition. Before implementation, define value ranges, units, nullability, required/optional fields, maximum collection sizes and validation policy.
+
+Save transaction:
+1. Collect a consistent snapshot from session/player/world registries on the main game thread.
+2. Validate IDs, numeric ranges, schema version and required fields before writing.
+3. Serialize to a temporary file in the same save directory.
+4. Flush/close and verify the temporary file can be read and parsed.
+5. Replace the primary save using a platform-safe rename/replace strategy; do not assume rename semantics without Windows testing.
+6. Preserve one previous known-good backup. Rotate backup only after the new primary is validated.
+7. On load, validate primary; if invalid, try the backup and report recovery to the user. Never silently load partial or malformed state.
+8. Apply loaded data in dependency order: session/world identity, world object registry, player state, zombie state, shelter progression, then UI refresh.
+9. If a save schema is newer than the running build, refuse destructive downgrade and explain the incompatibility.
+
+Migration:
+- Keep one migration function per schema version transition (v1→v2 etc.).
+- Migrations operate on parsed data before runtime application.
+- Preserve the original file until the migrated save is successfully written and verified.
+- Test missing keys, extra keys, wrong types, out-of-range numbers, duplicate IDs, truncated files, interrupted writes and backup recovery.
+
+Save ownership:
+- Session layer owns transaction lifecycle and slot metadata.
+- Each domain serializes only its own data.
+- World registry coordinates persistent world-object records.
+- UI never writes save files directly.
+- Do not copy the legacy SaveSystem implementation; reuse only general integrity principles after independent design and testing.
+
+## 17. Renderer decision matrix and current recommendation status
+
+| Criterion | Forward+ | Mobile | Compatibility |
+|---|---|---|---|
+| Primary target | Desktop 3D and advanced features | Mobile and desktop 3D with reduced cost | Broad/older hardware |
+| Graphics API path | Vulkan / D3D12 / Metal | Vulkan / D3D12 / Metal | OpenGL |
+| Advanced renderer features | Broadest | Subset | Core 3D only |
+| Baseline rendering cost | Highest base cost, scales better | Medium | Low base cost, can scale poorly |
+| Main risk for this project | Excludes older GPUs without RenderingDevice support; highest baseline cost | Some advanced desktop effects/features unavailable | Feature limitations and possible cost growth with many lights/shadows |
+
+Current technical position:
+- Forward+ remains the first candidate to prototype because the product is a Windows desktop 3D game and the stylized art direction may benefit from advanced lighting/shadow controls.
+- Compatibility remains a serious fallback candidate if target hardware reach is broad and the art direction can be achieved without advanced rendering features.
+- Mobile should not be selected merely because its name sounds lightweight; it still requires modern RenderingDevice-capable hardware and is optimized for a different balance of features/cost.
+- Do not promise renderer switching as a shipped user option. Renderer is a project-level compatibility decision, not automatically a graphics quality preset.
+- The documented Godot 4.8 editor minimums are not the game's minimum hardware requirements. The editor's recommended desktop GPU guidance is Vulkan 1.2 for Forward+/Mobile and OpenGL 4.6 for Compatibility; actual game requirements must come from a representative exported build and measured target hardware.
+- No renderer is approved. A controlled A/B test must compare the same representative scene, camera, materials, lighting, shadows, foliage/props and interior visibility across candidate renderers.
+
+## 18. Graphics profiles and Auto-Detect mapping (proposed)
+
+Quality profiles change visual cost only; they must not change simulation, zombie population, gameplay rules, survival rates or world persistence.
+
+Candidate mapping:
+- Low: reduced shadow quality/distance, lower texture filtering/scale where supported, restrained effects, reduced foliage/decoration visibility, minimal post-processing.
+- Medium: balanced shadows and effects, moderate texture settings and visibility ranges.
+- High: higher shadow quality/distance, full intended foliage/prop visibility and selected post-processing.
+- Ultra: maximum validated visual settings within the tested hardware envelope; never an unbounded "everything on" mode.
+
+Auto-Detect should:
+1. Read available hardware/driver information and current renderer compatibility.
+2. Select a conservative recommended profile using benchmark-derived thresholds, not guessed GPU model lists.
+3. Display the recommendation and key trade-offs.
+4. Apply only after user confirmation.
+5. Allow manual override and reset.
+6. Never claim to know stable performance before a representative gameplay benchmark exists.
+
+## 19. Zero-cost content pipeline and provenance controls (proposed)
+
+- Blender is the leading free/open-source authoring candidate for modeling, UVs, rigging and animation; verify the current official license and supported version at tool adoption time.
+- Prefer glTF 2.0 binary (.glb) as the handoff/import format for models, materials, rigs and animation. Keep source .blend files in source control where file size permits; generated/imported engine artifacts are reproducible outputs, not the only source of truth.
+- Avoid a mixed-format pipeline unless a concrete asset requirement justifies it. FBX/OBJ may be accepted as exceptions after import/feature review, not as default.
+- Every external asset requires a provenance record: asset name, author/source URL, exact license/version, attribution obligations, modifications and date acquired.
+- "Free download" is not proof of commercial-use permission. Reject assets with unclear rights or restrictions incompatible with the project.
+- Keep original art and simple procedural modeling as preferred MVP sources. Do not depend on paid credits, hosted generation, subscription tools or cloud processing.
+- Audio: use original recordings/synthesis or assets with explicit compatible licenses; store source and license evidence. No legacy prototype WAV is approved for production.
+- Fonts: record exact font license and redistribution/embedding terms. Vazirmatn remains a candidate only, not yet selected.
+- Establish naming, scale, unit, axis, pivot, collision, texture-size, polygon and LOD conventions before asset production. These numeric budgets remain open until representative content and target hardware are known.
+
+## 20. Architecture validation plan (design-only; not run)
+
+Before Stage 3 closure, the following evidence must be specified and later collected after the production gate:
+- Camera/readability: player and zombie remain legible outdoors, beside walls, under roof overhangs and inside a representative building.
+- Roof/occlusion: transitions do not hide the player, nearby threats, interactables or escape routes; no visual flicker at room boundaries.
+- Navigation: zombie reaches player through a door/portal when traversable, does not cross closed barriers, handles a ramp/stair, and recovers from a blocked path.
+- Perception: line-of-sight obstruction, hearing radius, last-known-position investigation and disengage are repeatable.
+- Persistence: save/load round trip preserves player, needs, inventory, consumed containers, door state, zombie state and shelter outcome.
+- Recovery: corrupted primary save recovers from backup; interrupted save does not destroy last known-good data.
+- Renderer: same benchmark scene exported and run on representative low/mid target hardware; record FPS, 1% lows, frametime, CPU/GPU utilization, memory and visual differences.
+- Asset pipeline: Blender-to-GLB-to-Godot round trip preserves scale, transforms, materials, skeleton and animation as required.
+All these are planned validation cases. They have NOT been run; no runtime or performance PASS is claimed.
+
+## 21. Updated technical references (Godot 4.8 official documentation)
+
+- Renderer overview and feature comparison: https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
+- Godot 4.8 system requirements (editor guidance, not game minimums): https://docs.godotengine.org/en/4.8/about/system_requirements.html
+- 3D performance and culling: https://docs.godotengine.org/en/4.8/tutorials/performance/optimizing_3d_performance.html
+- Navigation regions: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationregions.html
+- Navigation agents: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationagents.html
+- NavigationRegion3D API: https://docs.godotengine.org/en/4.8/classes/class_navigationregion3d.html
+- 3D scene formats: https://docs.godotengine.org/en/4.8/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html
+- Blender scene importer: https://docs.godotengine.org/en/4.8/classes/class_editorsceneformatimporterblend.html
+- Godot file formats and FileAccess: https://docs.godotengine.org/en/4.8/about/list_of_features.html
+
+## 22. Stage 3 decision status after this review
+
+- Engine: Godot 4.8 remains **RECOMMENDED, NOT APPROVED**.
+- Renderer: **OPEN**; Forward+ first prototype candidate, Compatibility fallback candidate, Mobile lower priority for Windows-only MVP.
+- Camera projection: orthographic is a hypothesis, **OPEN**.
+- Scene ownership and subsystem boundaries: **PROPOSED**.
+- MVP world: one bounded connected authored/controlled neighborhood; production-scale chunk streaming excluded from MVP, **PROPOSED ARCHITECTURE**.
+- Navigation: authored NavigationRegion3D meshes and explicit door/portal connectivity, **PROPOSED**.
+- Save schema: versioned logical envelope, JSON candidate, transaction/backup/recovery requirements, **PROPOSED**.
+- Blender/glTF: preferred zero-cost pipeline candidate, **NOT YET ADOPTED**.
+- Hardware minimums, FPS targets, renderer, asset budgets: **OPEN; NO BENCHMARKS RUN**.
+- No engine scaffold, production code, or production assets created.
+
