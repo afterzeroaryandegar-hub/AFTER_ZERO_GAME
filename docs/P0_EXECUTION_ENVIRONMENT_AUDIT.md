@@ -25,7 +25,7 @@ This audit records the actual execution options available for the mandatory Godo
 | GitHub Actions runner execution | BLOCKED / DIAGNOSTIC UNKNOWN | Latest runs fail before runner assignment |
 | Project import/parser | NOT RUN / NOT VERIFIED | No Godot executable |
 | Main-scene runtime launch | NOT RUN / NOT VERIFIED | No Godot executable |
-| 154-assertion smoke suite | NOT RUN / NOT VERIFIED | No Godot executable |
+| 153-assertion smoke suite | NOT RUN / NOT VERIFIED | No Godot executable |
 | Save/load and migrations at runtime | NOT RUN / NOT VERIFIED | No Godot executable |
 | Windows x86_64 export | NOT RUN / NOT VERIFIED | No editor/export templates |
 | Exported clean launch and target performance | NOT RUN / NOT VERIFIED | No exported binary |
