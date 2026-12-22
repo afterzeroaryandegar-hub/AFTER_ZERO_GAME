@@ -473,3 +473,16 @@ The user confirmed that the only available development laptop cannot be upgraded
 - The 4 GB constraint may require a reduced MVP presentation and production workflow, but any material reduction to approved game scope or visual identity requires the user's approval.
 
 **Status:** Hardware specifications are user-confirmed. No benchmark, engine launch, renderer test, editor stability test, or gameplay performance test has been run. All remain **NOT RUN**.
+
+
+## 24. Product-quality priority and development-machine separation — 2026-12-22
+
+The user clarified that the primary objective is to build a very good game; it is not a requirement that AFTER ZERO run on the user's current laptop. This clarification supersedes any earlier interpretation in this document that treated the laptop as the mandatory minimum runtime target or the ceiling for game quality.
+
+- The recorded Intel Core i3-1005G1 / 4 GB RAM / integrated Intel UHD / Windows 10 Pro laptop remains the known development workstation and one available test environment. It is not automatically the product's minimum-spec PC or the final target platform.
+- Failure to run the editor or game on this laptop, by itself, is not a reason to cancel the project, reduce approved visual identity, cut important gameplay, or select a technically inferior architecture.
+- Define the intended player hardware class and minimum/recommended PC specifications from product quality, market expectations, performance goals, and representative testing. These targets remain OPEN until researched and approved; do not invent specifications.
+- Evaluate development workflow separately from shipped-game requirements. If the local workstation cannot handle a task, assess zero-cost alternatives such as lightweight editors, staged workflows, remote collaboration by handoff, or other available machines only when genuinely accessible and cost-compliant. Do not assume cloud compute or paid services.
+- Performance optimization remains necessary for the declared player hardware range. The goal is not unrestricted hardware demand; it is a deliberate quality/performance target for the intended audience.
+- Do not downgrade the game's quality target merely to make the current laptop run it. Any major scope or visual-identity change still requires user approval.
+- Existing hardware benchmark/test status remains NOT RUN. Stage 3 must distinguish workstation feasibility from player-platform feasibility and define separate evidence for each.
