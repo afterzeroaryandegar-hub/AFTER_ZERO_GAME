@@ -210,3 +210,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - The HUD now displays `GUARDING` while the player's guard input state is active, while retaining contextual combat feedback alongside it when present.
 - Expanded `tests/smoke_test.gd` source coverage to check that the HUD displays the active guard state.
 - This is source implementation and test-authoring only. Godot parse/runtime and the smoke suite remain **NOT RUN / NOT VERIFIED**. The check currently sets the guard state directly; physical keyboard input remains unverified. GitHub Actions remains unused while quota is exhausted.
+
+
+
+## Scavenging interaction integration coverage — 2026-12-22
+
+- Extended `tests/smoke_test.gd` to exercise the player's actual nearest-pickup interaction path (`_try_interact`) for both food and water rather than calling each pickup's `collect` method directly.
+- The source-level checks now verify the matching survival stat is restored, the player receives `RESOURCE COLLECTED` feedback, and the consumed pickup leaves the active scene after the deferred free.
+- This closes a gap in test authoring: the earlier checks verified the pickup callback in isolation but did not verify player-to-pickup interaction routing.
+- The tests remain **NOT RUN / NOT VERIFIED**. No Godot parser, runtime, or smoke-test execution is claimed. GitHub Actions remains unused while quota is exhausted; user manual testing remains deferred until the complete approved MVP build is ready.
