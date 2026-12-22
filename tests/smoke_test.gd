@@ -81,6 +81,7 @@ func _run_tests() -> void:
 				hud.call("_refresh_status")
 				_check(status_label.text.contains("ZOMBIE  35 / 70"), "HUD updates after zombie takes damage")
 			_check(not bool(zombie.get("is_dead")), "A damaged zombie remains active above zero health")
+			_check(float(zombie.get("hit_stagger_remaining")) > 0.0, "A non-lethal melee hit briefly staggers the zombie")
 			player.call("_try_attack")
 			_check(int(zombie.get("health")) == 35, "Player attack cooldown prevents immediate repeat hits")
 			player.set("attack_cooldown", 0.0)
