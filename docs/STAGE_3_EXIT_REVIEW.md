@@ -83,3 +83,12 @@ Therefore:
 ## Addendum — DEC-064 resolution flexibility (2026-12-22)
 
 The minimum laptop does not have a mandatory 1080p requirement. A lower output resolution and/or render scale is acceptable if required to meet the unchanged 40 FPS floor / 50 FPS preferred target with acceptable visual quality. The exact resolution is deliberately left open until representative exported-build benchmarks can compare candidates. This does not close Stage 3, select a renderer, approve an engine, or authorize production implementation.
+
+
+
+
+## Addendum — production authorization and Godot baseline — 2026-12-22
+
+The user explicitly authorized production to begin from the current state, without waiting for Stages 4–8 to be completed. This supersedes the earlier blanket restriction against implementation before all stages are complete. Stages 4–8 remain outstanding and may continue in parallel.
+
+The user confirmed Godot 4.8 is installed. The first prototype project is configured for Godot 4.8 and uses Compatibility rendering provisionally. This does not close Stage 3: local import/launch, renderer suitability, exported build, laptop performance, and the 40–50 FPS acceptance target remain unverified. No benchmark pass is claimed.
