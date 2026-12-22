@@ -85,7 +85,7 @@ func _try_scavenge() -> void:
 	var nearest_distance: float = SCAVENGE_RANGE
 
 	for candidate in get_tree().get_nodes_in_group("scavenge_pickups"):
-		if not candidate is Node3D:
+		if not (candidate is Node3D):
 			continue
 		var pickup := candidate as Node3D
 		var distance: float = global_position.distance_to(pickup.global_position)
