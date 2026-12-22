@@ -87,7 +87,7 @@ Legacy references:
 | 0 — Governance and documentation | **Completed** | This governance baseline; master prompt v8.0, operating charter, and approved-decision register reviewed |
 | 1 — Product definition and scope | **Completed** | `docs/PRODUCT_SCOPE.md` approved by the user; MVP boundary recorded as DEC-060; remaining product questions explicitly deferred with rationale |
 | 2 — Full current-state audit | **Completed** | `docs/CURRENT_STATE_AUDIT.md` reviewed and read-back verified; current/historical trees and PRs inventoried; code/assets statically assessed; runtime checks explicitly Not Run |
-| 3 — Technical architecture and technology plan | **In Progress / Blocked** | `docs/TECHNICAL_ARCHITECTURE_PLAN.md` Sections 1–33 plus `docs/STAGE_3_EXIT_REVIEW.md`; logical architecture documented, but engine approval, renderer benchmark/ADR, target hardware/performance gates, and several technical validations remain open |
+| 3 — Technical architecture and technology plan | **Design Completed** | Godot 4.8 and Compatibility validation baseline selected; MVP architecture, persistence, toolchain, profiles, targets and mitigations recorded in `docs/TECHNICAL_ARCHITECTURE_PLAN.md` and `docs/STAGE_3_EXIT_REVIEW.md`. Runtime/benchmark evidence is isolated as the remaining Godot validation gate |
 | 4–8 | Not Started | Blocked by the ordered stage gates |
 
 Game implementation remains unauthorized until stages 0–8 are completed and the user approves the production plan.
@@ -140,3 +140,7 @@ The user explicitly instructed the team to begin building AFTER ZERO from its cu
 - Godot 4.8 is the user-confirmed installed engine baseline.
 - The initial Compatibility renderer setting is provisional and unbenchmarked.
 - No local test, exported build, runtime result or FPS target attainment may be claimed until actually verified.
+
+## Stage 3 closure update — 2026-12-23
+
+Stage 3 design/decision work is complete. Godot 4.8 is the confirmed engine; Compatibility is the selected initial validation renderer. The only open technical gate is actual Godot 4.8 import/parser, runtime, smoke suite, Windows export and exported-build performance validation. No test result is claimed before execution.
