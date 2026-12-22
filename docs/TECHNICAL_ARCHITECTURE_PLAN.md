@@ -562,9 +562,9 @@ The current evidence is insufficient to set exact minimum/recommended CPU models
 
 ### 26.5 Renderer implications
 
-- If the product commits to broad legacy-GPU support, Compatibility becomes the leading candidate, subject to confirming that its lighting and visual limitations can still deliver the approved art direction.
-- If the approved minimum is modern discrete-GPU hardware and the visual benchmark demonstrates a material benefit, Mobile or Forward+ may be preferable.
-- Do not select Forward+ solely because it has the most features; do not select Compatibility solely because it has the broadest reach.
+- Evaluate Compatibility, Mobile and Forward+ against the confirmed mainstream / mid-range target and the representative 1080p visual benchmark. Compatibility remains a candidate only if it can deliver the approved art direction at the intended quality; its broader legacy reach is a secondary benefit, not the primary selection criterion.
+- Mobile or Forward+ may be preferable if the measured visual benefit justifies their hardware/API requirements for the confirmed audience.
+- Do not select Forward+ solely because it has the most features, or Compatibility solely because it has the broadest reach.
 - A single renderer will be selected for the project. User-facing quality presets will tune settings inside that renderer.
 
 ### 26.6 Confirmed audience trade-off and remaining technical decisions
