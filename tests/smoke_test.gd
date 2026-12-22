@@ -128,15 +128,42 @@ func _run_tests() -> void:
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
 
-		if food_pickup != null:
-			player.global_position = (food_pickup as Node3D).global_position
+		if food_pickup != null and water_pickup != null:
+			var food_node := food_pickup as Node3D
+			var water_node := water_pickup as Node3D
+			var safehouse_node := safehouse as Node3D
+			var original_safehouse_position: Vector3 = safehouse_node.global_position
+			var original_water_position: Vector3 = water_node.global_position
+
+			player.global_position = food_node.global_position + Vector3(10.0, 0.0, 0.0)
+			player.set("hunger", 44.5)
 			player.call("_try_interact")
-			_check(is_equal_approx(float(player.get("hunger")), 74.5), "E-key interaction collects nearby food and restores hunger")
+			_check(is_equal_approx(float(player.get("hunger")), 44.5), "Out-of-range food cannot be collected")
+			_check(is_instance_valid(food_pickup), "Out-of-range interaction preserves the food pickup")
+			_check(str(player.get("interaction_message")) == "NOTHING IN REACH", "Out-of-range interaction reports no resource in reach")
+
+			player.global_position = food_node.global_position
+			safehouse_node.global_position = food_node.global_position
+			player.set("hunger", 44.5)
+			player.call("_try_interact")
+			_check(is_equal_approx(float(player.get("hunger")), 44.5), "Safehouse interaction takes priority over a nearby resource")
+			_check(is_instance_valid(food_pickup), "Resource remains available after priority safehouse interaction")
+			_check(str(player.get("interaction_message")).contains("GAME SAVED"), "Priority safehouse interaction performs the save action")
+			safehouse_node.global_position = original_safehouse_position
+
+			water_node.global_position = food_node.global_position + Vector3(1.0, 0.0, 0.0)
+			player.global_position = food_node.global_position
+			player.set("hunger", 44.5)
+			player.call("_try_interact")
+			_check(is_equal_approx(float(player.get("hunger")), 74.5), "Interaction selects the nearest pickup when multiple resources are in range")
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Food collection provides contextual interaction feedback")
 			await process_frame
-			_check(not is_instance_valid(food_pickup), "Collected food pickup is removed from the active scene")
-		if water_pickup != null:
-			player.global_position = (water_pickup as Node3D).global_position
+			_check(not is_instance_valid(food_pickup), "Collected nearest food pickup is removed from the active scene")
+			_check(is_instance_valid(water_pickup), "Non-selected water pickup remains available")
+
+			water_node.global_position = original_water_position
+			player.global_position = water_node.global_position
+			player.set("thirst", 61.25)
 			player.call("_try_interact")
 			_check(is_equal_approx(float(player.get("thirst")), 91.25), "E-key interaction collects nearby water and restores thirst")
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Water collection provides contextual interaction feedback")
