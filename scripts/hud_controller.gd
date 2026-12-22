@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Minimal HUD for health, hunger and thirst.
+## Minimal HUD for health, survival stats and contextual interaction feedback.
 
 @export var player_path: NodePath = NodePath("../Player")
 
@@ -22,8 +22,10 @@ func _refresh_status() -> void:
 	var current_health: int = int(player.get("health"))
 	var current_hunger: int = roundi(float(player.get("hunger")))
 	var current_thirst: int = roundi(float(player.get("thirst")))
-	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d" % [
+	var message: String = str(player.get("interaction_message"))
+	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d\n%s" % [
 		current_health,
 		current_hunger,
-		current_thirst
+		current_thirst,
+		message
 	]
