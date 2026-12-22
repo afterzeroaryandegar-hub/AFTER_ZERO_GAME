@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/scavenge_pickup.tscn" id="4_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/safehouse.tscn" id="5_safehouse"]
 [ext_resource type="PackedScene" path="res://scenes/neighborhood_blockout.tscn" id="6_neighborhood"]
+[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="7_pause_menu"]
+[ext_resource type="PackedScene" path="res://scenes/searchable_container.tscn" id="8_container"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(40, 0.2, 40)
@@ -131,6 +133,24 @@ current = true
 [node name="Zombie" parent="." instance=ExtResource("2_zombie")]
 position = Vector3(4, 0.02, 2)
 
+[node name="FoodCache" parent="." instance=ExtResource("8_container")]
+position = Vector3(-3, 0, -4)
+persistent_id = "residential_food_cache"
+item_id = "food"
+item_quantity = 2
+
+[node name="WaterCache" parent="." instance=ExtResource("8_container")]
+position = Vector3(3, 0, -4)
+persistent_id = "commercial_water_cache"
+item_id = "water"
+item_quantity = 2
+
+[node name="ScrapCache" parent="." instance=ExtResource("8_container")]
+position = Vector3(8, 0, 7)
+persistent_id = "roadside_scrap_cache"
+item_id = "scrap"
+item_quantity = 3
+
 [node name="FoodPickup" parent="." instance=ExtResource("4_pickup")]
 position = Vector3(-2, 0.0, -2)
 stat_to_restore = &"hunger"
@@ -154,3 +174,6 @@ offset_right = 620.0
 offset_bottom = 86.0
 theme_override_font_sizes/font_size = 22
 text = "HEALTH  100 / 100     HUNGER  100     THIRST  100\nWASD: MOVE   SPACE: ATTACK   SHIFT: GUARD   E: INTERACT / SAVE"
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("7_pause_menu")
