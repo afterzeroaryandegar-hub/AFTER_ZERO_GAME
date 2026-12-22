@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/safehouse_controller.gd" id="1_safehouse"]
 
@@ -17,6 +17,13 @@ roughness = 1.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
 size = Vector3(5.0, 2.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_barricade"]
+size = Vector3(4.1, 0.34, 0.18)
+
+[sub_resource type="StandardMaterial3D" id="Material_barricade"]
+albedo_color = Color(0.24, 0.15, 0.09, 1)
+roughness = 1.0
 
 [node name="Safehouse" type="StaticBody3D"]
 script = ExtResource("1_safehouse")
@@ -61,3 +68,9 @@ shape = SubResource("BoxShape3D_wall")
 position = Vector3(0, 2.3, 0)
 mesh = SubResource("BoxMesh_roof")
 material_override = SubResource("Material_safehouse")
+
+[node name="UpgradeVisual" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, 1.88)
+mesh = SubResource("BoxMesh_barricade")
+material_override = SubResource("Material_barricade")
+visible = false
