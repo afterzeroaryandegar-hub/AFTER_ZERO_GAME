@@ -120,3 +120,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Reused shared primitive meshes/materials to keep draw-resource variety controlled; this remains a blockout/detail pass, not final environment art.
 - Static source check: the neighborhood scene declares 22 subresources and `load_steps=23`, matching the scene resource count. This check does not prove Godot parsing or visual correctness.
 - GitHub Actions execution is currently unavailable because the repository/account Actions quota has been exhausted (user-reported). CI is therefore **BLOCKED / NOT RUN**; no workflow rerun is attempted. Godot import, runtime collision, camera framing, exported Windows build, and target-device performance remain **NOT VERIFIED**.
+
+## Zombie silhouette readability pass — 2026-12-22
+
+- Replaced the single capsule visual with a lightweight primitive humanoid silhouette: separate torso, head, arms, legs, and small eye accents.
+- Added distinct muted shirt, skin, trouser, and eye materials to improve enemy readability from the elevated isometric camera.
+- Kept the existing CharacterBody3D root, AI script, and collision capsule unchanged; movement and combat logic were not modified.
+- Static source check: scene resource declarations and `load_steps` were counted; all referenced subresource identifiers resolve within the scene text.
+- This is an unanimated placeholder mesh assembly, not final character art. Animation, visual proportions in-engine, collision fit, and runtime rendering remain **NOT VERIFIED**.
+- GitHub Actions remains **BLOCKED / NOT RUN** due to the user-reported exhausted quota; no CI rerun was attempted.
