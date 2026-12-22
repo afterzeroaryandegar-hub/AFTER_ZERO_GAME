@@ -126,3 +126,17 @@ The user has explicitly confirmed that the shipped game must run on the user's f
 ### Resolution policy addendum — 2026-12-22
 
 DEC-064 confirms that 1080p is not a mandatory minimum-laptop requirement. Output resolution and/or render scale may be lowered if needed to preserve acceptable visual quality while pursuing the unchanged 40 FPS floor / 50 FPS preferred target. Exact values remain open pending exported-build benchmarks. Higher-end systems may scale resolution and visual quality upward. No benchmark or implementation is claimed complete.
+
+
+
+
+## 13. Explicit production-start authorization — 2026-12-22
+
+The user explicitly instructed the team to begin building AFTER ZERO from its current state, without waiting for every remaining planning stage. This authorization supersedes earlier blanket wording in this document that prohibited all implementation until Stages 0–8 were complete.
+
+- Production may proceed in controlled, reviewable milestones.
+- Stages 4–8 remain incomplete and should continue in parallel when useful; their incompleteness is not a blanket implementation blocker after this explicit authorization.
+- Unresolved technical choices must remain marked provisional/open until evidence or explicit approval closes them.
+- Godot 4.8 is the user-confirmed installed engine baseline.
+- The initial Compatibility renderer setting is provisional and unbenchmarked.
+- No local test, exported build, runtime result or FPS target attainment may be claimed until actually verified.
