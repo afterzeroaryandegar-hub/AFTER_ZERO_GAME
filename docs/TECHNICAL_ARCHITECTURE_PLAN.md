@@ -1527,3 +1527,8 @@ The workflow file has been committed and read back exactly. At the time of this 
 The prototype now includes one zombie placeholder and a deliberately bounded AI state loop: idle outside detection range, direct pursuit within detection range, and periodic damage while inside attack range. The player exposes a bounded health value and damage receiver; a minimal HUD reads and displays that value. This is intentionally a low-cost first encounter, not the final zombie architecture: navigation/pathfinding, obstacle avoidance, patrol/investigation, animation, death/respawn, crowd behavior and performance profiling remain out of scope or open.
 
 The scene and scripts were committed and read back from GitHub. Runtime behavior is not verified because no Godot executable is available in the current execution environment and the user has deferred manual testing until the first deliverable release. The headless GitHub Actions workflow has been configured, but no run result has been returned yet.
+
+
+## 40. CI runner provisioning limitation
+
+The workflow is recognized as active by GitHub, but observed job attempts terminate before the first step. Job metadata shows `runner_id: 0`, no step records, and no downloadable job log. This is recorded as a CI runner/provisioning or account-level Actions execution block, not as a project-code failure. Workflow triggers were narrowed to relevant pull-request paths and manual dispatch to reduce duplicate runs. Godot import/parse and headless scene launch therefore remain **NOT RUN** until a runner actually executes the workflow.
