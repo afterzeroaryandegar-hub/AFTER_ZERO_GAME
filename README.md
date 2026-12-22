@@ -30,3 +30,8 @@ The current source milestone includes a controllable player, one simple zombie t
 
 
 The prototype also tracks hunger and thirst. Press **E** near the food or water pickup to collect it and restore the matching stat. The depletion rates are temporary prototype values, not final game balance.
+
+
+## Safehouse and saving
+
+A small safehouse is present in the prototype. Move close to its open entrance and press **E** to save the player's health, hunger, thirst and position. A compatible save is loaded automatically when the game starts. The current implementation uses one local save slot with a backup file; it is an early prototype and has not yet been runtime-tested.
