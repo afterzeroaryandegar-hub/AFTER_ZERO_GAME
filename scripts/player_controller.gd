@@ -99,7 +99,7 @@ func take_damage(amount: int, blockable: bool = true) -> void:
 		incoming_damage = floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER)
 	var applied_damage: int = mini(health, incoming_damage)
 	health -= applied_damage
-	if is_blocking:
+	if is_blocking and blockable:
 		interaction_message = "BLOCKED: %d" % applied_damage
 	elif applied_damage > 0:
 		interaction_message = "DAMAGE TAKEN: %d" % applied_damage
