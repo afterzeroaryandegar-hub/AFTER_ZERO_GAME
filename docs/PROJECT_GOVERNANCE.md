@@ -1,0 +1,80 @@
+# AFTER ZERO — Project Governance
+
+**Status:** Active  
+**Project repository:** `afterzeroaryandegar-hub/AFTER_ZERO_GAME`  
+**Memory and approved-decision repository:** `afterzeroaryandegar-hub/AFTER_ZERO`  
+**Governing studio framework:** ULTIMATE AI GAME DEVELOPMENT STUDIO — MASTER PROMPT v8.0 (Dynamic Free AI Selection)
+
+## 1. Repository boundaries
+
+- This repository is the independent development workspace for AFTER ZERO.
+- The legacy `AFTER_ZERO` repository remains the source of truth for the permanent conversation archive, assistant operating principles, and approved game-design decisions.
+- Do not copy or migrate legacy game code, assets, branches, or design records into this repository unless the user separately approves a specific item.
+- The legacy memory repository is not a development workspace. The game repository is not the permanent conversation archive.
+
+## 2. Central management and team model
+
+- ChatGPT is the central project manager and the user's sole interface to the studio.
+- The studio has nine responsibility domains: executive production, game/system design, technical architecture, gameplay/tools engineering, art/3D production, animation/VFX/audio, UX/UI, QA/performance, and research/documentation/release.
+- These are responsibility domains, not a claim that nine independent AI agents are connected.
+- AI models and external tools are selected per task only when useful, actually accessible, and genuinely free for the required use. No fixed external model assignment is assumed.
+- Any external handoff must be self-contained. Sending a task does not mean it was completed or passed.
+
+## 3. Non-negotiable operating constraints
+
+- Real project cost must remain zero: no paid APIs, subscriptions, paid credits, paid cloud services, or hidden-cost dependencies.
+- Verify licensing, commercial-use rights, security, compatibility, usage limits, and hardware requirements before adopting tools or assets.
+- Keep one active workstream at a time. Inspect, scope, identify dependencies, execute, validate, document, and then proceed.
+- Do not silently expand scope or revise an approved design decision. Record proposals separately from confirmed decisions.
+- No destructive deletion, public release, spending, or merge without the required explicit user approval.
+- Never claim a file change, test, pass, merge, release, or external collaboration unless it actually occurred and was verified.
+- Keep changes traceable and reviewable. Prefer small, reversible commits.
+
+## 4. Development gate
+
+**No game implementation, production code, engine project scaffold, or production assets may begin until management stages 0–8 are completed, their exit criteria are documented, and the user approves the resulting production plan.**
+
+Documentation and planning artifacts required to complete the management stages are permitted; they are not game implementation.
+
+## 5. Ordered management stages
+
+| Stage | Scope | Exit evidence |
+|---|---|---|
+| 0 | Governance and documentation baseline | Repository boundaries, authority rules, zero-cost policy, workflow, stage gates, and source-of-truth map documented |
+| 1 | Product definition and scope | Product vision, target audience/platform, core pillars, MVP boundary, confirmed decisions, proposals, and open questions separated |
+| 2 | Full current-state audit | New repository, relevant legacy records, branches, commits, pull requests, available code/assets, and reusable candidates audited without migration |
+| 3 | Technical architecture | Engine/tool evaluation, architecture options, constraints, risks, data/save model, performance strategy, and ADRs prepared |
+| 4 | Art, animation, audio, and UX/UI plan | Art direction, asset pipeline, animation/VFX/audio approach, UI flows, accessibility, and licensing plan documented |
+| 5 | Executable production roadmap | Milestones, task IDs, dependencies, priorities, acceptance criteria, estimates, and release gates defined |
+| 6 | Dynamic AI/tool work allocation | Task-specific tool/model selection policy and self-contained handoff templates established; only genuinely free options eligible |
+| 7 | QA and release system | Test strategy, severity rules, evidence requirements, regression/performance plan, build/release checklist defined |
+| 8 | Daily production management | Status dashboard, work-in-progress limits, reporting cadence, blocker handling, and memory synchronization operational |
+
+Each stage must be marked **Planned**, **In Progress**, **Completed**, or **Blocked** with evidence. A stage is not complete merely because a document exists; its exit evidence must be reviewed.
+
+## 6. Status vocabulary
+
+Use these states accurately: Planned, In Progress, Implemented, Needs Review, Tested, Passed, Failed, Blocked, and Not Run.  
+A test that was not executed is **Not Run**, never Passed. A successful edit is not proof of runtime correctness.
+
+## 7. Source-of-truth map
+
+- Studio governance: Master Prompt v8.0 and the operating charter in the legacy repository.
+- Approved game-design decisions: `تصمیم های نهایی.md` in the legacy repository.
+- Conversation archive: `حافظه دائمی.md` in the legacy repository.
+- Assistant conduct and management rules: `حافظه شخصی.md` in the legacy repository.
+- Development files and implementation status: this repository, once production is authorized.
+
+Legacy references:
+- [Permanent conversation archive](https://github.com/afterzeroaryandegar-hub/AFTER_ZERO/blob/chore/studio-memory-system/%D8%AD%D8%A7%D9%81%D8%B8%D9%87%20%D8%AF%D8%A7%D8%A6%D9%85%DB%8C.md)
+- [Assistant operating principles](https://github.com/afterzeroaryandegar-hub/AFTER_ZERO/blob/chore/studio-memory-system/%D8%AD%D8%A7%D9%81%D8%B8%D9%87%20%D8%B4%D8%AE%D8%B5%DB%8C.md)
+- [Approved design decisions](https://github.com/afterzeroaryandegar-hub/AFTER_ZERO/blob/chore/studio-memory-system/%D8%AA%D8%B5%D9%85%DB%8C%D9%85%20%D9%87%D8%A7%DB%8C%20%D9%86%D9%87%D8%A7%DB%8C%DB%8C.md)
+
+## 8. Current bootstrap state
+
+- Repository creation: completed and verified.
+- Visibility: Private.
+- Default branch: `main`.
+- Existing content at bootstrap: `README.md`.
+- Game code, engine scaffold, and production assets: not started.
+- Management stage 0: in progress; this document establishes the initial governance baseline. The stage remains open until its source-of-truth and workflow checks are reviewed.
