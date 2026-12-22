@@ -151,10 +151,31 @@ Not MVP-critical unless later evidence changes the scope: full city generation, 
 
 No source file, asset, Resource, scene, or workflow from the old repository has been copied into `AFTER_ZERO_GAME`.
 
+
+
+### 6.1 Focused review of advanced historical branch code
+
+The later historical snapshot `4062df04479e2153883fb40bd9f82e89161b21f0` was inspected for the main MVP-relevant systems:
+
+- `WorldGenerator` generates a 50–70 district 2D city layout with deterministic seeds and landmark records. This is outside the approved MVP footprint and is based on 2D coordinates/data; classify as **reference only for future world-generation design**, not code reuse.
+- `WorldStreamer` uses `Node2D`, `Vector2`, and 2D chunk coordinates. A focused static read found an apparent unresolved identifier in `_refresh_chunks()`: it declares `coordinate` but calls `_chunk_id(record_coordinate)` on the next line, where `record_coordinate` is not declared in that function scope. This is a likely GDScript compile blocker. No Godot import/parse was run, so this is a static finding, not a reported runtime test result. The file is **not reusable as-is**.
+- The advanced `SaveSystem` uses schema 9, type/range validation, temporary-file writes, backup recovery, and migration hooks. These are useful **design references for re-authoring** a new save contract, but the code is tied to the old 2D scene model and was not runtime-tested on PR #22's head.
+- The advanced `SurvivalSystem` still exposes hunger, thirst, and fatigue plus inventory/loot interactions. It does not implement the approved six-need system or the approved treatment/infection decisions. Only the basic hunger/thirst interaction concept is **reference-only** for the MVP.
+- The advanced `Zombie` retains 2D raycast perception, noise investigation, group alerts, sprite animation, and 2D navigation/door behavior. Perception-state concepts may be **re-authored** for a 3D navigation stack; the source code is not transferable as-is.
+- The graphics settings snapshot has only Low/Medium/High and does not implement the approved Low/Medium/High/Ultra plus user-confirmed Auto-Detect design. It is **reference-only**, not an implementation of DEC-058/059.
+
+### 6.2 Historical art/audio pipeline disposition
+
+- The historical Blender/MPFB2 pipeline is explicitly a **2.5D source-art pipeline for isometric pixel-art output**, with pixel-art conversion as a required stage. That direction conflicts with the approved stylized 3D visual target; classify the pipeline as **discard for the current MVP**, unless a future, separately reviewed component proves useful.
+- Its own documentation describes the generated clothing/equipment and gait as provisional blockouts requiring visual review; the recorded art review found silhouette, garment, and animation-quality deficiencies. It is not production-ready art.
+- The MPFB2 documentation identifies MPFB2 code as GPL-3.0-or-later and its bundled core assets as CC0; third-party clothing/hair/equipment packs are not assumed to share CC0. Any future use requires a separate licensing and packaging review.
+- The old asset manifest calls the WAVs original generated prototype samples, not final sound design. Their quality/provenance/licensing is not independently established by this audit; **do not import them as production audio**.
+- The Vazirmatn font is accompanied by SIL OFL 1.1 terms and is the only directly inspected old asset with an explicit bundled license file. It remains only a potential candidate, not an automatic migration.
+
 ## 7. Risks and unresolved audit items
 
 - **Historical source validation:** old project source was reviewed statically; no executable/runtime validation was performed on the historical snapshots.
-- **Advanced branch completeness:** not every file in every closed PR head has undergone a full line-by-line review. Any candidate code requires focused review before it can be considered for re-authoring.
+- **Advanced branch completeness:** not every file in every closed PR head has undergone a full line-by-line review. The focused review already found an apparent undefined identifier in the PR #22 WorldStreamer snapshot; any candidate code requires focused review before it can be considered for re-authoring.
 - **Asset rights:** only the bundled font license was directly inspected. Other prototype audio/art/pipeline dependencies need provenance and license verification before any reuse.
 - **Renderer/engine:** no Godot renderer, engine version, or 3D architecture is selected for the new build.
 - **Hardware/performance:** no owner-machine hardware profile or target FPS baseline is available in this repository audit; no inference is made.
