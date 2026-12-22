@@ -1,0 +1,27 @@
+# AFTER ZERO — Build Status
+
+**Current milestone:** First 3D foundation  
+**Engine baseline:** Godot 4.8 (user-confirmed installed version)  
+**Initial renderer:** Compatibility — provisional low-overhead choice; not yet benchmark-approved  
+**Production branch:** `production/first-playable-foundation`
+
+## Implemented in source
+
+- Godot project configuration and main scene entry point.
+- Minimal 3D ground plane with collision.
+- Primitive player placeholder with collision.
+- Camera configured for an isometric-style orthographic view.
+- Camera-relative WASD and arrow-key movement.
+- Low-cost initial lighting with real-time shadows disabled.
+- Generated Godot/editor/export folders excluded from Git.
+
+## Not yet verified
+
+- Project import and parse in Godot 4.8.
+- Scene launch and player movement on the user's Windows laptop.
+- Exported Windows build.
+- Renderer suitability and visual quality.
+- 40 FPS floor / 50 FPS preferred target.
+- Memory use, frame-time distribution, stutter and stability.
+
+No successful local run or performance benchmark is claimed by this document. The next verification must happen in the installed Godot 4.8 editor on the target laptop.
