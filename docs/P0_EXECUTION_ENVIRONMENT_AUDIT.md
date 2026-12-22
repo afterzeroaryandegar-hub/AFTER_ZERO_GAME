@@ -45,3 +45,9 @@ This audit records the actual execution options available for the mandatory Godo
 - Every external `res://` resource path in those six scenes resolves to a tracked path in the current production branch tree.
 - Every referenced `SubResource("...")` ID in those scenes resolves to a declared subresource ID.
 - These are text/structure checks only. They do not validate GDScript parsing, resource loading, scene instantiation, signals, physics, or runtime behavior.
+
+
+## Single diagnostic retry — 2026-12-23
+- A single rerun of the latest failed workflow job was requested through the available GitHub integration. GitHub accepted the rerun request.
+- Rerun attempt 2 (run ID `51144147793`, job ID `158078963744`) again completed with `failure`; the job-steps endpoint returned an empty array and the run exposed no executed step output. The failure occurred before any observable Godot installation/import/test step.
+- This confirms that the current blocker is upstream of the Godot project test steps. The precise GitHub Actions runner/account cause remains undiagnosed. No further reruns are justified until the runner issue changes.
