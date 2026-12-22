@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Lightweight single-target zombie AI for the first playable slice.
 ## This deliberately uses direct pursuit; navigation/pathfinding is not part of this pass.
 
+@export var persistent_id: String = "zombie_01"
 @export var target_path: NodePath = NodePath("../Player")
 @export var detection_range: float = 10.0
 @export var attack_range: float = 1.45
@@ -48,6 +49,27 @@ func take_damage(amount: int) -> void:
 			away_from_target = Vector3.BACK
 		hit_reaction_velocity = away_from_target.normalized() * hit_knockback_speed
 		hit_stagger_remaining = maxf(0.0, hit_stagger_duration)
+
+
+func restore_state(saved_health: int, saved_dead: bool) -> void:
+	health = clampi(saved_health, 0, max_health)
+	is_dead = saved_dead or health <= 0
+	velocity = Vector3.ZERO
+	hit_stagger_remaining = 0.0
+	hit_reaction_velocity = Vector3.ZERO
+	if is_dead:
+		health = 0
+		state = &"dead"
+		set_physics_process(false)
+		collision_layer = 0
+		collision_mask = 0
+		hide()
+	else:
+		state = &"idle"
+		set_physics_process(true)
+		collision_layer = 1
+		collision_mask = 1
+		show()
 
 
 func _physics_process(delta: float) -> void:
