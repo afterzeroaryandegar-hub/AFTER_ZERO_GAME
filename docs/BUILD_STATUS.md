@@ -270,3 +270,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Guard mitigation now preserves a minimum of 1 applied damage for every positive blockable hit; the existing 10-to-5 mitigation behavior remains unchanged. Zero or negative incoming values are not increased.
 - Expanded `tests/smoke_test.gd` to assert that a 1-point hit during Guard reduces health by 1 and reports `BLOCKED: 1`.
 - This is source-level implementation and test-authoring only. Godot parse/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted; user manual testing remains deferred until the integrated MVP build is ready.
+
+
+## Combat damage-input hardening — 2026-12-23
+
+- Source review found that the zombie damage receiver clamped negative damage to zero but still entered the non-lethal hit-reaction path. Zero-damage calls could also trigger an unnecessary stagger/knockback response.
+- Updated the receiver to ignore zero and negative damage before changing health or hit-reaction state; positive damage behavior is unchanged.
+- Expanded the combat smoke-test source to assert that zero damage neither reduces health nor triggers/extends stagger, and negative damage cannot heal the zombie or trigger/extend stagger.
+- This is source-level review and test authoring only. Godot parsing, runtime combat behavior and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted; user testing remains deferred until the complete integrated MVP build is ready.
