@@ -1546,3 +1546,10 @@ A simple three-sided safehouse has been added as a low-cost static scene with co
 The initial local save format is versioned JSON under `user://after_zero_save.json`. Version 1 stores player health, hunger, thirst and world position. Writes go to a temporary file, rotate the previous primary save to a backup, then rename the temporary file into place; if finalization fails, the prior save is restored. Loading validates the version and position array, clamps numeric survival values, and attempts the backup when the primary file cannot be parsed. The player loads a compatible save during startup.
 
 This is an initial single-slot persistence implementation, not a final save architecture. Schema migrations, multiple slots, world/entity persistence, corruption recovery UX and release-level durability testing remain open. Runtime behavior is not verified; no Godot executable is available in the current environment and GitHub Actions runners have not started.
+
+
+## 43. Survival consequence, death state and automated smoke tests
+
+The initial survival loop now has a consequence: if hunger or thirst reaches zero, the player takes 5 health damage every 5 seconds until the depleted meter is restored or health reaches zero. This is a prototype tuning value, not a final balance decision. At zero health the player enters a terminal death state, movement and interaction stop, and R reloads the main scene. The zombie stops pursuing/attacking a dead target. Dead player state cannot be saved.
+
+A headless integration script at `tests/smoke_test.gd` is intended to validate main-scene instantiation, required scene objects and groups, save/load value round-trip, backup rotation and corrupt-primary fallback, rejection of dead saves, and starvation damage. It protects pre-existing user save files by moving them aside and restoring them after the test; it aborts if preservation cannot be guaranteed. GitHub Actions now runs this suite after import and scene launch and watches the `tests/**` path. The test suite is committed but has not run. Godot parse/runtime correctness is still unverified until the workflow actually executes on a runner.
