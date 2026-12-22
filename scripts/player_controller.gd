@@ -1,11 +1,13 @@
 extends CharacterBody3D
-## Camera-relative player controller and first survival/scavenging prototype.
+## Camera-relative controller and first survival/scavenging gameplay loop.
 
 const MOVE_SPEED: float = 4.5
 const MAX_HEALTH: int = 100
 const MAX_SURVIVAL_STAT: float = 100.0
 const HUNGER_DECAY_PER_SECOND: float = 0.04
 const THIRST_DECAY_PER_SECOND: float = 0.06
+const STARVATION_DAMAGE_INTERVAL: float = 5.0
+const STARVATION_DAMAGE: int = 5
 const SCAVENGE_RANGE: float = 2.25
 const SAFEHOUSE_RANGE: float = 3.5
 
@@ -17,17 +19,29 @@ var health: int = MAX_HEALTH
 var hunger: float = MAX_SURVIVAL_STAT
 var thirst: float = MAX_SURVIVAL_STAT
 var interaction_message: String = ""
+var is_dead: bool = false
+var survival_damage_timer: float = STARVATION_DAMAGE_INTERVAL
+var spawn_position: Vector3
 
 
 func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	spawn_position = global_position
 	_configure_input()
 	camera.look_at(global_position + Vector3(0.0, 0.65, 0.0), Vector3.UP)
 	if SaveManager.load_game(self):
 		interaction_message = "SAVE LOADED"
+	if health <= 0:
+		_die()
 
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		velocity = Vector3.ZERO
+		if Input.is_action_just_pressed("restart"):
+			get_tree().reload_current_scene()
+		return
+
 	_update_survival(delta)
 
 	if Input.is_action_just_pressed("interact"):
@@ -67,10 +81,16 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int) -> void:
+	if is_dead:
+		return
 	health = maxi(0, health - maxi(0, amount))
+	if health <= 0:
+		_die()
 
 
 func restore_stat(stat_name: StringName, amount: float) -> void:
+	if is_dead:
+		return
 	match stat_name:
 		&"hunger":
 			hunger = minf(MAX_SURVIVAL_STAT, hunger + maxf(0.0, amount))
@@ -81,6 +101,21 @@ func restore_stat(stat_name: StringName, amount: float) -> void:
 func _update_survival(delta: float) -> void:
 	hunger = maxf(0.0, hunger - HUNGER_DECAY_PER_SECOND * delta)
 	thirst = maxf(0.0, thirst - THIRST_DECAY_PER_SECOND * delta)
+
+	if hunger <= 0.0 or thirst <= 0.0:
+		survival_damage_timer -= delta
+		if survival_damage_timer <= 0.0:
+			take_damage(STARVATION_DAMAGE)
+			survival_damage_timer = STARVATION_DAMAGE_INTERVAL
+	else:
+		survival_damage_timer = STARVATION_DAMAGE_INTERVAL
+
+
+func _die() -> void:
+	is_dead = true
+	health = 0
+	velocity = Vector3.ZERO
+	interaction_message = "YOU DIED  •  PRESS R TO RESTART"
 
 
 func _try_interact() -> void:
@@ -129,6 +164,7 @@ func _configure_input() -> void:
 	_bind_key("move_right", KEY_D)
 	_bind_key("move_right", KEY_RIGHT)
 	_bind_key("interact", KEY_E)
+	_bind_key("restart", KEY_R)
 
 
 func _bind_key(action_name: StringName, keycode: Key) -> void:
