@@ -301,7 +301,7 @@ func _run_tests() -> void:
 		_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 5", "Non-blockable survival damage is not mislabeled as blocked")
 		player.set("is_blocking", false)
 
-	if player != null and food_cache != null and water_cache != null and scrap_cache != null and safehouse != null and hud != null and status_label != null and pause_menu != null:
+	if player != null and food_cache != null and water_cache != null and scrap_cache != null and safehouse != null and hud != null and status_label != null and pause_menu != null and food_pickup != null and water_pickup != null:
 		if zombie != null:
 			zombie.set_physics_process(false)
 		player.set("health", 100)
@@ -363,10 +363,11 @@ func _run_tests() -> void:
 
 		var pause_overlay: Control = pause_menu.get_node_or_null("PauseOverlay") as Control
 		_check(pause_overlay != null, "Pause menu creates its overlay")
-		pause_menu.call("_set_paused", true)
-		_check(paused and pause_overlay.visible, "Pause menu pauses the game and shows its overlay")
-		pause_menu.call("_set_paused", false)
-		_check(not paused and not pause_overlay.visible, "Resume clears pause state and hides the overlay")
+		if pause_overlay != null:
+			pause_menu.call("_set_paused", true)
+			_check(paused and pause_overlay.visible, "Pause menu pauses the game and shows its overlay")
+			pause_menu.call("_set_paused", false)
+			_check(not paused and not pause_overlay.visible, "Resume clears pause state and hides the overlay")
 
 		InventoryManager.clear()
 		SessionController.objective_completed = false
