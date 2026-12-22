@@ -198,3 +198,9 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Guarding is input-driven and does not add a stamina system or invulnerability; attacks still cause reduced damage, and zero-damage rounding is possible for very small hits.
 - Expanded smoke-test source coverage for the mitigation amount and block feedback message.
 - Source-level implementation only. Godot parsing, input behavior, runtime damage handling, and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
+
+## Guard control HUD prompt — 2026-12-22
+
+- Updated the gameplay HUD instruction line to include `SHIFT: GUARD`, matching the player controller's existing `block` input action.
+- This is a discoverability/documentation-in-UI change only; guard mechanics and input bindings were not modified.
+- Static read-back confirms the scene text contains the new prompt. Godot parse/runtime and actual Shift input behavior remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
