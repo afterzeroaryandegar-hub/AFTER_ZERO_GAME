@@ -1171,3 +1171,119 @@ Design-time review should trace each MVP action across the dependency graph and 
 - Dependency, unit, integration and teardown tests: **NOT RUN**.
 - This section authorizes no scaffold, code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
 
+## 32. Reproducible build, asset-import and release pipeline (proposed) — 2026-12-22
+
+**Purpose:** define how source content becomes an importable engine project and a verifiable test/release artifact, while preserving zero-cost operation and clear source-of-truth ownership. This is a pipeline design proposal; no CI workflow, build script, export preset, asset batch or release has been created.
+
+### 32.1 Source-of-truth and generated-output policy
+
+Keep editable source and generated output distinct:
+
+- **Project source:** version-controlled game code, project configuration, authored scenes, source data, import settings, export configuration and documentation.
+- **Art source:** editable source files such as .blend, original texture/audio source and provenance/license records, where applicable.
+- **Interchange files:** approved engine-neutral handoff formats such as .glb for 3D content; these are derived deliverables and should not silently replace editable originals.
+- **Engine-generated/import cache:** reproducible imported resources, shader caches, editor metadata and temporary build products. Exclude regenerable caches from version control unless a documented engine-specific reason requires otherwise.
+- **Test/export artifacts:** versioned outputs produced by a known source revision and export configuration. Keep them separate from editable source and identify the exact source commit.
+
+A generated file must never become the only surviving copy of valuable authored work. Before excluding any path, verify that it is genuinely reproducible and not the sole source of an asset, setting or identity.
+
+### 32.2 Asset import contract
+
+Each production asset should pass a controlled intake path:
+
+1. Identify the asset's intended runtime role and owning content domain.
+2. Verify source ownership, exact license/version, attribution and modification permissions under Section 19.
+3. Preserve the editable original and provenance record.
+4. Convert/export to the approved interchange format using recorded tool/version settings.
+5. Import into the selected engine version and inspect scale, axis/orientation, pivots, materials, texture references, skeleton/animation, collision intent and naming.
+6. Validate runtime readability and performance in a representative scene before approval.
+7. Record the accepted asset revision and any required re-export/import steps.
+
+For the MVP, prefer a small, controlled set of formats and explicit exceptions. Do not add converters, plugins or automated asset services without a demonstrated need, license review and zero-cost verification.
+
+### 32.3 Version and compatibility manifest
+
+Every testable build should be traceable to a compact manifest containing, as applicable:
+
+- repository and exact source commit;
+- engine version and build identifier;
+- renderer and graphics/API configuration;
+- export preset/platform/architecture;
+- import-tool versions and relevant conversion settings;
+- asset/content revision or manifest hash;
+- save-schema compatibility version;
+- build configuration (debug/release and relevant feature flags);
+- build timestamp as metadata only, not as a compatibility key;
+- known limitations and test status.
+
+Do not rely on a human-readable version label alone. The exact source revision and toolchain identity are the minimum reproducibility anchors.
+
+### 32.4 Local build and export workflow
+
+The candidate workflow is:
+
+1. Start from a clean, identified source revision.
+2. Open/import with the pinned engine version and capture import errors/warnings.
+3. Run available static validation and project-level checks.
+4. Export using a named, reviewed preset.
+5. Launch the exported artifact in a clean test location rather than relying only on editor play mode.
+6. Execute the approved smoke/regression scenarios and record machine, driver, renderer and result metadata.
+7. Archive the artifact and its manifest only when the test result and source revision are known.
+
+Editor success is not equivalent to export success. A successful export is not equivalent to a passed runtime test. A local test result is not a claim of compatibility with all player hardware.
+
+### 32.5 Zero-cost automation and CI boundary
+
+- Local, deterministic validation is the default baseline and must remain usable without a hosted runner.
+- Hosted CI may be considered only after checking the current plan's included quotas, runner availability, storage/artifact limits, repository visibility requirements and whether the workflow can complete without paid minutes or services.
+- Do not assume GitHub Actions, remote build machines, cloud storage, remote asset processing or third-party CI are unlimited or free for this project.
+- No workflow may silently trigger paid usage, require a paid secret/service, or upload proprietary/unlicensed assets to an external service.
+- If a hosted workflow is not verifiably zero-cost, keep it disabled and use documented local checks.
+- Automation should initially validate source consistency and build/test steps; it must not merge PRs, publish releases or distribute artifacts without the required explicit approval.
+
+### 32.6 Artifact integrity and release traceability
+
+For every candidate release artifact:
+- record the exact source commit and build manifest;
+- calculate and store a cryptographic hash for the produced file;
+- retain the test report and known-issues record alongside the artifact;
+- distinguish internal QA builds, review builds and public releases;
+- verify that included third-party content has compatible redistribution rights;
+- never label an artifact "Passed", "Release Candidate" or "Released" unless the corresponding gate was actually completed.
+
+Public release, publication, signing, distribution and any paid store/service interaction remain subject to explicit user approval and the governance rules.
+
+### 32.7 Repository hygiene and large-file handling
+
+- Keep source code, configuration, documentation and reasonably sized editable assets in the repository using a documented directory policy.
+- Before adopting Git LFS or another large-file mechanism, verify account limits, bandwidth/storage quotas, collaborator access and long-term retrieval costs. Do not assume it is free at the required scale.
+- Avoid committing regenerable caches, temporary exports, crash dumps and duplicate intermediate assets.
+- Do not delete or rewrite existing project history or assets as part of pipeline setup without explicit approval and a verified backup.
+- Establish size and provenance review before accepting large binary assets; exact thresholds remain OPEN until the actual asset profile is known.
+
+### 32.8 Verification plan and current status
+
+Later pipeline validation should cover:
+- clean checkout/import on the pinned engine version;
+- repeat import producing equivalent runtime content from unchanged source;
+- missing or invalid source assets failing with actionable diagnostics;
+- asset provenance and license records being complete;
+- export from a clean revision and launch outside the editor;
+- manifest identifying the exact source/toolchain/configuration;
+- artifact hash matching the archived artifact;
+- local validation working with network access disabled where practical;
+- CI remaining disabled unless its complete cost and permission model is verified;
+- release packaging excluding caches and including required license/attribution notices.
+
+**Current status:**
+- Source/interchange/cache/artifact separation: **DEFINED / PROPOSED**.
+- Asset intake and provenance gate: **DEFINED / PROPOSED**, aligned with Section 19.
+- Build manifest and local export workflow: **DEFINED / PROPOSED**.
+- Hosted CI, Git LFS and large-file service adoption: **NOT APPROVED / cost and quota verification required**.
+- Exact folder policy, asset-size limits, export presets and artifact retention: **OPEN**.
+- Engine-specific import/export behavior and reproducibility: **NOT VALIDATED**.
+- Clean build, export, offline and artifact-integrity tests: **NOT RUN**.
+- No CI workflow, build script, export preset, production asset or release artifact has been created.
+- This section authorizes no scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
+
+
