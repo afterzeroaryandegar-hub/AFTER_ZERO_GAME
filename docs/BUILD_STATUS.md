@@ -25,3 +25,12 @@
 - Memory use, frame-time distribution, stutter and stability.
 
 No successful local run or performance benchmark is claimed by this document. The next verification must happen in the installed Godot 4.8 editor on the target laptop.
+
+
+## Automated validation pipeline
+
+- Added GitHub Actions workflow: `.github/workflows/godot-smoke-test.yml`.
+- Intended checks: install Godot 4.8 headless, import/parse the project, then launch the main scene headlessly.
+- Workflow file has been committed and read back exactly.
+- Workflow execution status: **PENDING / no run result returned yet**. Do not treat this as a passing test.
+- This automated pipeline does not replace final testing on the target Windows laptop or release QA.
