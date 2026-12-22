@@ -91,11 +91,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, blockable: bool = true) -> void:
 	if is_dead:
 		return
 	var incoming_damage: int = maxi(0, amount)
-	if is_blocking:
+	if is_blocking and blockable:
 		incoming_damage = floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER)
 	var applied_damage: int = mini(health, incoming_damage)
 	health -= applied_damage
@@ -124,7 +124,7 @@ func _update_survival(delta: float) -> void:
 	if hunger <= 0.0 or thirst <= 0.0:
 		survival_damage_timer -= delta
 		if survival_damage_timer <= 0.0:
-			take_damage(STARVATION_DAMAGE)
+			take_damage(STARVATION_DAMAGE, false)
 			survival_damage_timer = STARVATION_DAMAGE_INTERVAL
 	else:
 		survival_damage_timer = STARVATION_DAMAGE_INTERVAL
