@@ -19,3 +19,8 @@ Source files have been committed, but the project has **not yet been imported or
 ## Automated checks
 
 A GitHub Actions workflow at `.github/workflows/godot-smoke-test.yml` is configured to import and launch the project with Godot 4.8 in headless mode. Its first successful run has not yet been confirmed. Automated Linux smoke checks do not establish Windows laptop performance or release readiness.
+
+
+## Current gameplay prototype
+
+The current source milestone includes a controllable player, one simple zombie that detects and pursues the player, periodic contact-range damage, and a minimal health display. This is an early mechanics slice only; runtime behavior is pending automated validation and it is not a release build.
