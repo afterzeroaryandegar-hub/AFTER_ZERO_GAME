@@ -336,7 +336,7 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Added visible key prompts for searching, consuming resources, shelter upgrade and pause.
 
 ### Stage 10 — Integration and Windows delivery preparation (four work packages)
-- Upgraded persistence to schema version 3 for inventory, searched-container state, consumed pickups, safehouse progression and objective completion; schema versions 1 and 2 remain readable.
+- Upgraded persistence to schema version 4 for inventory, searched-container state, consumed pickups, zombie health/death state, safehouse progression and objective completion; schema versions 1, 2 and 3 remain readable.
 - Added validation for inventory keys/stack bounds, container-state types, shelter level and objective state before applying a save.
 - Added a Windows Desktop x86_64 export preset and a reproducible Windows batch build helper.
 - Added release gates and build provenance instructions. **No Windows executable has been exported in this environment**; the Godot 4.8 editor/export templates and a Windows runtime are required to finish the binary release gate.
