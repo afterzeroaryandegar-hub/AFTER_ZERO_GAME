@@ -28,7 +28,7 @@ func _physics_process(delta: float) -> void:
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
 
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or int(target.get("health")) <= 0:
 		state = &"idle"
 		_stop_horizontal_motion()
 		move_and_slide()
