@@ -62,20 +62,14 @@ func load_game(player: Node3D) -> bool:
 		return false
 
 	var payload: Variant = _read_payload(SAVE_PATH)
-	if payload == null:
+	if not _is_compatible_payload(payload):
 		payload = _read_payload(BACKUP_PATH)
-	if not (payload is Dictionary):
+	if not _is_compatible_payload(payload):
+		push_warning("SaveManager: no compatible primary or backup save was found.")
 		return false
 
 	var data: Dictionary = payload
-	if int(data.get("version", -1)) != SAVE_VERSION:
-		push_warning("SaveManager: save version is unsupported.")
-		return false
-
-	var position_data: Variant = data.get("player_position", [])
-	if not (position_data is Array) or position_data.size() != 3:
-		push_warning("SaveManager: saved player position is invalid.")
-		return false
+	var position_data: Array = data.get("player_position", [])
 
 	player.set("health", clampi(int(data.get("health", 100)), 0, 100))
 	player.set("hunger", clampf(float(data.get("hunger", 100.0)), 0.0, 100.0))
@@ -101,3 +95,13 @@ func _read_payload(path: String) -> Variant:
 	if not (parsed is Dictionary):
 		return null
 	return parsed
+
+
+func _is_compatible_payload(payload: Variant) -> bool:
+	if not (payload is Dictionary):
+		return false
+	var data: Dictionary = payload
+	if int(data.get("version", -1)) != SAVE_VERSION:
+		return false
+	var position_data: Variant = data.get("player_position", [])
+	return position_data is Array and position_data.size() == 3
