@@ -1,10 +1,11 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
 [ext_resource type="Script" path="res://scripts/hud_controller.gd" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/scavenge_pickup.tscn" id="4_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/safehouse.tscn" id="5_safehouse"]
+[ext_resource type="PackedScene" path="res://scenes/neighborhood_blockout.tscn" id="6_neighborhood"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(40, 0.2, 40)
@@ -31,6 +32,8 @@ albedo_color = Color(0.72, 0.78, 0.62, 1)
 roughness = 0.9
 
 [node name="Main" type="Node3D"]
+
+[node name="NeighborhoodBlockout" parent="." instance=ExtResource("6_neighborhood")]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.785398, -0.523599, 0)
