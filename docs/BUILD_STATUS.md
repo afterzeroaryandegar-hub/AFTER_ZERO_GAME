@@ -182,3 +182,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Player damage handling now records the exact applied damage in the HUD interaction message (for example, `DAMAGE TAKEN: 10`); applied damage is clamped to remaining health before the message is generated.
 - The smoke test now verifies both the configured health reduction from a zombie attack and the corresponding player-facing damage message.
 - Source-level change only. Godot parsing, runtime display, and automated smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted; no manual user testing is requested before the complete MVP build.
+
+
+## Melee hit-reaction source milestone — 2026-12-22
+
+- Added a short configurable stagger window and horizontal knockback response when a zombie survives a melee hit. During the reaction window, the zombie briefly pauses pursuit/attack and is displaced away from the player; normal AI resumes afterward.
+- Lethal hits still enter the existing terminal defeated state without starting a stagger reaction.
+- Expanded smoke-test source coverage to assert that a non-lethal melee hit activates the stagger timer.
+- This is source implementation and static review only. Godot parsing, collision response, runtime feel, and performance remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
