@@ -53,33 +53,88 @@ These pillars are confirmed at the product level. Detailed mechanics and balance
 
 ## 7. MVP and release scope
 
-**The MVP boundary is not yet approved.**
+**MVP boundary status: RECOMMENDED PROPOSAL — NOT YET APPROVED.**
 
-A one-month target for a limited playable MVP was recorded as a planning goal, not a delivery guarantee. The actual MVP must be sized after the current-state audit, technical feasibility, art/asset pipeline assessment, and milestone planning.
+The one-month limited-playable-MVP target is a planning constraint, not a delivery guarantee. The final schedule and feature boundary must be reconciled with the Stage 2 current-state audit, Stage 3 feasibility/architecture, Stage 4 content pipeline, and Stage 5 task estimates.
 
-No feature should be included in the MVP merely because it appears in the broader vision. Each proposed MVP feature must have:
-- a clear player-facing value tied to one or more core pillars;
-- a defined minimum implementation boundary;
-- known technical and content dependencies;
-- an acceptance criterion and test approach;
-- a zero-cost and licensing-compliant production path.
+### 7.1 MVP product goal
 
-## 8. Product questions still open
+Deliver a small, self-contained Windows PC offline single-player build that proves the core moment-to-moment survival loop in a tightly bounded urban sample. The MVP is a vertical-slice-like product test, not a miniature version of the entire planned city or the complete long-term simulation.
 
-The following items must be resolved or explicitly deferred during Stage 1; they are not approved decisions yet:
+The player should be able to:
+1. Begin in a residential house with limited supplies and no established base.
+2. Leave the house, explore a compact connected neighborhood, and search a small set of readable locations for useful resources.
+3. Encounter zombies as a meaningful threat and choose to avoid, evade, or engage through a deliberately simple combat/defense model.
+4. Manage a deliberately reduced set of survival pressures through clear, low-friction interactions and warnings.
+5. Return to a safe location and experience a minimal, tangible shelter/community progression outcome.
+6. Complete a short, repeatable play session with a clear survival objective and a meaningful end state or restart.
 
-- Primary audience and intended difficulty/experience profile.
-- Core session loop and expected session length.
-- Exact opening sequence and narrative framing beyond the approved residential-house start.
-- MVP feature list and explicit exclusions.
-- Minimum viable city footprint, district content density, and chunk scale.
-- Scope of community recruitment, relationships, roles, and succession mechanics.
-- Combat, stealth, avoidance, and zombie encounter balance.
-- Scope and limits of environmental/building destruction.
-- Vehicle scope and other traversal systems.
-- Content rating, release model, and post-launch expectations.
+### 7.2 Recommended MVP inclusions
+
+These are proposed minimum boundaries, not approved changes to the broader design:
+
+- **Playable foundation:** one controllable player character; readable elevated oblique/isometric camera; movement, collision, interaction, basic feedback, pause, and save/load sufficient for a short session.
+- **Bounded world sample:** one compact, connected neighborhood rather than a large city; a small number of representative residential and commercial spaces. The approved residential/commercial/industrial three-district city sample remains a broader target and is not required in full for this MVP.
+- **Exploration and resources:** a small curated set of searchable containers/locations and a limited resource/item set; deterministic or controlled placement is acceptable for the MVP.
+- **Zombie threat:** one baseline zombie archetype, basic perception/approach/attack behavior, readable detection/escape opportunities, and a simple combat or defensive interaction. Large hordes, advanced group intelligence, and broad behavior variety are excluded.
+- **Survival loop:** hunger and thirst as the first candidate needs to expose to the player; other approved needs remain part of the product design but should enter the MVP only if implementation and UX costs are demonstrably small. This is a proposed MVP reduction, not a cancellation of the six-need design.
+- **Health and injury:** only the minimum injury/health feedback needed to support the playable encounter loop. The complete approved injury families, doctor workflow, shelter medical system, and detailed infection/treatment timelines are not MVP requirements unless the audit demonstrates that a small subset is already inexpensive and reliable.
+- **Time and atmosphere:** a basic day/night or lighting-state demonstration only if it can be delivered without destabilizing the core loop. Full systemic day/night effects are not an MVP gate.
+- **Shelter/community proof:** one safe return point and one minimal community-facing progression interaction or outcome. Full recruitment, role assignment, relationships, settlement simulation, and generational succession are deferred.
+- **Presentation:** one coherent, optimized visual slice using a small reusable asset set; placeholder assets are acceptable during internal validation if they are legally usable and free.
+- **Quality baseline:** stable launch/exit, save/load integrity for the MVP loop, basic input/UI clarity, and repeatable smoke/regression checks on the available target machine(s).
+
+### 7.3 Explicit MVP exclusions
+
+Unless later evidence and a separately approved scope change justify inclusion, exclude:
+- A large, fully populated, procedurally generated city; full seed-based world generation and production-scale chunk streaming.
+- Full residential, commercial, and industrial district content coverage.
+- Multiplayer, co-op, online services, accounts, servers, and cloud saves.
+- Full generational succession, family lineage, and long-horizon legacy simulation.
+- Deep survivor recruitment, relationship simulation, complex jobs/roles, and autonomous settlement economies.
+- Multiple zombie archetypes, large-scale hordes, advanced horde simulation, and complex faction/ecology systems.
+- Comprehensive building destruction, physics-driven destruction, and destructible-everything promises.
+- Vehicles and advanced traversal.
+- Complete medical simulation and all detailed treatment/notification flows.
+- Full weather/season simulation, extensive random events, and large-scale world persistence.
+- Final production-level content volume, localization breadth, release packaging, and post-launch/live-service commitments.
+
+These exclusions apply only to the proposed MVP, not to the approved long-term vision or decision register.
+
+### 7.4 MVP acceptance evidence
+
+The MVP should not be called complete merely because it launches. At minimum, evidence should show:
+- A new player can start, understand the immediate objective, explore, find a useful resource, face a zombie threat, and reach a meaningful survival outcome without developer intervention.
+- Core controls, camera readability, interaction feedback, and basic UI are understandable in a short playtest.
+- The central loop can be repeated and produces at least one meaningful player decision rather than a sequence of empty interactions.
+- Save/load does not corrupt or silently lose the MVP's required progress.
+- A repeatable smoke-test checklist passes on the agreed target configuration; crashes, blockers, and known limitations are documented.
+- The build uses only zero-cost tools/assets/services with checked licenses and no paid API, subscription, credit, or cloud dependency.
+
+Exact numerical performance targets, supported hardware floor, test sample size, and balance thresholds are deferred to Stages 2, 3, and 7, where evidence can support them.
+
+### 7.5 Scope-change rule
+
+Any feature proposed for addition to the MVP must identify the player value, implementation boundary, dependencies, asset/tool/license path, test evidence, and the work it displaces. New features must not silently expand the MVP or compromise the core loop.
+
+## 8. Product questions and explicit deferrals
+
+The following remain open. Deferral means they are intentionally not blockers for the product-level boundary at this stage; it does not mean they are decided.
+
+- **Audience and difficulty profile — DEFER to Stage 1 product review:** the MVP can validate the basic loop before market positioning is finalized, but audience assumptions must be recorded before release planning.
+- **Core session length and exact objective — PROVISIONAL for MVP:** use a short repeatable session; finalize objective and target duration during the approved MVP review and Stage 5 milestone breakdown.
+- **Exact opening sequence and narrative framing — DEFER:** preserve the approved residential-house start; script, characters, and narrative delivery are not required to define the technical MVP boundary.
+- **MVP feature list and exclusions — PENDING USER APPROVAL:** this recommended proposal is the basis for acceptance, not an approved decision yet.
+- **Minimum city footprint, content density, and chunk dimensions — DEFER to Stages 2–3:** audit the current project and assess streaming/persistence feasibility before choosing dimensions or promising scale.
+- **Community recruitment, relationships, roles, and succession — DEFER detailed design:** retain community as a product pillar; prove only a minimal shelter/community outcome in the proposed MVP.
+- **Combat, stealth, avoidance, and encounter balance — DEFER detailed rules to product/gameplay design:** the MVP needs one simple, testable threat loop, not final balance.
+- **Destruction scope — DEFER to Stages 2–4:** desired environmental destructibility remains a long-term direction; no broad destruction commitment is made for MVP.
+- **Vehicles and traversal — DEFER:** not required to prove the initial survival loop.
+- **Content rating, release model, and post-launch expectations — DEFER to release planning:** no public release commitment is implied by the MVP proposal.
+- **Engine, renderer, architecture, minimum specifications, frame-rate targets, and technical pipeline — DEFER to Stages 2–3:** do not select these on assumption before audit and feasibility evidence.
 
 ## 9. Decision integrity and references
+
 
 This document is a planning synthesis, not a replacement decision log. If any statement here conflicts with a newer approved decision, the legacy decision register wins until the conflict is formally resolved.
 
