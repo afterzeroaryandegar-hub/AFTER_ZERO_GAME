@@ -114,3 +114,8 @@ Any open item that materially changes gameplay must be resolved from existing ap
 ## P1-A state and clock contract
 
 The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK_CONTRACT.md`. It defines the current v4 source baseline, proposed v5 schema extension, isolated migration/validation, atomic restore, a single monotonic simulation clock, absolute deadlines, pause/offline invariants, and the precedence of DEC-041 over the older active-infection window in DEC-031/039. Clock scale, in-game day length, focus-loss and catch-up policies remain OPEN; no conversion constant has been invented. P1-A remains design-only until these dependencies and domain validators are closed.
+
+
+## P1-B needs contract
+
+The domain boundary for hunger, thirst, sleep/fatigue, health, body temperature and general illness is recorded in `docs/P1_NEEDS_CONTRACT.md`. It preserves the v4 health/hunger/thirst compatibility boundary, treats current hunger/thirst rates and depletion damage as provisional MVP values, and assigns sole need-state ownership to SurvivalState. Fatigue, temperature and general-illness mechanics remain blocked on explicit domain decisions; DEC-015's four-level status model remains PROPOSED and is not treated as approved. P1-B remains contract-draft / implementation not started.
