@@ -227,3 +227,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Existing interaction-path checks for food and water restoration, contextual feedback, and deferred removal are retained.
 - Test source commit: `cc1361e21a7edbff899d292e3dd42a05d3267059`.
 - Static review confirms the test uses the existing safehouse interaction contract (`SAFEHOUSE  •  GAME SAVED`) and player interaction selection rules. This is source-level review only; Godot parsing, runtime execution, and the smoke suite remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted. User manual testing remains deferred until the complete approved MVP is implemented and an integrated deliverable build is ready.
+
+
+## Core gameplay input-binding coverage — 2026-12-22
+
+- Extended `tests/smoke_test.gd` with source-level checks that the runtime-configured InputMap contains the expected physical key bindings: Shift for guard, Space for melee attack, and E for interaction.
+- The helper checks actual `InputEventKey.physical_keycode` entries registered by the player controller; it does not simulate a physical keyboard press or prove in-game input behavior.
+- Test source commit: `588943faff294e13e55a778f2af28359affb6403`.
+- Godot parse/runtime and the smoke suite remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted; manual user testing remains deferred until the complete approved MVP build is ready.
