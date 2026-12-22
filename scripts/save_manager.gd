@@ -24,6 +24,14 @@ func save_game(player: Node3D) -> bool:
 	if not safehouses.is_empty():
 		safehouse_level = clampi(int(safehouses[0].get("progress_level")), 0, 1)
 
+	var collected_pickups: Dictionary = {}
+	for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+		if not is_instance_valid(pickup):
+			continue
+		var pickup_id: String = str(pickup.get("persistent_id"))
+		if not pickup_id.is_empty():
+			collected_pickups[pickup_id] = bool(pickup.get("collected"))
+
 	var payload := {
 		"version": SAVE_VERSION,
 		"health": clampi(int(player.get("health")), 1, 100),
@@ -36,6 +44,7 @@ func save_game(player: Node3D) -> bool:
 		],
 		"inventory": InventoryManager.snapshot(),
 		"searched_containers": searched_containers,
+		"collected_pickups": collected_pickups,
 		"safehouse_level": safehouse_level,
 		"objective_completed": SessionController.objective_completed
 	}
@@ -106,6 +115,9 @@ func _restore_world_state(data: Dictionary) -> void:
 		for container in get_tree().get_nodes_in_group("searchable_containers"):
 			var identity: String = str(container.get("persistent_id"))
 			container.call("restore_searched", bool(searched.get(identity, false)))
+		for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+			var pickup_id: String = str(pickup.get("persistent_id"))
+			pickup.call("restore_collected", bool(data.get("collected_pickups", {}).get(pickup_id, false)))
 		var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
 		if not safehouses.is_empty():
 			safehouses[0].call("restore_progress", int(data.get("safehouse_level", 0)))
@@ -114,6 +126,8 @@ func _restore_world_state(data: Dictionary) -> void:
 		SessionController.objective_completed = false
 		for container in get_tree().get_nodes_in_group("searchable_containers"):
 			container.call("restore_searched", false)
+		for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+			pickup.call("restore_collected", false)
 		for safehouse in get_tree().get_nodes_in_group("safehouses"):
 			safehouse.call("restore_progress", 0)
 
@@ -168,6 +182,12 @@ func _is_compatible_payload(payload: Variant) -> bool:
 			return false
 		for identity in searched.keys():
 			if String(identity).is_empty() or typeof(searched[identity]) != TYPE_BOOL:
+				return false
+		var collected: Variant = data.get("collected_pickups", null)
+		if not (collected is Dictionary):
+			return false
+		for pickup_id in collected.keys():
+			if String(pickup_id).is_empty() or typeof(collected[pickup_id]) != TYPE_BOOL:
 				return false
 		var level: Variant = data.get("safehouse_level", null)
 		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 1:
