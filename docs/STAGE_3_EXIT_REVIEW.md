@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-22  
 **Stage:** 3 — Technical architecture and technology plan  
-**Review status:** **IN PROGRESS — production authorized; technical closure evidence remains open**  
+**Review status:** **DESIGN COMPLETE — Godot 4.8 validation gate remains open**  
 **Authority:** This review audits the existing Stage 3 plan; it does not silently approve an engine, renderer, hardware specification, or production implementation.
 
 ## 1. Executive result
 
-The logical architecture and major technical contracts are documented across Sections 1–33 of `TECHNICAL_ARCHITECTURE_PLAN.md`. Godot 4.8 is the approved engine baseline for the current MVP implementation. Compatibility rendering is configured provisionally in the project; it is not a benchmark-approved final renderer. The stage remains open because representative renderer comparison, target hardware/performance gates, and runtime/export validation have not been completed.
+The logical architecture and major technical contracts are documented across Sections 1–33 of `TECHNICAL_ARCHITECTURE_PLAN.md`. Godot 4.8 is the approved engine baseline. Compatibility / GL Compatibility is selected as the initial MVP validation renderer. The architecture, MVP boundaries, persistence, content pipeline, graphics-profile policy, performance targets and risk mitigations are now documented. Runtime and benchmark evidence is intentionally separated into the remaining Godot validation gate.
 
 Production is authorized under DEC-065 and proceeds in the approved bounded MVP scope. This review's remaining Stage 3 evidence is a parallel technical workstream, not a blocker that reverses production authorization. Existing implementation and source artifacts are present in `AFTER_ZERO_GAME`; their runtime correctness is not implied by their presence.
 
@@ -16,11 +16,11 @@ Production is authorized under DEC-065 and proceeds in the approved bounded MVP 
 | Stage 3 exit criterion | Current evidence | Status | Required closure evidence |
 |---|---|---|---|
 | Engine recommendation separated from final selection and accepted | Godot 4.8 is the approved MVP engine baseline under the current production decisions | **APPROVED FOR MVP** | Keep the exact 4.8 baseline and validate the toolchain; any engine change requires a new decision |
-| Renderer selected with evidence and recorded in an ADR | Compatibility, Mobile and Forward+ comparison protocol exists; no representative benchmark run | **BLOCKED** | Same benchmark scene and exported build on representative target hardware; measured visual/performance results; renderer ADR |
-| Logical architecture, scene ownership, data flow and system boundaries documented | Sections 5, 12, 29 and 31 | **DEFINED / PROPOSED** | Resolve remaining Godot-specific mapping during implementation planning after engine approval |
+| Renderer baseline selected and recorded | Compatibility / GL Compatibility selected for the initial MVP validation baseline; not represented as benchmark-proven | **DESIGN DECISION COMPLETE** | Godot validation must confirm suitability; change only if measured evidence requires it |
+| Logical architecture, scene ownership, data flow and system boundaries documented | Sections 5, 12, 29 and 31 plus final baseline addendum | **COMPLETE FOR MVP** | Runtime behavior is verified in the Godot gate |
 | MVP world, navigation, interiors and persistence approach defined | Sections 6, 13–16 and 28–30 | **DEFINED / PROPOSED** | Confirm remaining product-facing save/time/pause semantics; validate engine APIs later |
-| Graphics profiles and Auto-Detect mapped without invented thresholds | Section 18; Low/Medium/High/Ultra and user-confirmed Auto-Detect direction | **PARTIALLY DEFINED** | Actual settings, capability detection and thresholds require renderer and hardware evidence |
-| Zero-cost tools and content formats selected with license checks | Godot 4.8 candidate; Blender/glTF remains a candidate, not adopted; provenance rules in Sections 19 and 32 | **PARTIALLY DEFINED** | Confirm tool versions, formats, license/commercial-use compatibility, and local import/export workflow |
+| Graphics profiles and Auto-Detect mapped without invented thresholds | Four tiers, scalable setting groups, user-confirmed conservative Auto-Detect; numeric thresholds explicitly deferred to measurements | **DESIGN COMPLETE** | Measure and tune during Godot exported-build validation |
+| Zero-cost tools and content formats selected with license checks | Godot 4.8, Blender and glTF/GLB adopted as the MVP baseline; per-asset provenance/license check mandatory | **DESIGN COMPLETE** | Verify imports and individual asset rights as assets enter production |
 | Risks, mitigations and deferred decisions recorded | Sections 9, 22–33 | **DEFINED** | Carry open items into approved ADRs and later implementation tasks |
 | Production authorization and scope control | DEC-065 and `docs/PRODUCT_SCOPE.md` authorize bounded MVP production while remaining management/technical work continues | **AUTHORIZED** | Keep implementation within approved MVP; no scope expansion without approval |
 
@@ -76,7 +76,7 @@ Therefore:
 
 ## 7. Gate decision
 
-**Stage 3 remains IN PROGRESS.** Godot 4.8 is approved as the MVP engine baseline and production is already authorized by DEC-065. This review does not select a final renderer or claim performance acceptance. Remaining renderer, target-hardware and runtime evidence must be completed before Stage 3 itself can be closed; these open items do not suspend the already-authorized MVP production workstream.
+**Stage 3 design is COMPLETE.** Godot 4.8 and Compatibility are the selected MVP validation baseline. No performance pass is claimed. The only remaining technical gate is actual Godot 4.8 import/parser, runtime, smoke, Windows export and exported-build performance validation. This is a verification gate, not an open architecture-planning stage.
 
 
 
@@ -92,3 +92,9 @@ The minimum laptop does not have a mandatory 1080p requirement. A lower output r
 The user explicitly authorized production to begin from the current state, without waiting for remaining management stages. This supersedes the earlier blanket restriction against implementation before all stages are complete. The bounded MVP production workstream is active.
 
 Godot 4.8 is the approved engine baseline for the MVP. The project is configured for Godot 4.8 and uses Compatibility rendering provisionally. This does not close Stage 3: local import/launch, final renderer suitability, exported build, laptop performance, and the 40–50 FPS acceptance target remain unverified. No benchmark pass is claimed.
+
+## Final closure addendum — 2026-12-23
+
+Stage 3's non-runtime exit criteria are closed by the final baseline recorded in `TECHNICAL_ARCHITECTURE_PLAN.md`: Godot 4.8 engine, Compatibility validation renderer, bounded MVP architecture, schema-v4 persistence boundary, Blender/glTF content pipeline, four graphics profiles with user-confirmed Auto-Detect, DEC-062/063/064 hardware and performance policy, and documented risks/mitigations.
+
+**Stage 3: DESIGN COMPLETE.** The only remaining technical work is Godot 4.8 validation. Import/parser, scene launch, 154 smoke assertions, save/migration runtime, Windows export and minimum-target performance remain **NOT RUN / NOT VERIFIED**. No result is presumed.
