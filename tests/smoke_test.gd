@@ -301,9 +301,11 @@ func _run_tests() -> void:
 		_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 5", "Non-blockable survival damage is not mislabeled as blocked")
 		player.set("is_blocking", false)
 
-	if player != null and food_cache != null and water_cache != null and scrap_cache != null and safehouse != null and hud != null and status_label != null and pause_menu != null and food_pickup != null and water_pickup != null:
-		if zombie != null:
-			zombie.set_physics_process(false)
+	if player != null and food_cache != null and water_cache != null and scrap_cache != null and safehouse != null and hud != null and status_label != null and pause_menu != null and food_pickup != null and water_pickup != null and zombie != null:
+		zombie.set_physics_process(false)
+		zombie.set("health", 23)
+		zombie.set("is_dead", false)
+		zombie.show()
 		player.set("health", 100)
 		player.set("hunger", 100.0)
 		player.set("thirst", 100.0)
@@ -368,6 +370,8 @@ func _run_tests() -> void:
 		_check(status_label.text.contains("OBJECTIVE COMPLETE"), "HUD displays the completed supply-run objective")
 		safehouse.call("interact", player)
 		_check(str(player.get("interaction_message")).contains("SUPPLY RUN COMPLETE"), "Safehouse return reports the completed supply run")
+		zombie.call("take_damage", 100)
+		_check(bool(zombie.get("is_dead")), "Zombie can enter its defeated state before persistence restore")
 
 		var pause_overlay: Control = pause_menu.get_node_or_null("PauseOverlay") as Control
 		_check(pause_overlay != null, "Pause menu creates its overlay")
@@ -394,6 +398,7 @@ func _run_tests() -> void:
 		_check(not food_pickup.get_node("Visual").visible and not water_pickup.get_node("Visual").visible, "Restored collected pickups remain hidden and cannot be reused")
 		_check(int(safehouse.get("progress_level")) == 1, "Save/load restores safehouse progression")
 		_check(SessionController.objective_completed, "Save/load restores completed objective state")
+		_check(int(zombie.get("health")) == 23 and not bool(zombie.get("is_dead")) and zombie.visible, "Save/load restores living zombie health and visibility")
 		_check(_has_physical_key_binding(&"pause", KEY_ESCAPE), "Pause action is bound to Escape")
 		_check(_has_physical_key_binding(&"consume_food", KEY_F), "Food consumption is bound to F")
 		_check(_has_physical_key_binding(&"consume_water", KEY_G), "Water consumption is bound to G")
