@@ -1,0 +1,113 @@
+extends SceneTree
+## Headless integration checks for the first survival gameplay slice.
+
+var failures: int = 0
+var save_manager: Node
+var original_save_moved: bool = false
+var original_backup_moved: bool = false
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	save_manager = root.get_node_or_null("SaveManager")
+	_check(save_manager != null, "SaveManager autoload exists")
+	if save_manager == null:
+		quit(1)
+		return
+
+	_preserve_existing_save_files()
+
+	var packed_scene: PackedScene = load("res://scenes/main.tscn")
+	_check(packed_scene != null, "Main scene resource loads")
+	if packed_scene == null:
+		_restore_existing_save_files()
+		quit(1)
+		return
+
+	var main_scene: Node = packed_scene.instantiate()
+	root.add_child(main_scene)
+	await process_frame
+
+	var player: Node3D = main_scene.get_node_or_null("Player") as Node3D
+	_check(player != null, "Player instance exists")
+	_check(main_scene.get_node_or_null("Zombie") != null, "Zombie instance exists")
+	_check(main_scene.get_node_or_null("Safehouse") != null, "Safehouse instance exists")
+	_check(main_scene.get_node_or_null("FoodPickup") != null, "Food pickup instance exists")
+	_check(main_scene.get_node_or_null("WaterPickup") != null, "Water pickup instance exists")
+
+	if player != null:
+		_check(get_nodes_in_group("safehouses").size() == 1, "Safehouse registers its interaction group")
+		_check(get_nodes_in_group("scavenge_pickups").size() == 2, "Both pickups register their interaction group")
+
+		player.set("health", 73)
+		player.set("hunger", 44.5)
+		player.set("thirst", 61.25)
+		_check(save_manager.call("save_game", player) == true, "SaveManager writes a save")
+		player.set("health", 10)
+		player.set("hunger", 1.0)
+		player.set("thirst", 2.0)
+		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible save")
+		_check(int(player.get("health")) == 73, "Health value round-trips")
+		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
+		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
+
+		player.set("health", 0)
+		_check(save_manager.call("save_game", player) == false, "Dead player state cannot be saved")
+		player.set("health", 100)
+		player.set("hunger", 0.0)
+		player.set("thirst", 100.0)
+		player.set("survival_damage_timer", 0.1)
+		player.call("_update_survival", 0.2)
+		_check(int(player.get("health")) == 95, "Empty survival meter causes periodic damage")
+
+	_restore_existing_save_files()
+	if failures == 0:
+		print("AFTER ZERO SMOKE TEST: ALL CHECKS PASSED")
+		quit(0)
+	else:
+		push_error("AFTER ZERO SMOKE TEST: %d CHECK(S) FAILED" % failures)
+		quit(1)
+
+
+func _check(condition: bool, description: String) -> void:
+	if condition:
+		print("PASS: " + description)
+	else:
+		failures += 1
+		push_error("FAIL: " + description)
+
+
+func _preserve_existing_save_files() -> void:
+	var save_path: String = save_manager.get("SAVE_PATH")
+	var backup_path: String = save_manager.get("BACKUP_PATH")
+	if FileAccess.file_exists(save_path):
+		original_save_moved = DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(save_path),
+			ProjectSettings.globalize_path(save_path + ".test-preserved")
+		) == OK
+	if FileAccess.file_exists(backup_path):
+		original_backup_moved = DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(backup_path),
+			ProjectSettings.globalize_path(backup_path + ".test-preserved")
+		) == OK
+
+
+func _restore_existing_save_files() -> void:
+	var save_path: String = save_manager.get("SAVE_PATH")
+	var backup_path: String = save_manager.get("BACKUP_PATH")
+	for path in [save_path, save_path + ".tmp", backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if original_save_moved:
+		DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(save_path + ".test-preserved"),
+			ProjectSettings.globalize_path(save_path)
+		)
+	if original_backup_moved:
+		DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(backup_path + ".test-preserved"),
+			ProjectSettings.globalize_path(backup_path)
+		)
