@@ -129,3 +129,14 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Static source check: scene resource declarations and `load_steps` were counted; all referenced subresource identifiers resolve within the scene text.
 - This is an unanimated placeholder mesh assembly, not final character art. Animation, visual proportions in-engine, collision fit, and runtime rendering remain **NOT VERIFIED**.
 - GitHub Actions remains **BLOCKED / NOT RUN** due to the user-reported exhausted quota; no CI rerun was attempted.
+
+
+## Player survivor silhouette source milestone — 2026-12-22
+
+- Replaced the single capsule-shaped player visual with a lightweight assembled survivor silhouette: torso, head, separate arms and legs, and a compact backpack.
+- Kept the existing `Player/BodyMesh` MeshInstance3D path because `scripts/player_controller.gd` rotates this node to face movement direction.
+- Preserved the existing Player CharacterBody3D, PlayerCollision capsule, Camera3D, controller script, camera placement, and gameplay logic.
+- Used low-segment primitive meshes and simple rough materials to keep the visual change compatible with the low-end performance budget.
+- Scene static checks passed: `load_steps=19` matches 6 external resources + 12 subresources + scene; all 12 SubResource references resolve; expected BodyMesh, PlayerCollision, Camera3D, head, limbs, and backpack nodes are present.
+- Scene was fetched again after commit and exact content readback matched.
+- Godot editor import, scene parse, runtime appearance, animation, and performance remain **NOT VERIFIED**. GitHub Actions remains unused due the exhausted quota; no manual user testing requested or performed.
