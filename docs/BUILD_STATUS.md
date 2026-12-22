@@ -294,3 +294,14 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Hardened runtime input setup: the key-binding helper now checks for an existing physical-key binding before adding it, so repeated controller initialization cannot accumulate duplicate movement, interaction, attack or Guard bindings.
 - Expanded regression-test source coverage for idempotent Guard/attack/interaction bindings, out-of-range melee targets, and targets outside the forward attack arc. Existing front-hit, behind-target rejection, cooldown, lethal/non-lethal damage, Guard mitigation and non-blockable survival-damage coverage remains in place.
 - No new combat feature or balance value was introduced; the pass closes input-map duplication and explicit edge-case coverage within the approved simple combat/defense scope.
+
+
+## Survival system completion pass — 2026-12-23
+
+- Health integrity: incoming damage now clamps the current health value to the approved 0–100 range before applying damage; an already depleted health state transitions directly to the existing death state.
+- Hunger and thirst: retained independent continuous decay rates and added source-level regression assertions for both configured rates.
+- Depletion consequences: retained the shared non-blockable periodic damage rule when either need reaches zero; added checks for the delay before damage, timer reset after a tick, one shared tick when both needs are depleted, and cancellation/reset after recovery.
+- Recovery and scavenging: `restore_stat` now returns whether a real positive restoration occurred, rejects dead players, unsupported stats, zero/negative amounts, and full stats, and clamps successful recovery to 100. A pickup is only consumed when it actually restores a need, preventing food/water waste at full capacity.
+- HUD: added explicit survival state feedback (`HUNGRY`, `THIRSTY`, `STARVING`, `DEHYDRATED`, or `SURVIVAL STABLE`) alongside the numeric meters.
+- Added regression-test source coverage for no-op pickup preservation, independent decay, bounded recovery, invalid restoration rejection, depletion timing, simultaneous depletion behavior, recovery before the damage tick, and HUD warning/recovery feedback.
+- This closes the four Stage 5 source work packages (health, need decay, depletion consequences, and recovery/HUD integration) within the approved MVP scope. Godot parser/runtime and smoke execution remain unverified; this record describes source implementation and review only.
