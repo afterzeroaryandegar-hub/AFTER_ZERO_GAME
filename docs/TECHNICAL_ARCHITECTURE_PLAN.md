@@ -1488,3 +1488,28 @@ The user confirmed that 1080p is not a mandatory requirement on the minimum targ
 - Exact output resolution, render scale and UI scaling rules: **OPEN**.
 - 40 FPS floor / 50 FPS preferred target: **UNCHANGED / CONFIRMED**.
 - Exported-build measurements: **NOT RUN**.
+
+
+
+
+## 37. Godot 4.8 baseline and first executable foundation
+
+### 37.1 Engine baseline
+
+The user confirmed that Godot **4.8** is installed on the Windows development laptop. The initial project is configured for Godot 4.8. This confirms the installed engine baseline; it does not by itself validate editor stability, imports, scene parsing, export templates or runtime behavior.
+
+### 37.2 Initial renderer choice
+
+The first project configuration uses Godot's **Compatibility** rendering method as a provisional low-overhead starting point for the integrated Intel UHD GPU. This is not a final renderer ADR and is not a claim that Compatibility has been benchmarked or proven to meet the target. Revisit only with measured evidence if required.
+
+### 37.3 First foundation scope
+
+The initial source foundation contains a main 3D scene, simple collidable ground, primitive player placeholder, orthographic isometric-style camera and camera-relative WASD/arrow-key movement. Dynamic shadows are disabled in the initial scene to keep the first test deliberately inexpensive. No production art, zombie AI, survival systems, save system or final UI is implemented in this milestone.
+
+### 37.4 Verification state
+
+- Godot version reported by user: **4.8**.
+- Project files committed to a dedicated production branch.
+- Local import, parse, scene launch and movement: **PENDING USER-SIDE VERIFICATION**.
+- Renderer benchmark, exported Windows build and 40 FPS / 50 FPS performance targets: **NOT VERIFIED**.
+- The user has explicitly authorized production to begin before Stages 4–8 are complete. Those planning stages remain outstanding and should proceed in parallel where appropriate; they are no longer a blanket prohibition on implementation.
