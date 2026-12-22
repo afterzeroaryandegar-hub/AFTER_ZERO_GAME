@@ -108,20 +108,16 @@ This is a technical recommendation, not yet a final engine approval. The engine 
 
 ## 4. Renderer evaluation — intentionally open
 
-Godot 4.8 provides:
-- **Forward+:** most advanced renderer, aimed primarily at desktop hardware; supports advanced 3D rendering features.
-- **Mobile:** reduced feature set, designed for efficient rendering on newer mobile and desktop hardware.
-- **Compatibility:** broadest support for older hardware, using the OpenGL path, with a more limited feature set.
+The Godot 4.8-specific renderer comparison and current recommendation status are maintained in Section 17. The initial hypotheses below are superseded: Forward+ is not automatically the first choice, and Mobile is not automatically low-end simply because of its name.
 
-Initial evaluation hypotheses:
-- Forward+ is the first renderer to assess for the approved stylized 3D Windows PC target.
-- Compatibility should be included in the feasibility comparison if low-end hardware reach is a priority.
-- Mobile is not automatically required because Android is outside the approved current production scope.
+- Compatibility: broadest older-hardware reach through OpenGL; suitable for stylized 3D if its reduced advanced-effect set is compatible with the intended art direction.
+- Mobile: reduced feature set and medium rendering cost, but requires a modern RenderingDevice-capable graphics API.
+- Forward+: full rendering feature set and higher base rendering cost; use only if the visible quality gain justifies the hardware reach and performance trade-off.
 
-No renderer is selected in this document. Compare the three against the target visual scene, roof/interior visibility, shadow needs, vegetation/prop density, GPU compatibility, memory use, and frametime on representative hardware. The final renderer must be selected before production implementation and recorded as an ADR.
+No renderer is selected. All three remain in the controlled comparison until player hardware classes and representative visual/performance acceptance criteria are approved. The renderer is a project-level decision; Low/Medium/High/Ultra are quality presets within the selected renderer, not separate renderers.
 
-Official reference:
-- https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html
+Version-pinned official reference:
+- https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
 
 ## 5. Proposed logical game architecture
 
@@ -525,3 +521,54 @@ Current conclusions:
 - Godot 4.8 remains RECOMMENDED, NOT APPROVED.
 - Renderer remains OPEN. No benchmark, editor test or exported-build test has been run.
 - Next Stage 3 design work: define a defensible player hardware class and a renderer-neutral visual/performance acceptance matrix, then specify the controlled comparison to run after the production gate.
+
+
+## 26. Player hardware audience and provisional target classes — 2026-12-22
+
+### 26.1 Market evidence (context, not a specification)
+
+Valve's November 2026 Steam Hardware & Software Survey is an optional, anonymous sample of Steam users, not the whole PC market and not a genre-specific survey. Its Windows results show:
+- 16 GB system RAM: 41.23% (most common individual capacity).
+- 32 GB system RAM: 38.46%.
+- 8 GB system RAM: 6.81%.
+- 1080p is the most common primary display resolution in the combined survey (49.92%).
+
+The combined survey lists 16 GB and 32 GB as the dominant RAM capacities. These figures support treating 16 GB as a plausible mainstream planning baseline, but they do not prove that it should be the minimum requirement for AFTER ZERO. Nor do they determine CPU/GPU requirements, which must be based on representative builds and the actual target audience.
+
+Source: https://store.steampowered.com/hwsurvey/?platform=pc (November 2026; retrieved 2026-12-22).
+
+### 26.2 Provisional audience assumption
+
+For architecture planning only, the recommended audience hypothesis is **mainstream Windows PC gaming hardware**, with 1080p as the primary baseline display and a meaningful Low preset for less capable supported PCs. This is a proposal, not an approved market-positioning decision or a published minimum specification.
+
+The current evidence is insufficient to set exact minimum/recommended CPU models, GPU models, VRAM, RAM floor, storage, FPS, or OS support policy. Do not copy the user's development-laptop specifications into player requirements.
+
+### 26.3 Hardware classes to use in planning
+
+| Class | Intended role | Planning status | Required evidence before numerical spec |
+|---|---|---|---|
+| Minimum supported | Lowest declared configuration on which the exported game remains stable and playable at Low | OPEN | Worst-case representative scene; CPU/GPU/RAM/VRAM and frametime; sustained play; driver/API compatibility |
+| Mainstream / recommended | Expected experience at the default quality preset and primary resolution | PROPOSED audience target | Representative build with target visual quality, stable frametime, load/memory headroom |
+| High-end | Higher visual settings/resolution for stronger PCs | OPEN | Verify High/Ultra visual deltas and scaling without changing simulation/gameplay |
+
+### 26.4 Provisional acceptance framework (not yet numerical approval)
+
+- Primary display baseline: 1920×1080 for the first performance matrix, informed by the current Steam survey; other resolutions remain additional test cases.
+- Low preset must preserve the approved art direction and all gameplay/simulation behavior. It may reduce rendering fidelity, not gameplay systems or population.
+- Mainstream preset should be the intended default visual experience, subject to measured stability and visual review.
+- High/Ultra should add measurable visual fidelity, not merely consume resources without a perceptible benefit.
+- Minimum and recommended frame-rate/frametime thresholds are OPEN. A 30 FPS minimum and 60 FPS recommended target may be evaluated as candidate targets during the acceptance-matrix review, but neither is approved or promised yet.
+- RAM/VRAM headroom, loading time, shader compilation stutter, long-session stability, and 1% low frametime must be measured in exported builds, not inferred from editor behavior.
+
+### 26.5 Renderer implications
+
+- If the product commits to broad legacy-GPU support, Compatibility becomes the leading candidate, subject to confirming that its lighting and visual limitations can still deliver the approved art direction.
+- If the approved minimum is modern discrete-GPU hardware and the visual benchmark demonstrates a material benefit, Mobile or Forward+ may be preferable.
+- Do not select Forward+ solely because it has the most features; do not select Compatibility solely because it has the broadest reach.
+- A single renderer will be selected for the project. User-facing quality presets will tune settings inside that renderer.
+
+### 26.6 Open user-facing product decision
+
+Before a final player minimum/recommended specification is published, confirm the intended audience trade-off: broad support including older/low-end PCs, or a mainstream PC baseline that prioritizes higher visual quality and allows a stronger minimum GPU. Until confirmed, keep both options open and do not commit to a renderer or numerical system requirements.
+
+**Status:** market context reviewed; audience hypothesis PROPOSED; numerical player hardware specifications OPEN; no runtime benchmark run.
