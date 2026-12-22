@@ -1628,6 +1628,6 @@ The production save contract now captures player health/needs/position, inventor
 
 All non-runtime planning decisions required to implement and validate the approved MVP are now recorded: engine baseline, renderer baseline, product/world boundaries, scene/system ownership principles, persistence boundary, content pipeline, graphics-profile policy, performance targets, risks and mitigations.
 
-The sole remaining technical gate is **Godot 4.8 validation**. It includes project import/parser, main-scene launch, the committed 154-assertion smoke suite, save/load and migration behavior, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target. These checks are NOT RUN / NOT VERIFIED until actual execution evidence exists.
+The sole remaining technical gate is **Godot 4.8 validation**. It includes project import/parser, main-scene launch, the committed 153-assertion smoke suite, save/load and migration behavior, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target. These checks are NOT RUN / NOT VERIFIED until actual execution evidence exists.
 
 This design closure does not claim a deliverable build, does not waive QA, and does not request manual testing from the user before the first deliverable is ready.
