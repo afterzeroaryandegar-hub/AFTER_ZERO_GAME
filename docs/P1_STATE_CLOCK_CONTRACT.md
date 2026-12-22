@@ -217,3 +217,74 @@ Updated audit disposition:
 - Existing zombie AI transition behavior: **SOURCE-AUDITED**.
 - Encounter coordinator, bite events and safe-duration tracking: **NOT IMPLEMENTED**.
 - Exact safe-state predicate/duration: **OPEN**.
+
+
+## 9. P1-A domain validation matrix — structural contract
+
+This matrix closes validation responsibilities without inventing gameplay rates, thresholds, or treatment balance. It is the required validation boundary for the future v5 normalizer. Exact enum spellings and any additional domain fields must be frozen by the owning system before implementation; validators must reject unknown values rather than silently coerce them.
+
+### 9.1 Root and legacy payload
+
+| Area | Required validation | Failure behavior |
+|---|---|---|
+| Root | JSON parses to Dictionary; exact integer `version` in {1,2,3,4,5} | Reject candidate |
+| Player core | health/hunger/thirst numeric, finite, within existing accepted bounds; position exactly three finite numeric coordinates | Reject candidate |
+| v2+ inventory | InventoryManager snapshot validator passes | Reject candidate |
+| v2+ searched containers | Dictionary; non-empty string IDs; Boolean values | Reject candidate |
+| v3+ pickups | Dictionary; non-empty string IDs; Boolean values | Reject candidate |
+| v4+ zombies | Dictionary; non-empty IDs; each record has integer health in accepted range and Boolean is_dead | Reject candidate |
+| v2+ safehouse/objective | safehouse_level integer in existing range; objective_completed Boolean | Reject candidate |
+| v5 required fields | Every v5 top-level field exists and has exact declared container/primitive type | Reject candidate |
+
+### 9.2 Canonical time
+
+- `simulation_time_usec` must be an integer representable by signed 64-bit storage and >= 0.
+- Every timestamp/deadline must be an integer >= 0 and must not exceed the representable signed 64-bit maximum.
+- A record timestamp cannot be later than the snapshot's `simulation_time_usec`, except a future `due_at_usec` deadline by definition.
+- Deadline subtraction must not be used as persisted state; compute remaining time from absolute timestamps with overflow-safe comparisons.
+- No validator may derive or repair timestamps from wall-clock values.
+
+### 9.3 Domain containers
+
+| Container | Structural requirements | Cross-record invariants |
+|---|---|---|
+| `p1_survival` | Dictionary; only approved keys; every present value finite and typed according to its eventual domain definition | Must not duplicate legacy health/hunger/thirst; unknown keys rejected |
+| `p1_injuries` | Array of Dictionaries; each has non-empty unique `id`, approved `family`, approved `severity`, non-negative `created_at_usec`, approved `status` | No duplicate IDs; no body-part keys; timestamps not after snapshot time |
+| `p1_zombie_infection` | Dictionary with explicit empty/cleared or active-case representation; non-empty unique case ID when a case exists; non-negative unresolved bite count; approved stage | Bite count and stage must agree (0=clear, 1=suspicious, 2–4=active, 5+=critical); active/critical timestamps and deadlines must agree with stage; warning flags Boolean and one-shot |
+| `p1_treatments` | Array of Dictionaries; unique non-empty treatment IDs; target/type, target ID, start/deadline timestamps, approved status | Target must exist in the correct injury/infection/medical domain; start <= due; no duplicate active treatment for the same target/type unless an approved rule explicitly permits it; concurrent distinct eligible treatments remain valid |
+| `p1_medical` | Dictionary; treatment-station level typed and within approved range; medical-support state uses approved representation | No fabricated specialist state; only persist facts needed to restore approved medical support |
+
+The infection stage/count relation is a deterministic consistency invariant from DEC-027–030/037, not a balance guess. The exact meaning of count zero is an explicit empty/cleared case, never a live case with a stale deadline.
+
+### 9.4 Warning and treatment idempotence
+
+- Warning milestone flags are persisted per infection stage/case and may transition only false→true.
+- When treatment clears an infection case, active/critical deadlines and pending warning flags are cleared or made unreachable as part of the same state transition.
+- A completed treatment must not complete or emit its completion event twice after save/load.
+- An active treatment must have exactly one valid target reference and a deadline not earlier than its start.
+- Restoring the same normalized snapshot repeatedly must not duplicate records, warnings, or completion events.
+
+### 9.5 Normalization and mutation boundary
+
+1. Parse primary payload into an isolated Variant.
+2. Validate its exact source version and legacy fields.
+3. Apply pure ordered migration functions to a temporary Dictionary (v1→2→3→4→5).
+4. Validate the complete normalized v5 structure and all cross-references.
+5. If any step fails, discard the temporary candidate and run the same pipeline against backup.
+6. Only a fully validated v5 candidate may be handed to the restore coordinator.
+7. Restore coordinator stages/validates all target references before committing live mutations; if any required target cannot be resolved, fail the load without reporting success.
+8. No partial fallback to defaults is allowed for malformed v5 records. Defaults are applied only by explicit migration functions for older schemas.
+
+### 9.6 Deliberately unresolved (not blockers for structural validator code)
+
+The validator can be implemented without deciding:
+- fatigue/temperature/general-illness numeric domains and balance values, provided the fields remain absent until their owner schema is approved;
+- injury effect magnitudes and critical rescue rules;
+- encounter safe-state predicate/duration;
+- game-time conversion, day length, focus-loss and catch-up policies, provided clock accumulation remains independent of gameplay-hour conversion;
+- v4 migration clock baseline;
+- station upgrade multipliers and treatment balance.
+
+These are blockers for their respective gameplay implementations, not permission to insert guessed values into v5. Until their owner contracts are approved, the v5 normalizer must accept only the explicitly defined structural subset and must not fabricate the unresolved fields.
+
+**P1-A validation disposition:** structural invariants are now specified; final domain enums/defaults remain owned by P1-B through P1-E. Clock accumulation can be implemented independently, but no gameplay-hour conversion/deadline advancement may be enabled before its policy is approved.
