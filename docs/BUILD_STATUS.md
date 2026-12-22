@@ -204,3 +204,9 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Updated the gameplay HUD instruction line to include `SHIFT: GUARD`, matching the player controller's existing `block` input action.
 - This is a discoverability/documentation-in-UI change only; guard mechanics and input bindings were not modified.
 - Static read-back confirms the scene text contains the new prompt. Godot parse/runtime and actual Shift input behavior remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted.
+
+## Active guard-state HUD feedback — 2026-12-22
+
+- The HUD now displays `GUARDING` while the player's guard input state is active, while retaining contextual combat feedback alongside it when present.
+- Expanded `tests/smoke_test.gd` source coverage to check that the HUD displays the active guard state.
+- This is source implementation and test-authoring only. Godot parse/runtime and the smoke suite remain **NOT RUN / NOT VERIFIED**. The check currently sets the guard state directly; physical keyboard input remains unverified. GitHub Actions remains unused while quota is exhausted.
