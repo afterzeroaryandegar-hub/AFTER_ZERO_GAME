@@ -27,3 +27,6 @@ The current source milestone includes a controllable player, one simple zombie t
 
 
 **CI status:** GitHub recognizes the Godot smoke-test workflow, but current runs stop before a runner starts (no steps/logs). Project import and runtime validation are therefore still pending; this is not recorded as a passing or code-failing Godot test.
+
+
+The prototype also tracks hunger and thirst. Press **E** near the food or water pickup to collect it and restore the matching stat. The depletion rates are temporary prototype values, not final game balance.
