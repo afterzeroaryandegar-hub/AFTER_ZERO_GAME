@@ -42,17 +42,23 @@ func _run_tests() -> void:
 	var safehouse: Node3D = main_scene.get_node_or_null("Safehouse") as Node3D
 	var food_pickup: Node = main_scene.get_node_or_null("FoodPickup")
 	var water_pickup: Node = main_scene.get_node_or_null("WaterPickup")
+	var hud: Node = main_scene.get_node_or_null("HUD")
+	var status_label: Label = main_scene.get_node_or_null("HUD/StatusLabel") as Label
 	_check(player != null, "Player instance exists")
 	_check(zombie != null, "Zombie instance exists")
 	_check(safehouse != null, "Safehouse instance exists")
 	_check(food_pickup != null, "Food pickup instance exists")
 	_check(water_pickup != null, "Water pickup instance exists")
+	_check(hud != null and status_label != null, "HUD and status label exist")
 
 	if player != null:
 		_check(get_nodes_in_group("safehouses").size() == 1, "Safehouse registers its interaction group")
 		_check(get_nodes_in_group("scavenge_pickups").size() == 2, "Both pickups register their interaction group")
 
 		if zombie != null:
+			if hud != null and status_label != null:
+				hud.call("_refresh_status")
+				_check(status_label.text.contains("ZOMBIE  70 / 70"), "HUD displays living zombie health")
 			await physics_frame
 			_check(str(zombie.get("state")) == "pursue", "Zombie detects and pursues the player in range")
 			player.set("health", 100)
@@ -70,6 +76,9 @@ func _run_tests() -> void:
 			player.set("attack_cooldown", 0.0)
 			player.call("_try_attack")
 			_check(int(zombie.get("health")) == 35, "Player attack damages a zombie in front and in range")
+			if hud != null and status_label != null:
+				hud.call("_refresh_status")
+				_check(status_label.text.contains("ZOMBIE  35 / 70"), "HUD updates after zombie takes damage")
 			_check(not bool(zombie.get("is_dead")), "A damaged zombie remains active above zero health")
 			player.call("_try_attack")
 			_check(int(zombie.get("health")) == 35, "Player attack cooldown prevents immediate repeat hits")
@@ -79,6 +88,9 @@ func _run_tests() -> void:
 			_check(int(zombie.get("health")) == 0, "Defeated zombie health clamps to zero")
 			_check(str(zombie.get("state")) == "dead", "Defeated zombie enters terminal dead state")
 			_check(not zombie.visible, "Defeated zombie is hidden from the scene")
+			if hud != null and status_label != null:
+				hud.call("_refresh_status")
+				_check(status_label.text.contains("THREAT  CLEARED"), "HUD reports when all zombies are defeated")
 
 			zombie.set("is_dead", false)
 			zombie.set("health", 70)
