@@ -149,3 +149,13 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - No scripts, player movement, zombie behavior, pickups, save logic, or existing collision shapes were changed. The car and debris are visual props only; physical vehicle collision is not implemented.
 - Static source checks passed: `load_steps=34` matches 33 subresources plus the scene; every referenced `SubResource` identifier resolves; the file was fetched after commit and exact readback matched.
 - This remains low-poly blockout art. Godot import/parse, camera composition, visual quality, prop scale, and performance are **NOT VERIFIED** in runtime. CI remains blocked by the previously reported Actions quota; no workflow run was attempted.
+
+
+## Expanded headless gameplay smoke coverage — 2026-12-22
+
+- Expanded `tests/smoke_test.gd` to exercise the zombie's pursue/attack state transitions and damage application against the player.
+- Added integration checks for safehouse interaction and save feedback, plus food and water pickup restoration of hunger/thirst.
+- Retained the existing save/load round-trip, backup rotation, corrupt-primary fallback, dead-save rejection, and starvation-damage checks.
+- The suite preserves pre-existing primary/backup save files before execution and restores them afterward; inability to preserve them safely aborts the run.
+- Static review confirms the new test references the existing scene nodes, script methods, and player properties. This is a source-level review only; the expanded suite has **NOT RUN** because GitHub Actions quota remains exhausted and no local Godot execution has been performed by the assistant.
+- Next test gate: run Godot 4.8 headless import, main-scene launch, then `res://tests/smoke_test.gd`; do not mark any check passed until its actual output is captured.
