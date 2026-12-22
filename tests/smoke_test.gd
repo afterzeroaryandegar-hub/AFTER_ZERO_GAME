@@ -54,6 +54,9 @@ func _run_tests() -> void:
 	if player != null:
 		_check(get_nodes_in_group("safehouses").size() == 1, "Safehouse registers its interaction group")
 		_check(get_nodes_in_group("scavenge_pickups").size() == 2, "Both pickups register their interaction group")
+		_check(_has_physical_key_binding(&"block", KEY_SHIFT), "Guard action is bound to the physical Shift key")
+		_check(_has_physical_key_binding(&"attack", KEY_SPACE), "Attack action is bound to the physical Space key")
+		_check(_has_physical_key_binding(&"interact", KEY_E), "Interaction action is bound to the physical E key")
 
 		if zombie != null:
 			if hud != null and status_label != null:
@@ -206,6 +209,17 @@ func _check(condition: bool, description: String) -> void:
 	else:
 		failures += 1
 		push_error("FAIL: " + description)
+
+
+func _has_physical_key_binding(action_name: StringName, keycode: Key) -> bool:
+	if not InputMap.has_action(action_name):
+		return false
+	for event in InputMap.action_get_events(action_name):
+		if event is InputEventKey:
+			var key_event := event as InputEventKey
+			if key_event.physical_keycode == keycode:
+				return true
+	return false
 
 
 func _preserve_existing_save_files() -> bool:
