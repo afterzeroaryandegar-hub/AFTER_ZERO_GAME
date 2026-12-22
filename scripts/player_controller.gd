@@ -14,6 +14,7 @@ const ATTACK_RANGE: float = 2.0
 const ATTACK_DAMAGE: int = 35
 const ATTACK_INTERVAL: float = 0.8
 const ATTACK_ARC_DOT: float = 0.35
+const BLOCK_DAMAGE_MULTIPLIER: float = 0.5
 
 @onready var camera: Camera3D = $Camera3D
 @onready var body_mesh: MeshInstance3D = $BodyMesh
@@ -24,6 +25,7 @@ var hunger: float = MAX_SURVIVAL_STAT
 var thirst: float = MAX_SURVIVAL_STAT
 var interaction_message: String = ""
 var is_dead: bool = false
+var is_blocking: bool = false
 var survival_damage_timer: float = STARVATION_DAMAGE_INTERVAL
 var attack_cooldown: float = 0.0
 var spawn_position: Vector3
@@ -48,6 +50,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	is_blocking = Input.is_action_pressed("block")
 	_update_survival(delta)
 
 	if Input.is_action_just_pressed("interact"):
@@ -91,9 +94,14 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int) -> void:
 	if is_dead:
 		return
-	var applied_damage: int = mini(health, maxi(0, amount))
+	var incoming_damage: int = maxi(0, amount)
+	if is_blocking:
+		incoming_damage = floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER)
+	var applied_damage: int = mini(health, incoming_damage)
 	health -= applied_damage
-	if applied_damage > 0:
+	if is_blocking:
+		interaction_message = "BLOCKED: %d" % applied_damage
+	elif applied_damage > 0:
 		interaction_message = "DAMAGE TAKEN: %d" % applied_damage
 	if health <= 0:
 		_die()
@@ -213,6 +221,7 @@ func _configure_input() -> void:
 	_bind_key("move_right", KEY_RIGHT)
 	_bind_key("interact", KEY_E)
 	_bind_key("attack", KEY_SPACE)
+	_bind_key("block", KEY_SHIFT)
 	_bind_key("restart", KEY_R)
 
 
