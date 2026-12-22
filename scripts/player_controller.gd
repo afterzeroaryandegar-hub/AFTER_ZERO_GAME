@@ -225,10 +225,10 @@ func _try_interact() -> void:
 		if distance > SCAVENGE_RANGE:
 			continue
 		if bool(container.get("searched")):
-			if distance < searched_distance:
+			if distance <= searched_distance:
 				searched_distance = distance
 				nearest_searched_container = container
-		elif distance < container_distance:
+		elif distance <= container_distance:
 			container_distance = distance
 			nearest_container = container
 
@@ -236,10 +236,6 @@ func _try_interact() -> void:
 		var found: int = int(nearest_container.call("search"))
 		interaction_message = "FOUND %d %s" % [found, str(nearest_container.get("item_id")).to_upper()] if found > 0 else "INVENTORY FULL"
 		return
-	if is_instance_valid(nearest_searched_container):
-		interaction_message = "ALREADY SEARCHED"
-		return
-
 	var nearest_pickup: Node3D
 	var pickup_distance: float = SCAVENGE_RANGE
 
@@ -247,6 +243,8 @@ func _try_interact() -> void:
 		if not (candidate is Node3D):
 			continue
 		var pickup := candidate as Node3D
+		if bool(pickup.get("collected")):
+			continue
 		var distance: float = global_position.distance_to(pickup.global_position)
 		if distance <= pickup_distance:
 			pickup_distance = distance
@@ -255,6 +253,8 @@ func _try_interact() -> void:
 	if is_instance_valid(nearest_pickup) and nearest_pickup.has_method("collect"):
 		var collected: bool = bool(nearest_pickup.call("collect", self))
 		interaction_message = "RESOURCE COLLECTED" if collected else "CANNOT COLLECT RESOURCE"
+	elif is_instance_valid(nearest_searched_container):
+		interaction_message = "ALREADY SEARCHED"
 	else:
 		interaction_message = "NOTHING IN REACH"
 
