@@ -67,3 +67,16 @@ GitHub accepted and activated the workflow, but the observed runs terminated bef
 A repository-side static consistency pass was completed against the committed files (without executing Godot). It confirmed that the main scene is configured, all referenced `res://` source paths exist in the retrieved project set, scene `load_steps` counts match their external/subresource declarations plus the scene resource, the scavenging input/group names agree, and the CI workflow points to the official Godot 4.8 builds release. These checks are **source consistency checks only**; they do not replace Godot parsing, scene instantiation or runtime tests.
 
 The current execution environment does not contain a Godot binary and cannot reach GitHub releases directly. GitHub Actions attempts are failing before a runner is assigned (`runner_id: 0`, no steps/logs). Runtime verification remains blocked and is not claimed as passed.
+
+
+## Safehouse and persistent save source milestone
+
+- Added a simple three-sided safehouse shelter with collision on its walls and an open entrance.
+- Added safehouse interaction through the existing E key; safehouse interaction takes priority over nearby resource pickup interaction.
+- Added a versioned JSON save manager as an autoload.
+- Save payload currently contains health, hunger, thirst and player world position.
+- Save writes use a temporary file, rotate the previous save to a backup, and restore the backup if finalization fails; loading falls back to the backup if the primary file cannot be parsed.
+- Player state is restored automatically at startup when a valid compatible save exists.
+- HUD displays contextual interaction/save feedback.
+- Save format version is currently 1; migration tooling and multi-slot saves are not implemented.
+- All of these behaviors remain **NOT RUNTIME-VERIFIED**. Source consistency checks are not a substitute for executing Godot.
