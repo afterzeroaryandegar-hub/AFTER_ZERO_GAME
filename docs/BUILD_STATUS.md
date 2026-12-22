@@ -45,3 +45,8 @@ No successful local run or performance benchmark is claimed by this document. Th
 - Integrated one zombie into the main test scene.
 - Zombie detection, pursuit, attack cadence, player damage and HUD behavior are **NOT YET RUNTIME-VERIFIED**.
 - No death/respawn loop, zombie animation, patrol, obstacle navigation, inventory, scavenging or survival meters are implemented in this slice.
+
+
+## CI execution finding — 2026-12-22
+
+GitHub accepted and activated the workflow, but the observed runs terminated before any job step started. The job records report `runner_id: 0`, empty step lists, and the log-download endpoint returns no job log. This indicates a runner/provisioning or account-level Actions execution problem; it is **not evidence of a Godot project parse/runtime failure**. The workflow triggers were narrowed to relevant pull-request file changes plus manual dispatch to avoid duplicate push/PR runs. Until a runner starts and executes the steps, automated project validation remains **BLOCKED / NOT RUN**.
