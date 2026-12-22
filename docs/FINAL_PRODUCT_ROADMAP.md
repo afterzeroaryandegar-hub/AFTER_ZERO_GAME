@@ -1,0 +1,95 @@
+# AFTER ZERO — Full Product Roadmap
+
+**Status:** Production roadmap baseline — delivery target clarified by user on 2026-12-23  
+**Product authority:** `docs/PRODUCT_SCOPE.md`, `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`, and the approved decision register  
+**Engine:** Godot 4.8  
+**Platform:** Windows PC, single-player, fully offline  
+**Cost constraint:** Real-cost-zero tools, assets, and services
+
+## 1. Delivery policy
+
+The user has explicitly chosen to perform their first personal playtest only after the **final complete game** is ready. The current MVP/first-playable foundation is therefore an internal production and engineering milestone, not the user's handoff target.
+
+- Godot validation remains mandatory, but passing it does not mean the game is finished or ready for user acceptance.
+- Any MVP build produced during development is for internal validation and must not be presented as the final delivery.
+- Continue production after the current technical foundation is validated.
+- Do not request manual user testing, feedback, or acceptance on intermediate builds.
+- The first user test is scheduled only after all approved final-product scope, release QA, and packaging criteria are complete.
+- This policy changes the delivery milestone, not the approved product pillars or platform constraints.
+
+## 2. Final-product outcome
+
+The final game must deliver the approved AFTER ZERO identity: a stylized 3D isometric, single-player offline zombie-survival experience in which a lone survivor can build and sustain a community, explore a large continuous city, face persistent world threats, and leave a legacy through generational succession.
+
+The approved experience target describes a meaningful long-horizon play experience (approximately 50–100 hours as a design aspiration, not a measured or guaranteed duration).
+
+## 3. Production workstreams
+
+### P0 — Technical foundation validation and hardening
+- Validate Godot 4.8 import/parser, main-scene launch, automated smoke suite, persistence/migrations, Windows export, clean launch, and performance/stability.
+- Resolve all blockers and replace unverified source-only assumptions with runtime evidence.
+- Keep the current compact MVP loop as the technical foundation.
+- Exit: repeatable automated/runtime evidence and a stable internal build. This is not user handoff.
+
+### P1 — Complete survival and injury simulation
+- Expand beyond the MVP's reduced hunger/thirst loop to all six approved needs: hunger, thirst, sleep/fatigue, health, body temperature, and illness/infection.
+- Implement approved injury families/severity, treatment, zombie-bite infection progression, medicine availability, and medical-support decisions.
+- Preserve the approved low-micromanagement UX.
+- Exit: integrated, persisted, readable survival and treatment systems with regression coverage.
+
+### P2 — Persistent city and dynamic world
+- Expand the compact authored neighborhood toward the approved large, continuous, seed-based city.
+- Build residential, commercial, industrial, medical, military, and outskirts districts as approved by the design baseline.
+- Implement world seed reproducibility, controlled procedural detail, chunk loading/saving, distant-world state, day/night effects, and world events.
+- Exit: connected, explorable city with reliable persistence and controlled performance.
+
+### P3 — Zombie ecology and encounter depth
+- Expand beyond the single MVP archetype into the approved zombie-centered threat experience.
+- Develop perception, pursuit, sound/visibility response, migration, group behavior, and threat distribution as supported by approved design decisions.
+- Keep zombies central without reducing the game to combat alone.
+- Exit: threats meaningfully affect exploration, resources, travel, shelter security, and community decisions.
+
+### P4 — Survivor community and settlement management
+- Implement recruitment and survivor identity, skills, needs, roles/tasks, resource consumption, shelter operations, relationships, and defense.
+- Keep background simulation understandable and avoid repetitive micromanagement.
+- Expand safehouse progression into a functioning settlement.
+- Exit: the community can sustain itself, respond to threats, and develop through player decisions.
+
+### P5 — Legacy and generational succession
+- Implement persistent community history and the approved continuation of play through a successor when the player character dies and succession is possible.
+- Define and implement successor eligibility/selection, continuity of assets/relationships/history, and lasting death consequences, respecting unresolved design decisions and approval boundaries.
+- Exit: a validated death-to-succession loop that preserves meaningful consequences and long-term continuity.
+
+### P6 — Content, presentation, and player experience
+- Replace temporary blockout content with coherent production-quality environments, characters, animation, audio, effects, and readable UI.
+- Complete building/interior/roof readability, visual scalability, graphics profiles, settings, and accessibility/localization work within approved scope.
+- Evaluate destructibility and other desired presentation features against feasibility and approved decisions; do not silently promise unrestricted destruction.
+- Exit: consistent final visual/audio/UX quality across the supported Windows hardware range.
+
+### P7 — Full-game integration, balance, and quality assurance
+- Integrate all systems into a coherent long-form progression and 50–100-hour design target.
+- Validate saves, migrations, world simulation, NPC autonomy, edge cases, recovery, performance, memory, stability, and offline behavior.
+- Run automated tests and source/runtime QA continuously; user manual testing remains deferred.
+- Exit: no release-blocking defects, documented known limitations, and repeatable release-candidate evidence.
+
+### P8 — Final release candidate and delivery
+- Produce reproducible Windows x86_64 release builds and verify them on representative hardware.
+- Complete packaging, versioning, settings defaults, save location/recovery guidance, controls, and user documentation.
+- Confirm all bundled assets/tools meet zero-cost and licensing requirements.
+- Exit: final release candidate passes the approved release checklist; only then invite the user's first personal playtest.
+
+## 4. Scope and decision integrity
+
+- Confirmed design requirements remain authoritative; this roadmap does not silently convert open proposals into approved features.
+- Where exact mechanics, scale, balance, successor rules, procedural-generation parameters, or content volume remain open, complete design work and obtain user approval where required before implementation.
+- No feature is considered complete based only on source edits. Runtime evidence is required where behavior is executable.
+- Keep one active workstream and prioritize dependencies, risk, and quality.
+- No paid tool, service, asset, or compute dependency without explicit approval.
+- Do not merge or publish protected project work without the user's explicit approval.
+
+## 5. Status at roadmap creation
+
+- The current MVP source implementation is complete within its intentionally bounded scope.
+- The current Godot 4.8 technical validation gate is still **NOT RUN / NOT VERIFIED**; the assistant environment does not currently have the Godot executable, and the repository records GitHub Actions quota/runner limitations.
+- No Windows executable, runtime pass, or performance benchmark is claimed.
+- P1–P8 are not represented as implemented. Their detailed work packages and acceptance criteria must be elaborated from the approved design baseline as production proceeds.
