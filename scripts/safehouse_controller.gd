@@ -1,15 +1,14 @@
 extends Node3D
 ## Lightweight safehouse interaction point.
 
-func _ready() -> void:
-	add_to_group("safehouses")
-
-
 @export var persistent_id: String = "safehouse_main"
 @export_range(0, 1, 1) var progress_level: int = 0
 const MAX_PROGRESS_LEVEL: int = 1
 const SCRAP_UPGRADE_COST: int = 3
 
+
+func _ready() -> void:
+	add_to_group("safehouses")
 
 func interact(player: Node3D) -> void:
 	if not is_instance_valid(player):
