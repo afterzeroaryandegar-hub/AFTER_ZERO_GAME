@@ -14,3 +14,8 @@ The first scene is intentionally primitive: a ground plane, capsule placeholder,
 ## Current verification status
 
 Source files have been committed, but the project has **not yet been imported or run locally** in Godot 4.8. Renderer suitability, laptop performance, exported builds and the 40–50 FPS target remain unverified. See [Build Status](docs/BUILD_STATUS.md).
+
+
+## Automated checks
+
+A GitHub Actions workflow at `.github/workflows/godot-smoke-test.yml` is configured to import and launch the project with Godot 4.8 in headless mode. Its first successful run has not yet been confirmed. Automated Linux smoke checks do not establish Windows laptop performance or release readiness.
