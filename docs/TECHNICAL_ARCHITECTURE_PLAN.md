@@ -1513,3 +1513,10 @@ The initial source foundation contains a main 3D scene, simple collidable ground
 - Local import, parse, scene launch and movement: **PENDING USER-SIDE VERIFICATION**.
 - Renderer benchmark, exported Windows build and 40 FPS / 50 FPS performance targets: **NOT VERIFIED**.
 - The user has explicitly authorized production to begin before Stages 4–8 are complete. Those planning stages remain outstanding and should proceed in parallel where appropriate; they are no longer a blanket prohibition on implementation.
+
+
+## 38. Automated smoke-test baseline
+
+A GitHub Actions workflow has been added at `.github/workflows/godot-smoke-test.yml`. It is intended to download the Godot 4.8 Linux headless binary, import/parse the project in editor headless mode, and launch the main scene headlessly for a short smoke run. This provides unattended regression detection without requiring the user to test intermediate builds.
+
+The workflow file has been committed and read back exactly. At the time of this record, no workflow run result has been returned; its operational success remains **PENDING**. A passing Linux headless smoke test would not prove Windows export correctness, target-laptop performance, visual quality, or the 40–50 FPS goal. Those require separate validation and evidence before the first deliverable release.
