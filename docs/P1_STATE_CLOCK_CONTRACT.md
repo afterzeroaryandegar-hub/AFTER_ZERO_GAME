@@ -199,3 +199,21 @@ The decision register requires bite accumulation to remain within one unresolved
 - Pause toggle: **SOURCE OBSERVED; final focus/suspension policy OPEN**.
 - Encounter-end transition: **NOT YET SOURCE-VERIFIED**.
 - Runtime/parser/migration tests: **NOT RUN — P0 ENVIRONMENT BLOCKER**.
+
+
+### 8.6 Zombie AI and encounter-boundary source audit
+
+The authoritative decision text was re-read in `STUDIO_MEMORY/DECISION_LOG.md`:
+- DEC-029: an encounter begins with a direct zombie attack; it remains active while zombies pursue/attack and the player has not left danger; it ends only after the player has escaped pursuit/attack and remained safe briefly. The exact technical safe-state criterion and duration are OPEN.
+- DEC-030: initial per-encounter bite thresholds are 1 suspicious, 2–4 active, 5+ critical; these are approved starting values subject to gameplay balance validation.
+- DEC-037: new bites continue accumulating in the same unresolved infection case until treatment/clearance, even across different encounters/days. Ending an encounter does not clear an unresolved infection case.
+
+The current `scripts/zombie_controller.gd` has only local `idle`, `pursue`, `attack` and `dead` states. It switches to `idle` immediately when target distance exceeds `detection_range`, and attacks on a local cooldown. It has no encounter identifier, encounter coordinator, bite event, aggregate multi-zombie threat state, or safe-duration timer. Therefore its local AI state cannot alone implement DEC-029: a single zombie becoming idle is not proof that the player is globally safe, and the current detection-range boundary is not the approved encounter-end condition.
+
+P1-D must consume explicit bite events and use a shared encounter coordinator that observes all relevant pursuing/attacking threats. It must not reset an unresolved infection case when an encounter closes. The safe-state predicate and minimum safe duration remain OPEN and require a product/technical decision before final implementation; no arbitrary duration is introduced.
+
+Updated audit disposition:
+- DEC-029/030/037 authoritative wording: **RE-READ / CONFIRMED**.
+- Existing zombie AI transition behavior: **SOURCE-AUDITED**.
+- Encounter coordinator, bite events and safe-duration tracking: **NOT IMPLEMENTED**.
+- Exact safe-state predicate/duration: **OPEN**.
