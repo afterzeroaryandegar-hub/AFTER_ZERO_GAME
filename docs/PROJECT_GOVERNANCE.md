@@ -108,3 +108,16 @@ The intended player hardware class and minimum/recommended specifications must b
 ## 11. Hardware-target interpretation correction — 2026-12-22
 
 The non-upgradeable Intel Core i3-1005G1 / 4 GB RAM / integrated Intel UHD laptop is the known development workstation only. It is not the minimum hardware specification for AFTER ZERO players and does not cap the product's approved quality target. Player minimum/recommended specifications remain OPEN and must be established separately through audience/market requirements and representative exported-build testing. A local test failure is a workstation/tooling constraint, not automatic grounds to downgrade the game.
+
+
+## 12. Product hardware floor and scalable quality target — 2026-12-22
+
+The user has explicitly confirmed that the shipped game must run on the user's fixed current laptop at acceptable visual quality and performance, while delivering better quality and performance on stronger PCs. This supersedes the prior interpretation in Sections 10–11 that treated the laptop only as a development workstation and excluded it from the player minimum target.
+
+- Known baseline: Intel Core i3-1005G1 (2C/4T), 4 GB RAM (3.8 GB usable), integrated Intel UHD graphics, Windows 10 Pro build 19044.1288; non-upgradeable.
+- Treat this laptop as the weakest required product target and the known development/test workstation. Exact minimum-spec claims are not yet established.
+- Design scalable rendering/content/performance profiles: a viable low-cost configuration for this laptop, with controlled fidelity/performance increases on stronger systems. Core gameplay must not depend on features that only stronger hardware can run.
+- Do not assume a specific resolution, FPS, frametime, memory budget or renderer. Establish measurable acceptance gates only after a real exported build is profiled on this laptop.
+- DEC-062 in the AFTER_ZERO decision register is the controlling product direction; DEC-061's mid-range-PC priority is no longer the hardware floor.
+- No game build exists and no local runtime/benchmark test has been performed. Godot approval and renderer selection remain open; the laptop's ability to run the editor is a separate feasibility check.
+
