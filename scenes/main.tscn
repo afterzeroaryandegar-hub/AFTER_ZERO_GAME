@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 
@@ -33,7 +33,7 @@ rotation = Vector3(-0.785398, -0.523599, 0)
 light_energy = 0.9
 shadow_enabled = false
 
-[node name="Ground" type="StaticBody3D" parent.]
+[node name="Ground" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.1, 0)
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
