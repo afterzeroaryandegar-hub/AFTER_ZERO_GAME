@@ -146,6 +146,20 @@ func _run_tests() -> void:
 			_check(str(player.get("interaction_message")) == "NOTHING IN REACH", "Out-of-range interaction reports no resource in reach")
 
 			player.global_position = food_node.global_position
+			player.set("is_dead", true)
+			player.set("hunger", 44.5)
+			player.call("_try_interact")
+			_check(is_equal_approx(float(player.get("hunger")), 44.5), "Dead player cannot consume a resource pickup")
+			_check(is_instance_valid(food_pickup), "Dead-player interaction preserves the resource pickup")
+			_check(str(player.get("interaction_message")) == "CANNOT COLLECT RESOURCE", "Rejected dead-player collection reports failure")
+			player.set("is_dead", false)
+
+			food_pickup.set("stat_to_restore", &"invalid_resource")
+			player.call("_try_interact")
+			_check(is_instance_valid(food_pickup), "Unsupported resource type cannot consume its pickup")
+			_check(str(player.get("interaction_message")) == "CANNOT COLLECT RESOURCE", "Unsupported resource type reports collection failure")
+			food_pickup.set("stat_to_restore", &"hunger")
+
 			safehouse_node.global_position = food_node.global_position
 			player.set("hunger", 44.5)
 			player.call("_try_interact")
