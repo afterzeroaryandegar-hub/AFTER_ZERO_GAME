@@ -419,3 +419,12 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Audited `scripts/zombie_controller.gd`: current local states are idle/pursue/attack/dead; it switches to idle immediately beyond detection range and has no encounter ID/coordinator, bite event, aggregate multi-zombie threat state, or safe-duration timer.
 - A local zombie switching to idle is not sufficient evidence that the player is globally safe. P1-D needs a shared encounter coordinator and explicit bite events; it must not clear an unresolved infection case when an encounter closes.
 - No safe-duration value or safe-state predicate was invented. Encounter coordinator and infection integration remain NOT IMPLEMENTED; runtime tests remain NOT RUN.
+
+
+## P1-A validation contract update — 2026-12-23
+
+- Added a structural validation matrix to `docs/P1_STATE_CLOCK_CONTRACT.md` for root/legacy fields, signed-64-bit simulation timestamps, v5 domain containers, infection count/stage consistency, unique IDs, treatment references, warning/completion idempotence, migration isolation and restore mutation boundaries.
+- This closes the structural validator responsibilities without inventing gameplay balance or enum details owned by P1-B through P1-E. Unresolved numeric/domain fields must remain absent until their owner contracts are approved; the normalizer must not fabricate them.
+- Clock accumulation remains separable from gameplay-hour conversion. No deadline advancement/conversion policy is enabled until time-scale/day-length/pause/catch-up decisions are resolved.
+- Contract commit: `81a304c2aa633064f340ade4e5d9c78367f3e337`; read-back SHA: `1835ccb07a3df150b1ee130c78e46cd3d3a25e5a`.
+- Status remains design/contract work only: no P1-A code implementation and no Godot runtime verification. P0 remains OPEN / ENVIRONMENT-BLOCKED.
