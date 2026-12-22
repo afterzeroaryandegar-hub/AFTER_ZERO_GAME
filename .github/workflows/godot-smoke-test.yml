@@ -3,10 +3,11 @@ name: Godot 4.8 Headless Smoke Test
 on:
   pull_request:
     branches: [main]
-  push:
-    branches:
-      - main
-      - production/first-playable-foundation
+    paths:
+      - ".github/workflows/godot-smoke-test.yml"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
