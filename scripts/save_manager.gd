@@ -36,11 +36,13 @@ func save_game(player: Node3D) -> bool:
 	var temp_absolute := ProjectSettings.globalize_path(TEMP_PATH)
 	var backup_absolute := ProjectSettings.globalize_path(BACKUP_PATH)
 
-	if FileAccess.file_exists(BACKUP_PATH):
-		DirAccess.remove_absolute(backup_absolute)
-
 	var moved_old_save := false
 	if FileAccess.file_exists(SAVE_PATH):
+		if FileAccess.file_exists(BACKUP_PATH):
+			var remove_backup_error := DirAccess.remove_absolute(backup_absolute)
+			if remove_backup_error != OK:
+				push_error("SaveManager: unable to remove previous backup.")
+				return false
 		var backup_error := DirAccess.rename_absolute(save_absolute, backup_absolute)
 		if backup_error != OK:
 			push_error("SaveManager: unable to rotate previous save.")
@@ -103,5 +105,15 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	var data: Dictionary = payload
 	if int(data.get("version", -1)) != SAVE_VERSION:
 		return false
+	for key in ["health", "hunger", "thirst"]:
+		var value: Variant = data.get(key)
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+
 	var position_data: Variant = data.get("player_position", [])
-	return position_data is Array and position_data.size() == 3
+	if not (position_data is Array) or position_data.size() != 3:
+		return false
+	for coordinate in position_data:
+		if typeof(coordinate) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+	return true
