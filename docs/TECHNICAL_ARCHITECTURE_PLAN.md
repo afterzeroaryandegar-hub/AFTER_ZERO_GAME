@@ -1287,3 +1287,110 @@ Later pipeline validation should cover:
 - This section authorizes no scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
 
 
+
+
+## 33. Offline diagnostics, structured logging and failure observability (proposed) — 2026-12-22
+
+**Purpose:** make failures in the offline Windows MVP understandable, reproducible and supportable without telemetry, accounts, network services or paid monitoring. This section extends the failure categories in Section 29.7 and the build/test traceability in Section 32; it does not authorize implementation.
+
+### 33.1 Diagnostic objectives and constraints
+
+Diagnostics should answer, with minimal overhead:
+- What operation was attempted, and which subsystem owned it?
+- Did it succeed, get rejected by a valid gameplay rule, or fail technically?
+- Which run/build/content revision was active?
+- Can the failure be reproduced from a concise local report without exposing unnecessary user data?
+
+Non-negotiable constraints:
+- The game remains fully offline; no telemetry, automatic upload, remote crash reporting, account identity or network dependency.
+- Diagnostics must not change gameplay outcomes or turn an expected rejection into a technical error.
+- Logging must be bounded so a long session cannot grow files without limit or materially degrade frame time.
+- A diagnostic failure must never prevent safe startup, valid gameplay, or preservation of a known-good save.
+
+### 33.2 Severity and event taxonomy
+
+Use a small, consistent severity vocabulary:
+- **DEBUG:** high-volume development detail; disabled or heavily restricted in normal release builds.
+- **INFO:** meaningful lifecycle milestones such as run creation, save completion, load recovery and clean shutdown.
+- **WARNING:** recoverable unexpected condition or degraded behavior that merits review but does not invalidate the current operation.
+- **ERROR:** an operation failed and its intended state transition did not complete.
+- **FATAL:** the application cannot safely continue; capture best-effort diagnostics and terminate through the safest available path.
+
+Keep gameplay outcomes distinct from technical failures:
+- **Expected rejection:** insufficient item quantity, out-of-range interaction, unavailable target, invalid gameplay state. Return a typed result; do not flood error logs.
+- **Recoverable technical failure:** missing content reference, failed optional asset load, failed save attempt with the previous valid save preserved.
+- **Integrity-critical failure:** invalid required configuration, incompatible/corrupt save with no valid recovery, broken required runtime invariant.
+- **Fatal process failure:** unrecoverable engine/application failure or corrupted state where continued execution is unsafe.
+
+The owning domain decides whether a command succeeded. The diagnostics layer records the returned result; it must not infer success from the absence of an exception.
+
+### 33.3 Structured record contract
+
+A diagnostic record should use a stable, versioned field set where applicable:
+- timestamp and monotonic sequence number;
+- severity and event/category code;
+- subsystem and operation name;
+- concise human-readable message;
+- run/session ID and relevant stable entity ID, when available;
+- build/source commit, engine version and content-manifest identity;
+- result classification (success, expected rejection, recoverable failure, fatal);
+- causal error code and a bounded technical detail/stack trace when available.
+
+Use stable event codes for automated filtering and human-readable messages for inspection. Do not make message text the only machine-readable identifier. Avoid dumping full object graphs, arbitrary scene trees, inventory contents or entire save payloads into logs.
+
+### 33.4 Correlation and failure boundaries
+
+- Assign a run/session correlation ID at run creation; retain it across events for that run.
+- Where one player action crosses multiple systems, propagate a correlation/operation ID through the command, domain result and emitted events.
+- Record the final outcome at the owning transaction boundary; lower-level diagnostic entries may provide context but must not imply the overall operation committed.
+- For save/load, record slot identifier, schema version, stage reached and recovery outcome, but never copy the complete save contents into the log.
+- For asset/import/runtime content failures, record the stable asset/content ID and build manifest identity, not machine-specific absolute paths unless a local diagnostic explicitly needs the path.
+
+### 33.5 Local storage, rotation and privacy
+
+- Store logs and crash-adjacent reports in an appropriate per-user writable application-data location, separate from the installation directory and save transaction files.
+- Use bounded file size and a small rolling retention count; exact limits remain OPEN until real log volume and platform behavior are measured.
+- Keep the current session log and a limited number of prior logs. Rotate only after safely closing or validating the next log file.
+- Do not delete or overwrite save data when rotating diagnostics.
+- Exclude passwords, credentials, personal identifiers, unnecessary file contents and unrelated machine/user data.
+- Any user-initiated support bundle should show its contents and require explicit confirmation before export or sharing. No automatic upload is permitted.
+
+### 33.6 Crash and abnormal-shutdown handling
+
+- Capture best-effort last-known lifecycle state, active operation/correlation ID and build identity when the engine/application exposes a safe shutdown or crash hook.
+- Do not assume a crash handler can run after every native crash, driver reset, power loss or forced termination.
+- A startup recovery check may identify an unclean previous exit and preserve the preceding log for inspection; it must not claim the cause is known without evidence.
+- Save integrity and recovery remain governed by Section 28. Diagnostics must not replace atomic save/backup guarantees.
+- Never attempt complex file writes, scene traversal or save mutation from an unsafe crash callback.
+
+### 33.7 Performance and failure-noise controls
+
+- Logging on hot gameplay paths must be sampled, aggregated or disabled by default in release builds; never emit one record per frame or per perception poll.
+- Rate-limit repeated equivalent warnings while preserving the first occurrence, a repeat count and the latest occurrence time.
+- Do not suppress distinct error codes or the first actionable diagnostic.
+- Measure logging overhead and disk growth during representative long-session tests before setting final release defaults.
+- Diagnostic collection must not allocate large transient payloads or synchronously block critical gameplay operations without a justified integrity requirement.
+
+### 33.8 Verification plan and current status
+
+Later verification should include:
+- each severity and result category maps to the expected record shape;
+- expected gameplay rejection does not create an ERROR/FATAL record;
+- a failed save is reported as failed and the previous known-good save remains intact;
+- correlation IDs link a cross-domain operation without conflating separate actions;
+- log rotation respects configured size/count and never touches save files;
+- malformed/unwritable diagnostic storage degrades safely without blocking gameplay;
+- release diagnostics contain no prohibited personal or save-payload data;
+- repeated warnings are rate-limited while the first actionable failure remains visible;
+- abnormal shutdown/startup recovery reports only what can be established from evidence;
+- logging overhead and storage growth remain within later approved budgets.
+
+**Current status:**
+- Severity taxonomy, structured record fields and correlation principles: **DEFINED / PROPOSED**.
+- Offline/privacy/retention and crash-handling policy: **DEFINED / PROPOSED**.
+- Exact log path, format, size limits, retention count and release verbosity: **OPEN**.
+- Godot 4.8 logging/crash-hook behavior and Windows storage semantics: **NOT VALIDATED**.
+- Logging, rotation, privacy, crash-recovery and performance tests: **NOT RUN**.
+- No telemetry, logger implementation, crash handler, support-bundle exporter or runtime code has been created.
+- This section authorizes no scaffold, production code, production assets or runtime work before the Stage 0–8 gate and explicit production-plan approval.
+
