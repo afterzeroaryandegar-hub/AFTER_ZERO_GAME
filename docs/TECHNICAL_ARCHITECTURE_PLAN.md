@@ -1564,3 +1564,8 @@ The earlier draft statements in this document that prohibit implementation befor
 The current production branch has a bounded MVP implementation in progress. Source systems now cover the first survival loop, searchable resource containers, a limited inventory, a one-step safehouse progression outcome, a supply-run objective, pause/save controls, and a Windows export configuration. This does not mean the long-term product architecture is fully implemented: city streaming, full community simulation, succession, advanced zombie perception, and other deferred systems remain outside the MVP.
 
 The architecture remains a draft where its open decisions are explicitly marked. The current renderer is still a provisional Compatibility choice, not a benchmark-approved final selection. The Windows export preset is committed, but no exported binary or runtime verification is claimed.
+
+
+## Persistence implementation addendum — schema v4 — 2026-12-23
+
+The production save contract now captures player health/needs/position, inventory, searchable-container state, consumed loose pickups, baseline zombie health/death state, safehouse progression, and objective completion. The loader validates the schema before applying it and retains migration paths for schema versions 1–3. This is an MVP persistence boundary; it is not full world/chunk persistence.
