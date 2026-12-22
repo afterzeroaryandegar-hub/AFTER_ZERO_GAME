@@ -153,3 +153,15 @@ Stage 1 is **COMPLETE** as of 2026-12-22. Its exit evidence is:
 - the resulting scope and MVP boundary were accepted by the user before Stage 2 begins.
 
 Stage 2 — Current-state audit — remains an active management workstream. Production implementation is already authorized by DEC-065 and proceeds in the approved MVP scope while remaining management work is completed in parallel.
+
+
+## 11. Final-product delivery clarification — 2026-12-23
+
+The user has clarified that their first personal playtest must happen only after the **final complete game** is ready. This supersedes any interpretation that the completed MVP/first playable is the user's intended handoff.
+
+- The approved MVP remains a useful internal engineering/vertical-slice milestone; it is not the final product and is not the user's personal test milestone.
+- Passing the current Godot validation gate closes only the technical validation of the current foundation. Production continues toward the complete approved product vision.
+- Do not request user manual testing or acceptance on intermediate builds.
+- The final delivery target is the complete approved product vision in Sections 1–6, including meaningful survival, dynamic continuous city, survivor community, legacy/generational succession, and meaningful choice/consequence.
+- The full-product roadmap and release gates are maintained in `docs/FINAL_PRODUCT_ROADMAP.md`.
+- Open design decisions remain open; this clarification does not authorize silently inventing or approving unresolved mechanics.
