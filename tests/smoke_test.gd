@@ -78,6 +78,10 @@ func _run_tests() -> void:
 			player.call("take_damage", 10)
 			_check(int(player.get("health")) == 95, "Holding block reduces incoming damage by half")
 			_check(str(player.get("interaction_message")) == "BLOCKED: 5", "Successful block reports the reduced damage")
+			player.set("health", 100)
+			player.call("take_damage", 1)
+			_check(int(player.get("health")) == 99, "Guard preserves a minimum one-point loss for positive damage")
+			_check(str(player.get("interaction_message")) == "BLOCKED: 1", "Minimum guard chip damage is reported accurately")
 			player.set("is_blocking", false)
 			player.set("health", 100)
 
