@@ -34,3 +34,14 @@ No successful local run or performance benchmark is claimed by this document. Th
 - Workflow file has been committed and read back exactly.
 - Workflow execution status: **PENDING / no run result returned yet**. Do not treat this as a passing test.
 - This automated pipeline does not replace final testing on the target Windows laptop or release QA.
+
+
+## First gameplay-loop source milestone
+
+- Added a separate low-cost zombie placeholder scene.
+- Added a lightweight idle / pursue / attack state loop using direct distance checks (no navigation mesh or pathfinding yet).
+- Added a player health value and damage receiver.
+- Added a minimal HUD health label.
+- Integrated one zombie into the main test scene.
+- Zombie detection, pursuit, attack cadence, player damage and HUD behavior are **NOT YET RUNTIME-VERIFIED**.
+- No death/respawn loop, zombie animation, patrol, obstacle navigation, inventory, scavenging or survival meters are implemented in this slice.
