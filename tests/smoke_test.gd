@@ -204,9 +204,11 @@ func _run_tests() -> void:
 		player.set("health", 100)
 		player.set("hunger", 0.0)
 		player.set("thirst", 100.0)
+		player.set("is_blocking", true)
 		player.set("survival_damage_timer", 0.1)
 		player.call("_update_survival", 0.2)
-		_check(int(player.get("health")) == 95, "Empty survival meter causes periodic damage")
+		_check(int(player.get("health")) == 95, "Guard does not mitigate starvation damage")
+		player.set("is_blocking", false)
 
 	_restore_existing_save_files()
 	if failures == 0:
