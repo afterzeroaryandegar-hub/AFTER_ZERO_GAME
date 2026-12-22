@@ -22,6 +22,7 @@ func _run_tests() -> void:
 
 	if not _preserve_existing_save_files():
 		push_error("Unable to safely preserve existing save files; aborting tests.")
+		_restore_existing_save_files()
 		quit(1)
 		return
 
