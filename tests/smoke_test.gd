@@ -34,6 +34,12 @@ func _run_tests() -> void:
 		_check(InventoryManager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
 		_check(InventoryManager.get_count(&"food") == 99, "Inventory reports the clamped food stack")
 		InventoryManager.clear()
+		InventoryManager.add_item(&"food", 98)
+		player.global_position = (food_cache as Node3D).global_position
+		player.call("_try_interact")
+		_check(InventoryManager.get_count(&"food") == 98, "Container search does not partially add loot when the full stack cannot fit")
+		_check(not bool(food_cache.get("searched")), "Container remains searchable when inventory capacity is insufficient")
+		InventoryManager.clear()
 
 		player.global_position = (food_cache as Node3D).global_position
 		player.call("_try_interact")
@@ -66,6 +72,7 @@ func _run_tests() -> void:
 		player.global_position = (safehouse as Node3D).global_position
 		_check(bool(safehouse.call("upgrade", player)), "Safehouse upgrades when the required scrap is available")
 		_check(int(safehouse.get("progress_level")) == 1, "Safehouse progression reaches its single MVP upgrade level")
+		_check(safehouse.get_node("UpgradeVisual").visible, "Safehouse upgrade displays its visible barricade outcome")
 		_check(InventoryManager.get_count(&"scrap") == 0, "Safehouse upgrade consumes the required scrap")
 		_check(not bool(safehouse.call("upgrade", player)), "Safehouse cannot exceed its MVP progression cap")
 		_check(SessionController.complete_at_safehouse(), "Supply objective completes with food and water at the safehouse")
