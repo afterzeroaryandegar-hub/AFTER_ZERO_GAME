@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/zombie_controller.gd" id="1_ai"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_zombie"]
+radius = 0.38
+height = 1.8
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_zombie"]
+radius = 0.38
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="Material_zombie"]
+albedo_color = Color(0.38, 0.43, 0.32, 1)
+roughness = 1.0
+
+[node name="Zombie" type="CharacterBody3D"]
+script = ExtResource("1_ai")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("CapsuleMesh_zombie")
+material_override = SubResource("Material_zombie")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_zombie")
