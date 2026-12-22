@@ -175,3 +175,10 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Expanded the headless smoke-test source to check initial threat display, health refresh after a melee hit, and the cleared-threat state after defeating the zombie.
 - This is source implementation and test-authoring only. The Godot parser, HUD runtime updates, combat integration, and performance remain **NOT VERIFIED**.
 - GitHub Actions remains intentionally unused while the account quota is exhausted. No manual user testing is requested before the complete MVP build is ready.
+
+
+## Incoming combat damage feedback — 2026-12-22
+
+- Player damage handling now records the exact applied damage in the HUD interaction message (for example, `DAMAGE TAKEN: 10`); applied damage is clamped to remaining health before the message is generated.
+- The smoke test now verifies both the configured health reduction from a zombie attack and the corresponding player-facing damage message.
+- Source-level change only. Godot parsing, runtime display, and automated smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted; no manual user testing is requested before the complete MVP build.
