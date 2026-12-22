@@ -1631,3 +1631,8 @@ All non-runtime planning decisions required to implement and validate the approv
 The sole remaining technical gate is **Godot 4.8 validation**. It includes project import/parser, main-scene launch, the committed 153-assertion smoke suite, save/load and migration behavior, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target. These checks are NOT RUN / NOT VERIFIED until actual execution evidence exists.
 
 This design closure does not claim a deliverable build, does not waive QA, and does not request manual testing from the user before the first deliverable is ready.
+
+
+## P1-A implementation contract addendum — 2026-12-23
+
+P1 persistence and clock details are specified in `docs/P1_STATE_CLOCK_CONTRACT.md`. This addendum narrows the proposed architecture for the P1 workstream: SessionController is the sole authority for simulation advancement and lifecycle; a monotonic integer simulation clock is the only time base for gameplay deadlines; no wall-clock/offline progression is allowed; P1 save schema v5 preserves v1–v4 compatibility through explicit ordered migrations and validates a fully normalized payload before mutating live state. The conversion from process seconds to in-game time, in-game day length, pause/focus-loss and catch-up policies remain unresolved product/technical decisions. The contract is design documentation, not evidence of code implementation or runtime validation.
