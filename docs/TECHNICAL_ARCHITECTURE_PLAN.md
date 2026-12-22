@@ -1520,3 +1520,10 @@ The initial source foundation contains a main 3D scene, simple collidable ground
 A GitHub Actions workflow has been added at `.github/workflows/godot-smoke-test.yml`. It is intended to download the Godot 4.8 Linux headless binary, import/parse the project in editor headless mode, and launch the main scene headlessly for a short smoke run. This provides unattended regression detection without requiring the user to test intermediate builds.
 
 The workflow file has been committed and read back exactly. At the time of this record, no workflow run result has been returned; its operational success remains **PENDING**. A passing Linux headless smoke test would not prove Windows export correctness, target-laptop performance, visual quality, or the 40–50 FPS goal. Those require separate validation and evidence before the first deliverable release.
+
+
+## 39. First zombie encounter slice
+
+The prototype now includes one zombie placeholder and a deliberately bounded AI state loop: idle outside detection range, direct pursuit within detection range, and periodic damage while inside attack range. The player exposes a bounded health value and damage receiver; a minimal HUD reads and displays that value. This is intentionally a low-cost first encounter, not the final zombie architecture: navigation/pathfinding, obstacle avoidance, patrol/investigation, animation, death/respawn, crowd behavior and performance profiling remain out of scope or open.
+
+The scene and scripts were committed and read back from GitHub. Runtime behavior is not verified because no Godot executable is available in the current execution environment and the user has deferred manual testing until the first deliverable release. The headless GitHub Actions workflow has been configured, but no run result has been returned yet.
