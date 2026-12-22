@@ -86,7 +86,8 @@ Legacy references:
 |---|---|---|
 | 0 — Governance and documentation | **Completed** | This governance baseline; master prompt v8.0, operating charter, and approved-decision register reviewed |
 | 1 — Product definition and scope | **Completed** | `docs/PRODUCT_SCOPE.md` approved by the user; MVP boundary recorded as DEC-060; remaining product questions explicitly deferred with rationale |
-| 2 — Full current-state audit | **In Progress** | Stage 1 exit accepted; audit is now the active workstream |
-| 3–8 | Not Started | Blocked by the ordered stage gates |
+| 2 — Full current-state audit | **Completed** | `docs/CURRENT_STATE_AUDIT.md` reviewed and read-back verified; current/historical trees and PRs inventoried; code/assets statically assessed; runtime checks explicitly Not Run |
+| 3 — Technical architecture and technology plan | **In Progress** | Stage 2 complete; evaluate zero-cost 3D engine/rendering, world/scene, save, performance, and content pipeline feasibility |
+| 4–8 | Not Started | Blocked by the ordered stage gates |
 
 Game implementation remains unauthorized until stages 0–8 are completed and the user approves the production plan.
