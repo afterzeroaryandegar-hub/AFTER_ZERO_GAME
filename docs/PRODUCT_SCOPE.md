@@ -14,7 +14,7 @@ AFTER ZERO is a single-player, fully offline, stylized 3D isometric zombie-survi
 - **Visual identity:** Stylized 3D, elevated oblique/isometric camera direction, detailed and weathered environments. The target is neither 2D pixel art nor cubic voxel presentation.
 - **Project approach:** A clean 3D rebuild. Do not automatically migrate or patch old 2D code. The old project remains archived; potentially useful design logic or data may be evaluated and deliberately re-authored when relevant.
 - **Cost:** Real-cost-zero tooling, assets, services, and workflows. Licensing and commercial-use rights must be checked before adoption.
-- **Production discipline:** One active workstream; no implementation until all management stages 0–8 are complete and the resulting production plan is approved.
+- **Production discipline:** One active workstream with controlled, traceable implementation. Under DEC-065, production is explicitly authorized before management stages 4–8 are complete; unresolved planning work continues in parallel and does not suspend approved MVP implementation.
 
 ## 3. Five approved core pillars
 
@@ -55,7 +55,7 @@ These pillars are confirmed at the product level. Detailed mechanics and balance
 
 **MVP boundary status: APPROVED by user on 2026-12-22 (DEC-060).**
 
-The one-month limited-playable-MVP target is a planning constraint, not a delivery guarantee. The final schedule and feature boundary must be reconciled with the Stage 2 current-state audit, Stage 3 feasibility/architecture, Stage 4 content pipeline, and Stage 5 task estimates.
+The one-month limited-playable-MVP target is a planning constraint, not a delivery guarantee. DEC-065 authorizes production now; remaining management-stage work may refine implementation details but does not block the approved MVP scope.
 
 ### 7.1 MVP product goal
 
@@ -124,7 +124,7 @@ The following remain open. Deferral means they are intentionally not blockers fo
 - **Audience and difficulty profile — DEFER to Stage 5 / release-planning review:** not required to lock the MVP feature boundary; audience assumptions must be recorded before release positioning and content-rating decisions.
 - **Core session length and exact objective — DEFER to Stage 5:** the approved MVP requires a short, repeatable session with a meaningful objective; exact duration and objective wording will be fixed during milestone planning.
 - **Exact opening sequence and narrative framing — DEFER to Stage 4:** preserve the approved residential-house start; script, characters, and narrative delivery are not required to close product scope.
-- **MVP feature list and exclusions — PENDING USER APPROVAL:** the MVP boundary and exclusions in Sections 7.1–7.3 were approved by the user on 2026-12-22 (DEC-060).
+- **MVP feature list and exclusions — APPROVED:** the MVP boundary and exclusions in Sections 7.1–7.3 were approved by the user on 2026-12-22 (DEC-060).
 - **Minimum city footprint, content density, and chunk dimensions — DEFER to Stages 2–3:** audit the current project and assess streaming/persistence feasibility before choosing dimensions or promising scale.
 - **Community recruitment, relationships, roles, and succession — DEFER detailed design:** retain community as a product pillar; prove only a minimal shelter/community outcome in the proposed MVP.
 - **Combat, stealth, avoidance, and encounter balance — DEFER detailed rules to product/gameplay design:** the MVP needs one simple, testable threat loop, not final balance.
@@ -152,4 +152,4 @@ Stage 1 is **COMPLETE** as of 2026-12-22. Its exit evidence is:
 - unresolved product questions are either answered with user approval or explicitly deferred with rationale;
 - the resulting scope and MVP boundary were accepted by the user before Stage 2 begins.
 
-Stage 2 — Current-state audit — is now the active management stage. No implementation is authorized until Stages 0–8 are complete and the production plan is approved.
+Stage 2 — Current-state audit — remains an active management workstream. Production implementation is already authorized by DEC-065 and proceeds in the approved MVP scope while remaining management work is completed in parallel.
