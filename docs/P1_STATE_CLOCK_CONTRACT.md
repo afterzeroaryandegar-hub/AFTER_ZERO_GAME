@@ -146,3 +146,56 @@ P1-A design contract is ready for implementation when:
 - restore atomicity and test cases are specified.
 
 Current status: **CONTRACT DRAFTED / IMPLEMENTATION NOT STARTED / GODOT RUNTIME NOT VERIFIED**.
+
+
+
+## 8. Source audit addendum — legacy migration and lifecycle (2026-12-23)
+
+This section records only behavior observed in the current production branch. It does not convert prototype behavior into an approved final gameplay policy.
+
+### 8.1 Existing v1–v4 save behavior
+
+The current `SaveManager` accepts versions 1, 2, 3 and 4 (current `SAVE_VERSION = 4`). Its validator checks the legacy player fields and position for every version. For versions 2–4 it additionally requires a valid inventory snapshot, searched-container dictionary, safehouse level and objective-completion boolean. Version 3 additionally requires collected-pickup state. Version 4 additionally requires zombie state records.
+
+| Source version | Fields validated beyond player core | Restore behavior observed |
+|---|---|---|
+| v1 | None | Clear inventory; objective false; containers and pickups unsearched/uncollected; safehouse progress reset to zero |
+| v2 | Inventory, searched containers, safehouse level, objective flag | Restore inventory/objective/container states; pickups reset false; zombie state is not restored |
+| v3 | v2 fields plus collected pickups | Restore inventory/objective/containers/pickups; zombie state is not restored |
+| v4 | v3 fields plus zombie health/death records | Restore all above plus matching persistent zombie states |
+
+Current implementation detail: `safehouse_level` and `objective_completed` validation is performed for every version >=2, not only v4. The v1–v4 compatibility path is conditional restoration, not a sequence of isolated migration functions. The current loader mutates player core fields before deferred world restoration; this does not meet the stronger all-or-nothing v5 restore contract.
+
+### 8.2 Required explicit v5 migration mapping
+
+Implementation must use ordered, testable migration steps rather than relying on the current nested version conditionals:
+
+- v1 → v2: add only the established v2 fields using deterministic legacy defaults; preserve player core values and position.
+- v2 → v3: add collected-pickup state with every known pickup defaulting to uncollected; preserve v2 state.
+- v3 → v4: add zombie-state container with no fabricated zombie damage/death; preserve v3 state.
+- v4 → v5: preserve every validated v4 field and add the P1 state containers plus `simulation_time_usec`.
+
+For v4→v5, clock baseline is **OPEN**. The migration must not use file modification time, system time, or elapsed offline duration. A zero baseline is a possible deterministic policy but is not yet approved as the chosen migration rule. New P1 defaults must be explicit and must not invent balance values or stale IDs/deadlines.
+
+Migration tests must verify preservation at each edge (v1→2, v2→3, v3→4, v4→5), plus direct end-to-end migration of every supported source version to normalized v5, idempotent normalization, invalid-primary/valid-backup fallback, and no live-state mutation on failure.
+
+### 8.3 Existing pause/lifecycle behavior observed
+
+- `SessionController` currently stores `objective_completed`, completes the supply-run objective, exposes objective text, and resets the objective/inventory. It does not currently own run lifecycle, save/load orchestration, or a simulation clock.
+- `PauseMenu` sets its own process mode to `PROCESS_MODE_ALWAYS`, toggles `SceneTree.paused`, and provides resume, save, restart and quit actions.
+- `project.godot` autoloads `InventoryManager`, `SessionController` and `SaveManager`; no `SimulationClock` autoload exists in the inspected configuration.
+- The observed pause implementation is a current prototype mechanism only. It does not establish a final policy for window focus loss, OS suspension, long frame stalls, catch-up, or whether pausing is allowed during combat.
+- Player hunger/thirst decay currently consumes physics `delta` in `PlayerController._physics_process`. This remains a local prototype update path, not an authoritative shared clock.
+
+### 8.4 Encounter-boundary audit status
+
+The decision register requires bite accumulation to remain within one unresolved case until treatment/clearance, with encounter boundaries governed by DEC-029/030/037. The current source files inspected in this pass do not yet establish a verified encounter-end transition suitable for the infection system. Do not infer a safe-interval duration or clear/reset the case on a timer until the authoritative decision text and relevant zombie AI implementation are located and reconciled.
+
+### 8.5 Audit disposition
+
+- Legacy field mapping: **SOURCE-AUDITED**.
+- Explicit migration functions and v5 defaults: **NOT IMPLEMENTED**.
+- Session lifecycle/clock ownership: **CONTRACT ONLY; SOURCE NOT IMPLEMENTED**.
+- Pause toggle: **SOURCE OBSERVED; final focus/suspension policy OPEN**.
+- Encounter-end transition: **NOT YET SOURCE-VERIFIED**.
+- Runtime/parser/migration tests: **NOT RUN — P0 ENVIRONMENT BLOCKER**.
