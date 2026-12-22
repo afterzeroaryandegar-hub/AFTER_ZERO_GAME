@@ -37,3 +37,11 @@ This audit records the actual execution options available for the mandatory Godo
 4. Re-attempt runtime validation only when a free runner or a Godot 4.8 execution environment becomes genuinely available. No paid compute or service may be introduced under the zero-cost rule.
 
 **Conclusion:** P0 runtime validation is currently environment-blocked. This audit is diagnostic evidence, not a passing test report.
+
+
+## Additional source-level checks performed in this audit
+- Counted the actual `_check(...)` call sites in `tests/smoke_test.gd`: **153**. There is one helper declaration and 153 assertion call sites; no built-in `assert(...)` calls are present. Earlier references to 154 were off by one and have been corrected in the active project documents.
+- Checked six tracked scene files: `main.tscn`, `neighborhood_blockout.tscn`, `safehouse.tscn`, `scavenge_pickup.tscn`, `searchable_container.tscn`, and `zombie.tscn`. Their declared `load_steps` values match the static count of external resources + subresources + 1.
+- Every external `res://` resource path in those six scenes resolves to a tracked path in the current production branch tree.
+- Every referenced `SubResource("...")` ID in those scenes resolves to a declared subresource ID.
+- These are text/structure checks only. They do not validate GDScript parsing, resource loading, scene instantiation, signals, physics, or runtime behavior.
