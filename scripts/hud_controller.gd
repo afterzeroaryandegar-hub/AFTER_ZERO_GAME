@@ -1,23 +1,29 @@
 extends CanvasLayer
-## Minimal HUD that reads the player's current health value.
+## Minimal HUD for health, hunger and thirst.
 
 @export var player_path: NodePath = NodePath("../Player")
 
-@onready var health_label: Label = $HealthLabel
+@onready var status_label: Label = $StatusLabel
 var player: Node
 
 
 func _ready() -> void:
 	player = get_node_or_null(player_path)
-	_refresh_health()
+	_refresh_status()
 
 
 func _process(_delta: float) -> void:
-	_refresh_health()
+	_refresh_status()
 
 
-func _refresh_health() -> void:
+func _refresh_status() -> void:
 	if not is_instance_valid(player):
 		return
 	var current_health: int = int(player.get("health"))
-	health_label.text = "HEALTH  %d / 100" % current_health
+	var current_hunger: int = roundi(float(player.get("hunger")))
+	var current_thirst: int = roundi(float(player.get("thirst")))
+	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d" % [
+		current_health,
+		current_hunger,
+		current_thirst
+	]
