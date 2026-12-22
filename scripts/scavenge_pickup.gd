@@ -18,8 +18,13 @@ func _ready() -> void:
 	visual.material_override = material
 
 
-func collect(player: Node) -> void:
+func collect(player: Node) -> bool:
 	if not is_instance_valid(player) or not player.has_method("restore_stat"):
-		return
+		return false
+	if bool(player.get("is_dead")):
+		return false
+	if stat_to_restore != &"hunger" and stat_to_restore != &"thirst":
+		return false
 	player.call("restore_stat", stat_to_restore, restore_amount)
 	queue_free()
+	return true
