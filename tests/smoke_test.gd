@@ -208,6 +208,7 @@ func _run_tests() -> void:
 		player.set("survival_damage_timer", 0.1)
 		player.call("_update_survival", 0.2)
 		_check(int(player.get("health")) == 95, "Guard does not mitigate starvation damage")
+		_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 5", "Non-blockable survival damage is not mislabeled as blocked")
 		player.set("is_blocking", false)
 
 	_restore_existing_save_files()
