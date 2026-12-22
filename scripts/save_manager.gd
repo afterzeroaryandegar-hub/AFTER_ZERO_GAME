@@ -1,7 +1,7 @@
 extends Node
-## Versioned local save system with a temporary write and backup fallback.
+## Versioned offline save with atomic replacement, backup recovery and MVP world state.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
@@ -11,23 +11,39 @@ func save_game(player: Node3D) -> bool:
 	if not is_instance_valid(player) or int(player.get("health")) <= 0:
 		return false
 
+	var searched_containers: Dictionary = {}
+	for container in get_tree().get_nodes_in_group("searchable_containers"):
+		if not is_instance_valid(container):
+			continue
+		var identity: String = str(container.get("persistent_id"))
+		if not identity.is_empty():
+			searched_containers[identity] = bool(container.get("searched"))
+
+	var safehouse_level: int = 0
+	var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
+	if not safehouses.is_empty():
+		safehouse_level = clampi(int(safehouses[0].get("progress_level")), 0, 1)
+
 	var payload := {
 		"version": SAVE_VERSION,
-		"health": int(player.get("health")),
-		"hunger": float(player.get("hunger")),
-		"thirst": float(player.get("thirst")),
+		"health": clampi(int(player.get("health")), 1, 100),
+		"hunger": clampf(float(player.get("hunger")), 0.0, 100.0),
+		"thirst": clampf(float(player.get("thirst")), 0.0, 100.0),
 		"player_position": [
 			player.global_position.x,
 			player.global_position.y,
 			player.global_position.z
-		]
+		],
+		"inventory": InventoryManager.snapshot(),
+		"searched_containers": searched_containers,
+		"safehouse_level": safehouse_level,
+		"objective_completed": SessionController.objective_completed
 	}
 
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
 		push_error("SaveManager: unable to open temporary save file.")
 		return false
-
 	file.store_string(JSON.stringify(payload))
 	file.flush()
 	file.close()
@@ -35,7 +51,6 @@ func save_game(player: Node3D) -> bool:
 	var save_absolute := ProjectSettings.globalize_path(SAVE_PATH)
 	var temp_absolute := ProjectSettings.globalize_path(TEMP_PATH)
 	var backup_absolute := ProjectSettings.globalize_path(BACKUP_PATH)
-
 	var moved_old_save := false
 	if FileAccess.file_exists(SAVE_PATH):
 		if FileAccess.file_exists(BACKUP_PATH):
@@ -55,14 +70,12 @@ func save_game(player: Node3D) -> bool:
 			DirAccess.rename_absolute(backup_absolute, save_absolute)
 		push_error("SaveManager: unable to finalize save file.")
 		return false
-
 	return true
 
 
 func load_game(player: Node3D) -> bool:
 	if not is_instance_valid(player):
 		return false
-
 	var payload: Variant = _read_payload(SAVE_PATH)
 	if not _is_compatible_payload(payload):
 		payload = _read_payload(BACKUP_PATH)
@@ -72,7 +85,6 @@ func load_game(player: Node3D) -> bool:
 
 	var data: Dictionary = payload
 	var position_data: Array = data.get("player_position", [])
-
 	player.set("health", clampi(int(data.get("health", 100)), 0, 100))
 	player.set("hunger", clampf(float(data.get("hunger", 100.0)), 0.0, 100.0))
 	player.set("thirst", clampf(float(data.get("thirst", 100.0)), 0.0, 100.0))
@@ -81,17 +93,45 @@ func load_game(player: Node3D) -> bool:
 		float(position_data[1]),
 		float(position_data[2])
 	)
+	call_deferred("_restore_world_state", data)
 	return true
+
+
+func _restore_world_state(data: Dictionary) -> void:
+	var version: int = int(data.get("version", 1))
+	if version >= 2:
+		InventoryManager.restore_snapshot(data.get("inventory", {}))
+		SessionController.objective_completed = bool(data.get("objective_completed", false))
+		var searched: Dictionary = data.get("searched_containers", {})
+		for container in get_tree().get_nodes_in_group("searchable_containers"):
+			var identity: String = str(container.get("persistent_id"))
+			container.call("restore_searched", bool(searched.get(identity, false)))
+		var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
+		if not safehouses.is_empty():
+			safehouses[0].call("restore_progress", int(data.get("safehouse_level", 0)))
+	else:
+		InventoryManager.clear()
+		SessionController.objective_completed = false
+		for container in get_tree().get_nodes_in_group("searchable_containers"):
+			container.call("restore_searched", false)
+		for safehouse in get_tree().get_nodes_in_group("safehouses"):
+			safehouse.call("restore_progress", 0)
+
+
+func clear_save_data() -> void:
+	for path in [SAVE_PATH, TEMP_PATH, BACKUP_PATH]:
+		if FileAccess.file_exists(path):
+			var error: int = DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+			if error != OK:
+				push_warning("SaveManager: unable to remove save artifact: " + path)
 
 
 func _read_payload(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
-
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
-
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if not (parsed is Dictionary):
@@ -103,11 +143,14 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if not (payload is Dictionary):
 		return false
 	var data: Dictionary = payload
-	if int(data.get("version", -1)) != SAVE_VERSION:
+	var version: int = int(data.get("version", -1))
+	if version not in [1, SAVE_VERSION]:
 		return false
 	for key in ["health", "hunger", "thirst"]:
 		var value: Variant = data.get(key)
 		if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+		if float(value) < 0.0 or float(value) > 100.0:
 			return false
 
 	var position_data: Variant = data.get("player_position", [])
@@ -115,5 +158,20 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		return false
 	for coordinate in position_data:
 		if typeof(coordinate) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+
+	if version >= 2:
+		if not InventoryManager.is_valid_snapshot(data.get("inventory", null)):
+			return false
+		var searched: Variant = data.get("searched_containers", null)
+		if not (searched is Dictionary):
+			return false
+		for identity in searched.keys():
+			if String(identity).is_empty() or typeof(searched[identity]) != TYPE_BOOL:
+				return false
+		var level: Variant = data.get("safehouse_level", null)
+		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 1:
+			return false
+		if typeof(data.get("objective_completed", null)) != TYPE_BOOL:
 			return false
 	return true
