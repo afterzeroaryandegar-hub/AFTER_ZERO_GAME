@@ -33,3 +33,8 @@
 ## Current verification state
 
 The export preset and build script are source artifacts only. No Windows executable is claimed to exist. A successful export requires Godot 4.8 and matching export templates on a Windows machine. Runtime, export, and target-device performance remain unverified until those commands are actually run.
+
+
+## Production implementation update — 2026-12-23
+
+The current branch now includes the bounded exploration/inventory loop, one-step shelter upgrade, supply-run objective, pause menu, and schema-v3 persistence for searched containers and consumed loose pickups. The Windows export preset and build helper are committed. Binary export and all runtime gates are still pending; do not distribute this branch as a verified release.
