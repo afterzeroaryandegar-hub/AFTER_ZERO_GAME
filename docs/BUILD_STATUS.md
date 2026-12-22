@@ -219,3 +219,11 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - The source-level checks now verify the matching survival stat is restored, the player receives `RESOURCE COLLECTED` feedback, and the consumed pickup leaves the active scene after the deferred free.
 - This closes a gap in test authoring: the earlier checks verified the pickup callback in isolation but did not verify player-to-pickup interaction routing.
 - The tests remain **NOT RUN / NOT VERIFIED**. No Godot parser, runtime, or smoke-test execution is claimed. GitHub Actions remains unused while quota is exhausted; user manual testing remains deferred until the complete approved MVP build is ready.
+
+
+## Scavenging interaction boundary and priority coverage — 2026-12-22
+
+- Expanded `tests/smoke_test.gd` to cover the interaction boundaries around resource pickup selection: an out-of-range food pickup remains uncollected and reports `NOTHING IN REACH`; a safehouse within range takes priority over a nearby resource and performs its save action; and, when food and water are both in range, the nearest food pickup is selected while the water pickup remains available.
+- Existing interaction-path checks for food and water restoration, contextual feedback, and deferred removal are retained.
+- Test source commit: `cc1361e21a7edbff899d292e3dd42a05d3267059`.
+- Static review confirms the test uses the existing safehouse interaction contract (`SAFEHOUSE  •  GAME SAVED`) and player interaction selection rules. This is source-level review only; Godot parsing, runtime execution, and the smoke suite remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while the account quota is exhausted. User manual testing remains deferred until the complete approved MVP is implemented and an integrated deliverable build is ready.
