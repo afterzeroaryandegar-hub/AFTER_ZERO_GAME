@@ -253,3 +253,12 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Expanded `tests/smoke_test.gd` to keep Guard active during a starvation tick and assert the full 5 damage is applied. Existing combat guard coverage still checks that a 10-point blockable hit is reduced to 5.
 - Player controller commit: `0d9439f32f9802426c01f75a6f5612d3bbcb6938`; smoke-test commit: `744ec5e5ff1ddaca7bc6bcc29def215b91de2af6`.
 - Source review and test-authoring only. Godot parse/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted; no manual user testing requested before the integrated MVP build.
+
+
+## Guard feedback accuracy correction — 2026-12-22
+
+- Follow-up source review found a feedback inconsistency after the prior guard-scope fix: non-blockable starvation damage was correctly applied at full value while Guard was held, but the HUD message still labeled it as `BLOCKED`.
+- Updated the damage feedback branch so `BLOCKED: N` is shown only when the incoming damage is actually blockable and Guard is active. Non-blockable survival damage reports `DAMAGE TAKEN: N`.
+- Added a smoke-test assertion for the starvation tick while Guard is active: full health loss remains 5 and the message must be `DAMAGE TAKEN: 5`.
+- Player controller commit: `f5353b6ced11767bc8a7d8be7a40fac7b8073467`; smoke-test commit: `9663a925c716d71881bc2c74a4ecb9e269796c07`.
+- Source-level change and review only. Godot parse/runtime and smoke execution remain **NOT RUN / NOT VERIFIED**. GitHub Actions remains unused while quota is exhausted; no manual user testing requested before the integrated MVP build.
