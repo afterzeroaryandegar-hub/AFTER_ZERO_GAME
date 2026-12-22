@@ -25,13 +25,23 @@ func _refresh_status() -> void:
 	var message: String = str(player.get("interaction_message"))
 	if bool(player.get("is_blocking")):
 		message = "GUARDING" if message.is_empty() else "GUARDING  •  " + message
-	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d\n%s\n%s\n%s" % [
+	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d\n%s\n%s\n%s\n%s\n%s" % [
 		current_health,
 		current_hunger,
 		current_thirst,
 		message,
 		_threat_status_line(),
-		_survival_status_line()
+		_survival_status_line(),
+		_inventory_status_line(),
+		SessionController.get_objective_text()
+	]
+
+
+func _inventory_status_line() -> String:
+	return "INVENTORY  FOOD %d  WATER %d  SCRAP %d" % [
+		InventoryManager.get_count(&"food"),
+		InventoryManager.get_count(&"water"),
+		InventoryManager.get_count(&"scrap")
 	]
 
 
