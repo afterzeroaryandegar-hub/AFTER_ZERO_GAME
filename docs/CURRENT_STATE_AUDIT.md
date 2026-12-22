@@ -6,7 +6,7 @@
 
 ## 1. Executive summary
 
-- The new development repository is a clean documentation-only workspace. Its current `main` tree contains four files: `README.md`, `docs/PROJECT_GOVERNANCE.md`, `docs/PRODUCT_SCOPE.md`, and this audit report. It contains no Godot project, gameplay code, or production assets.
+- The new development repository remains a clean documentation-only workspace. At Stage 2 audit closure its `main` tree contained four files; the subsequent Stage 3 planning update added `docs/TECHNICAL_ARCHITECTURE_PLAN.md`, so the current tree contains five files: `README.md` and four documentation files. It contains no Godot project, gameplay code, or production assets.
 - The legacy repository's current `main` tree contains only `STUDIO_MEMORY/CONVERSATION_ARCHIVE/2026-12-22-memory-protocol.md`. The old 2D game source and project assets are absent from the current branch.
 - The old 2D source is still reachable in Git history (for example commit `0da486f52a3909c3ac8cfefd670d0c311b05fd87` and the initial backup `01dec8df023b18c9dfdd6d773aff0dc576dfe1db`). This is historical evidence, not an active project or a migration source.
 - The legacy memory branch `chore/studio-memory-system` contains the three active root reference files plus older/historical material under `STUDIO_MEMORY/` and `حافظه.md`. The project's declared active references remain `حافظه دائمی.md`, `حافظه شخصی.md`, and `تصمیم های نهایی.md`; extra historical files are not promoted to active authority by this audit.
@@ -22,11 +22,12 @@ Default branch: `main`
 Current head at audit: `e86bcb184a7f7f04b81b059961650aa0d1fd74a4`  
 Current branches: `main` only (unprotected).
 
-Tracked files observed:
+Tracked files observed at the current post-Stage-3-planning head:
 - `README.md`
 - `docs/PROJECT_GOVERNANCE.md`
 - `docs/PRODUCT_SCOPE.md`
 - `docs/CURRENT_STATE_AUDIT.md` (this report)
+- `docs/TECHNICAL_ARCHITECTURE_PLAN.md` (initial Stage 3 draft; added after Stage 2 closure)
 
 Pull requests: none found.
 
@@ -183,6 +184,10 @@ The later historical snapshot `4062df04479e2153883fb40bd9f82e89161b21f0` was ins
 - **Repository organization:** the old memory branch has historical extra files beyond the three active root references; the current authority boundary is documented but no cleanup is performed here.
 - **PR #21:** open Draft; the memory-system changes remain on its branch. No merge is performed.
 - **Git history/recovery:** old code is absent from current main but remains reachable in history. No restoration, cherry-pick, branch recreation, or migration is performed.
+
+## 7.1 Post-audit documentation update
+
+After Stage 2 was closed, the first Stage 3 planning document `docs/TECHNICAL_ARCHITECTURE_PLAN.md` was added to the new repository. The current `main` tree was re-fetched and verified to contain exactly five tracked files: `README.md` plus four documentation files. No game code, engine scaffold, or production asset was added.
 
 ## 8. Stage 2 exit review — COMPLETED
 
