@@ -91,7 +91,10 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int) -> void:
 	if is_dead:
 		return
-	health = maxi(0, health - maxi(0, amount))
+	var applied_damage: int = mini(health, maxi(0, amount))
+	health -= applied_damage
+	if applied_damage > 0:
+		interaction_message = "DAMAGE TAKEN: %d" % applied_damage
 	if health <= 0:
 		_die()
 
