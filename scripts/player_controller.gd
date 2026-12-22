@@ -4,10 +4,10 @@ extends CharacterBody3D
 const MOVE_SPEED: float = 4.5
 const MAX_HEALTH: int = 100
 const MAX_SURVIVAL_STAT: float = 100.0
-# Prototype tuning values; balance is intentionally provisional.
 const HUNGER_DECAY_PER_SECOND: float = 0.04
 const THIRST_DECAY_PER_SECOND: float = 0.06
 const SCAVENGE_RANGE: float = 2.25
+const SAFEHOUSE_RANGE: float = 3.5
 
 @onready var camera: Camera3D = $Camera3D
 @onready var body_mesh: MeshInstance3D = $BodyMesh
@@ -16,19 +16,22 @@ var gravity: float = 9.8
 var health: int = MAX_HEALTH
 var hunger: float = MAX_SURVIVAL_STAT
 var thirst: float = MAX_SURVIVAL_STAT
+var interaction_message: String = ""
 
 
 func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	_configure_input()
 	camera.look_at(global_position + Vector3(0.0, 0.65, 0.0), Vector3.UP)
+	if SaveManager.load_game(self):
+		interaction_message = "SAVE LOADED"
 
 
 func _physics_process(delta: float) -> void:
 	_update_survival(delta)
 
 	if Input.is_action_just_pressed("interact"):
-		_try_scavenge()
+		_try_interact()
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -80,21 +83,40 @@ func _update_survival(delta: float) -> void:
 	thirst = maxf(0.0, thirst - THIRST_DECAY_PER_SECOND * delta)
 
 
-func _try_scavenge() -> void:
+func _try_interact() -> void:
+	var nearest_safehouse: Node3D
+	var safehouse_distance: float = SAFEHOUSE_RANGE
+
+	for candidate in get_tree().get_nodes_in_group("safehouses"):
+		if not (candidate is Node3D):
+			continue
+		var safehouse := candidate as Node3D
+		var distance: float = global_position.distance_to(safehouse.global_position)
+		if distance <= safehouse_distance:
+			safehouse_distance = distance
+			nearest_safehouse = safehouse
+
+	if is_instance_valid(nearest_safehouse) and nearest_safehouse.has_method("interact"):
+		nearest_safehouse.call("interact", self)
+		return
+
 	var nearest_pickup: Node3D
-	var nearest_distance: float = SCAVENGE_RANGE
+	var pickup_distance: float = SCAVENGE_RANGE
 
 	for candidate in get_tree().get_nodes_in_group("scavenge_pickups"):
 		if not (candidate is Node3D):
 			continue
 		var pickup := candidate as Node3D
 		var distance: float = global_position.distance_to(pickup.global_position)
-		if distance <= nearest_distance:
-			nearest_distance = distance
+		if distance <= pickup_distance:
+			pickup_distance = distance
 			nearest_pickup = pickup
 
 	if is_instance_valid(nearest_pickup) and nearest_pickup.has_method("collect"):
 		nearest_pickup.call("collect", self)
+		interaction_message = "RESOURCE COLLECTED"
+	else:
+		interaction_message = "NOTHING IN REACH"
 
 
 func _configure_input() -> void:
