@@ -391,3 +391,8 @@ The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EX
 
 - One rerun of the latest failed job was accepted by GitHub, then failed again before any observable workflow step executed. Attempt 2 job ID: `158078963744`; steps endpoint returned an empty array.
 - The blocker remains upstream of Godot project validation; exact runner/account cause is unknown. No additional reruns are planned until execution conditions change.
+
+
+## P1 initiation — 2026-12-23
+
+P1 is now active as the next production workstream. Its approved scope and implementation boundaries are recorded in `docs/P1_SURVIVAL_SYSTEM_SPEC.md`. No P1 gameplay implementation or runtime behavior is claimed complete yet. The initial P1 work package is state/simulation contracts and save-schema planning; unresolved balance/design values remain explicitly open. P0 Godot runtime validation remains blocked and separate.
