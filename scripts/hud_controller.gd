@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Minimal HUD for health, survival stats and contextual interaction feedback.
+## Minimal HUD for survival status, combat threat feedback and contextual interaction feedback.
 
 @export var player_path: NodePath = NodePath("../Player")
 
@@ -23,9 +23,41 @@ func _refresh_status() -> void:
 	var current_hunger: int = roundi(float(player.get("hunger")))
 	var current_thirst: int = roundi(float(player.get("thirst")))
 	var message: String = str(player.get("interaction_message"))
-	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d\n%s" % [
+	status_label.text = "HEALTH  %d / 100     HUNGER  %d     THIRST  %d\n%s\n%s" % [
 		current_health,
 		current_hunger,
 		current_thirst,
-		message
+		message,
+		_threat_status_line()
+	]
+
+
+func _threat_status_line() -> String:
+	var zombies: Array[Node] = get_tree().get_nodes_in_group("zombies")
+	if zombies.is_empty():
+		return "THREAT  NONE"
+
+	var nearest_zombie: Node3D
+	var nearest_distance: float = INF
+	var living_zombie_count: int = 0
+	for candidate in zombies:
+		if not is_instance_valid(candidate):
+			continue
+		if bool(candidate.get("is_dead")):
+			continue
+		living_zombie_count += 1
+		if not (candidate is Node3D):
+			continue
+		var distance: float = player.global_position.distance_to(candidate.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_zombie = candidate as Node3D
+
+	if living_zombie_count == 0:
+		return "THREAT  CLEARED"
+	if not is_instance_valid(nearest_zombie):
+		return "THREAT  ACTIVE"
+	return "ZOMBIE  %d / %d" % [
+		int(nearest_zombie.get("health")),
+		int(nearest_zombie.get("max_health"))
 	]
