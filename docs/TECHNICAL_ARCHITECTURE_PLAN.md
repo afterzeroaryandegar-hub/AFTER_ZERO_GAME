@@ -1465,3 +1465,26 @@ No project build or benchmark has been run; target attainment is **NOT VERIFIED*
 
 **Status:** 40–50 FPS target **CONFIRMED**; resolution and detailed pass/fail contract **OPEN**; implementation and tests **NOT RUN**.
 
+
+
+## 36. Resolution flexibility under the confirmed laptop performance target
+
+### 36.1 Confirmed direction
+
+The user confirmed that 1080p is not a mandatory requirement on the minimum target laptop. If 1080p prevents acceptable visual quality while meeting the confirmed 40 FPS floor / 50 FPS preferred target, a lower output resolution and/or render scale is acceptable. The performance target itself is not reduced by this decision.
+
+### 36.2 Design and validation rules
+
+- Do not hard-code 1080p as the minimum-device acceptance resolution.
+- Keep output resolution, internal render scale and UI scaling as distinct settings; preserve readable UI and correct aspect ratio when render scale changes.
+- Evaluate native 1080p and reasonable lower-resolution/render-scale candidates on the actual exported Low-profile build. Do not choose a lower value in advance without evidence.
+- Report visual quality, frame-time distribution, stutter, 1% low where measurable, peak process memory and sustained behavior for each candidate.
+- Stronger systems may offer higher output resolution and/or render scale through scalable profiles, without changing gameplay rules or required functionality.
+
+### 36.3 Status
+
+- 1080p mandatory on baseline laptop: **REJECTED**.
+- Flexible output resolution / render scale: **CONFIRMED**.
+- Exact output resolution, render scale and UI scaling rules: **OPEN**.
+- 40 FPS floor / 50 FPS preferred target: **UNCHANGED / CONFIRMED**.
+- Exported-build measurements: **NOT RUN**.
