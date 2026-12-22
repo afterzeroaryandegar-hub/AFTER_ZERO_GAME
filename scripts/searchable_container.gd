@@ -7,6 +7,7 @@ extends StaticBody3D
 @export var searched: bool = false
 
 @onready var visual: Node3D = $Visual
+@onready var collision_shape: CollisionShape3D = $CollisionShape3D
 
 
 func _ready() -> void:
@@ -33,3 +34,5 @@ func restore_searched(value: bool) -> void:
 func _refresh_visual() -> void:
 	if is_instance_valid(visual):
 		visual.visible = not searched
+	if is_instance_valid(collision_shape):
+		collision_shape.set_deferred("disabled", searched)
