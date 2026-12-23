@@ -32,14 +32,14 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-10 | Integrity protection | CLOSED (logical algorithm): SHA-256 per canonical record plus canonical sorted manifest inventory root | `P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`; runtime cost, incremental verification and platform recovery tests remain required | P2 technical; before P2-D |
 | DB-11 | Streaming load/unload hysteresis | configurable radius bands and route-aware priorities | boundary thrash, traversal speed, memory peak, visible gaps, cancellation and stutter | P2 technical + product impact; before P2-G |
 | DB-12 | Distant simulation representation | scheduled events vs region aggregates + events vs hybrid | consequence parity against active simulation, replay determinism, CPU cost, persistence size | P2 with P3/P4 owners; before P2-E |
-| DB-13 | Distant update cadence | event-driven vs fixed coarse cadence vs hybrid | worst-case overdue event latency, CPU cost, result equivalence, catch-up after reload | P2 with P3/P4 owners; before P2-E |
+| DB-13 | Distant update cadence | CLOSED (framework contract): event-driven wakeups plus deterministic bounded catch-up/reconciliation | `P2_DISTANT_SIMULATION_CONTRACT.md`; numeric cadence/budget and domain parity remain open | P2 with P3/P4 owners; before P2-E |
 | DB-14 | World event durable transport | CLOSED (logical contract): producer mutation+outbox commit together; consumer effect+inbox receipt commit atomically; at-least-once transport | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; physical snapshot/journal/hybrid layout, compaction and performance remain OPEN | P2 with P3/P4; before P2-F |
 | DB-15 | Day/night presentation curve | authored curve/resource vs deterministic formula sampled from clock | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/product review; before P2-F |
 | DB-16 | Macro layout authoring/procedural split | authored anchors + procedural graph/detail vs fully procedural constrained graph | sample readability, route alternatives, seed variation, authoring cost | P2 product/design; before P2-B |
 | DB-17 | District/landmark density and city scale | several controlled sample footprints and density profiles | route traversal, landmark readability, generation cost, memory, content workload | Product approval informed by P2-B/G measurements |
 | DB-18 | Save snapshot boundary | CLOSED (logical contract): coordinator-quiesced fixed-step boundary snapshot; mutation/event dispatch remain frozen through capture and durable commit | Defined in P2_RESTORE_COORDINATOR_CONTRACT.md; implementation fault-injection and latency measurements remain required | P1/P2 technical; implementation gate before P2-D |
 | DB-19 | Generator/content compatibility policy | retain old generator/catalog readers vs canonical bake/migration vs explicit unsupported-world block | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
-| DB-20 | Recovery UX for incompatible/corrupt world | preserve-and-offer backup vs quarantine affected chunk vs explicit world recovery screen | no-overwrite tests, backup recovery, clarity of failure diagnostics | Product approval; before P2-D |
+| DB-20 | Recovery UX for incompatible/corrupt world | CLOSED (safety behavior): preserve source, try verified backup, otherwise block activation; never auto-reset/overwrite. Presentation and explicit user recovery flow remain product-open | no-overwrite tests, backup recovery, clarity of failure diagnostics | Product approval; before P2-D |
 
 ## 3. Benchmark protocol
 
@@ -97,7 +97,7 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 ## 5. Current disposition
 
 - DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
-- DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-10, DB-14 and DB-18 are CLOSED at logical-contract level only; implementation/conformance gates remain open.
+- DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-10, DB-12, DB-13, DB-14, DB-18 and DB-20 safety behavior are CLOSED at logical/framework-contract level only; implementation/conformance gates remain open.
 - DB-09 is PARTIAL: logical record decomposition selected; physical packing/journal choice remains benchmark-open.
 - DB-03, DB-04, DB-06, DB-07, DB-09 through DB-13, and DB-15 through DB-17, DB-19 and DB-20 remain OPEN.
 - DB-20 technical fail-closed behavior is narrowed by the version/restore contracts: preserve source data and block unsafe activation; user-facing recovery wording and any destructive-reset UX remain open.
@@ -180,3 +180,14 @@ Both decisions close logical policy only; implementation and required benchmarks
 **DB-10 logical decision:** SHA-256 each canonical serialized record and compute a root over the canonical sorted manifest inventory. Verify exact bytes, lengths, versions and revision consistency before activation. SHA-256 provides integrity/corruption detection, not authenticity or anti-cheat. Runtime cost and platform commit/recovery behavior remain acceptance gates.
 
 Required PS-001..PS-014 fixtures are in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`; none are claimed executed.
+
+
+## Distant simulation and recovery safety decisions — 2026-12-23
+
+**DB-12:** hybrid framework selected: durable events for discrete transitions, domain-owned region aggregates for large/distant continuous state, and canonical individual entity records for unique persistent entities. P3/P4 own all domain rules and parity semantics.
+
+**DB-13:** event-driven wakeups with deterministic bounded catch-up/reconciliation on activation and explicit maintenance boundaries. No numeric cadence, region size or catch-up budget is approved; remaining work stays durable and is never silently skipped.
+
+**DB-20 safety behavior:** preserve the source world, attempt only a fully verified backup, and otherwise block activation with data intact. Never auto-reset, silently regenerate or overwrite the only recoverable source. Player-facing recovery presentation and any explicitly confirmed destructive reset flow remain product decisions.
+
+Contracts and fixtures: `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (DS-001..DS-010) and `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` (PS-001..PS-014). These fixtures are specified, not executed.
