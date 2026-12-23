@@ -156,3 +156,8 @@ This contract does not define P3 zombie/ecology behavior, P4 community simulatio
 ## Entity registry reference implementation checkpoint — 2026-12-24
 
 The P2-D Python reference now validates world-scoped canonical entity records, derives chunk spatial indexes with observed state revisions, and prepares cross-chunk movement on an isolated candidate copy with expected-revision checking and one revision increment. The GDScript counterpart exists in scripts/p2_chunk_world.gd. These are source/reference implementations only; coordinator integration, durable physical registry storage, crash-point behavior and runtime execution remain open. No entity-registry test suite was executed in this checkpoint.
+
+
+### World-level entity snapshot implementation — 2026-12-24
+
+P2WorldPersistence now includes the canonical world-level entity registry in the aggregate world snapshot and deliberately omits derived chunk spatial indexes. Restore validates entity identity/schema/revision/position and leaves the index empty until the caller supplies the approved chunk dimensions and requests a rebuild. Cross-chunk moves increment the entity revision once and are persisted in the next world snapshot. This is reference implementation only; disk durability, event inbox/outbox integration and crash recovery remain open.
