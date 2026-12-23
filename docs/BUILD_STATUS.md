@@ -630,3 +630,14 @@ Implemented after the previous status snapshot:
 - Latest game branch head: `5f5306deae778b48a86b14d19daa3c3ebbe17454`.
 - No GitHub Actions run exists for this head on either push or pull_request. Godot 4.8 parser/import, main scene, suites and runtime persistence remain NOT RUN / NOT VERIFIED.
 - P1 remains **NOT COMPLETE**; P0 remains OPEN / ENVIRONMENT-BLOCKED and deferred.
+
+
+## Additional survival/save validation hardening — 2026-12-23
+
+- SurvivalState snapshot validation now constrains all four fractional Health-damage remainders to the valid interval [0, 1), bounds general-illness recovery time by the current severity, and requires recovered illness to have completed its recovery state.
+- SaveManager cross-reference validation rejects general-illness stage/critical timestamps later than the saved authoritative simulation time.
+- Added six smoke assertions: four invalid fractional remainders, recovery duration beyond severity maximum, and future illness timestamp.
+- Authored test counts: **196 smoke assertions** and **115 P1 foundation assertions**. Both remain **NOT RUN**; these are source-level assertions, not runtime passes.
+- Updated source and test files were read back from GitHub and blob SHA values matched update results.
+- Latest game head: `e70bafa114a5fe5f1b84b575e24cb10687cfc18d`.
+- Godot 4.8 and current-head Actions runs remain unavailable; parser/import, main scene, both suites and runtime Save/Load remain NOT RUN / NOT VERIFIED. P1 NOT COMPLETE; P0 deferred.
