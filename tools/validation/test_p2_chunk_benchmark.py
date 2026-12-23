@@ -29,7 +29,7 @@ class ChunkBenchmarkFixtures(unittest.TestCase):
         self.assertEqual({p[:2] for p in pieces}, {(0,-2),(0,-1),(0,0),(0,1)})
 
     def test_fixture_is_byte_reproducible(self):
-        self.assertEqual(build_fixture().canonical_hash,build_fixture().canonical_hash)
+        self.assertEqual(build_fixture().canonical_hash,"c438e64876718f316115277b7784b6ac11be582ec3a3f8fe195fd0302c4c6e63")
 
     def test_density_changes_detail_not_macro_roads(self):
         low,typ,stress=(build_fixture(x) for x in ("low","typical","stress"))
