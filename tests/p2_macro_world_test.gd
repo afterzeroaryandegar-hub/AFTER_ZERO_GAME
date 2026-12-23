@@ -1,0 +1,111 @@
+extends SceneTree
+## GDScript conformance fixtures for the pure-data P2 macro model.
+
+var checks: int = 0
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
+	_check(bool(first.get("ok", true)) and first.has("canonical_model_hash"), "Fixture catalog generates a validated macro model")
+	if first.is_empty() or not first.has("canonical_model_hash"):
+		_finish()
+		return
+	var repeated: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
+	_check(first["canonical_model_hash"] == repeated.get("canonical_model_hash", ""), "Identical seed and inputs reproduce the same canonical model hash")
+	var changed_seed: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000002")
+	_check(first["road_edges"] != changed_seed.get("road_edges", []), "World seed changes procedural road geometry")
+	_check(first["districts"].size() == 3 and first["expansion_anchors"].size() == 1, "Required district anchors and southern expansion are present")
+	_check(first["road_edges"].size() >= 4, "Core district graph includes alternate connectivity and expansion connector")
+	_check(P2MacroWorld.validate_model(first).get("ok", false), "Macro graph validator accepts generated model")
+
+	var node_by_id: Dictionary = {}
+	for node in first["road_nodes"]:
+		node_by_id[node["node_id"]] = node
+	var graph_valid: bool = true
+	for edge in first["road_edges"]:
+		if not node_by_id.has(edge["start_node_id"]) or not node_by_id.has(edge["end_node_id"]):
+			graph_valid = false
+		else:
+			graph_valid = graph_valid and node_by_id[edge["start_node_id"]]["connected_edge_ids"].has(edge["edge_id"])
+			graph_valid = graph_valid and node_by_id[edge["end_node_id"]]["connected_edge_ids"].has(edge["edge_id"])
+	_check(graph_valid, "Road endpoints and symmetric node adjacency are consistent")
+
+	var catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+	var bad_catalog: Dictionary = P2MacroWorld.generate(
+		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
+		str(catalog["catalog_version"]), catalog["anchors"], catalog["constraints"], "0".repeat(64)
+	)
+	_check(not bad_catalog.get("ok", true), "Authored catalog hash mismatch fails closed")
+
+	var hard_constraints: Array = catalog["constraints"].duplicate(true)
+	hard_constraints[0]["allowed"] = false
+	var hard_failure: Dictionary = P2MacroWorld.generate(
+		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
+		str(catalog["catalog_version"]), catalog["anchors"], hard_constraints
+	)
+	_check(str(hard_failure.get("error", "")) == "HARD_ROUTE_CONSTRAINT_CONFLICT", "Contradictory hard route constraint fails closed")
+
+	var soft_constraints: Array = catalog["constraints"].duplicate(true)
+	soft_constraints.append({
+		"constraint_id": "soft_alternative",
+		"start_anchor_id": "anchor_commercial_east",
+		"end_anchor_id": "anchor_industrial_north",
+		"hard": false,
+		"allowed": false,
+		"priority": 2
+	})
+	var soft_model: Dictionary = P2MacroWorld.generate(
+		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
+		str(catalog["catalog_version"]), catalog["anchors"], soft_constraints
+	)
+	var soft_record: Dictionary = {}
+	for item in soft_model.get("protected_constraints", []):
+		if str(item.get("constraint_id", "")) == "soft_alternative":
+			soft_record = item
+	_check(str(soft_record.get("resolution", "")) == "alternate_path" and soft_record.get("resolved_edge_ids", []).size() >= 2, "Prohibited soft corridor resolves through a deterministic alternate path")
+
+	var reordered_anchors: Array = catalog["anchors"].duplicate(true)
+	var reordered_constraints: Array = catalog["constraints"].duplicate(true)
+	reordered_anchors.reverse()
+	reordered_constraints.reverse()
+	var reordered: Dictionary = P2MacroWorld.generate(
+		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
+		str(catalog["catalog_version"]), reordered_anchors, reordered_constraints
+	)
+	_check(first["canonical_model_hash"] == reordered.get("canonical_model_hash", ""), "Authored insertion order does not alter canonical macro output")
+
+	var serialized: String = P2MacroWorld.serialize_snapshot(first)
+	var restored: Dictionary = P2MacroWorld.restore_snapshot(serialized)
+	_check(not serialized.is_empty() and restored.get("canonical_model_hash", "") == first["canonical_model_hash"], "Canonical macro snapshot round-trips")
+	_check(P2MacroWorld.restore_snapshot(serialized + "\n").is_empty(), "Noncanonical macro snapshot framing is rejected")
+	var tampered: Dictionary = first.duplicate(true)
+	tampered["world_id"] = "tampered-world"
+	var tampered_text: String = P2MacroWorld._canonical_json({"macro_schema_version": 1, "model": tampered})
+	_check(P2MacroWorld.restore_snapshot(tampered_text).is_empty(), "Macro snapshot payload tampering is rejected")
+	var invalid_seed: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "bad")
+	_check(not invalid_seed.get("ok", true), "Malformed world seed is rejected")
+	var unrelated_stream: Dictionary = P2SeedRng.derive_stream("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "loot_distribution")
+	for index in range(32):
+		P2SeedRng.next_u32(unrelated_stream)
+	var district_stream_a: Dictionary = P2SeedRng.derive_stream("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_macro")
+	var district_stream_b: Dictionary = P2SeedRng.derive_stream("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_macro")
+	_check(district_stream_a["state"] == district_stream_b["state"], "Independent named streams remain isolated from unrelated draw counts")
+
+	_finish()
+
+
+func _check(condition: bool, label: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error("FAIL: " + label)
+
+
+func _finish() -> void:
+	print("P2 macro GDScript checks: %d passed, %d failed" % [checks - failures, failures])
+	quit(1 if failures > 0 else 0)
