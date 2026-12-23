@@ -1,0 +1,143 @@
+# AFTER ZERO — P2 Persistent City & Dynamic World Contract
+
+**Status:** P2 INITIATED — DESIGN/ARCHITECTURE BASELINE IN PROGRESS  
+**Started:** 2026-12-23  
+**Authority:** `docs/PRODUCT_SCOPE.md`, `docs/FINAL_PRODUCT_ROADMAP.md`, `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`, and approved decisions DEC-011, DEC-012, DEC-013.  
+**Engine baseline:** Godot 4.8  
+**Platform:** Windows PC, single-player, fully offline  
+**Cost policy:** Real-cost-zero tools, assets, services, and workflows only.
+
+## 1. Purpose and boundaries
+
+P2 delivers the persistent, large, continuous, seed-based city and its world-level systems. The work begins with a connected playable sample and expands only after generation, navigation, persistence, and performance evidence support the next scale.
+
+P2 does not close or waive the outstanding P0 Godot runtime gate or P1 runtime acceptance. Those remain independently open. P2 work may proceed in parallel by explicit user priority, but integrations that depend on unverified P1 behavior must be marked pending until validated.
+
+P2 owns city structure, reproducible world construction, district composition, chunk lifecycle/persistence, distant-region state retention, day/night world presentation hooks, and world event scheduling/integration. Advanced zombie ecology, migration/group AI, and encounter behavior belong to P3; P2 must expose clean world/time/event interfaces without prematurely implementing P3 systems.
+
+## 2. Confirmed design requirements
+
+1. **Large, continuous city:** a single connected world with open access. Districts are not artificially locked.
+2. **District families:** residential, commercial, industrial, medical, military, and outskirts.
+3. **Controlled macro-structure:** major city structure and landmark placement are logical and authored/controlled; suitable local details and contents may be procedural.
+4. **Per-world seed:** each world has an independent seed and can be reconstructed reproducibly.
+5. **Connected three-district sample first:** residential, commercial, and industrial areas must be connected and playable before city expansion.
+6. **Conceptual sample orientation:** industrial north, residential west, commercial east, and southern routes reserved for exits/future expansion. This is a conceptual arrangement, not a final map or scale.
+7. **Alternative routes:** the street/path network must provide meaningful route alternatives; exact topology remains open.
+8. **Chunk streaming:** load and save incrementally. Chunk boundaries do not need to align with district boundaries.
+9. **Distant-world persistence:** important remote-region state must survive unloading. Distant simulation may be cheaper than active-region simulation without losing consequential state.
+10. **Dynamic time/world:** day/night affects lighting and visibility, threat conditions, zombie behavior, community activity, and events. Night increases risk but never categorically forbids travel.
+11. **World events:** events may depend on world time and world state.
+12. **Resource/risk distribution:** regional tendencies may exist, but actual outcomes can change with seed, sound, migration, and world events. P3 owns advanced threat ecology.
+
+## 3. Design and technical constraints
+
+- Keep world generation deterministic and versioned. A saved world must identify at least its world seed and the generator/content versions needed to interpret it.
+- Separate macro-layout generation, district/detail generation, runtime simulation, rendering, and persistence. Rendering order or frame rate must not alter generated world identity.
+- Use stable persistent identities for generated chunks and entities. IDs must be deterministic within a world and collision-checked.
+- Treat chunk load/unload as lifecycle transitions, not as destruction/recreation of world truth.
+- Persist changed/consumed/important state before or during unload through an explicit persistence boundary; never rely on currently loaded scene nodes as the only source of truth.
+- Distant simulation must preserve consequential outcomes while reducing update cost; exact abstraction/aggregation rules require profiling and design approval.
+- Consume the authoritative P1 simulation clock when integrating gameplay time. Do not introduce a second independent gameplay clock or wall-clock/offline progression.
+- Keep generated content compatible with the approved 3D stylized, elevated oblique/isometric direction. No 2D pixel-art, 2.5D, or voxel/cubic pipeline.
+- Do not port old 2D generator/streamer code as-is. Reuse only independently reviewed design logic/data where relevant; re-author the implementation for the current 3D Godot project.
+- No paid asset, plugin, service, API credit, hosted runtime, or cloud dependency.
+
+## 4. Open decisions — do not silently assume
+
+The following remain OPEN until evidence and explicit approval where required:
+- Total city footprint, district count, and final world scale.
+- Chunk dimensions, coordinate granularity, load/unload radii, and concurrency limits.
+- Street-grid/topology rules, road hierarchy, traversal distances, and landmark density.
+- Generation algorithm and the boundary between authored macro-layout and procedural detail.
+- Building/interior density, building archetype catalog, and content quantities per district.
+- Seed format, generator versioning policy, deterministic guarantees across game versions, and compatibility/migration behavior.
+- Exact persistent state required per entity/chunk and the data format/partitioning strategy.
+- Distant simulation abstraction, update cadence, and which state changes are consequential.
+- Day length, time scale, lighting curve, and exact mechanical effects; coordinate with approved P1 clock decisions and DEC-013.
+- World-event catalog, frequency, eligibility, conflict resolution, and player notification policy.
+- Numerical performance, memory, and streaming-stutter thresholds beyond already approved platform targets.
+
+Do not turn examples, provisional values, or benchmark settings into approved product decisions.
+
+## 5. Work packages
+
+### P2-A — Requirements and architecture baseline
+- Reconcile DEC-011/012/013 and current product/technical architecture.
+- Define world identity, seed/version metadata, deterministic generation boundary, chunk lifecycle, persistence ownership, and interfaces to P1/P3/P4.
+- Audit current 3D project assets/scenes and relevant prior design material. Do not assume legacy 2D systems are reusable.
+- Produce a decision register of open parameters and a benchmark plan.
+
+### P2-B — Three-district connected sample
+- Construct a controlled, connected residential/commercial/industrial sample using the approved conceptual orientation.
+- Establish street connectivity, alternate routes, district boundaries/metadata, and representative landmark placement.
+- Validate reproducibility from the same seed and variation from different seeds without breaking macro-structure.
+
+### P2-C — Seeded city and district composition
+- Expand district families to medical, military, and outskirts.
+- Add controlled procedural building/prop/resource detail within approved authored macro-structure.
+- Ensure all districts remain reachable through the continuous road/path network.
+
+### P2-D — Chunk lifecycle and persistence
+- Implement chunk coordinate/identity, asynchronous or budgeted loading as supported by Godot evidence, safe unloading, and deterministic reconstruction.
+- Persist world mutations and important entity state across unload/reload and application save/load.
+- Add schema/version migration and recovery coverage for world/chunk data.
+
+### P2-E — Distant-world simulation
+- Define active, nearby, and distant simulation tiers from consequential state requirements.
+- Preserve important changes while reducing distant update cost.
+- Verify that unloading/reloading does not reset or duplicate events, resources, or entity state.
+
+### P2-F — Day/night and world events
+- Integrate world presentation and event scheduling with the authoritative simulation clock.
+- Implement approved day/night lighting/visibility behavior and world-event foundations.
+- Expose stable event/stimulus interfaces for P3/P4 without taking ownership of their simulation rules.
+
+### P2-G — Scale, persistence, and performance validation
+- Benchmark representative connected districts, dense blocks, chunk transitions, save/load, and distant simulation.
+- Set final city/chunk scale only from measured evidence and approved decisions.
+- Run automated reproducibility, connectivity, persistence, migration, lifecycle, and regression tests.
+
+## 6. P2 acceptance criteria
+
+P2 is not complete until evidence demonstrates all of the following:
+
+- A generated world is connected and freely explorable across the required district families.
+- Identical seed + identical generator/content versions reproduce the same macro-layout and deterministic placements.
+- Different seeds produce meaningful variation without violating structural constraints.
+- The initial residential/commercial/industrial sample has alternate routes and the approved conceptual orientation.
+- Chunks load and unload without visible/logic-breaking gaps, duplicate entities, lost changes, or persistent-ID collisions.
+- Important remote-region state survives unload/reload and save/load.
+- Distant simulation preserves approved consequential outcomes while meeting measured resource budgets.
+- Day/night and world events use the authoritative simulation clock and persist/resolve consistently.
+- Automated tests cover generation invariants, seed reproducibility, connectivity, chunk lifecycle, persistence, migration, event idempotency, and regression.
+- Representative Godot 4.8 runtime/export evidence demonstrates stability and controlled performance on the declared target configurations.
+- All adopted content has provenance and license records; no paid dependency is required.
+
+Source edits or static inspection alone do not satisfy runtime acceptance.
+
+## 7. Immediate execution order
+
+1. Complete P2-A using current approved decisions and architecture.
+2. Audit the current 3D scene/world representation and determine the smallest representative benchmark sample.
+3. Produce the proposed P2 architecture and unresolved-decision list; request user approval only for decisions that materially change product behavior, scale, or cost.
+4. Implement the smallest deterministic three-district vertical slice only after its interfaces and test strategy are documented.
+5. Expand scale only after reproducibility, persistence, and performance evidence passes.
+
+## 8. Current status
+
+- P2 workstream: **INITIATED**.
+- P2-A: **IN PROGRESS — source/design audit and architecture contract**.
+- P2-B through P2-G: **NOT STARTED**.
+- P0 runtime validation: **OPEN / ENVIRONMENT-BLOCKED**.
+- P1 runtime acceptance: **OPEN / NOT ACCEPTED**.
+- No P2 runtime implementation or validation is claimed by this document.
+
+## 9. Authoritative references
+
+- `docs/PRODUCT_SCOPE.md`
+- `docs/FINAL_PRODUCT_ROADMAP.md`
+- `docs/TECHNICAL_ARCHITECTURE_PLAN.md`
+- `docs/P1_STATE_CLOCK_CONTRACT.md`
+- `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`
+- `تصمیم های نهایی.md`: DEC-011, DEC-012, DEC-013
