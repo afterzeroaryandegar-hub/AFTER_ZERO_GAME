@@ -1,0 +1,135 @@
+# AFTER ZERO — P2 Restore Coordinator Contract
+
+**Status:** P2-A technical contract proposal; implementation not started.  
+**Authority:** P1 SaveManager/SimulationClock source audit, P2 Architecture Design, World Data Contract, Save/Restore Boundary Audit, Version Compatibility Policy.  
+**Purpose:** Define one implementable restore protocol that prevents a partially restored world from becoming playable or advancing simulation.
+
+## 1. Required guarantee
+
+The system does not claim a literal ACID transaction across Godot Nodes, files and memory. Its observable guarantee is:
+
+> A restore either publishes one fully validated and fully prepared world/session state, or leaves the previously active state and source save artifacts usable. No partial candidate may receive simulation ticks, input, event dispatch, or presentation as the active world.
+
+The guarantee applies to initial world load, save restore, migration, world replacement and stale asynchronous completion.
+
+## 2. Ownership
+
+A single `WorldSessionCoordinator` is the exclusive authority for:
+
+- session/world lifecycle state;
+- pausing and resuming the authoritative `SimulationClock`;
+- beginning and cancelling restore generations;
+- committing or rejecting a candidate world;
+- authorizing world event dispatch and active simulation;
+- coordinating a coherent save snapshot.
+
+`SaveManager` becomes a persistence adapter. It may read, validate, migrate, write and verify bytes; it may not independently activate gameplay state or resume the clock.
+
+`SimulationClock` remains the only simulation-time source. P2 systems consume its signals/time and cannot create wall-clock or parallel simulation clocks.
+
+## 3. Lifecycle state machine
+
+`ACTIVE -> QUIESCING -> READING -> NORMALIZING -> VALIDATING -> PREPARING -> COMMITTING -> ACTIVE`
+
+Failure before commit transitions to `RESTORE_FAILED`, then back to the prior `ACTIVE` state after cleanup. If there is no prior active world, remain in `NO_ACTIVE_WORLD`.
+
+- `QUIESCING`: reject new gameplay mutations, stop event dispatch, pause clock through coordinator.
+- `READING`: read primary; only if unusable, read backup. Preserve both source artifacts.
+- `NORMALIZING`: apply explicit, deterministic migration chain to an in-memory candidate copy.
+- `VALIDATING`: validate framing, all version axes, hashes, IDs, ownership, cross-references, event schemas and required subsystem payloads. No live mutation.
+- `PREPARING`: every participant builds a prepared restore plan or isolated candidate representation. No live mutation and no externally visible activation.
+- `COMMITTING`: coordinator commits prepared participants in a fixed dependency order while simulation/input/event dispatch remain blocked.
+- `ACTIVE`: publish the candidate world/session generation, then enable presentation/input, then authorize clock progression and event dispatch.
+- `RESTORE_FAILED`: discard candidate plans and temporary resources; preserve source primary/backup and report a typed stage-specific failure.
+
+## 4. Participant contract
+
+Each restore participant must expose a three-part contract:
+
+1. `validate_snapshot(snapshot, context) -> ValidationResult`: pure, deterministic, no live mutation.
+2. `prepare_restore(snapshot, context) -> PreparedState | Failure`: creates isolated candidate data/resources; does not mutate active state.
+3. `commit_restore(prepared_state) -> CommitResult`: swaps/publishes already prepared state. It must not perform parsing, I/O, resource discovery or other expected-to-fail work.
+
+Participants also expose a way to retain/reinstate their prior committed state until the coordinator confirms all commits. A commit failure is treated as an invariant violation: stop activation, restore prior participant states in reverse commit order, keep the clock paused, and emit a fatal typed failure. No participant may silently continue with defaults.
+
+The coordinator owns dependency ordering. Required order is: world identity/version context; macro model and topology; chunk index/base+delta state; persistent entity registry/ownership; generic event queue and consumer receipts; P1 clock/session/player/domain snapshots; derived presentation/navigation registrations. Concrete P3/P4 event payloads are delegated to their registered domain adapters.
+
+## 5. Generation tokens and async work
+
+Every restore request receives a monotonically increasing in-memory `restore_generation_id`.
+
+- Every async preparation result carries the generation ID that created it.
+- A result whose generation is no longer current is discarded and may not commit.
+- Cancellation is idempotent.
+- A newer request invalidates all older candidate completions.
+- No worker thread may mutate the SceneTree or live gameplay Nodes.
+- Worker tasks may only produce immutable/plain data and must pass deterministic equivalence fixtures against main-thread generation.
+
+## 6. Save snapshot protocol
+
+Saving uses the same coordinator boundary:
+
+1. Enter `QUIESCING`; stop mutation/event dispatch at a defined simulation-step boundary.
+2. Capture immutable snapshots from every registered participant at the same `simulation_time_usec`.
+3. Validate cross-domain references and manifest revision.
+4. Serialize to a new temporary candidate; flush, close, reopen and verify framing/integrity.
+5. Commit through a recoverable file protocol that never destroys the last known-good primary/backup before the replacement is verified.
+6. Publish the new manifest/revision only after all required records are durable.
+7. Resume the prior active session only after snapshot completion; a save failure does not alter live world state.
+
+The final physical file/journal layout remains a benchmark-dependent DB-09/DB-14 decision. The logical transaction boundary above is mandatory regardless of layout.
+
+## 7. Clock and event barrier
+
+- Coordinator pauses the existing `SimulationClock` before any restore participant can mutate.
+- Clock time and step remainder are restored as part of the same prepared candidate as P1 domain state.
+- Event scheduler state and consumer receipts are prepared before activation.
+- Due events cannot dispatch while the coordinator is in any state other than `ACTIVE`.
+- After commit, the coordinator activates the world generation, then enables clock progression and dispatch. No event can observe a partially restored world.
+- A failed restore cannot emit `step_advanced` or dispatch a world event.
+
+## 8. Failure semantics
+
+Typed failures must distinguish at least: unreadable primary, backup selected, no valid source, unsupported envelope/world/generator/catalog version, missing migration edge, integrity mismatch, invalid persistent ID, duplicate ownership, missing required entity/type adapter, event payload incompatibility, participant validation failure, preparation failure, commit invariant failure, cancellation, stale generation and storage commit failure.
+
+Unknown required data is preserved and blocks activation. It is never silently discarded, defaulted, or replaced by a newly generated world. Optional fields may be ignored only when the owning schema explicitly declares them optional.
+
+## 9. Required fixtures
+
+| Fixture | Assertion |
+|---|---|
+| RC-001 | Invalid primary selects valid backup without altering primary bytes. |
+| RC-002 | Invalid primary and backup leave the current active world unchanged. |
+| RC-003 | Failure injected at every validation/preparation stage causes zero live mutations. |
+| RC-004 | Failure injected at each commit stage rolls back prior participant commits; clock stays paused. |
+| RC-005 | No clock step or event dispatch occurs before complete activation. |
+| RC-006 | A deferred/async completion cannot report restore success before it is committed. |
+| RC-007 | Stale generation completion is discarded after a newer restore request. |
+| RC-008 | Repeated cancellation and restore requests are idempotent. |
+| RC-009 | Save snapshot participants all report the same simulation timestamp and manifest revision. |
+| RC-010 | Interrupted write preserves last known-good primary and backup. |
+| RC-011 | Unknown required versions/types are rejected without data loss or regeneration. |
+| RC-012 | Main-thread and worker prepared data are equivalent for identical canonical inputs. |
+| RC-013 | P1 migration and all P1 state are preserved through the coordinator path. |
+| RC-014 | Successful restore yields byte/hash-stable normalized candidate state on repeat. |
+
+## 10. Integration implications for current P1 source
+
+The current `SaveManager.load_game` mutates clock/health/survival/injury/infection/medical authorities sequentially and schedules inventory/world restoration with `call_deferred` before returning success. That implementation cannot satisfy this contract.
+
+Required refactor order:
+
+1. Extract pure candidate normalization/validation from `SaveManager`; preserve v1-v5 migrations and their fixtures.
+2. Add coordinator lifecycle and clock pause ownership without changing P1 gameplay semantics.
+3. Convert each P1 authority to validate/prepare/commit or equivalent snapshot-and-rollback semantics.
+4. Replace deferred world mutation with an awaited/explicit preparation+commit result.
+5. Add fault injection for every participant and verify no partial activation.
+6. Only then extend the same protocol to world manifest, chunks, entity registry and durable event records.
+
+Do not bump the save schema or choose a physical world storage layout as part of this coordinator contract alone.
+
+## 11. P2-A decision impact
+
+This contract closes the logical ownership and observable snapshot/restore barrier design for DB-18. It narrows DB-09/DB-14 to physical persistence implementation and benchmarks; it does not select those layouts. It also narrows DB-20 failure semantics to preserve-and-block rather than silent reset, while user-facing wording and destructive reset UX remain product decisions.
+
+P2-A remains open until this contract is reconciled with implementation constraints and the required automated fixtures are executable. Godot 4.8 runtime validation is not claimed by this document.
