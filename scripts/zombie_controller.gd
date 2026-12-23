@@ -28,6 +28,7 @@ func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	health = maxi(1, max_health)
 	add_to_group("zombies")
+	tree_exiting.connect(_on_tree_exiting)
 
 
 func take_damage(amount: int) -> void:
@@ -39,6 +40,7 @@ func take_damage(amount: int) -> void:
 		state = &"dead"
 		velocity = Vector3.ZERO
 		set_physics_process(false)
+		EncounterCoordinator.report_zombie_state(persistent_id, &"dead")
 		collision_layer = 0
 		collision_mask = 0
 		hide()
@@ -91,6 +93,7 @@ func _physics_process(delta: float) -> void:
 
 	if not is_instance_valid(target) or int(target.get("health")) <= 0:
 		state = &"idle"
+		EncounterCoordinator.report_zombie_state(persistent_id, state)
 		_stop_horizontal_motion()
 		move_and_slide()
 		return
@@ -116,6 +119,11 @@ func _physics_process(delta: float) -> void:
 		_stop_horizontal_motion()
 
 	move_and_slide()
+	EncounterCoordinator.report_zombie_state(persistent_id, state)
+
+
+func _on_tree_exiting() -> void:
+	EncounterCoordinator.report_zombie_state(persistent_id, &"dead")
 
 
 func _stop_horizontal_motion() -> void:
