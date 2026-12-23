@@ -221,20 +221,21 @@ func _capture_live_restore_state(player: Node3D) -> Dictionary:
 func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> void:
 	var clock_was_enabled: bool = bool(prior["clock_snapshot"]["simulation_enabled"])
 	var ok: bool = true
-	ok = SimulationClock.restore_snapshot(prior["clock_snapshot"]) and ok
-	ok = HealthAuthority.restore_snapshot(prior["p1_health_authority"]) and ok
-	ok = SurvivalState.restore_snapshot(prior["p1_survival"]) and ok
-	ok = InjurySystem.restore_snapshot(prior["p1_injuries"]) and ok
-	ok = ZombieInfectionSystem.restore_snapshot(prior["p1_zombie_infection"]) and ok
-	ok = TreatmentSystem.restore_medical_state(prior["p1_medical"]) and ok
-	ok = TreatmentSystem.restore_treatments(prior["p1_treatments"]) and ok
-	ok = InventoryManager.restore_snapshot(prior["inventory"]) and ok
+	# Roll back in reverse commit order; restore the clock last.
 	ok = _restore_world_state(prior) and ok
+	ok = InventoryManager.restore_snapshot(prior["inventory"]) and ok
+	ok = TreatmentSystem.restore_treatments(prior["p1_treatments"]) and ok
+	ok = TreatmentSystem.restore_medical_state(prior["p1_medical"]) and ok
+	ok = ZombieInfectionSystem.restore_snapshot(prior["p1_zombie_infection"]) and ok
+	ok = InjurySystem.restore_snapshot(prior["p1_injuries"]) and ok
+	ok = SurvivalState.restore_snapshot(prior["p1_survival"]) and ok
+	ok = HealthAuthority.restore_snapshot(prior["p1_health_authority"]) and ok
 	if is_instance_valid(player):
 		player.set("hunger", float(prior["hunger"]))
 		player.set("thirst", float(prior["thirst"]))
 		var p: Array = prior["player_position"]
 		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	ok = SimulationClock.restore_snapshot(prior["clock_snapshot"]) and ok
 	ok = WorldSessionCoordinator.complete_rollback(generation, ok, clock_was_enabled) and ok
 	if not ok:
 		push_error("SaveManager: restore rollback failed; world remains inactive and clock stays disabled.")
