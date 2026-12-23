@@ -4,7 +4,7 @@ extends Node
 signal inventory_changed
 
 const MAX_STACK: int = 99
-const ALLOWED_ITEMS: Array[String] = ["food", "water", "scrap"]
+const ALLOWED_ITEMS: Array[String] = ["food", "water", "scrap", "general_medicine", "zombie_antibiotic"]
 var items: Dictionary = {}
 
 
