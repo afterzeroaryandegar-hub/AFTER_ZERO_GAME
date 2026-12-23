@@ -185,13 +185,19 @@ def validate_chunk_delta(delta: dict[str, Any]) -> None:
     key = delta.get("chunk_key")
     if not isinstance(key, dict) or set(key) != {"x", "z"} or type(key["x"]) is not int or type(key["z"]) is not int:
         raise ChunkValidationError("INVALID_CHUNK_KEY")
-    if delta.get("delta_schema_version") != 1:
+    if type(delta.get("delta_schema_version")) is not int or delta["delta_schema_version"] != 1:
         raise ChunkValidationError("UNSUPPORTED_CHUNK_DELTA_SCHEMA")
     if type(delta.get("revision")) is not int or delta["revision"] < 0:
         raise ChunkValidationError("INVALID_CHUNK_DELTA_REVISION")
     if type(delta.get("last_simulation_time_usec")) is not int or delta["last_simulation_time_usec"] < 0:
         raise ChunkValidationError("INVALID_CHUNK_DELTA_TIME")
     mutations = delta.get("mutations", [])
+    entity_records = delta.get("entity_records", [])
+    tombstones = delta.get("tombstones", [])
+    if not isinstance(mutations, list) or not isinstance(entity_records, list) or not isinstance(tombstones, list):
+        raise ChunkValidationError("INVALID_CHUNK_DELTA_COLLECTIONS")
+    if any(not isinstance(item, dict) for item in mutations + entity_records):
+        raise ChunkValidationError("INVALID_CHUNK_DELTA_RECORD")
     mutation_ids = [item.get("mutation_id", "") for item in mutations]
     if mutation_ids != sorted(set(mutation_ids)) or any(not identity for identity in mutation_ids):
         raise ChunkValidationError("DUPLICATE_OR_NONCANONICAL_MUTATION_ID")
@@ -204,7 +210,6 @@ def validate_chunk_delta(delta: dict[str, Any]) -> None:
             canonical_json(mutation["payload"])
         except (TypeError, ValueError) as exc:
             raise ChunkValidationError("NONCANONICAL_MUTATION_PAYLOAD", (mutation.get("mutation_id", ""),)) from exc
-    entity_records = delta.get("entity_records", [])
     entity_ids = [item.get("entity_id", "") for item in entity_records]
     if entity_ids != sorted(set(entity_ids)) or any(not identity for identity in entity_ids):
         raise ChunkValidationError("DUPLICATE_OR_NONCANONICAL_CHUNK_ENTITY_ID")
@@ -213,7 +218,6 @@ def validate_chunk_delta(delta: dict[str, Any]) -> None:
             raise ChunkValidationError("INVALID_CHUNK_ENTITY_SCHEMA", (record.get("entity_id", ""),))
         if type(record.get("state_revision")) is not int or record["state_revision"] < 0:
             raise ChunkValidationError("INVALID_CHUNK_ENTITY_REVISION", (record.get("entity_id", ""),))
-    tombstones = delta.get("tombstones", [])
     if tombstones != sorted(set(tombstones)) or any(not isinstance(identity, str) or not identity for identity in tombstones):
         raise ChunkValidationError("INVALID_CHUNK_TOMBSTONES")
 
