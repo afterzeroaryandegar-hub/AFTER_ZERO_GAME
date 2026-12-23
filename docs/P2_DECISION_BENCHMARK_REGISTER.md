@@ -212,3 +212,9 @@ Local Python execution: 11/11 tests PASS against the fetched committed file cont
 
 ### DB-04 road connectivity fixture extension — 2026-12-23
 The benchmark runner now checks pairwise road-segment intersections and reports connected road-network components; the fixture is asserted to be one connected component. The suite is now 12/12 PASS locally, including the connectivity assertion. This is a geometric intersection check, not Godot Navigation connectivity. Engine/runtime measurements remain NOT RUN and DB-04 remains OPEN.
+ 
+
+### DB-04 seam clipping and ownership extension — 2026-12-23
+The benchmark runner now provides deterministic geometric clipping records for each positive-length road segment interval: source road/segment identity, piece order, single chunk owner, source parameter interval, reconstructed endpoints and stable seam connector IDs. The ownership rule is midpoint-based with mathematical floor; a segment exactly on a grid line belongs to the positive-side cell on that axis. Rectangle ownership remains half-open. Degenerate zero-length segments produce no owned piece.
+
+Added fixtures for diagonal corner crossings, tangent/grid-corner contact, zero-length segments, endpoint reconstruction, adjacent interval continuity, matching seam connector IDs and repeatability. The exact newly committed suite has NOT yet been executed from a checkout in this turn; these tests are added but are not reported as passing. This geometry contract does not certify Godot mesh clipping, Navigation linking, road topology semantics or runtime behavior. Godot 4.8 runtime, Navigation, memory, frame-time, streaming and save/load measurements remain NOT RUN. DB-04 remains OPEN; no dimensions are selected or approved.
