@@ -81,3 +81,48 @@ Record OS, hardware, Godot version, renderer, build mode, warm/cold state, seed/
 - The macro reference prototype is abstract and does not yet implement geometric clipping or seam ownership. Its existing MAC-012/013 tests do not substitute for those checks.
 - The representative fixture must be expanded before static geometry screening can discriminate the larger candidates.
 - Final recommendation must be based on correctness first, then measured runtime/memory/streaming behavior, with product-scale consequences explained for approval.
+
+
+## 8. First representative geometry sweep — 2026-12-23
+
+A deterministic engine-independent fixture and runner were added:
+- `tools/validation/p2_chunk_benchmark.py`
+- `tools/validation/test_p2_chunk_benchmark.py`
+
+The fixture contains residential west, commercial east and industrial north districts, a southern expansion connector, arterial/collector/local road polylines, parcel/building footprints and low/typical/stress object-density profiles. Its coordinates are deliberately abstract world units. The macro road layout is fixed across density profiles; only local detail counts change.
+
+### Fixture identity
+
+| Density | Canonical fixture SHA-256 | Rectangular objects |
+|---|---|---:|
+| Low | `8f8a9bbcb0774b3a8711d8850ce71569c1ada5c3f26d155b11a0a215044bac14` | 105 |
+| Typical | `c438e64876718f316115277b7784b6ac11be582ec3a3f8fe195fd0302c4c6e63` | 168 |
+| Stress | `727fd4328c5363d85ba68f3af2d837ede9b58ef15d5748d7753470cdbc6a944b` | 285 |
+
+### Typical-density candidate comparison
+
+| Chunk X×Z | Occupied chunks | Object→chunk refs | Objects spanning chunks | Road seam crossings | Max object refs in one chunk |
+|---:|---:|---:|---:|---:|---:|
+| 20×20 | 128 | 573 | 125 | 81 | 9 |
+| 40×20 | 88 | 481 | 125 | 61 | 13 |
+| 20×40 | 84 | 473 | 117 | 64 | 12 |
+| 40×40 | 54 | 421 | 89 | 35 | 19 |
+| 80×40 | 34 | 333 | 81 | 27 | 30 |
+| 80×80 | 18 | 271 | 63 | 21 | 35 |
+
+### Stress-density pressure indicator
+
+Maximum object references concentrated in a single chunk were 15, 22, 20, 32, 51 and 60 respectively in the same candidate order. This is a locality/concentration proxy only; it is not bytes, memory, CPU time, Navigation cost or an activation budget.
+
+### Interpretation
+
+- Smaller chunks increase occupied-chunk count, object references and road seam work.
+- Larger chunks reduce those partition/connector counts but concentrate more objects into each chunk; the stress fixture makes that concentration visible.
+- Rectangular candidates 40×20 and 20×40 differ, so width/depth should not be collapsed to a single square-size assumption.
+- The current sweep now distinguishes geometric trade-offs, but it does not identify a winner. There is no validated conversion from fixture units to intended city scale, and no Godot 4.8 runtime, Navigation, scene-instantiation, memory, frame-time, streaming or save/load benchmark was possible.
+
+### Automated verification
+
+The 11 committed-fixture unit tests were run in a local Python environment and passed. Coverage includes negative-coordinate floor mapping, exact half-open rectangle ownership, cross-boundary rectangles, segment interval coverage, grid-line ownership, deterministic fixture identity, density-profile isolation, signed-world coverage, candidate sweep stability and invalid-dimension rejection.
+
+This is engine-independent Python evidence only. It does not certify GDScript parity, actual road-graph topology in Godot, geometric mesh clipping, Navigation seam behavior, threaded execution or runtime performance. DB-04 remains OPEN and no candidate is approved.
