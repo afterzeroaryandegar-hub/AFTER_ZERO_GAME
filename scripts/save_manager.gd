@@ -87,7 +87,13 @@ func _save_game_quiesced(player: Node3D) -> bool:
 	if file == null:
 		push_error("SaveManager: unable to open temporary save file.")
 		return false
-	var serialized_payload: String = JSON.stringify(payload)
+	var save_artifact: Dictionary = _build_integrity_envelope(payload)
+	if save_artifact.is_empty():
+		file.close()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP_PATH))
+		push_error("SaveManager: unable to build canonical integrity envelope.")
+		return false
+	var serialized_payload: String = str(save_artifact["serialized"])
 	file.store_string(serialized_payload)
 	file.flush()
 	file.close()
@@ -103,7 +109,7 @@ func _save_game_quiesced(player: Node3D) -> bool:
 	if verified_text != serialized_payload:
 		push_error("SaveManager: temporary save read-back differs from serialized snapshot.")
 		return false
-	var verified_payload: Variant = JSON.parse_string(verified_text)
+	var verified_payload: Variant = _decode_save_artifact(verified_text)
 	if not _is_compatible_payload(verified_payload):
 		push_error("SaveManager: reopened temporary save failed schema validation.")
 		return false
@@ -461,9 +467,143 @@ func _read_payload(path: String) -> Variant:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	var raw_text: String = file.get_as_text()
 	file.close()
-	return parsed if parsed is Dictionary else null
+	return _decode_save_artifact(raw_text)
+
+
+func _decode_save_artifact(raw_text: String) -> Variant:
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		return null
+	if not parsed.has("format"):
+		return parsed
+	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
+		return null
+	if int(parsed.get("envelope_version", -1)) != 1:
+		return null
+	if parsed.size() != 10:
+		return null
+	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
+		return null
+	if int(parsed.get("record_schema_version", -1)) != SAVE_VERSION or int(parsed.get("record_revision", -1)) != 0:
+		return null
+	var record_bytes_text: Variant = parsed.get("record_bytes", null)
+	if typeof(record_bytes_text) != TYPE_STRING:
+		return null
+	var record_bytes: PackedByteArray = str(record_bytes_text).to_utf8_buffer()
+	if typeof(parsed.get("record_length", null)) != TYPE_INT or int(parsed["record_length"]) != record_bytes.size():
+		return null
+	var record_hash: String = _sha256_hex(record_bytes)
+	if record_hash.is_empty() or str(parsed.get("record_sha256", "")) != record_hash:
+		return null
+	var inventory_entry := {
+		"record_type": "session_snapshot",
+		"stable_record_key": "active_session",
+		"schema_version": SAVE_VERSION,
+		"byte_length": record_bytes.size(),
+		"revision": 0,
+		"sha256": record_hash
+	}
+	var manifest_header := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"records": [inventory_entry]
+	}
+	var canonical_header: String = _canonical_json(manifest_header)
+	var expected_root: String = _sha256_hex(canonical_header.to_utf8_buffer())
+	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
+		return null
+	var payload: Variant = JSON.parse_string(str(record_bytes_text))
+	if not (payload is Dictionary) or int(payload.get("version", -1)) != SAVE_VERSION:
+		return null
+	return payload
+
+
+func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
+	var canonical_payload: String = _canonical_json(payload)
+	if canonical_payload.is_empty():
+		return {}
+	var record_bytes: PackedByteArray = canonical_payload.to_utf8_buffer()
+	var record_hash: String = _sha256_hex(record_bytes)
+	if record_hash.is_empty():
+		return {}
+	var inventory_entry := {
+		"record_type": "session_snapshot",
+		"stable_record_key": "active_session",
+		"schema_version": SAVE_VERSION,
+		"byte_length": record_bytes.size(),
+		"revision": 0,
+		"sha256": record_hash
+	}
+	var manifest_header := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"records": [inventory_entry]
+	}
+	var canonical_header: String = _canonical_json(manifest_header)
+	if canonical_header.is_empty():
+		return {}
+	var manifest_root: String = _sha256_hex(canonical_header.to_utf8_buffer())
+	if manifest_root.is_empty():
+		return {}
+	var envelope := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"record_type": "session_snapshot",
+		"record_key": "active_session",
+		"record_schema_version": SAVE_VERSION,
+		"record_revision": 0,
+		"record_length": record_bytes.size(),
+		"record_sha256": record_hash,
+		"manifest_root": manifest_root,
+		"record_bytes": canonical_payload
+	}
+	var serialized_envelope: String = _canonical_json(envelope)
+	return {} if serialized_envelope.is_empty() else {"serialized": serialized_envelope}
+
+
+func _canonical_json(value: Variant) -> String:
+	match typeof(value):
+		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
+			return JSON.stringify(value)
+		TYPE_FLOAT:
+			if not is_finite(float(value)):
+				return ""
+			return JSON.stringify(value)
+		TYPE_ARRAY:
+			var parts: PackedStringArray = PackedStringArray()
+			for item in value:
+				var encoded: String = _canonical_json(item)
+				if encoded.is_empty():
+					return ""
+				parts.append(encoded)
+			return "[" + ",".join(parts) + "]"
+		TYPE_DICTIONARY:
+			var keys: Array = value.keys()
+			for key in keys:
+				if typeof(key) != TYPE_STRING:
+					return ""
+			keys.sort()
+			var members: PackedStringArray = PackedStringArray()
+			for key in keys:
+				var encoded_value: String = _canonical_json(value[key])
+				if encoded_value.is_empty():
+					return ""
+				members.append(JSON.stringify(str(key)) + ":" + encoded_value)
+			return "{" + ",".join(members) + "}"
+		_:
+			return ""
+
+
+func _sha256_hex(bytes: PackedByteArray) -> String:
+	var hasher := HashingContext.new()
+	if hasher.start(HashingContext.HASH_SHA256) != OK:
+		return ""
+	if hasher.update(bytes) != OK:
+		return ""
+	var digest: PackedByteArray = hasher.finish()
+	return digest.hex_encode() if digest.size() == 32 else ""
 
 
 func _read_normalized_payload(path: String) -> Variant:
