@@ -72,7 +72,7 @@ Keep static definitions, generated immutable data, mutable persistent deltas, tr
 Every new world must carry, at minimum:
 
 - `world_id`: stable unique identity for this world save;
-- `world_seed`: explicit integer seed (signedness/bit width to be selected before implementation);
+- `world_seed`: canonical 128-bit seed, exactly 16 bytes / 32 lowercase hexadecimal characters, as defined by `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`;
 - `generator_version`: exact macro/chunk generation rules version;
 - `content_catalog_version`: exact district/building/prop definition catalog version;
 - `world_schema_version`: version for persisted world data;
@@ -120,7 +120,7 @@ ID collision detection is mandatory. A collision or duplicate persistent ID must
 
 ### 5.1 Coordinate and data model
 
-Use an integer 2D chunk coordinate on the world XZ plane: `ChunkKey(x, z)`. The physical width/depth, coordinate origin, vertical layering policy, and chunk dimensions remain OPEN pending navigation/building seam prototype and benchmark evidence.
+Use an integer 2D chunk coordinate on the world XZ plane: `ChunkKey(x, z)`, mapped from the world-global origin (0,0) with signed integer coordinates and mathematical floor for negative positions. The physical width/depth, vertical layering policy and chunk dimensions remain OPEN pending navigation/building seam prototype and benchmark evidence.
 
 Each chunk should conceptually contain:
 
@@ -347,7 +347,7 @@ Before P2-A closure, the interface/validation matrix in `docs/P2_INTERFACE_VALID
 - P2 dispatches generic versioned envelopes only. P3 and P4 retain exclusive ownership of their event type catalogs, payload schemas, eligibility, conflict resolution and gameplay consequences.
 - Event transport is at-least-once; domain effects must be idempotent through durable consumer receipts. No exactly-once delivery claim is made.
 - Unknown required event schemas/adapters are preserved in quarantine; P2 must not silently discard or emulate P3/P4 behavior.
-- All DB decisions remain OPEN until benchmark evidence and required product approval exist.
+- DB-01/02/03/05/06/08/10/12/13/14/18 are closed at logical-contract level only; DB-16 is product-approved. Remaining benchmark/product decisions retain their explicit OPEN/PARTIAL status in `P2_DECISION_BENCHMARK_REGISTER.md`. No logical closure implies implementation or runtime acceptance.
 
 
 ## Save/restore source-audit reference — 2026-12-23
