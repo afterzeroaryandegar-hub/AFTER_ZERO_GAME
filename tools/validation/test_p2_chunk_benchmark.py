@@ -1,5 +1,5 @@
 import unittest
-from p2_chunk_benchmark import build_fixture, chunk_key, default_sweep, evaluate, rect_cells, split_segment, Rect
+from p2_chunk_benchmark import build_fixture, chunk_key, default_sweep, evaluate, rect_cells, split_segment, road_network_components, Rect
 
 class ChunkBenchmarkFixtures(unittest.TestCase):
     def test_negative_coordinates_use_mathematical_floor(self):
@@ -44,6 +44,9 @@ class ChunkBenchmarkFixtures(unittest.TestCase):
         self.assertGreater(max(r.max_x for r in f.rects),0)
         self.assertLess(min(r.min_z for r in f.rects),0)
         self.assertGreater(max(r.max_z for r in f.rects),0)
+
+    def test_road_fixture_is_connected(self):
+        self.assertEqual(road_network_components(build_fixture().roads), 1)
 
     def test_all_candidate_dimensions_are_experiment_inputs(self):
         self.assertEqual(default_sweep(),((20,20),(40,20),(20,40),(40,40),(80,40),(80,80)))
