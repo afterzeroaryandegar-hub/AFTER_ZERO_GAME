@@ -121,6 +121,7 @@ func expose_to_contaminated_water(event_id: String) -> bool:
 	_illness_exposure_events[event_id] = true
 	var now: int = SimulationClock.simulation_time_usec
 	if general_illness.is_empty() or str(general_illness.get("severity", "none")) == "recovered":
+		illness_damage_remainder = 0.0
 		general_illness = {
 			"case_id": "general_illness_%d" % now,
 			"severity": "mild",
@@ -400,6 +401,7 @@ func _advance_illness(step_usec: int) -> void:
 			if remaining == 0:
 				general_illness["severity"] = "recovered"
 				general_illness["medicine_active"] = false
+				illness_damage_remainder = 0.0
 		return
 
 	var stage_elapsed: int = now - int(general_illness.get("stage_started_at_usec", now))
