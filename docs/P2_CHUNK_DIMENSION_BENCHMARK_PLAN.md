@@ -1,0 +1,83 @@
+# AFTER ZERO — P2 Chunk Dimension Benchmark Plan
+
+**Status:** DB-04 OPEN — screening only; no physical chunk dimensions approved  
+**Date:** 2026-12-23  
+**Authority:** `P2_DECISION_BENCHMARK_REGISTER.md`, `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`, `P2_MACRO_WORLD_MODEL_CONTRACT.md`
+
+## 1. Decision boundary
+
+DB-04 selects the horizontal physical extent of a chunk (X width and Z depth). The world-global X/Z origin and signed integer coordinate mapping are already defined by DB-05; mathematical floor and half-open ownership remain mandatory. Chunk dimensions must not define district boundaries or global road topology.
+
+A candidate value is a benchmark input only. It is not a product decision, default, or approved world scale. No candidate may be promoted to production solely from static geometry counts.
+
+## 2. Source-backed screening
+
+Current source geometry in `scenes/neighborhood_blockout.tscn` includes:
+- one road footprint: 40 × 5 world units;
+- two sidewalk footprints: each 40 × 1.1;
+- three building footprints: each 7 × 6;
+- several small props, trees, a lamp pair and one vehicle.
+
+The selected footprints occupy a compact envelope of approximately 40 × 30 world units. The macro reference catalog in `tools/validation/p2_macro_world.py` places three district anchors at normalized abstract coordinates (-8,0), (8,0), (0,8), with a southern expansion anchor (0,-8). Its source explicitly labels these as abstract fixture units, not production scale. Neither source defines a representative city block or a calibrated conversion between macro units and scene units.
+
+A standard-library half-open AABB/grid screen over the road, sidewalks, three building footprints, three tree canopies and the vehicle gives:
+
+| Square candidate (world units) | Occupied chunk cells | Object-to-chunk references | Objects spanning more than one cell |
+|---:|---:|---:|---:|
+| 10 × 10 | 16 | 30 | 6 |
+| 15 × 15 | 11 | 26 | 8 |
+| 20 × 20 | 4 | 13 | 3 |
+| 40 × 40 | 4 | 13 | 3 |
+| 80 × 80 | 4 | 13 | 3 |
+
+These are deterministic geometric bookkeeping counts, not measured memory, CPU, instantiation, Navigation, streaming, or save costs. They also depend on treating selected visible footprints as independent AABBs; they do not include every scene node or runtime object. The 20/40/80 candidates become indistinguishable in this small, origin-centered sample. This is evidence that the present blockout cannot discriminate among plausible larger chunk sizes—not evidence that 20, 40, or 80 is best.
+
+## 3. Required representative fixture before selection
+
+Build one common, deterministic 3-district sample under the approved DB-16 authoring split:
+- residential west, commercial east, industrial north, and southern expansion interfaces;
+- multiple connected road classes, intersections, alternate routes, sidewalks, block/parcels and representative building footprints;
+- content extending across positive and negative X/Z coordinates and across several candidate chunk boundaries;
+- identical geometry, density, seed, generator/catalog versions and persistent mutation set for every candidate;
+- fixed test paths crossing chunk seams, including dynamic entity boundary crossings;
+- low, typical and stress content-density variants without changing the underlying macro topology.
+
+The fixture must use a documented world-unit convention. If scene units are not yet calibrated to intended physical scale, report the benchmark in world units and keep the physical/product-scale question open.
+
+## 4. Candidate sweep
+
+Use a rectangular sweep rather than assuming square chunks. Candidate dimensions are to be treated as experiment settings only. Start with a coarse set that spans smaller, medium and larger extents (for example 20×20, 40×20, 20×40, 40×40, 80×40 and 80×80 world units); revise the set if the representative fixture shows that it does not bracket meaningful seam and occupancy differences.
+
+Do not encode these examples as defaults in production code. Record the exact candidate list and fixture hash before running a comparison.
+
+## 5. Correctness and geometric measurements
+
+For every candidate:
+- verify global-to-chunk mapping with mathematical floor at negative coordinates and exact boundaries;
+- clip global road edges with one documented half-open ownership convention;
+- prove adjacent chunk pieces cover the source geometry without gaps, overlap ownership, duplicate stable IDs or missing connectors;
+- verify district and road-graph connectivity is invariant under chunk partitioning and request order;
+- count intersected chunks per primitive, unique occupied chunks, cross-boundary primitives, seam connectors and per-chunk object/reference counts;
+- test entity movement and persistent ownership across chunk boundaries without transferring canonical ownership away from the world registry;
+- compare save locality using the same logical record and mutation fixture; do not infer physical storage layout from geometry counts.
+
+## 6. Engine/runtime benchmark requirements
+
+When Godot 4.8 and representative target hardware are available, compare every candidate on the exact same fixture and build:
+- generation-data time and allocations;
+- scene instantiation and Navigation registration time;
+- first-visible latency and frame-time median/p95/p99/worst case;
+- peak memory and per-active/near chunk object counts;
+- boundary traversal, streaming churn, cancellation and visible-gap behavior;
+- save capture/load latency and bytes written for localized mutations.
+
+Record OS, hardware, Godot version, renderer, build mode, warm/cold state, seed/version tuple, fixture hash, run count, raw outputs and commit SHA. A result from a different engine or hardware configuration must not be mixed into the same comparison.
+
+## 7. Current disposition and limitations
+
+- DB-04 remains OPEN; no dimensions are selected.
+- The initial blockout screening is static and engine-independent only.
+- Godot 4.8 is unavailable in the current execution environment. Runtime generation, Navigation, scene instantiation, memory, frame-time and save/load measurements are NOT RUN.
+- The macro reference prototype is abstract and does not yet implement geometric clipping or seam ownership. Its existing MAC-012/013 tests do not substitute for those checks.
+- The representative fixture must be expanded before static geometry screening can discriminate the larger candidates.
+- Final recommendation must be based on correctness first, then measured runtime/memory/streaming behavior, with product-scale consequences explained for approval.
