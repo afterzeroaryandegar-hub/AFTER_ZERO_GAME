@@ -272,6 +272,23 @@ func _run() -> void:
 	_check(ZombieInfectionSystem.get_stage() == &"clear", "Doctor treatment clears active infection when completed before its deadline")
 
 	ZombieInfectionSystem.reset()
+	TreatmentSystem.reset()
+	ZombieInfectionSystem.register_bite("p1_deadline_bite_1")
+	ZombieInfectionSystem.register_bite("p1_deadline_bite_2")
+	TreatmentSystem.configure_medical_support(0, true)
+	_check(TreatmentSystem.start_doctor_infection_treatment(true), "Doctor treatment can begin before the active-infection deadline")
+	var deadline_treatment_id: String = str(TreatmentSystem.treatments.back()["id"])
+	SimulationClock.simulation_time_usec = ZombieInfectionSystem.get_active_deadline_usec()
+	ZombieInfectionSystem._on_simulation_step(1_000_000)
+	_check(ZombieInfectionSystem.get_stage() == &"critical", "Missing the active-infection deadline enters critical stage")
+	var deadline_treatment_failed: bool = false
+	for treatment in TreatmentSystem.treatments:
+		if str(treatment["id"]) == deadline_treatment_id:
+			deadline_treatment_failed = str(treatment["status"]) == "failed"
+	_check(deadline_treatment_failed, "Doctor treatment is cancelled when infection becomes critical")
+
+	ZombieInfectionSystem.reset()
+	TreatmentSystem.reset()
 	ZombieInfectionSystem.register_bite("p1_medicine_bite_1")
 	ZombieInfectionSystem.register_bite("p1_medicine_bite_2")
 	InventoryManager.add_item(&"zombie_antibiotic", 1)
