@@ -52,6 +52,9 @@ static func generate(
 	var catalog_hash: String = _sha256_hex(_canonical_json(catalog_payload).to_utf8_buffer())
 	if catalog_hash.is_empty() or (not expected_catalog_hash.is_empty() and expected_catalog_hash != catalog_hash):
 		return _failure("AUTHORED_CATALOG_HASH_MISMATCH")
+	var district_stream: Dictionary = P2SeedRng.derive_stream(seed_hex, generator_version, content_catalog_version, "district_macro", "region_root")
+	if district_stream.is_empty():
+		return _failure("RNG_STREAM_INVALID")
 	var stream: Dictionary = P2SeedRng.derive_stream(seed_hex, generator_version, content_catalog_version, "road_topology", "region_root")
 	if stream.is_empty():
 		return _failure("RNG_STREAM_INVALID")
@@ -313,7 +316,7 @@ static func _add_edge(left: Dictionary, right: Dictionary, road_class: String, t
 	var ez: int = int(finish["z"])
 	var points: Array = [[sx, sz]]
 	if sx != ex and sz != ez:
-		var variant: int = (tie ^ int(edge_id.substr(edge_id.length() - 1), 16)) & 1
+		var variant: int = (tie ^ int(_sha256_hex((start_id + end_id).to_utf8_buffer()).substr(0, 8).hex_to_int())) & 1
 		points.append([ex, sz] if variant == 0 else [sx, ez])
 	points.append([ex, ez])
 	edges[edge_id] = {"edge_id": edge_id, "start_node_id": start_id, "end_node_id": end_id, "road_class": road_class, "points": points, "constraint_ids": []}
