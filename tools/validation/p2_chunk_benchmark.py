@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
-from collections import Counter, defaultdict
+from collections import Counter
 
 @dataclass(frozen=True)
 class Rect:
@@ -156,7 +156,7 @@ def evaluate(fixture: Fixture, width: float, depth: float) -> dict:
         "road_segment_pieces":road_pieces,
         "road_seam_crossings":seam_crossings,
         "max_object_refs_in_chunk":max(refs.values(),default=0),
-        "object_refs_by_kind":dict(sorted(Counter(
+        "objects_by_kind":dict(sorted(Counter(
             cell for obj in fixture.rects for cell in [obj.kind]
         ).items())),
         "geometry_only":True,
