@@ -227,3 +227,9 @@ Added Python WorldPersistenceStore and GDScript P2WorldPersistence for aggregate
 ### Extended direct-signal source scan — 2026-12-24
 
 After adding the P2 macro/chunk/persistence GDScript modules, the full scripts/ directory was fetched from the project branch and scanned in two batches: 27 GDScript files, zero direct .emit(...) or emit_signal(...) call sites. The Python guard/test remains authored but not executed.
+
+## Transactional P2 world snapshot integration fixtures — 2026-12-24
+
+The coordinator/SaveManager integration now stores the active `P2WorldPersistence` canonical snapshot in the schema-v7 session payload. `tests/p2_chunk_world_test.gd` was extended to cover coordinator capture, pure preparation without publication, rejection of a P1-only legacy restore while a P2 store is attached, COMMITTING-only publication and restoration of the retained prior-store reference. `tests/p2_save_integrity_test.gd` now covers v6-to-v7 migration, reading old v6 integrity envelopes and writing/reading v7 envelopes with the P2 field.
+
+These GDScript fixtures were written and read back but have NOT been executed. Godot 4.8 parser/import/runtime validation remains NOT RUN. The integration currently provides an explicit attachment seam; no production WorldSession startup path creates and attaches the store yet. Save data remains one transitional outer session record, not the final multi-record DB-09 layout. P2-A remains IN PROGRESS.
