@@ -504,3 +504,13 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Approved wound/bite bleeding: minor 0.25, serious 1, critical 2 Health points per in-game hour. Fractional accumulation is preserved; all damage passes through centralized Health.
 - Starting valid treatment for a wound stops that wound's bleeding, but does not treat a linked zombie infection. Existing treatment eligibility, doctor/location requirements and durations in DEC-045–051 remain unchanged.
 - Recovery timing/conditions, critical rescue windows and exact injury-to-function mapping remain open. Design approval only; implementation, automated tests, balance and Godot runtime verification NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-C — DEC-088 critical-injury rescue and death condition approved (2026-12-23)
+- Critical injury immediately creates an emergency state and prominent actionable warning; it does not cause instant death.
+- No fixed death timer. Where calculable, estimated time to death is current Health divided by the combined active Health-damage rate.
+- Death occurs only at Health zero through centralized Health; injury cases have no independent death timers.
+- DEC-087 wound/bite bleeding and valid-treatment stop rules remain unchanged. Treating the wound does not treat linked zombie infection.
+- Rescue options include removing the hazard, available medical assistance, reaching shelter or survivor assistance; rescue is not guaranteed.
+- Blunt-trauma and burn Health-damage rates remain undefined, so a reliable time-to-death estimate for those sources is unavailable pending separate decisions.
+- Design approval only; implementation, automated tests, balance and Godot runtime verification NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
