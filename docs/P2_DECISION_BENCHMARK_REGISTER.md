@@ -22,10 +22,10 @@ This register prevents provisional prototype settings from becoming accidental p
 |---|---|---|---|---|
 | DB-01 | Seed width, signedness and canonical encoding | CLOSED (logical contract): 128-bit seed as 16 bytes / 32 lowercase hex chars; canonical length-prefixed encoding | `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; GDScript serialization and golden-vector fixtures remain required | P2 technical; before P2-B generator |
 | DB-02 | PRNG algorithm and stream derivation | CLOSED (logical contract): xoshiro128** with SHA-256 domain-separated named streams | `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; GDScript implementation, golden vectors and cross-platform fixtures remain required | P2 technical; before P2-B |
-| DB-03 | Macro graph persistence | store canonical macro snapshot vs reconstruct exact version + hash | serialized size, generation time, compatibility lifetime, corruption/recovery | P2 technical; before P2-D save contract |
+| DB-03 | Macro graph persistence | CLOSED (logical contract): store canonical immutable macro snapshot per world, with generator provenance and integrity hash | Snapshot size and serialization/recovery benchmarks remain required; load never silently regenerates an existing macro world | P2 technical; before P2-D save contract |
 | DB-04 | Chunk physical dimensions | multiple candidate widths/depths on a common sample | seam complexity, nav connectivity, generation/instantiation time, memory, save locality, streaming churn | P2 technical + product impact; before P2-D |
 | DB-05 | Chunk coordinate/origin policy | CLOSED (logical contract): world-global X/Z grid anchored at (0,0), signed integer chunk coordinates and mathematical floor | `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; precision/navigation integration remains required; chunk size stays DB-04 | P2 technical; before P2-B |
-| DB-06 | Chunk lifecycle scheduling | synchronous budgeted main-thread vs async pure-data workers | frame-time spikes, cancellation safety, thread-safety, determinism, memory pressure | P2 technical; before P2-D |
+| DB-06 | Chunk lifecycle scheduling | CLOSED (initial policy): budgeted main-thread lifecycle first; workers only for pure data after thread-safety and byte-equivalence proof | Frame-time/memory benchmark decides when safe worker execution is justified; SceneTree mutation stays on main thread | P2 technical; before P2-D |
 | DB-07 | Scene instantiation budget | bounded per-frame object creation vs packed batches/sector scenes | frame-time p95/p99, first-visible latency, navigation registration cost | P2 technical; before P2-G |
 | DB-08 | Persistent entity ownership | CLOSED (logical contract): world-level authoritative entity registry; chunks hold derived spatial indexes only | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; implementation/performance acceptance remains required | P2 technical; before P2-D |
 | DB-09 | Persistence layout | single world container vs manifest + per-chunk records vs hybrid journal | save/load latency, write amplification, corruption isolation, atomic commit/backup, file count | P2 technical; before P2-D |
@@ -97,7 +97,7 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 ## 5. Current disposition
 
 - DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
-- DB-01, DB-02, DB-05, DB-08, DB-14 and DB-18 are CLOSED at logical-contract level only; implementation/conformance gates remain open.
+- DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-14 and DB-18 are CLOSED at logical-contract level only; implementation/conformance gates remain open.
 - DB-03, DB-04, DB-06, DB-07, DB-09 through DB-13, and DB-15 through DB-17, DB-19 and DB-20 remain OPEN.
 - DB-20 technical fail-closed behavior is narrowed by the version/restore contracts: preserve source data and block unsafe activation; user-facing recovery wording and any destructive-reset UX remain open.
 - No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or physical serialization layout is approved by this register.
@@ -161,3 +161,12 @@ These are logical technical decisions; they do not claim a GDScript implementati
 ## Independent RNG reference verification — 2026-12-23
 
 Added `tools/validation/verify_p2_rng_vectors.py` (blob `b8e50a4120426b8764120edf07e54086c8708ec5`) as a standard-library-only reference verifier. Executed its canonical SHA-256/xoshiro128** vector and negative-coordinate floor cases independently in the current Python environment: all expected digest/state/output values matched. This verifies the reference vector and Python contract only; it does not certify GDScript, Godot 4.8, or cross-platform runtime parity.
+
+
+## Macro snapshot and initial threading policy — 2026-12-23
+
+**DB-03:** persist the canonical macro-world model as authoritative per-world data, including stable district/region anchors, global road topology, landmark/portal references and expansion metadata. Record generator/content provenance and a canonical integrity hash. Load validates and restores this snapshot; it does not regenerate the macro graph merely because the current generator differs. A versioned migration or explicit incompatibility path is required. The model is expected to be much smaller than the full chunk detail set; physical serialization/size and recovery costs remain measured under DB-09/DB-10.
+
+**DB-06:** initial chunk lifecycle uses budgeted main-thread orchestration and scene-tree mutation. Pure-data generation may move to workers only after cancellation safety, thread-safety, deterministic stream isolation and byte-equivalence against main-thread execution are demonstrated. This is a conservative safety baseline, not a claim that main-thread generation meets the final frame budget. Performance decides when/which pure-data tasks can be parallelized.
+
+Both decisions close logical policy only; implementation and required benchmarks remain open.
