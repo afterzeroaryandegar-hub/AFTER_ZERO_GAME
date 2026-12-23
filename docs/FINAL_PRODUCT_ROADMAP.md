@@ -219,3 +219,7 @@ P2-B is IN PROGRESS (reference prototype stage). The fixture suite has not yet b
 - Geometry shows the expected trade-off: smaller chunks create more occupied cells/object references/road seam splits; larger chunks reduce those counts but concentrate more objects per chunk. No candidate wins on these proxies alone.
 - Godot 4.8 scene instantiation, Navigation, memory, frame-time, streaming and save/load measurements remain NOT RUN. The fixture uses abstract world units and does not approve physical city scale.
 - DB-04 remains OPEN; no chunk dimensions are approved. P2-B remains IN PROGRESS; P2-A remains IN PROGRESS.
+
+
+### DB-04 fixture connectivity check — 2026-12-23
+The three-district benchmark fixture now includes an explicit geometric road-network connectivity check. The expanded suite passes 12/12 locally; Python compile checks pass. This does not certify Navigation connectivity or Godot runtime behavior. DB-04 remains OPEN with no selected chunk dimensions.
