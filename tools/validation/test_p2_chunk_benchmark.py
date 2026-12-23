@@ -58,6 +58,13 @@ class ChunkBenchmarkFixtures(unittest.TestCase):
         self.assertEqual(pieces,again)
         self.assertEqual(len({p["piece_index"] for p in pieces}),len(pieces))
 
+    def test_adjacent_source_segments_share_vertex_seam_identity(self):
+        left=split_segment_geometry("road_A",0,(-10.0,0.0),(0.0,0.0),20,20)
+        right=split_segment_geometry("road_A",1,(0.0,0.0),(10.0,10.0),20,20)
+        self.assertTrue(left and right)
+        self.assertEqual(left[-1]["end_connectors"],right[0]["start_connectors"])
+        self.assertTrue(left[-1]["end_connectors"])
+
     def test_fixture_is_byte_reproducible(self):
         self.assertEqual(build_fixture().canonical_hash,"c438e64876718f316115277b7784b6ac11be582ec3a3f8fe195fd0302c4c6e63")
 
