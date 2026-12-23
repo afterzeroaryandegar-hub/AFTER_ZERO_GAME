@@ -64,8 +64,9 @@ static func generate(
 	var stream: Dictionary = P2SeedRng.derive_stream(seed_hex, generator_version, content_catalog_version, "road_topology", "region_root")
 	if stream.is_empty():
 		return _failure("RNG_STREAM_INVALID")
-	var tie: int = P2SeedRng.next_u32(stream)
-	if tie < 0:
+	var topology_tie: int = P2SeedRng.next_u32(stream)
+	var geometry_seed: int = P2SeedRng.next_u32(stream)
+	if topology_tie < 0 or geometry_seed < 0:
 		return _failure("RNG_STREAM_INVALID")
 
 	var by_id: Dictionary = {}
@@ -138,7 +139,7 @@ static func generate(
 			var key: String = _pair_key(str(left["anchor_id"]), str(right["anchor_id"]))
 			if blocked_pairs.has(key):
 				continue
-			if not _add_edge(left, right, "arterial", tie, edges, adjacency):
+			if not _add_edge(left, right, "arterial", geometry_seed, edges, adjacency):
 				return _failure("ROAD_EDGE_CREATION_FAILED")
 	for constraint in constraints:
 		if bool(constraint.get("allowed", true)):
@@ -153,7 +154,7 @@ static func generate(
 		if distance < nearest_distance or (distance == nearest_distance and str(anchor["anchor_id"]) < str(nearest["anchor_id"])):
 			nearest = anchor
 			nearest_distance = distance
-	if not _add_edge(nearest, expansion, "expansion_connector", tie, edges, adjacency):
+	if not _add_edge(nearest, expansion, "expansion_connector", geometry_seed, edges, adjacency):
 		return _failure("EXPANSION_EDGE_CREATION_FAILED")
 
 	for constraint in constraints:
