@@ -221,3 +221,10 @@ Added fixtures for diagonal corner crossings, tangent/grid-corner contact, zero-
 
 ### DB-04 seam connector identity correction — 2026-12-23
 A static code review found that source segment index was part of seam connector identity, preventing adjacent polyline segments of the same road from sharing a connector at a common chunk-boundary vertex. Connector identity is now independent of source segment index and a regression fixture covers the shared-vertex case. Commit: `eb83ecaef0099eaf9276f4aaf77887894a1e975f` (script), followed by `fdf45272201e23486dbde7b15e019019b30ae437` (test). Both files were fetched again and exact content verified. The committed suite has not been executed; no new PASS claim. DB-04 remains OPEN; no dimensions selected.
+
+
+### DB-04 current verification reconciliation — 2026-12-23
+
+The current committed chunk benchmark test file contains 17 test methods. Earlier 12/12 PASS records refer to a previous suite revision and do not verify the current 17-test revision. The exact current committed suite has not been run from a checkout in this environment. Independent reconstructed Python checks covered 100,000 segment partition cases and 5,000 adjacent-polyline shared-vertex seam cases; these are not a committed-suite PASS.
+
+Source inspection confirms the current blockout uses Godot spatial-unit dimensions, but no validated real-world scale calibration exists in the project contracts. The abstract macro/geometry fixture cannot resolve that calibration. Runtime/navigation/performance evidence is still NOT RUN. DB-04 remains OPEN; no candidate is approved.
