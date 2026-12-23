@@ -85,8 +85,8 @@ func clear_environment_snapshot() -> void:
 	suitable_shelter_conditions = false
 
 
-func start_rest(safe_location: bool) -> bool:
-	if not safe_location or is_resting:
+func start_rest() -> bool:
+	if is_resting:
 		return false
 	is_resting = true
 	is_sleeping = false
