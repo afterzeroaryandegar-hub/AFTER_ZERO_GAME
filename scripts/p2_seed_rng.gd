@@ -101,9 +101,10 @@ static func weighted_choice(stream: Dictionary, candidates: Array) -> String:
 		if identity.is_empty() or seen_ids.has(identity) or typeof(weight) != TYPE_INT or int(weight) <= 0:
 			return ""
 		seen_ids[identity] = true
-		total_weight += int(weight)
-		if total_weight > 0x7FFFFFFFFFFFFFFF:
+		var weight_value: int = int(weight)
+		if total_weight > 0x7FFFFFFFFFFFFFFF - weight_value:
 			return ""
+		total_weight += weight_value
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["id"]) < str(b["id"])
 	)
