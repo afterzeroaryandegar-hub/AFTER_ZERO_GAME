@@ -368,3 +368,8 @@ See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform det
 ## Restore coordinator contract reference — 2026-12-23
 
 The detailed coordinator ownership, staged restore, participant commit/rollback, async generation token and save snapshot guarantees are specified in `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`. This is a logical architecture contract; current P1 SaveManager does not yet implement it.
+
+
+## Canonical entity registry and durable event transaction reference — 2026-12-23
+
+`docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` selects a world-level canonical entity registry; chunks are derived spatial indexes, not owners of moving entity state. It also specifies producer mutation+outbox and consumer effect+inbox atomic logical commits. DB-08 and DB-14 are closed at logical-contract level only; physical persistence, batching and performance remain open. Required EO-001..EO-016 fixtures are not yet executed.
