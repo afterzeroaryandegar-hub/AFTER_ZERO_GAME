@@ -8,6 +8,14 @@ const BACKUP_PATH: String = "user://after_zero_save.bak"
 
 
 func save_game(player: Node3D) -> bool:
+	if not WorldSessionCoordinator.begin_snapshot():
+		return false
+	var saved: bool = _save_game_quiesced(player)
+	WorldSessionCoordinator.end_snapshot()
+	return saved
+
+
+func _save_game_quiesced(player: Node3D) -> bool:
 	if not is_instance_valid(player) or float(player.get("health")) <= 0.0:
 		return false
 
