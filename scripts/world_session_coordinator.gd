@@ -1,0 +1,62 @@
+extends Node
+## Owns the active-session barrier and restore generation for world/session transitions.
+
+enum Lifecycle { ACTIVE, QUIESCING, READING, NORMALIZING, VALIDATING, PREPARING, COMMITTING, RESTORE_FAILED, NO_ACTIVE_WORLD }
+
+var lifecycle: Lifecycle = Lifecycle.ACTIVE
+var restore_generation_id: int = 0
+var _clock_was_enabled: bool = true
+
+
+func is_active() -> bool:
+	return lifecycle == Lifecycle.ACTIVE
+
+
+func begin_restore() -> int:
+	if lifecycle != Lifecycle.ACTIVE:
+		return -1
+	restore_generation_id += 1
+	_clock_was_enabled = SimulationClock.simulation_enabled
+	lifecycle = Lifecycle.QUIESCING
+	SimulationClock.set_simulation_enabled(false)
+	lifecycle = Lifecycle.READING
+	return restore_generation_id
+
+
+func advance_restore(generation: int, next_stage: Lifecycle) -> bool:
+	if generation != restore_generation_id or lifecycle == Lifecycle.ACTIVE:
+		return false
+	var allowed := {
+		Lifecycle.READING: Lifecycle.NORMALIZING,
+		Lifecycle.NORMALIZING: Lifecycle.VALIDATING,
+		Lifecycle.VALIDATING: Lifecycle.PREPARING,
+		Lifecycle.PREPARING: Lifecycle.COMMITTING
+	}
+	if allowed.get(lifecycle, -1) != next_stage:
+		return false
+	lifecycle = next_stage
+	return true
+
+
+func complete_restore(generation: int) -> bool:
+	if generation != restore_generation_id or lifecycle != Lifecycle.COMMITTING:
+		return false
+	lifecycle = Lifecycle.ACTIVE
+	SimulationClock.set_simulation_enabled(_clock_was_enabled)
+	return true
+
+
+func abort_restore(generation: int) -> bool:
+	if generation != restore_generation_id or lifecycle == Lifecycle.ACTIVE:
+		return false
+	lifecycle = Lifecycle.RESTORE_FAILED
+	lifecycle = Lifecycle.ACTIVE
+	SimulationClock.set_simulation_enabled(_clock_was_enabled)
+	return true
+
+
+func invalidate_pending_restore() -> void:
+	restore_generation_id += 1
+	if lifecycle != Lifecycle.ACTIVE:
+		lifecycle = Lifecycle.ACTIVE
+		SimulationClock.set_simulation_enabled(_clock_was_enabled)
