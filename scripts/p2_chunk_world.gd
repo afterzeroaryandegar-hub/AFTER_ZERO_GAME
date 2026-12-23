@@ -100,17 +100,27 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 			return _failure("MISSING_CHUNK_PROVENANCE", [field])
 	var feature_ids: Array = []
 	for feature in descriptor.get("feature_descriptors", []):
-		feature_ids.append(str(feature.get("feature_id", "")))
+		var feature_id: String = str(feature.get("feature_id", ""))
+		feature_ids.append(feature_id)
+		var source_road_id: String = str(feature.get("source_road_id", ""))
+		var segment_index: int = int(feature.get("source_segment_index", -1))
+		var piece_index: int = int(feature.get("piece_index", -1))
+		var expected_id: String = _stable_id("chunk_road_piece", [source_road_id, str(segment_index), str(piece_index), str(descriptor["chunk_key"]["x"]), str(descriptor["chunk_key"]["z"])])
 		var geometry: Array = feature.get("geometry", [])
-		if str(feature.get("source_road_id", "")).is_empty() or geometry.size() != 2 or geometry[0] == geometry[1]:
-			return _failure("INVALID_CHUNK_FEATURE", [str(feature.get("feature_id", ""))])
+		if feature_id != expected_id or source_road_id.is_empty() or geometry.size() != 2 or geometry[0] == geometry[1]:
+			return _failure("INVALID_CHUNK_FEATURE", [feature_id])
 	if feature_ids != _sorted_unique_strings(feature_ids):
 		return _failure("NONCANONICAL_CHUNK_FEATURE_ORDER")
 	var connector_ids: Array = []
 	for seam in descriptor.get("seam_connectors", []):
 		connector_ids.append(str(seam.get("connector_id", "")))
-		if seam.get("position", []).size() != 2:
-			return _failure("INVALID_SEAM_CONNECTOR", [str(seam.get("connector_id", ""))])
+		var seam_id: String = str(seam.get("connector_id", ""))
+		var seam_position: Array = seam.get("position", [])
+		if seam_id.is_empty() or str(seam.get("source_road_id", "")).is_empty() or seam_position.size() != 2:
+			return _failure("INVALID_SEAM_CONNECTOR", [seam_id])
+		for coordinate in seam_position:
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return _failure("INVALID_SEAM_CONNECTOR", [seam_id])
 	if connector_ids != _sorted_unique_strings(connector_ids):
 		return _failure("NONCANONICAL_SEAM_ORDER")
 	return {"ok": true, "error": "", "refs": []}
@@ -133,6 +143,9 @@ static func empty_chunk_delta(key: Dictionary) -> Dictionary:
 static func seal_chunk_delta(delta: Dictionary) -> Dictionary:
 	var candidate: Dictionary = delta.duplicate(true)
 	candidate.erase("integrity_hash")
+	candidate["mutations"] = candidate.get("mutations", [])
+	candidate["entity_records"] = candidate.get("entity_records", [])
+	candidate["tombstones"] = candidate.get("tombstones", [])
 	candidate["mutations"].sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("mutation_id", "")) < str(b.get("mutation_id", ""))
 	)
@@ -163,15 +176,17 @@ static func validate_chunk_delta(delta: Dictionary) -> Dictionary:
 	for mutation in delta.get("mutations", []):
 		var mutation_id: String = str(mutation.get("mutation_id", ""))
 		mutation_ids.append(mutation_id)
-		if mutation_id.is_empty() or str(mutation.get("mutation_type_id", "")).is_empty() or int(mutation.get("state_schema_version", 0)) < 1 or not (mutation.get("payload", null) is Dictionary):
+		if mutation_id.is_empty() or str(mutation.get("mutation_type_id", "")).is_empty() or typeof(mutation.get("state_schema_version", null)) != TYPE_INT or int(mutation["state_schema_version"]) < 1 or not (mutation.get("payload", null) is Dictionary):
 			return _failure("INVALID_CHUNK_MUTATION", [mutation_id])
+		if _canonical_json(mutation["payload"]).is_empty():
+			return _failure("INVALID_CHUNK_MUTATION_PAYLOAD", [mutation_id])
 	if mutation_ids != _sorted_unique_strings(mutation_ids):
 		return _failure("DUPLICATE_OR_NONCANONICAL_MUTATION_ID")
 	var entity_ids: Array = []
 	for record in delta.get("entity_records", []):
 		var entity_id: String = str(record.get("entity_id", ""))
 		entity_ids.append(entity_id)
-		if entity_id.is_empty() or str(record.get("entity_type_id", "")).is_empty() or int(record.get("entity_schema_version", 0)) < 1 or int(record.get("state_revision", -1)) < 0:
+		if entity_id.is_empty() or str(record.get("entity_type_id", "")).is_empty() or typeof(record.get("entity_schema_version", null)) != TYPE_INT or int(record["entity_schema_version"]) < 1 or typeof(record.get("state_revision", null)) != TYPE_INT or int(record["state_revision"]) < 0:
 			return _failure("INVALID_CHUNK_ENTITY_RECORD", [entity_id])
 	if entity_ids != _sorted_unique_strings(entity_ids):
 		return _failure("DUPLICATE_OR_NONCANONICAL_CHUNK_ENTITY_ID")
@@ -230,6 +245,9 @@ static func build_entity_spatial_index(records: Dictionary, world_id: String, wi
 		var position: Array = record.get("position", [])
 		if position.size() != 3:
 			return _failure("INVALID_ENTITY_POSITION", [str(entity_id)])
+		for coordinate in position:
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return _failure("INVALID_ENTITY_POSITION", [str(entity_id)])
 		var key_result: Dictionary = chunk_key_for_position(float(position[0]), float(position[2]), width, depth)
 		if not key_result.get("ok", false):
 			return key_result
@@ -255,6 +273,9 @@ static func prepare_entity_move(records: Dictionary, world_id: String, entity_id
 		return _failure("ENTITY_REVISION_CONFLICT", [entity_id])
 	if new_position.size() != 3:
 		return _failure("INVALID_ENTITY_POSITION", [entity_id])
+	for coordinate in new_position:
+		if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+			return _failure("INVALID_ENTITY_POSITION", [entity_id])
 	var candidate: Dictionary = records.duplicate(true)
 	candidate[entity_id]["position"] = new_position.duplicate()
 	candidate[entity_id]["state_revision"] = expected_revision + 1
