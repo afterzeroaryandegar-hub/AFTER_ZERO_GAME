@@ -20,7 +20,7 @@ Findings:
 2. Load validates the payload before mutation, but then mutates SimulationClock and several domain authorities sequentially. A later restore failure can leave earlier authorities changed. World/inventory/entity restoration is deferred through `call_deferred`, while `load_game` returns success immediately. This is not an all-or-nothing staged restore or activation barrier.
 3. SessionController currently owns only the MVP objective/reset behavior. It is not the exclusive world/run lifecycle coordinator required by the proposed architecture.
 4. SimulationClock exposes direct restore/reset/progression controls. Exclusive mutation authority is not currently enforced by a coordinator.
-5. The project targets Godot 4.8 and GL Compatibility. The existing smoke workflow supports `workflow_dispatch` and pull requests targeting `main`; it does not automatically validate arbitrary feature branches.
+5. The project targets Godot 4.8 and GL Compatibility.
 
 ## 2. Validation environment
 
@@ -83,20 +83,6 @@ P2-A may exit only when:
 ## Restore coordinator design update — 2026-12-23
 
 Created `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` with the concrete lifecycle state machine, validate/prepare/commit participant API, restore generation cancellation rules, clock/event activation barrier, snapshot protocol, typed failures and RC-001..RC-014 fixtures. This closes the logical restore/snapshot barrier design for DB-18. It does not resolve physical persistence layout (DB-09/DB-14), implement the coordinator, or close P2-A. Current P1 SaveManager still violates the contract and requires refactoring.
-
-
-## Latest branch evidence — 2026-12-23
-
-- Restore coordinator contract: `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`, blob `d58d4e720950f3d48f1cfbdc16e4502da96e5a02`, read-back verified.
-- DB-18 logical snapshot boundary: CLOSED; implementation acceptance remains OPEN.
-- Decision register blob after DB-18 disposition: `f38f49163c2f69e58c6aaa0a7714c39649058bca`, read-back verified.
-- Smoke workflow latest blob: `3631dae7f4804f64fef944ad850b01373916b7be`; it triggers on P2 pushes that touch project/runtime sources or the restore coordinator contract.
-- Five recent P2 runs failed with no step summaries/logs: `51383555129`, `51383967938` (attempt 2), `51384238626`, `51384292561`, and `51384427066`. Issue #2 tracks the Actions runner/provisioning blocker. These are not test results. No Godot runtime gate is accepted.
-
-
-## CI blocker tracking — 2026-12-23
-
-Created GitHub issue #2, `CI infrastructure: P2 Actions jobs fail before first step`, to track the repeated Actions runner/provisioning failures and prevent them from being misclassified as Godot test failures. Latest observed run: `51384427066`; job `158762362929`; no step summaries and no logs URL.
 
 
 ## Entity ownership and event durability design update — 2026-12-23
