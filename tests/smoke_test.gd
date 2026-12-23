@@ -435,6 +435,27 @@ func _run_tests() -> void:
 		_check(int(safehouse.get("progress_level")) == 1, "Save/load restores safehouse progression")
 		_check(SessionController.objective_completed, "Save/load restores completed objective state")
 		_check(int(zombie.get("health")) == 23 and not bool(zombie.get("is_dead")) and zombie.visible, "Save/load restores living zombie health and visibility")
+
+		player.call("receive_zombie_bite", "smoke_bite_integration_1")
+		player.call("receive_zombie_bite", "smoke_bite_integration_2")
+		_check(ZombieInfectionSystem.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
+		_check(InjurySystem.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
+		_check(int(safehouse.call("start_medical_treatment", player)) == 3, "Shelter starts independent bite-wound and doctor infection treatments")
+		var treated_bites: int = 0
+		for injury in InjurySystem.get_active_injuries():
+			if str(injury["family"]) == "wound_bite" and str(injury["status"]) == "under_treatment":
+				treated_bites += 1
+		_check(treated_bites == 2, "Physical bite-wound treatment is separate from infection treatment")
+		InventoryManager.add_item(&"zombie_antibiotic", 1)
+		_check(TreatmentSystem.use_special_anti_infection_medicine(), "Special anti-infection medicine can clear active infection")
+		_check(ZombieInfectionSystem.get_stage() == &"clear", "Anti-infection medicine clears infection without erasing physical bite wounds")
+		_check(InjurySystem.get_active_injuries().size() == 3, "Clearing infection leaves independent physical injury cases intact")
+		_check(TreatmentSystem.get_active_treatment_count() == 3, "Clearing infection cancels only its doctor treatment, not wound treatments")
+		_check(_has_physical_key_binding(&"start_rest", KEY_J), "Rest action is bound to J")
+		_check(_has_physical_key_binding(&"start_sleep", KEY_K), "Safe sleep action is bound to K")
+		_check(_has_physical_key_binding(&"start_treatment", KEY_T), "Medical treatment action is bound to T")
+		_check(_has_physical_key_binding(&"use_general_medicine", KEY_M), "General medicine is bound to M")
+		_check(_has_physical_key_binding(&"use_zombie_antibiotic", KEY_N), "Zombie anti-infection medicine is bound to N")
 		_check(_has_physical_key_binding(&"pause", KEY_ESCAPE), "Pause action is bound to Escape")
 		_check(_has_physical_key_binding(&"consume_food", KEY_F), "Food consumption is bound to F")
 		_check(_has_physical_key_binding(&"consume_water", KEY_G), "Water consumption is bound to G")
