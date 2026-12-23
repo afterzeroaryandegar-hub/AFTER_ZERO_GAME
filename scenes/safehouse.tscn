@@ -1,6 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/safehouse_controller.gd" id="1_safehouse"]
+[ext_resource type="PackedScene" path="res://scenes/doctor.tscn" id="2_doctor"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(5.0, 0.25, 4.0)
@@ -23,6 +24,13 @@ size = Vector3(4.1, 0.34, 0.18)
 
 [sub_resource type="StandardMaterial3D" id="Material_barricade"]
 albedo_color = Color(0.24, 0.15, 0.09, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_medical_facility"]
+size = Vector3(0.8, 1.1, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="Material_medical_facility"]
+albedo_color = Color(0.68, 0.72, 0.67, 1)
 roughness = 1.0
 
 [node name="Safehouse" type="StaticBody3D"]
@@ -74,3 +82,12 @@ position = Vector3(0, 0.9, 1.88)
 mesh = SubResource("BoxMesh_barricade")
 material_override = SubResource("Material_barricade")
 visible = false
+
+[node name="MedicalFacilityVisual" type="MeshInstance3D" parent="."]
+position = Vector3(1.45, 0.55, 0.85)
+mesh = SubResource("BoxMesh_medical_facility")
+material_override = SubResource("Material_medical_facility")
+visible = false
+
+[node name="Doctor" parent="." instance=ExtResource("2_doctor")]
+position = Vector3(0.8, 0, 0.7)
