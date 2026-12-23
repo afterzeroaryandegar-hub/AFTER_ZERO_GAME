@@ -3,6 +3,7 @@ extends SceneTree
 
 var failures: int = 0
 var checks: int = 0
+var death_events: int = 0
 
 
 func _initialize() -> void:
@@ -54,8 +55,18 @@ func _run() -> void:
 	_check(is_equal_approx(healing, 0.25), "Healing clamps to maximum Health")
 	_check(is_equal_approx(HealthAuthority.current_health, 100.0), "Health remains bounded at 100")
 	HealthAuthority.reset()
+	HealthAuthority.player_died.connect(_on_test_player_died)
+	HealthAuthority.apply_damage("p1_test_lethal", 100.0, &"test")
+	HealthAuthority.set_health(0.0)
+	_check(death_events == 1, "Central Health emits death exactly once at zero")
+	HealthAuthority.player_died.disconnect(_on_test_player_died)
+	HealthAuthority.reset()
 
 	_finish()
+
+
+func _on_test_player_died() -> void:
+	death_events += 1
 
 
 func _check(condition: bool, description: String) -> void:
