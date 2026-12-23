@@ -77,7 +77,7 @@ func _run() -> void:
 	_check(not injury_id.is_empty(), "InjurySystem creates a validated independent injury case")
 	_check(InjurySystem.add_injury("p1_leg_test", "impact", "serious", "leg").is_empty(), "InjurySystem rejects duplicate source events")
 	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 0.9), "Serious leg injury applies only its approved movement penalty")
-	var injury_snapshot: Dictionary = InjurySystem.snapshot()
+	var injury_snapshot: Array[Dictionary] = InjurySystem.snapshot()
 	_check(InjurySystem.is_valid_snapshot(injury_snapshot), "InjurySystem snapshot passes structural validation")
 	_check(InjurySystem.complete_injury(injury_id), "InjurySystem can complete an injury case")
 	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 1.0), "Recovered injury no longer applies its functional penalty")
