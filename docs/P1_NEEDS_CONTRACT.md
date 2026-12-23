@@ -94,3 +94,11 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 ## 8. Current status
 
 **Core P1-B domain decisions approved and recorded; detailed environmental coefficients, illness transition/effect details and balance tuning remain implementation-level work. P1-B gameplay implementation NOT STARTED. Godot runtime NOT VERIFIED.** This document does not authorize guessed balance values or waive P0 runtime validation.
+
+
+## Approved fatigue and illness timing amendments — DEC-076/077 (2026-12-23)
+
+- Fatigue movement effects are fixed: 30–59 = tired status/low-noise warning only, no speed penalty; 10–29 = movement speed −10%; 0–9 = movement speed −20%. No separate Stamina system/bar is added. Existing 0–100 fatigue scale and DEC-067/073 accumulation/recovery rules remain authoritative.
+- Contaminated water starts one mild general-illness case. If untreated, 12 in-game hours in mild advances to serious; 24 in-game hours in serious advances to critical. Critical has a 48 in-game-hour baseline response window; its expiry does not instantly kill the player, but untreated illness then causes ongoing damage through centralized Health.
+- Damage magnitude, treatment effects and detailed balance remain unspecified and require separate approval; do not invent values. Repeated exposure worsens the same unresolved case, not a parallel case. General illness treatment remains separate from zombie-infection treatment.
+- These decisions are approved design only. P1-B implementation, automated execution and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
