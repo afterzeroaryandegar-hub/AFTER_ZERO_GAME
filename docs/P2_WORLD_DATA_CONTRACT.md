@@ -5,7 +5,7 @@
 **Authority:** `docs/P2_CITY_WORLD_CONTRACT.md` and `docs/P2_ARCHITECTURE_DESIGN.md`  
 **Purpose:** Define the minimum logical data contracts required before generator, streamer, and world persistence implementation.
 
-This document defines logical fields and invariants, not a final JSON/binary encoding. Exact seed width, chunk dimensions, numeric budgets, save-file layout, and supported old-version policy remain open.
+This document defines logical fields and invariants, not a final JSON/binary encoding. Chunk dimensions, numeric budgets, physical save-file layout, and supported old-version retention policy remain open. Seed representation and coordinate mapping are defined in `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`.
 
 ## 1. Identity and version separation
 
@@ -75,7 +75,7 @@ Logical key:
 - `z`: signed integer chunk coordinate on world XZ plane;
 - optional `layer`: only if a proven multi-level/underground world requirement needs it.
 
-Physical chunk dimensions, coordinate origin, vertical partitioning and chunk bounds remain open.
+Physical chunk dimensions, vertical partitioning and chunk bounds remain open. World-global X/Z origin (0,0), signed chunk coordinates and mathematical-floor mapping are defined in `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`.
 
 ### 4.2 Generated chunk descriptor
 
