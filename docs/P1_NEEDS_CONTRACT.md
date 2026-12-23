@@ -113,3 +113,12 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - Consequences escalate: actionable low-noise warning first, performance effects only after sustained/severe exposure, and advanced-stage Health damage only through centralized Health.
 - Exact rates, coefficients, stage thresholds, warning cadence and effect magnitudes remain open for separate design/balance decisions. Do not invent values.
 - DEC-078 approves principles only. Implementation and runtime verification remain NOT STARTED / NOT VERIFIED.
+
+## DEC-079 — Approved environmental exposure index
+
+- Track accumulated environmental exposure using a hidden internal index in the range 0–100; do not display a separate HUD meter.
+- At 25, issue a low-noise actionable warning. At 50, performance consequences begin. At 75, Health damage may begin, exclusively through the centralized Health authority.
+- Suitable clothing, shelter, shade and appropriate heating/cooling sources reduce accumulation; wind, rain and wetness intensify it. Safe, suitable conditions gradually reduce accumulated exposure.
+- The index represents accumulated exposure, not core-body temperature. Ambient input remains deterministic world °C with danger bands below 5°C (cold) and above 30°C (heat).
+- Exact rates, modifiers, performance-effect details and Health damage magnitudes remain OPEN for separate implementation/balance design. DEC-079 does not invent these values.
+
