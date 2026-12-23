@@ -95,7 +95,7 @@ Keep a dedicated unresolved-infection case with accumulated unresolved bites, st
 - Environmental temperature input schema, exposure/protection coefficients and exact health/performance consequences; ambient danger thresholds (<5°C cold, >30°C heatstroke) are approved.
 - Detailed contaminated-water illness transition semantics, symptoms/effect magnitudes and treatment tuning; the one-disease catalog, three severity tiers and 12/24/48-hour baseline durations are approved.
 - Exact mapping from injury family/severity to effects; bleeding model; critical rescue conditions and opportunity.
-- Exact encounter boundary implementation where not already specified by DEC-029; reconcile any conflicting legacy wording before coding.
+- Encounter boundary is now specified by DEC-029, DEC-037 and DEC-075: aggregate all participating zombies; require no pursuit/attack/direct threat for 10 continuous in-game seconds; reset the timer on renewed threat; preserve unresolved infection cases.
 - Special medicine spawn algorithm and distribution guarantee details; preserve at least one real opportunity per generated city as required by DEC-033.
 - Critical-stage warning schedule beyond the approved 24h/6h/1h milestones (DEC-042).
 - Treatment-station upgrade duration multipliers.
@@ -113,7 +113,7 @@ Any open item that materially changes gameplay must be resolved from existing ap
 
 ## P1-A state and clock contract
 
-The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK_CONTRACT.md`. It defines the current v4 source baseline, proposed v5 schema extension, isolated migration/validation, atomic restore, a single monotonic simulation clock, absolute deadlines, pause/offline invariants, and the precedence of DEC-041 over the older active-infection window in DEC-031/039. The global clock scale is approved by DEC-068 (2 real hours = 24 in-game hours); focus-loss/OS-suspension policy is approved by DEC-069; short-hitch/long-stall behavior is approved by DEC-070. Exact fixed-step quantum and short-hitch catch-up budget, migration clock baseline, sleep/rest acceleration mechanics, and domain validators remain open. P1-A remains design-only until its remaining dependencies are closed.
+The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK_CONTRACT.md`. It defines the current v4 source baseline, proposed v5 schema extension, isolated migration/validation, atomic restore, one authoritative simulation clock, absolute deadlines, pause/offline invariants, and the precedence of DEC-041 over the older active-infection window in DEC-031/039. Approved policies now include: 12× normal active-play and 60× sleep/rest clock modes (DEC-068/073); focus-loss/minimize/OS-suspension (DEC-069); short-hitch/long-stall handling (DEC-070); deterministic zero clock/remainder baseline for v4→v5 (DEC-071/072); one-second fixed quantum, six-step frame cap and integer remainder (DEC-072); Pause during combat with full simulation freeze (DEC-074); and aggregate encounter closure after 10 uninterrupted in-game safe seconds (DEC-075). Domain-specific validators, enums and field ownership remain defined by P1-B through P1-E contracts. P1-A design decisions are closed; implementation, automated execution and Godot runtime verification remain NOT RUN.
 
 
 ## P1-B needs contract
@@ -134,3 +134,8 @@ Short frame hitches preserve elapsed time and are caught up through small fixed 
 ## DEC-073 — Sleep/rest clock mode and fatigue recovery
 
 Use one authoritative simulation clock. Normal active gameplay is 12×; active sleep/rest temporarily switches that clock to 60×. Every time-dependent P1 domain advances from the same clock at the active mode's rate. A direct threat interrupts sleep/rest immediately and restores 12×. Sleep is unavailable in unsafe locations. Rest recovers 10 fatigue points per in-game hour, capped at 100. Sleep recovers proportionally to the fatigue deficit at sleep start over an 8 in-game-hour completion period; interruption awards only the proportional recovery earned. The one-second fixed quantum, six-step frame cap and DEC-070 emergency-pause policy remain unchanged. Design approval only; implementation and tests NOT RUN.
+
+
+## Approved encounter and pause boundaries — DEC-074/075
+
+Pause is available even during combat and freezes all gameplay simulation, the authoritative survival clock and all deadlines; resume requires explicit player action (DEC-074). Encounter closure requires every tracked participating zombie to stop pursuing/attacking and no direct threat to remain, followed by 10 uninterrupted in-game seconds of safety; any renewed pursuit/attack/direct threat resets the timer. The encounter coordinator aggregates participating zombies; local idle state is insufficient. Encounter closure does not clear unresolved infection cases (DEC-075, DEC-037). These are approved design contracts, not implementation or test claims.
