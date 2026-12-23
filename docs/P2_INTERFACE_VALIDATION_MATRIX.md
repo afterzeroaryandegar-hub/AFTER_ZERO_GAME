@@ -202,3 +202,8 @@ Added nine participant-prepare assertions to tests/p1_foundation_test.gd and a d
 ## Coordinator signal-source audit fixtures — 2026-12-24
 
 Added tools/validation/check_signal_dispatch.py and tools/validation/test_signal_dispatch_audit.py. Four Python fixtures cover direct Signal.emit rejection, direct emit_signal rejection, coordinator Callable dispatch allowance, and the current project-wide scripts/ audit. A GitHub-fetched scan of all 23 current GDScript scripts found zero direct emission call sites. The Python test suite is authored/read back but NOT RUN; it is source-level regression protection, not an engine-level guarantee.
+
+
+## Canonical P1 save envelope fixtures — 2026-12-24
+
+Added `tests/p2_save_integrity_test.gd` with 14 engine-side assertions for canonical key ordering/encoding, invalid numeric rejection, envelope round-trip, per-record SHA-256, manifest root, strict framing/field set, record tampering, byte-length/schema mismatch, and backward compatibility for unwrapped legacy payloads. These fixtures are authored/read back but NOT RUN. They cover the transitional single-record P1 envelope only; multi-record DB-09/DB-10 P2 persistence fixtures remain outstanding.
