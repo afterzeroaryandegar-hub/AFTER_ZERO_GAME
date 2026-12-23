@@ -24,3 +24,6 @@ func get_objective_text() -> String:
 func reset_run() -> void:
 	objective_completed = false
 	InventoryManager.clear()
+	HealthAuthority.reset()
+	SurvivalState.reset()
+	SimulationClock.reset_clock()
