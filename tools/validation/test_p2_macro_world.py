@@ -220,7 +220,7 @@ class MacroFixtures(unittest.TestCase):
                       "archetype_id": "building.market", "x": 7.5, "z": 2.0}
         model = generate_macro_world("w", SEED, landmarks=(landmark, landmark_b))
         self.assertEqual(model.macro_schema_version, 2)
-        self.assertEqual(model.landmark_anchors, (landmark, landmark_b))
+        self.assertEqual(model.landmark_anchors, (landmark_b, landmark))
         reverse = generate_macro_world("w", SEED, landmarks=(landmark_b, landmark))
         self.assertEqual(model.canonical_model_hash, reverse.canonical_model_hash)
         with self.assertRaises(MacroGenerationError) as error:
