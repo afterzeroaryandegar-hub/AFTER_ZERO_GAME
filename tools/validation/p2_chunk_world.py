@@ -418,7 +418,10 @@ class WorldPersistenceStore:
         return canonical_json(envelope)
 
     @classmethod
-    def restore_snapshot(cls, raw: bytes) -> "WorldPersistenceStore":
+    def restore_snapshot(
+        cls, raw: bytes, expected_world_id: str | None = None,
+        expected_macro_hash: str | None = None,
+    ) -> "WorldPersistenceStore":
         try:
             envelope = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
@@ -431,6 +434,10 @@ class WorldPersistenceStore:
             raise ChunkValidationError("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
         macro_model = restore_macro_snapshot(str(envelope["macro_snapshot"]).encode("utf-8"))
         if str(envelope["world_id"]) != macro_model.world_id or str(envelope["macro_model_hash"]) != macro_model.canonical_model_hash:
+            raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
+        if expected_world_id is not None and expected_world_id != macro_model.world_id:
+            raise ChunkValidationError("WORLD_IDENTITY_MISMATCH")
+        if expected_macro_hash is not None and expected_macro_hash != macro_model.canonical_model_hash:
             raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
         if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
