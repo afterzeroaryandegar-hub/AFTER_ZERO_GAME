@@ -99,4 +99,9 @@ Created `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` with the concrete lifecycle st
 - DB-18 logical snapshot boundary: CLOSED; implementation acceptance remains OPEN.
 - Decision register blob after DB-18 disposition: `f38f49163c2f69e58c6aaa0a7714c39649058bca`, read-back verified.
 - Smoke workflow latest blob: `3631dae7f4804f64fef944ad850b01373916b7be`; it triggers on P2 pushes that touch project/runtime sources or the restore coordinator contract.
-- Three recent P2 runs failed with no step summaries/logs; the latest two were `51384238626` and `51384292561`. These are not test results. No Godot runtime gate is accepted.
+- Five recent P2 runs failed with no step summaries/logs: `51383555129`, `51383967938` (attempt 2), `51384238626`, `51384292561`, and `51384427066`. Issue #2 tracks the Actions runner/provisioning blocker. These are not test results. No Godot runtime gate is accepted.
+
+
+## CI blocker tracking — 2026-12-23
+
+Created GitHub issue #2, `CI infrastructure: P2 Actions jobs fail before first step`, to track the repeated Actions runner/provisioning failures and prevent them from being misclassified as Godot test failures. Latest observed run: `51384427066`; job `158762362929`; no step summaries and no logs URL.
