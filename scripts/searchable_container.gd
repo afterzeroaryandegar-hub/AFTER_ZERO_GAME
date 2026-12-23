@@ -2,7 +2,7 @@ extends StaticBody3D
 ## One-time searchable loot container with a stable save identity.
 
 @export var persistent_id: String = "container_unassigned"
-@export_enum("food", "water", "scrap") var item_id: String = "food"
+@export_enum("food", "water", "scrap", "general_medicine", "zombie_antibiotic") var item_id: String = "food"
 @export_range(1, 10, 1) var item_quantity: int = 1
 @export var searched: bool = false
 
