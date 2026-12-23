@@ -188,6 +188,13 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
             resolution="alternate_path"
         if constraint.hard and not resolved:
             raise MacroGenerationError("HARD_ROUTE_UNRESOLVED",(constraint.constraint_id,))
+    for constraint in constraints:
+        if constraint.allowed:
+            edge_id=stable_id("road",*tuple(sorted((constraint.start_anchor_id,constraint.end_anchor_id))))
+            if edge_id in edges:
+                edges[edge_id]["constraint_ids"].append(constraint.constraint_id)
+    for edge in edges.values():
+        edge["constraint_ids"]=sorted(set(edge["constraint_ids"]))
     for node_id in nodes:
         nodes[node_id]["connected_edge_ids"]=sorted(adjacency[node_id])
     for anchor in anchors:
@@ -263,6 +270,8 @@ def validate_model(model:MacroWorldModel)->None:
         start=edge["start_node_id"]; end=edge["end_node_id"]
         if start not in nodes or end not in nodes or start==end:
             raise MacroGenerationError("DANGLING_ROAD_ENDPOINT",(edge_id,))
+        if edge_id!=stable_id("road",*tuple(sorted((start,end)))):
+            raise MacroGenerationError("NONCANONICAL_ROAD_ID",(edge_id,))
         points=edge["points"]
         if len(points)<2 or points[0]!=[nodes[start]["x"],nodes[start]["z"]] or points[-1]!=[nodes[end]["x"],nodes[end]["z"]]:
             raise MacroGenerationError("ROAD_GEOMETRY_ENDPOINT_MISMATCH",(edge_id,))
@@ -306,6 +315,10 @@ def validate_model(model:MacroWorldModel)->None:
         resolved=constraint.get("resolved_edge_ids",[])
         if not resolved or any(edge_id not in edges for edge_id in resolved):
             raise MacroGenerationError("CONSTRAINT_UNRESOLVED",(constraint["constraint_id"],))
+        if constraint.get("allowed",True):
+            required_edge=stable_id("road",*tuple(sorted((constraint["start_anchor_id"],constraint["end_anchor_id"]))))
+            if resolved!=[required_edge] or constraint["constraint_id"] not in edges[required_edge]["constraint_ids"]:
+                raise MacroGenerationError("CONSTRAINT_EDGE_REFERENCE_INVALID",(constraint["constraint_id"],))
         if constraint.get("hard",False) and constraint.get("resolution")!="required_route":
             raise MacroGenerationError("HARD_CONSTRAINT_RESOLUTION_INVALID",(constraint["constraint_id"],))
         if not constraint.get("hard",False) and not constraint.get("allowed",True):
