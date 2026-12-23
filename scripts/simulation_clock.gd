@@ -55,6 +55,42 @@ func set_simulation_enabled(active: bool) -> void:
 		emergency_pause_active = false
 
 
+func snapshot() -> Dictionary:
+	return {
+		"simulation_time_usec": simulation_time_usec,
+		"simulation_step_remainder_usec": simulation_step_remainder_usec,
+		"sleep_rest_mode": sleep_rest_mode,
+		"simulation_enabled": simulation_enabled,
+		"emergency_pause_active": emergency_pause_active
+	}
+
+
+func restore_snapshot(data: Variant) -> bool:
+	if not is_valid_snapshot(data):
+		return false
+	simulation_time_usec = int(data["simulation_time_usec"])
+	simulation_step_remainder_usec = int(data["simulation_step_remainder_usec"])
+	sleep_rest_mode = bool(data["sleep_rest_mode"])
+	simulation_enabled = bool(data["simulation_enabled"])
+	emergency_pause_active = bool(data["emergency_pause_active"])
+	return true
+
+
+func is_valid_snapshot(data: Variant) -> bool:
+	if not (data is Dictionary):
+		return false
+	var time: Variant = data.get("simulation_time_usec", null)
+	var remainder: Variant = data.get("simulation_step_remainder_usec", null)
+	if typeof(time) != TYPE_INT or int(time) < 0 or int(time) % STEP_USEC != 0:
+		return false
+	if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= STEP_USEC:
+		return false
+	for key in ["sleep_rest_mode", "simulation_enabled", "emergency_pause_active"]:
+		if typeof(data.get(key, null)) != TYPE_BOOL:
+			return false
+	return true
+
+
 func reset_clock() -> void:
 	simulation_time_usec = 0
 	simulation_step_remainder_usec = 0
