@@ -119,3 +119,8 @@ The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK
 ## P1-B needs contract
 
 The domain contract is recorded in `docs/P1_NEEDS_CONTRACT.md`. It preserves v4 health/hunger/thirst compatibility and assigns need-state ownership to SurvivalState. User-approved P1-B baselines now cover fatigue/sleep, ambient temperature (<5°C cold; >30°C heatstroke), one contaminated-water illness with three severity tiers, and a centralized Health authority. Detailed environment coefficients and balance tuning remain open. DEC-015's universal four-level model remains PROPOSED. P1-B implementation has not started.
+
+
+## Approved global simulation-time policy — DEC-068
+
+Normal active-play time conversion is 2 real hours = 24 in-game hours (12×). Survival simulation advances only while the game session is actively running; Pause and closing/exiting the game freeze survival time, with no offline progression. Sleep/rest must advance in-game time and a direct threat interrupts it; any dedicated sleep/rest acceleration rate remains to be designed separately. All P1 needs, exposure, illness, injuries, infection deadlines and treatment durations must use the authoritative simulation clock and in-game durations. Focus-loss/OS-suspension, long-stall catch-up and the v4→v5 clock baseline remain OPEN. This is a design approval only, not implementation or runtime verification.
