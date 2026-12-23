@@ -28,6 +28,8 @@ func clear_active_world_persistence() -> bool:
 
 
 func capture_world_persistence_snapshot() -> Dictionary:
+	if lifecycle != Lifecycle.QUIESCING:
+		return {"ok": false, "error": "WORLD_SNAPSHOT_REQUIRES_QUIESCENCE"}
 	if _active_world_persistence == null:
 		return {"ok": true, "present": false, "snapshot": ""}
 	var raw_snapshot: String = _active_world_persistence.snapshot()
@@ -37,6 +39,8 @@ func capture_world_persistence_snapshot() -> Dictionary:
 
 
 func prepare_world_persistence_restore(raw_snapshot: String) -> Dictionary:
+	if lifecycle != Lifecycle.PREPARING:
+		return {"ok": false, "error": "WORLD_RESTORE_REQUIRES_PREPARING"}
 	if raw_snapshot.is_empty():
 		# A P1-only legacy save must never silently erase an already active P2 world.
 		if _active_world_persistence != null:
@@ -71,6 +75,8 @@ func commit_world_persistence_restore(prepared: Dictionary) -> bool:
 
 
 func capture_world_persistence_checkpoint() -> Dictionary:
+	if lifecycle != Lifecycle.PREPARING:
+		return {}
 	return {"active_store": _active_world_persistence}
 
 
