@@ -178,3 +178,11 @@ This is a static repository inspection only. Godot 4.8 import, parser, scene lau
 ## 12. Detailed world data contract — 2026-12-23
 
 Added companion proposal `docs/P2_WORLD_DATA_CONTRACT.md` defining world identity/version separation, world manifest, macro model invariants, chunk keys/descriptors, deterministic RNG stream inputs, sparse chunk deltas, persistent entity ownership, idempotent event records, snapshot consistency/load ordering and automated fixture requirements. It deliberately leaves seed encoding/RNG algorithm, chunk dimensions, serialization layout, moving-entity ownership policy and old-world compatibility policy open pending evidence.
+
+
+## 11. Interface and validation matrix update — 2026-12-23
+
+- Added `docs/P2_INTERFACE_VALIDATION_MATRIX.md` as the P2-A companion contract. It maps subsystem producers/consumers, payloads, failure semantics, current source status, and 20 required automated fixtures across P2-B through P2-G.
+- Source reconciliation corrected the lifecycle assumption: current `SessionController` owns the MVP objective/reset only; it is not a full lifecycle coordinator. P2 requires one exclusive coordinator boundary for world transitions and clock authorization.
+- Source reconciliation confirmed SaveManager schema v5 and identified that current save/restore does not yet provide a complete staged, atomic world snapshot/restore. P2 must preserve P1 v1-v5 migrations and design the combined envelope/world schema explicitly before implementation.
+- P2-A remains IN PROGRESS; the matrix is a proposal/test plan, not implementation or executed test evidence.
