@@ -78,7 +78,7 @@ static func next_u32(stream: Dictionary) -> int:
 static func bounded_int(stream: Dictionary, bound: int) -> int:
 	if bound <= 0 or bound > U32_RANGE or not _is_valid_stream(stream):
 		return -1
-	var accepted_limit: int = (U32_RANGE / bound) * bound
+	var accepted_limit: int = U32_RANGE - (U32_RANGE % bound)
 	while true:
 		var sample: int = next_u32(stream)
 		if sample < 0:
