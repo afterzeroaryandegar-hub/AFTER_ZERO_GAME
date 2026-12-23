@@ -247,7 +247,9 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if not (payload is Dictionary):
 		return false
 	var data: Dictionary = payload
-	var version: int = int(data.get("version", -1))
+	if typeof(data.get("version", null)) != TYPE_INT:
+		return false
+	var version: int = int(data["version"])
 	if version not in [1, 2, 3, 4, SAVE_VERSION]:
 		return false
 
