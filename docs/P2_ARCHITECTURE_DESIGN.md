@@ -1,0 +1,307 @@
+# AFTER ZERO — P2 Architecture Design
+
+**Status:** P2-A — ARCHITECTURE PROPOSAL (STATIC DESIGN; NOT IMPLEMENTED)  
+**Date:** 2026-12-23  
+**Engine baseline:** Godot 4.8  
+**Scope authority:** `docs/P2_CITY_WORLD_CONTRACT.md`, `docs/PRODUCT_SCOPE.md`, DEC-011, DEC-012, DEC-013, and the P1 clock/persistence contract.  
+**This document proposes technical structure only. It does not silently approve unresolved product scale, numeric tuning, or runtime behavior.**
+
+## 1. Architecture decision summary
+
+P2 should use a **data-first, deterministic world model** with a controlled global city skeleton and independently materialized chunks:
+
+1. Generate a compact, seed-derived **world macro model** first: district anchors/regions, arterial/local road graph, major landmarks, and future expansion corridors.
+2. Generate each chunk's static content as deterministic data from the world seed, generator version, content-catalog version, chunk coordinate, and named generation stream.
+3. Keep generated base data separate from player/world mutations and from live Godot scene nodes.
+4. Instantiate only chunks required by the active world window; unload only after their persistent deltas are safely captured.
+5. Preserve important distant outcomes through event/state aggregation rather than ticking every distant actor as if it were locally active.
+6. Derive day index and time-of-day from the existing authoritative `SimulationClock`; do not create a second gameplay clock.
+7. Treat world generation, chunk streaming, persistence, distant simulation, navigation, and presentation as separate subsystems connected by narrow data contracts.
+
+**Recommendation:** adopt this as the P2 architecture direction, subject to Godot 4.8 prototype validation before implementation details such as threaded generation, chunk size, or load radius are finalized.
+
+## 2. System boundaries and ownership
+
+| Subsystem | Owns | Must not own |
+|---|---|---|
+| `WorldSession` / world identity | World ID, seed, generator version, content version, world lifecycle | Player needs, UI, scene-node persistence |
+| `WorldMacroGenerator` | Deterministic district/road/landmark macro model | Chunk scene instantiation, save-file writes |
+| `DistrictCatalog` | Static district definitions, tags, generation constraints and content references | Mutable player/world state |
+| `ChunkGenerator` | Pure chunk descriptors from macro model + stable inputs | Live scene tree, global RNG state, file I/O |
+| `ChunkStreamer` | Desired chunk set, load/unload queue, budgets, cancellation, lifecycle | Generating authoritative world truth from node order |
+| `ChunkSceneFactory` | Convert validated descriptors into Godot nodes/resources | Deciding persistent state or changing seed outcomes |
+| `WorldStateRegistry` | Stable IDs and mutable state of persistent world entities | Static content definitions or UI |
+| `WorldPersistence` | World manifest, chunk deltas, snapshots, migrations and atomic storage | Gameplay rule ownership |
+| `WorldSimulation` | Active/near/distant update policy and aggregate world outcomes | P3 zombie decision logic |
+| `WorldClockAdapter` | Day index/time-of-day derived from `SimulationClock` | Advancing/resetting gameplay time |
+| `WorldEventScheduler` | Eligibility, deterministic event IDs, due-time dispatch and idempotency | P3 encounter/ecology outcomes |
+| `WorldPresentation` | Lighting, ambient presentation and visual transitions | Authoritative world time or gameplay state |
+
+The current `SessionController` remains the lifecycle authority. P2 may introduce focused world services under the world/session boundary, but must not duplicate lifecycle or simulation-clock authority.
+
+## 3. Logical runtime composition
+
+Candidate scene/service composition (names are descriptive proposals, not committed file paths):
+
+```text
+GameRoot
+├── SessionController
+├── WorldSession
+│   ├── WorldMacroModel             (data, not a scene tree)
+│   ├── WorldMacroGenerator
+│   ├── DistrictCatalog
+│   ├── ChunkStreamer
+│   │   ├── ChunkLoadQueue
+│   │   └── ChunkSceneFactory
+│   ├── WorldStateRegistry
+│   ├── WorldSimulation
+│   ├── WorldEventScheduler
+│   └── WorldPresentation
+├── PlayerRoot
+├── ZombiePopulation                 (P3 owns advanced behavior)
+├── UIRoot
+└── AudioRoot
+```
+
+Keep static definitions, generated immutable data, mutable persistent deltas, transient simulation state, and rendered scene nodes as distinct layers.
+
+## 4. Deterministic world identity and generation
+
+### 4.1 World identity envelope
+
+Every new world must carry, at minimum:
+
+- `world_id`: stable unique identity for this world save;
+- `world_seed`: explicit integer seed (signedness/bit width to be selected before implementation);
+- `generator_version`: exact macro/chunk generation rules version;
+- `content_catalog_version`: exact district/building/prop definition catalog version;
+- `world_schema_version`: version for persisted world data;
+- `created_at_sim_usec` or equivalent simulation-time origin only if needed by an approved rule; never use wall-clock time for gameplay progression.
+
+These versions are distinct. A seed alone cannot reproduce a world if the generator or content catalog changes.
+
+### 4.2 Generation pipeline
+
+Recommended deterministic pipeline:
+
+1. Validate world identity and supported generator/content versions.
+2. Initialize a versioned macro-generation stream from the world seed.
+3. Produce the global district/road/landmark graph and validate macro invariants.
+4. For a requested chunk, derive independent named random streams from stable inputs (world seed, generator version, subsystem name, chunk coordinate, and optional stable subregion key).
+5. Produce data-only descriptors: roads/sidewalks, building footprints/archetypes, entrances/portals, props, resource spawn anchors, and navigation metadata.
+6. Validate descriptor bounds, stable IDs, district constraints, and cross-chunk seam contracts.
+7. Pass descriptors to the main-thread scene factory for Godot node/resource instantiation.
+8. Apply saved world mutations after generated base data exists and before the chunk becomes gameplay-active.
+
+Do not use one shared global RNG whose call order changes when content is added. A new prop in one subsystem must not reshuffle unrelated building, road, or resource placements. Each subsystem uses a separately derived deterministic stream.
+
+### 4.3 Macro structure versus local detail
+
+- The macro model owns city connectivity, district extents/anchors, road hierarchy, landmark anchors, and expansion corridors.
+- Chunk generation owns local geometry/detail constrained by the macro model.
+- District boundaries may cross chunk boundaries. Chunk boundaries must not dictate district boundaries.
+- Major roads and cross-chunk paths are generated from global graph segments, then clipped/materialized into chunks. Do not independently roll road placement per chunk; that creates disconnected seams.
+- Resource tendencies may be defined by district archetypes, but actual placements remain seed-driven and later affected by approved world events and P3 systems.
+- The first validation sample must connect residential (west), commercial (east), and industrial (north), with southern routes reserved for future exits/expansion. This is a conceptual orientation, not a scale commitment.
+
+### 4.4 Stable identity
+
+Persistent IDs must be deterministic and independent of node order, scene-tree path, memory address, frame timing, or load order. Candidate identity inputs:
+
+- world identity namespace;
+- generator/content version where identity semantics require it;
+- entity category;
+- stable macro anchor or chunk coordinate;
+- deterministic local entity key.
+
+ID collision detection is mandatory. A collision or duplicate persistent ID must fail validation with diagnostics; never silently overwrite one entity with another.
+
+## 5. Chunk model and lifecycle
+
+### 5.1 Coordinate and data model
+
+Use an integer 2D chunk coordinate on the world XZ plane: `ChunkKey(x, z)`. The physical width/depth, coordinate origin, vertical layering policy, and chunk dimensions remain OPEN pending navigation/building seam prototype and benchmark evidence.
+
+Each chunk should conceptually contain:
+
+- immutable generated base descriptors;
+- district membership references (possibly more than one district at boundaries);
+- road/path seam connectors and navigation boundary metadata;
+- persistent mutation delta (opened/locked doors, looted containers, removed resources, destroyed/disabled objects, and other approved consequential changes);
+- persistent entity records that cannot be reconstructed solely from static generation;
+- transient runtime state (never written unless a gameplay consequence requires it).
+
+### 5.2 Lifecycle state machine
+
+```text
+UNLOADED
+  -> QUEUED
+  -> GENERATING_DATA
+  -> VALIDATING_DATA
+  -> INSTANTIATING
+  -> APPLYING_PERSISTENT_DELTA
+  -> ACTIVE
+  -> QUIESCING
+  -> CAPTURING_DELTA
+  -> SAVING
+  -> UNLOADED
+```
+
+Failure/cancellation branches must return to a known safe state and preserve the last valid persisted data. A chunk cannot become `UNLOADED` while a save is pending or while an owned persistent mutation has not been captured.
+
+### 5.3 Streaming responsibilities
+
+- Compute a desired chunk set from player/camera/gameplay needs and a configurable load policy.
+- Maintain hysteresis between load and unload thresholds to avoid boundary thrashing; numeric radii remain OPEN.
+- Prioritize chunks by player relevance and route continuity, not merely Euclidean distance.
+- Bound work per frame for scene instantiation, navigation registration and resource release.
+- Use request tokens/generation IDs so stale asynchronous results are discarded safely after cancellation, teleport/load transition or world replacement.
+- Do not let rendering frame rate or asynchronous completion order affect generated identities or world truth.
+- Worker-thread generation is only a candidate for pure data computation after a Godot 4.8 thread-safety prototype. Scene-tree mutation and any non-thread-safe resource operations remain on the main thread.
+- Navigation must preserve cross-chunk path continuity; chunk seam connectors/portals are explicit data and are validated when neighboring chunks become active.
+
+## 6. World persistence architecture
+
+### 6.1 Generated base versus mutable delta
+
+Do not serialize every generated static vertex/prop if it can be deterministically reconstructed. Persist:
+
+1. world manifest and compatibility metadata;
+2. generated macro-model snapshot or a deterministic reconstruction guarantee for the exact macro generator version;
+3. sparse per-chunk mutation deltas;
+4. persistent dynamic entity records and event/simulation state that cannot be reconstructed;
+5. any migration/recovery metadata required by the save contract.
+
+A chunk's effective state is:
+
+`EffectiveChunk = GeneratedBase(world identity, chunk key) + PersistedDelta(chunk key)`
+
+The persisted delta is authoritative for player/world changes. Generated base data is immutable for a given world/generator/content version.
+
+### 6.2 Save ownership and transaction
+
+- Extend the existing save coordination boundary; do not make chunk nodes write their own files.
+- WorldPersistence requests data-only snapshots from WorldStateRegistry and relevant domain owners.
+- Capture snapshots at a defined simulation transaction boundary so the player, world clock, event scheduler and chunk deltas describe one coherent logical state.
+- Validate the complete candidate before mutating live state on load.
+- Use temp-write, flush/close, verification, then safe promotion/backup semantics. Preserve a previous valid world save on failure.
+- Serialize save/load operations; reject or queue conflicting world transitions.
+- On load: validate envelope and versions -> reconstruct/restore world identity and macro model -> construct required chunks -> apply persistent deltas -> restore world events/aggregate state -> restore player/session state -> activate simulation.
+- The exact physical layout (single file, manifest plus chunk files, or another local format) remains OPEN until representative size, write-amplification and recovery benchmarks exist. Do not assume the current JSON v5 file is sufficient for a full city.
+
+### 6.3 Version compatibility
+
+- Keep P1 save schema and world-data schema conceptually distinct, even if a common envelope ultimately contains both.
+- A world save must never silently regenerate with a newer incompatible generator/content catalog.
+- Preferred compatibility direction: retain versioned generator readers for supported worlds, or explicitly migrate/bake the affected generated base into a new canonical representation before retiring an old generator. The supported-old-world policy requires a release decision.
+- Missing definitions, removed archetypes, duplicate IDs, invalid deltas, and unsupported versions must produce typed failures or explicit migrations; never silently substitute arbitrary content.
+- P2 implementation must add fixtures and migrations without breaking P1 v1-v5 migration behavior.
+
+## 7. Active, nearby and distant simulation
+
+Recommended three-tier model:
+
+| Tier | Responsibility | Update model |
+|---|---|---|
+| Active | Player's current chunk and immediately relevant connected space | Full local gameplay systems and interactions |
+| Nearby | Loaded neighboring chunks that can affect current play soon | Reduced-frequency or event-driven updates with explicit budgets |
+| Distant | Unloaded or remote regions | Aggregate state transitions and scheduled consequential events; no per-actor frame ticking |
+
+The exact tier boundaries and update cadence remain OPEN. The design rule is that distance changes simulation cost, not the truth of consequential world outcomes.
+
+Distant simulation should operate on compact region/chunk summaries, such as resource availability bands, community activity state, threat pressure inputs, and scheduled event records. Exact fields and P3/P4 ownership must be agreed before implementation.
+
+- Do not simulate every distant zombie individually.
+- Do not advance arbitrary random outcomes on every load. Outcomes must be tied to stable event IDs and due simulation times.
+- When a region becomes active, reconcile aggregate outcomes deterministically and materialize only the entities required by the current world state.
+- If an event has already been resolved, unloading/reloading must not replay it.
+- P3 owns advanced zombie ecology, migration, group behavior and encounters. P2 provides region/time/event interfaces and generic persistence only.
+
+## 8. World time, day/night and event scheduling
+
+- `SimulationClock.simulation_time_usec` remains the sole gameplay time source.
+- Derive day index and time-of-day using integer arithmetic from the approved in-game day duration; do not maintain a second mutable clock.
+- DEC-068's conversion (2 real hours = 24 in-game hours) and the P1 fixed-step/catch-up rules remain authoritative. Any sleep/rest acceleration follows the existing approved P1 clock mode; P2 must not alter it.
+- `WorldClockAdapter` is read-only and publishes derived time values/signals.
+- `WorldPresentation` maps derived time to lighting/sky/ambient presentation. Exact curves, sunrise/sunset, night visibility and rendering settings remain open for benchmark and gameplay review.
+- `WorldEventScheduler` stores deterministic event IDs and absolute `due_at_usec` values. Event evaluation must be idempotent at repeated timestamps and after save/load.
+- World events may publish typed stimuli to P3/P4 interfaces. P2 does not decide advanced zombie response or community simulation rules.
+- Night increases risk through approved systems but never imposes a hard travel prohibition.
+
+## 9. Navigation and cross-boundary continuity
+
+- Global road/path topology is owned by the macro model, not independently invented by each chunk.
+- Every chunk edge that carries a road/path declares compatible seam connectors with stable IDs and direction/width/type metadata.
+- Neighbor activation validates seam compatibility before exposing the new path to gameplay.
+- Building interiors and floor transitions use explicit portals/door links; their navigation and visibility ownership must remain separate from exterior chunk streaming.
+- Navigation bake/registration cost and cross-chunk path behavior require a Godot prototype; do not assume a particular NavigationServer workflow is performant at city scale.
+- The first sample must contain meaningful alternate routes between the three districts. Connectivity checks should include graph reachability and route redundancy, not visual inspection alone.
+
+## 10. Deterministic validation and test strategy
+
+Automated tests should cover:
+
+- same seed + same generator/content versions => identical macro model and chunk descriptors, regardless of request order;
+- different seeds => meaningful variation while preserving structural invariants;
+- generation order independence (chunk A then B equals B then A);
+- stable IDs and collision detection;
+- district coverage and required west/east/north sample orientation;
+- all districts reachable and alternative route existence;
+- cross-chunk road/path seam agreement;
+- chunk lifecycle cancellation, stale result rejection, load/unload/reload;
+- mutation persistence across unload/reload and full save/load;
+- no lost/duplicated persistent entities or world events;
+- deterministic distant event reconciliation and idempotency;
+- save corruption, backup recovery, and migration fixtures;
+- bounded generation/instantiation work and measured memory/frame-time behavior.
+
+Static checks are useful but do not replace Godot 4.8 parser/import, runtime, export, and target-hardware profiling.
+
+## 11. Proposed implementation sequence after architecture review
+
+1. **P2-A closure:** confirm system boundaries, world identity/version model, generation determinism strategy, chunk lifecycle, persistence boundary, and interfaces to P1/P3/P4.
+2. **P2-B prototype:** data-only macro model and connected three-district graph; prove reproducibility/connectivity without high-density visuals.
+3. **P2-B scene proof:** instantiate a small representative set of buildings/roads and validate traversal, navigation seams and camera readability.
+4. **P2-D foundation:** implement chunk descriptors, lifecycle and persistent delta round-trip before scaling district content.
+5. **P2-C expansion:** add medical/military/outskirts and local detail only after macro/chunk contracts hold.
+6. **P2-E/P2-F:** add distant aggregate simulation, day/night and idempotent world events through authoritative clock.
+7. **P2-G:** profile, stress, persistence and regression-test; determine city scale and streaming budgets from evidence.
+
+This ordering intentionally brings persistence/chunk lifecycle proof forward before broad city content; otherwise content may need to be rebuilt around an unsuitable streaming model.
+
+## 12. Open decisions and evidence required
+
+| Open item | Candidate directions | Evidence required before selection |
+|---|---|---|
+| Chunk dimensions | Small/medium/large world-space cells | Representative building/road footprint, nav seams, memory and load-time benchmarks |
+| World footprint/district count | Incremental districts vs fixed final footprint | Travel-time/gameplay design and measured content/streaming budget |
+| Macro road topology | Authored graph templates, constrained procedural graph, hybrid | Three-district prototype, route alternatives, seed variation |
+| Generation threading | Main-thread budgeted generation vs worker data generation | Godot 4.8 thread-safety and frame-time prototype |
+| Persistence layout | Single world file vs manifest + per-chunk records | Save size, mutation frequency, atomicity and recovery benchmarks |
+| Generator compatibility | Keep old generator versions vs bake canonical base snapshots | Release support policy and storage/maintenance cost |
+| Distant simulation | Scheduled event model vs aggregate region state + events | P3/P4 ownership contracts and consequence-preservation tests |
+| Day length/presentation curve | Existing approved clock conversion; visual curve variants | Existing P1 rules, visibility/gameplay review and renderer benchmark |
+| Streaming thresholds/budgets | Configurable hysteresis and per-frame work caps | Target-hardware profiling; no numeric assumptions beforehand |
+
+## 13. Static audit alignment and current implementation gap
+
+The source audit recorded in `docs/P2_CITY_WORLD_CONTRACT.md` found:
+
+- `scenes/main.tscn` and `scenes/neighborhood_blockout.tscn` represent a bounded authored 3D sample, not a generated city.
+- No city generator, chunk streamer, world-region persistence registry or P2 test suite currently exists in the source tree.
+- `SimulationClock` is the authoritative fixed-step clock in current source; P2 must consume it.
+- Save schema v5 has no world seed, generator/content version, chunk manifest or chunk delta payload.
+- `world_climate_controller.gd` is not a day/night/event system.
+
+These are static repository observations. Godot 4.8 import/parser/runtime/performance checks remain unexecuted.
+
+## 14. P2-A status
+
+- System boundaries and data flow: **PROPOSED**.
+- Deterministic world identity/generation: **PROPOSED**.
+- Chunk data/lifecycle/streaming: **PROPOSED**.
+- World persistence and compatibility: **PROPOSED**.
+- Distant simulation: **PROPOSED; P3/P4 interfaces pending**.
+- Day/night/event architecture: **PROPOSED; numerical/player-facing parameters open**.
+- Godot prototype and runtime validation: **NOT RUN**.
+- P2-A: **IN PROGRESS pending architecture review and required approvals**.
