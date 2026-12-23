@@ -1,5 +1,5 @@
 extends SceneTree
-## Engine-side fixtures for canonical v6 save envelopes and integrity verification.
+## Engine-side fixtures for canonical v6/v7 save envelopes and migration verification.
 
 var checks: int = 0
 var failures: int = 0
@@ -50,7 +50,16 @@ func _run() -> void:
 	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
 
 	var legacy_payload := {"version": 6, "health": 100.0}
-	_check(SaveManager._decode_save_artifact(JSON.stringify(legacy_payload)) == legacy_payload, "Legacy unwrapped save payload remains readable for migration compatibility")
+	_check(SaveManager._decode_save_artifact(JSON.stringify(legacy_payload)) == legacy_payload, "Legacy unwrapped v6 save payload remains readable for migration compatibility")
+	var legacy_v6_envelope: Dictionary = SaveManager._build_integrity_envelope(legacy_payload)
+	_check(not legacy_v6_envelope.is_empty() and SaveManager._decode_save_artifact(str(legacy_v6_envelope["serialized"])) == legacy_payload, "Previously written v6 integrity envelopes remain readable")
+	var migrated_v7: Dictionary = SaveManager._migrate_to_v7({"version": 6, "health": 100.0})
+	_check(int(migrated_v7.get("version", -1)) == 7 and str(migrated_v7.get("p2_world_snapshot", "missing")) == "", "v6-to-v7 migration adds an explicitly empty P2 world record")
+	var payload_v7 := payload.duplicate(true)
+	payload_v7["version"] = 7
+	payload_v7["p2_world_snapshot"] = ""
+	var artifact_v7: Dictionary = SaveManager._build_integrity_envelope(payload_v7)
+	_check(not artifact_v7.is_empty() and SaveManager._decode_save_artifact(str(artifact_v7["serialized"])) == payload_v7, "New v7 envelopes preserve the P2 world snapshot field");
 
 	print("P2 save integrity checks: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures > 0 else 0)
