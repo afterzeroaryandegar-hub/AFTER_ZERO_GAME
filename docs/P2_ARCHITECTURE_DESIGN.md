@@ -37,7 +37,7 @@ P2 should use a **data-first, deterministic world model** with a controlled glob
 | `WorldEventScheduler` | Eligibility, deterministic event IDs, due-time dispatch and idempotency | P3 encounter/ecology outcomes |
 | `WorldPresentation` | Lighting, ambient presentation and visual transitions | Authoritative world time or gameplay state |
 
-The current `SessionController` remains the lifecycle authority. P2 may introduce focused world services under the world/session boundary, but must not duplicate lifecycle or simulation-clock authority.
+The current `SessionController` is only an MVP objective/reset controller; source inspection does **not** show a complete run/world lifecycle coordinator. The target architecture therefore requires a single lifecycle coordinator boundary (evolve `SessionController` or introduce a narrowly scoped `SessionCoordinator`) that alone authorizes simulation advancement and coordinates world transitions. This is a future integration requirement, not an existing capability. `SimulationClock` remains the sole time authority.
 
 ## 3. Logical runtime composition
 
@@ -310,3 +310,31 @@ These are static repository observations. Godot 4.8 import/parser/runtime/perfor
 ## 15. Detailed data contract reference
 
 The logical field-level contracts for the world manifest, macro model, chunk key/descriptor, persistent chunk delta, entity ownership, world event records, snapshot consistency and required fixtures are maintained in `docs/P2_WORLD_DATA_CONTRACT.md`. This is a companion proposal; it does not fix open numeric or serialization choices.
+
+
+## 13. Source-to-architecture integration audit — 2026-12-23
+
+This addendum distinguishes target architecture from capabilities actually present in the P2 branch source.
+
+### 13.1 Lifecycle ownership
+
+- The current `scripts/session_controller.gd` owns the MVP supply-run objective flag and resets domain services. It does not expose a complete Running/Paused/Loading/Transitioning/Ended lifecycle state machine or world-transition transaction.
+- Therefore, the earlier statement that the current SessionController already owns full lifecycle authority is not a source fact. The target requires one lifecycle coordinator (evolve SessionController or introduce SessionCoordinator) with exclusive authority to enable/disable/reset/restore the SimulationClock and to gate world activation.
+- No second gameplay clock or independent domain-level time progression is permitted.
+
+### 13.2 Save/load integration boundary
+
+- Current `scripts/save_manager.gd` writes P1 save schema v5 and includes `simulation_time_usec` plus `simulation_step_remainder_usec`; it does not contain world identity, generator/catalog versions, macro model, chunk manifest, chunk deltas, or world-event records.
+- Current save capture scans live scene-tree groups for MVP entities. Current restore validates the normalized P1 payload before the first restore call, but then restores several domains sequentially and defers some world-state restoration through `call_deferred`. This is not yet a whole-world isolated restore transaction.
+- P2 must introduce a coordinator-level snapshot/restore protocol that collects data-only snapshots from domain owners, validates the complete combined candidate in isolation, stages the target world, and activates it only after every mandatory restore succeeds. Existing P1 schema v1-v5 migration behavior must remain covered.
+- Do not silently call the next envelope version v6: decide whether the outer envelope and world schema are separate version axes, then document the migration path before implementation.
+
+### 13.3 Clock adapter constraints
+
+- Source inspection confirms `SimulationClock` uses integer microseconds, a one-second simulation quantum, a six-step per-frame cap, normal rate 12, sleep/rest rate 60, and a 500 ms frame-stall emergency pause. P2 must consume emitted fixed steps/current accumulated time and must not bypass these policies.
+- The clock source exposes direct enable/restore/reset methods. Exclusive lifecycle coordination is therefore an architectural invariant to enforce in integration tests, not a guarantee currently enforced by the API surface.
+- Runtime behavior remains unverified because Godot 4.8 has not been executed in this environment.
+
+### 13.4 Required integration gates
+
+Before P2-A closure, the interface/validation matrix in `docs/P2_INTERFACE_VALIDATION_MATRIX.md` must be reviewed alongside this proposal. It records producer/consumer ownership, current source status, failure behavior, and mandatory automated evidence for the P1 clock/save boundary and P3/P4 extension points.
