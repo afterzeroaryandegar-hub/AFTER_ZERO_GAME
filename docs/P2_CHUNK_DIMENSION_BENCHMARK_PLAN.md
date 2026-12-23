@@ -153,3 +153,23 @@ An independent deterministic Python screening run exercised 100,000 generated no
 Static source review of `scenes/neighborhood_blockout.tscn` confirms dimensions are authored as Godot spatial units (for example, a 40-unit road and 7×6-unit buildings), but the project contracts do not establish a validated conversion from those units to intended real-world scale. The existing blockout therefore cannot calibrate chunk dimensions for the full city. The macro fixture also remains explicitly abstract.
 
 **Disposition unchanged:** DB-04 OPEN; no physical chunk dimensions approved. Godot 4.8 runtime, Navigation, scene-instantiation, memory, frame-time, streaming and save/load measurements remain NOT RUN.
+
+
+## Source-scale audit extension — 2026-12-23
+
+A broader source inventory checked the main gameplay scene, player controller, neighborhood blockout, P2 architecture and product/decision contracts. It found a useful **gameplay-relative scale anchor**, but not a physical-world calibration:
+- The player collision capsule is 1.8 Godot spatial units high; the authored player mesh is approximately human-proportioned but is stylized and has no documented real-world calibration.
+- Player movement speed is 4.5 spatial units per simulation second; interaction/attack ranges are authored as 2.0–3.5 units.
+- The main camera is orthogonal with size 18.0; this is a presentation/framing parameter, not a city-scale definition.
+- The current neighborhood scene still contains a single 40×5 road, 40×1.1 sidewalks, and three 7×6 building footprints. The main ground is 40×40 units.
+- The repository contains no P2 macro generator, production city scene, chunk streamer, or world-scale calibration record. P2 architecture explicitly leaves physical chunk dimensions open pending building/Navigation seam prototypes and benchmark evidence.
+
+These values establish internal relative proportions and can support a later traversal/readability fixture, but they do **not** prove that one spatial unit equals one metre or any other real-world distance. Treating the 1.8-unit player capsule as a real human height would be an unapproved assumption. Keep all current DB-04 candidate comparisons in abstract/world units and do not convert them to metres.
+
+### Calibration evidence required before physical-scale approval
+1. Product owner confirms a reference traversal experience (e.g. intended travel duration between the initial districts), without choosing chunk dimensions by implication.
+2. A representative authored 3D sample establishes consistent player, door, vehicle, sidewalk, road-lane and building proportions in the same coordinate convention.
+3. A deterministic macro fixture maps those proportions into connected districts and multiple chunk boundaries, with both positive and negative coordinates.
+4. Candidate chunk widths/depths are compared for geometry/seam correctness and per-chunk object concentration; Godot 4.8 runtime then measures instantiation, Navigation, memory, frame-time, streaming and save/load on the same fixture.
+
+**DB-04 disposition unchanged:** no metre conversion, physical city scale or chunk dimensions are approved. Relative gameplay anchors are source-observed only; runtime calibration and engine measurements remain NOT RUN.
