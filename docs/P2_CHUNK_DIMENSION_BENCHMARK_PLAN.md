@@ -137,3 +137,8 @@ Additional committed fixtures cover diagonal corner crossings, tangent/grid-corn
 The ownership policy is explicit: positive-length segment intervals are assigned by their midpoint using mathematical floor; a segment lying exactly on a grid line is assigned to the positive-side cell on that axis. Rectangle ownership remains half-open. This asymmetry is intentional and must be preserved consistently by any future GDScript implementation. Zero-length segments produce no owned road piece and must be handled as invalid/degenerate source geometry by the producer.
 
 DB-04 remains OPEN. The new clipping representation improves correctness evidence but supplies no physical-scale or performance winner.
+
+
+## Seam identity continuity correction — 2026-12-23
+
+Static review found that connector IDs included the source polyline segment index. That made two adjacent segments of the same road produce different connector IDs at a shared grid-boundary vertex, even though their geometry touched. The implementation now keys seam identity by road ID, seam axis/grid index and the coordinate along the seam, independent of source segment index. A regression fixture covers adjacent source segments meeting on a chunk-grid vertex. This correction is committed, but the exact committed suite has not been executed in this environment; it is not reported as passing. DB-04 remains OPEN and Godot Navigation/Mesh behavior remains unverified.
