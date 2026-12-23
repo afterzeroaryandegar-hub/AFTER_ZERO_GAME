@@ -66,7 +66,7 @@ def sample_authored_catalog():
     constraints=(RouteConstraint("route_residential_commercial","anchor_residential_west","anchor_commercial_east"),
       RouteConstraint("route_residential_industrial","anchor_residential_west","anchor_industrial_north"))
     canonical_anchors=tuple(sorted(anchors,key=lambda x:x.anchor_id))
-    canonical_constraints=tuple(sorted(constraints,key=lambda x:(x.priority,x.constraint_id)))
+    canonical_constraints=tuple(sorted(constraints,key=lambda x:x.constraint_id))
     payload={"anchors":[asdict(x) for x in canonical_anchors],"constraints":[asdict(x) for x in canonical_constraints]}
     return anchors,constraints,"macro_catalog_fixture_v1",hashlib.sha256(canonical_json(payload)).hexdigest()
 
@@ -94,7 +94,7 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
     authored_catalog_version=None,authored_catalog_hash=None)->MacroWorldModel:
     default_anchors,default_constraints,default_version,default_hash=sample_authored_catalog()
     anchors=tuple(sorted(anchors if anchors is not None else default_anchors,key=lambda a:a.anchor_id))
-    constraints=tuple(sorted(constraints if constraints is not None else default_constraints,key=lambda c:(c.priority,c.constraint_id)))
+    constraints=tuple(sorted(constraints if constraints is not None else default_constraints,key=lambda c:c.constraint_id))
     catalog_version=authored_catalog_version or default_version
     catalog_payload={"anchors":[asdict(x) for x in anchors],"constraints":[asdict(x) for x in constraints]}
     calculated_catalog_hash=hashlib.sha256(canonical_json(catalog_payload)).hexdigest()
@@ -121,6 +121,8 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
     for anchor in anchors:
         if not anchor.anchor_id or not anchor.district_id or not anchor.family:
             raise MacroGenerationError("INVALID_ANCHOR_IDENTITY")
+    blocked_soft_pairs={tuple(sorted((item.start_anchor_id,item.end_anchor_id)))
+        for item in constraints if not item.hard and not item.allowed}
     selected=[]; selected_pairs=set(); connected={required[0].anchor_id}
     while len(connected)<len(required):
         candidates=[]
@@ -128,7 +130,8 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
             if a.anchor_id not in connected: continue
             for b in required:
                 if b.anchor_id in connected: continue
-                salt=hashlib.sha256(f"{tie}:{a.anchor_id}:{b.anchor_id}".encode()).hexdigest()
+                if tuple(sorted((a.anchor_id,b.anchor_id))) in blocked_soft_pairs: continue
+                salt=hashlib.sha256(f"{tie}:{min(a.anchor_id,b.anchor_id)}:{max(a.anchor_id,b.anchor_id)}".encode()).hexdigest()
                 candidates.append((abs(a.x-b.x)+abs(a.z-b.z),salt,a.anchor_id,b.anchor_id,a,b))
         if not candidates: raise MacroGenerationError("ROAD_GRAPH_DISCONNECTED")
         *_,a,b=min(candidates)
@@ -148,8 +151,6 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
             if pair not in selected_pairs:
                 selected.append((by[pair[0]],by[pair[1]])); selected_pairs.add(pair)
     # Ensure at least one alternate route exists for the required three-district network.
-    blocked_soft_pairs={tuple(sorted((item.start_anchor_id,item.end_anchor_id)))
-        for item in constraints if not item.hard and not item.allowed}
     core_pairs=[]
     for i,left in enumerate(required):
         for right in required[i+1:]:
@@ -165,17 +166,21 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
     edges={}; adjacency={a.anchor_id:[] for a in anchors}
     for a,b in selected:
         pair=tuple(sorted((a.anchor_id,b.anchor_id))); edge_id=stable_id("road",*pair)
-        bend=(tie ^ int(hashlib.sha256((a.anchor_id+b.anchor_id).encode()).hexdigest()[:8],16))&1
-        points=[[a.x,a.z],[b.x,a.z],[b.x,b.z]] if bend else [[a.x,a.z],[a.x,b.z],[b.x,b.z]]
-        if points[0]==points[-1]: raise MacroGenerationError("ZERO_LENGTH_ROAD",pair)
-        edges[edge_id]={"edge_id":edge_id,"start_node_id":a.anchor_id,"end_node_id":b.anchor_id,"road_class":"arterial","points":points,"constraint_ids":[]}
-        adjacency[a.anchor_id].append(edge_id); adjacency[b.anchor_id].append(edge_id)
+        start=by[pair[0]]; finish=by[pair[1]]
+        bend=(tie ^ int(hashlib.sha256((pair[0]+pair[1]).encode()).hexdigest()[:8],16))&1
+        points=[[start.x,start.z],[finish.x,start.z],[finish.x,finish.z]] if bend else [[start.x,start.z],[start.x,finish.z],[finish.x,finish.z]]
+        points=[point for index,point in enumerate(points) if index==0 or point!=points[index-1]]
+        if len(points)<2: raise MacroGenerationError("ZERO_LENGTH_ROAD",pair)
+        edges[edge_id]={"edge_id":edge_id,"start_node_id":pair[0],"end_node_id":pair[1],"road_class":"arterial","points":points,"constraint_ids":[]}
+        adjacency[pair[0]].append(edge_id); adjacency[pair[1]].append(edge_id)
     expansion=expansion_matches[0]
     nearest=min(required,key=lambda a:(abs(a.x-expansion.x)+abs(a.z-expansion.z),a.anchor_id))
     pair=tuple(sorted((nearest.anchor_id,expansion.anchor_id))); edge_id=stable_id("road",*pair)
-    points=[[nearest.x,nearest.z],[expansion.x,nearest.z],[expansion.x,expansion.z]] if tie&1 else [[nearest.x,nearest.z],[nearest.x,expansion.z],[expansion.x,expansion.z]]
-    edges[edge_id]={"edge_id":edge_id,"start_node_id":nearest.anchor_id,"end_node_id":expansion.anchor_id,"road_class":"expansion_connector","points":points,"constraint_ids":[]}
-    adjacency[nearest.anchor_id].append(edge_id); adjacency[expansion.anchor_id].append(edge_id)
+    start=by[pair[0]]; finish=by[pair[1]]
+    points=[[start.x,start.z],[finish.x,start.z],[finish.x,finish.z]] if tie&1 else [[start.x,start.z],[start.x,finish.z],[finish.x,finish.z]]
+    points=[point for index,point in enumerate(points) if index==0 or point!=points[index-1]]
+    edges[edge_id]={"edge_id":edge_id,"start_node_id":pair[0],"end_node_id":pair[1],"road_class":"expansion_connector","points":points,"constraint_ids":[]}
+    adjacency[pair[0]].append(edge_id); adjacency[pair[1]].append(edge_id)
     for constraint in constraints:
         pair=tuple(sorted((constraint.start_anchor_id,constraint.end_anchor_id)))
         if constraint.allowed:
@@ -223,7 +228,7 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
       "landmark_anchors":tuple(),"road_nodes":tuple(nodes[k] for k in sorted(nodes)),"road_edges":tuple(edges[k] for k in sorted(edges)),
       "expansion_anchors":({"anchor_id":expansion.anchor_id,"x":expansion.x,"z":expansion.z,"continuation":True},),
       "protected_constraints":tuple(sorted(resolved_constraints,key=lambda x:x["constraint_id"])),
-      "generation_provenance":{"generator":generator_version,"catalog_version":catalog_version,"catalog_hash":catalog_hash,"streams":["district_macro","road_topology"],"algorithm_version":2}}
+      "generation_provenance":{"generator":generator_version,"catalog_version":catalog_version,"catalog_hash":catalog_hash,"streams":["district_macro","road_topology"],"algorithm_version":1}}
     digest=hashlib.sha256(canonical_json(base)).hexdigest()
     model=MacroWorldModel(**base,canonical_model_hash=digest)
     validate_model(model)
