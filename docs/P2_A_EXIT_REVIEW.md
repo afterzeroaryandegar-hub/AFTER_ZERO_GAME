@@ -105,3 +105,8 @@ Created `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` with the concrete lifecycle st
 ## CI blocker tracking — 2026-12-23
 
 Created GitHub issue #2, `CI infrastructure: P2 Actions jobs fail before first step`, to track the repeated Actions runner/provisioning failures and prevent them from being misclassified as Godot test failures. Latest observed run: `51384427066`; job `158762362929`; no step summaries and no logs URL.
+
+
+## Entity ownership and event durability design update — 2026-12-23
+
+Created `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` (blob `21613642fd02ae9f34cdce1c55384ee8531d7069`). DB-08 is CLOSED at logical-contract level: world-level canonical entity registry, chunk-derived spatial indexes. DB-14 is CLOSED at logical-contract level: producer mutation+outbox commit together and consumer domain effect+inbox receipt commit atomically; delivery remains at-least-once. Physical registry/event storage layout, compaction, batching and performance remain OPEN under DB-09/DB-11/DB-14 implementation gates. EO-001..EO-016 are required fixtures, not executed tests. P2-A remains IN PROGRESS.
