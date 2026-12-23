@@ -42,6 +42,7 @@ var spawn_position: Vector3
 func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	spawn_position = global_position
+	add_to_group("player")
 	HealthAuthority.player_died.connect(_die)
 	_configure_input()
 	camera.look_at(global_position + Vector3(0.0, 0.65, 0.0), Vector3.UP)
@@ -131,6 +132,16 @@ func take_damage(amount: int, blockable: bool = true) -> void:
 		interaction_message = "DAMAGE TAKEN: %d" % roundi(applied_damage)
 
 
+func receive_injury_event(event_id: String, family: String, severity: String, location: String) -> bool:
+	if is_dead or event_id.is_empty():
+		return false
+	var injury_id: String = InjurySystem.add_injury(event_id, family, severity, location)
+	if injury_id.is_empty():
+		return false
+	interaction_message = "%s INJURY  •  %s" % [severity.to_upper(), family.to_upper()]
+	return true
+
+
 func receive_zombie_bite(event_id: String) -> void:
 	if is_dead or event_id.is_empty():
 		return
@@ -139,7 +150,7 @@ func receive_zombie_bite(event_id: String) -> void:
 	interaction_message = "ZOMBIE BITE  •  INFECTION RISK"
 
 
-func restore_stat(stat_name: StringName, amount: float) -> bool: StringName, amount: float) -> bool:
+func restore_stat(stat_name: StringName, amount: float) -> bool:
 	if is_dead or amount <= 0.0:
 		return false
 
@@ -222,6 +233,23 @@ func _try_interact() -> void:
 		nearest_safehouse.call("interact", self)
 		return
 
+	var nearest_water_source: Node3D
+	var water_distance: float = SCAVENGE_RANGE
+	for candidate in get_tree().get_nodes_in_group("contaminated_water_sources"):
+		if not (candidate is Node3D) or not candidate.has_method("drink"):
+			continue
+		var source := candidate as Node3D
+		if bool(source.get("consumed")):
+			continue
+		var distance: float = global_position.distance_to(source.global_position)
+		if distance <= water_distance:
+			water_distance = distance
+			nearest_water_source = source
+	if is_instance_valid(nearest_water_source):
+		var drank: bool = bool(nearest_water_source.call("drink", self))
+		interaction_message = "CONTAMINATED WATER  •  ILLNESS RISK" if drank else "THIRST IS ALREADY FULL"
+		return
+
 	var nearest_container: Node3D
 	var nearest_searched_container: Node3D
 	var container_distance: float = SCAVENGE_RANGE
@@ -285,7 +313,7 @@ func _try_safehouse_action(method_name: String) -> void:
 		interaction_message = "SAFEHOUSE TREATMENT AREA REQUIRED"
 
 
-func _consume_inventory_item(item_id: StringName, stat_name: StringName, restore_amount: float) -> void: StringName, stat_name: StringName, restore_amount: float) -> void:
+func _consume_inventory_item(item_id: StringName, stat_name: StringName, restore_amount: float) -> void:
 	if is_dead or InventoryManager.get_count(item_id) <= 0:
 		interaction_message = "NO %s IN INVENTORY" % String(item_id).to_upper()
 		return
