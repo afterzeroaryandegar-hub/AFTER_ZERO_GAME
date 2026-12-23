@@ -1,6 +1,6 @@
 # AFTER ZERO — Build Status
 
-**Current milestone:** First 3D foundation  
+**Current milestone:** P1 survival implementation — source integration in progress  
 **Engine baseline:** Godot 4.8 (user-confirmed installed version)  
 **Initial renderer:** Compatibility — provisional low-overhead choice; not yet benchmark-approved  
 **Production branch:** `production/first-playable-foundation`
@@ -536,3 +536,28 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Added `tests/p1_foundation_test.gd` for fixed-step/remainder, 12x/60x rates, pause freeze, emergency stall, fractional Health and idempotency; added it to the Godot 4.8 workflow ahead of the existing smoke suite.
 - This is a partial P1 implementation milestone, not P1 completion. SurvivalState (fatigue/environment/general illness), injury, zombie infection/encounter, treatment, schema v5 migration/atomic restore, cross-system integration and full QA remain outstanding.
 - Godot runtime tests have **NOT RUN** in this environment. The new workflow is configured but its result is not yet available. P1 remains OPEN; P0 remains OPEN / ENVIRONMENT-BLOCKED and is intentionally not being worked in this phase.
+
+
+## P1 implementation milestone — 2026-12-23
+
+The following P1 source systems have now been added on `production/first-playable-foundation`:
+
+- **P1-A:** authoritative fixed-step SimulationClock (12x active / 60x rest-sleep, one-second simulation quantum, six-step frame cap, pause freeze, focus-loss auto-pause/no-auto-resume, >500ms emergency pause); Save schema v5; deterministic v1–v4 migration with legacy simulation time/remainder reset to zero; validation-before-restore and atomic temporary-file/backup replacement.
+- **P1-B:** centralized SurvivalState for hunger/thirst/fatigue/environmental exposure/general illness; approved drain/rest/sleep/recovery rates; ambient temperature exposure modifiers and thresholds; general-illness stage progression, recovery and medicine; safehouse rest/sleep actions; activity penalties and HUD warnings.
+- **P1-C:** persistent independent injury cases; approved wound/bite, blunt-trauma and burn damage rates; fractional Health damage; location-specific movement/weapon-use effects; bite wounds stop bleeding when valid physical treatment begins; critical rescue ETA uses current Health divided by combined active periodic damage rate.
+- **P1-D:** encounter contributor tracking with ten continuous safe in-game seconds to close; zombie attacks now emit bite events; unresolved bite count drives suspicious/active/critical infection; active and critical deadlines/warnings; special anti-infection medicine remains separate from physical bite-wound treatment.
+- **P1-E:** independent background treatment records; approved injury and doctor-infection durations; facility/doctor multiplicative reductions; separate general medicine and zombie anti-infection medicine actions; safehouse treatment interaction.
+- **P1-F:** v5 persistence includes simulation clock/remainder, SurvivalState, injuries, infection case/event IDs, active treatments and medical support state. Existing smoke tests were updated and a separate P1 foundation suite was added. The tests have **NOT RUN**.
+
+### Remaining implementation/integration gaps
+
+- No live world-climate/weather producer currently calls `SurvivalState.set_environment_snapshot`; exposure logic is implemented but actual in-world temperature/weather inputs are not wired.
+- No contaminated-water source currently calls `expose_to_contaminated_water`; the illness case API and progression are implemented.
+- `doctor_present` and medical facility level are persisted/configurable, but a doctor NPC/rescue path and in-world medical-facility upgrade loop are not yet implemented.
+- General medicine and zombie anti-infection medicine are accepted inventory items and have use actions, but no world loot/pickup sources have been added.
+- Impact/burn injury APIs and damage rates exist; current gameplay event production creates bite wounds from zombie attacks, while blunt-trauma and burn event producers remain to be integrated.
+- The current basic zombie bite creates a minor wound at the non-function-specific `other` location as a conservative prototype default; this mapping remains a balance/design assumption, not a separately approved DEC.
+- Runtime import/parser, scene launch, P1 tests, full smoke suite, save/load execution, Windows export and performance/stability remain **NOT RUN / NOT VERIFIED**. No Godot binary is installed in this execution environment, and GitHub Actions has no run result for the current head; the previously reported Actions runner/quota blocker remains.
+- P0 remains **OPEN / ENVIRONMENT-BLOCKED** and is intentionally not being worked before P1 completion.
+
+P1 is **NOT COMPLETE**. The above records source implementation, not runtime acceptance or release readiness.
