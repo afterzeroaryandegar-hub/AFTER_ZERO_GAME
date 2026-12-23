@@ -49,9 +49,15 @@ func complete_restore(generation: int) -> bool:
 func abort_restore(generation: int) -> bool:
 	if generation != restore_generation_id or lifecycle == Lifecycle.ACTIVE:
 		return false
+	var commit_started: bool = lifecycle == Lifecycle.COMMITTING
 	lifecycle = Lifecycle.RESTORE_FAILED
-	lifecycle = Lifecycle.ACTIVE
-	SimulationClock.set_simulation_enabled(_clock_was_enabled)
+	if commit_started:
+		# A partially committed candidate must never resume as an active world.
+		lifecycle = Lifecycle.NO_ACTIVE_WORLD
+		SimulationClock.set_simulation_enabled(false)
+	else:
+		lifecycle = Lifecycle.ACTIVE
+		SimulationClock.set_simulation_enabled(_clock_was_enabled)
 	return true
 
 
