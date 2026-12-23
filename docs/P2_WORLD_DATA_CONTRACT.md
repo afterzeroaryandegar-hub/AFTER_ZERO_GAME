@@ -229,3 +229,8 @@ See `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` for the selected 128-bit seed 
 ## Canonical macro snapshot policy — 2026-12-23
 
 The generated macro world is stored as authoritative immutable per-world data after world creation: district/region anchors, global road topology, landmark and portal references, expansion corridors and stable macro IDs. The snapshot records generator/content provenance and a canonical integrity hash. Loading restores and validates the stored macro model; it does not silently regenerate it under a newer generator. Changes require an explicit versioned migration or a fail-closed incompatibility result. This closes DB-03 at logical-contract level; physical serialization size, integrity granularity and recovery remain under DB-09/DB-10.
+
+
+## Persistence record and integrity contract reference — 2026-12-23
+
+See `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` for the logical world record decomposition and DB-10 SHA-256 integrity scheme. The decomposition separates manifest, macro snapshot, sparse chunk deltas, world entity registry, durable event records, coordinator/session snapshot and recovery metadata. Physical storage alternatives remain benchmark-open; no runtime or power-loss guarantee is claimed.
