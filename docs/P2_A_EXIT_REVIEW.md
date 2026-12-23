@@ -83,3 +83,8 @@ P2-A may exit only when:
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
 - P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
 - User manual testing remains reserved for the first deliverable build.
+
+
+## Restore coordinator design update — 2026-12-23
+
+Created `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` with the concrete lifecycle state machine, validate/prepare/commit participant API, restore generation cancellation rules, clock/event activation barrier, snapshot protocol, typed failures and RC-001..RC-014 fixtures. This closes the logical restore/snapshot barrier design for DB-18. It does not resolve physical persistence layout (DB-09/DB-14), implement the coordinator, or close P2-A. Current P1 SaveManager still violates the contract and requires refactoring.
