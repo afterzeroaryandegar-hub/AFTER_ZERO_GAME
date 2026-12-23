@@ -245,6 +245,9 @@ func _capture_live_restore_state(player: Node3D) -> Dictionary:
 
 func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> void:
 	var clock_was_enabled: bool = bool(prior["clock_snapshot"]["simulation_enabled"])
+	# Candidate-state notifications must not escape after rollback; only restored-state
+	# notifications are retained for publication when rollback reactivates the world.
+	WorldSessionCoordinator.discard_pending_notifications()
 	var ok: bool = true
 	# Roll back in reverse commit order; restore the clock last.
 	ok = _restore_world_state(prior) and ok
