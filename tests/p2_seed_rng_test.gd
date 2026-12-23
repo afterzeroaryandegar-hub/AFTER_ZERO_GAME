@@ -15,6 +15,9 @@ func _run() -> void:
 	_check(P2SeedRng.parse_seed(seed_hex.to_upper()).is_empty(), "Uppercase seed text is rejected as noncanonical")
 	_check(P2SeedRng.parse_seed("0001").is_empty(), "Short seed text is rejected")
 
+	_check(P2SeedRng.parse_seed("0000000000000000000000000000000g").is_empty(), "Non-hexadecimal seed text is rejected")
+	_check(P2SeedRng.next_u32({"derivation_version": 1, "state": [0, 0, 0, 0]}) == -1, "All-zero xoshiro state is rejected")
+
 	var stream: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "district_macro", "region_root")
 	_check(str(stream.get("digest", "")) == "c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983", "Canonical SHA-256 stream digest matches the normative vector")
 	_check(stream.get("state", []) == [0xC98AB19B, 0x114A027C, 0xB7A4F265, 0xD85945B0], "xoshiro128** initial state matches the normative vector")
@@ -24,6 +27,14 @@ func _run() -> void:
 		actual.append(P2SeedRng.next_u32(stream))
 	_check(actual == expected, "First eight xoshiro128** outputs match the normative vector")
 
+	var district_stream: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "district_macro")
+	var district_stream_reference: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "district_macro")
+	var unrelated_stream: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "loot_distribution")
+	for index in range(64):
+		P2SeedRng.next_u32(unrelated_stream)
+	_check(district_stream["state"] == district_stream_reference["state"], "Subsystem draw counts do not perturb independent streams")
+	_check(district_stream["digest"] != unrelated_stream["digest"], "Different subsystem keys derive independent stream states")
+
 	var bounded_stream: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "bounded_test")
 	var bounded_values_valid: bool = true
 	for index in range(256):
@@ -32,6 +43,9 @@ func _run() -> void:
 			bounded_values_valid = false
 	_check(bounded_values_valid, "Rejection-sampled bounded integers remain within the requested interval")
 	_check(P2SeedRng.bounded_int(bounded_stream, 0) == -1, "Invalid bounded integer range is rejected")
+
+	_check(P2SeedRng.weighted_choice(weighted_a, [{"id": "duplicate", "weight": 1}, {"id": "duplicate", "weight": 2}]).is_empty(), "Weighted choice rejects duplicate stable IDs")
+	_check(P2SeedRng.chunk_coordinate(0.0, 0.0) == P2SeedRng.INVALID_COORDINATE, "Invalid chunk dimensions return the explicit invalid-coordinate sentinel")
 
 	var candidates_a: Array = [{"id": "alpha", "weight": 2}, {"id": "beta", "weight": 3}, {"id": "gamma", "weight": 5}]
 	var candidates_b: Array = [{"id": "gamma", "weight": 5}, {"id": "alpha", "weight": 2}, {"id": "beta", "weight": 3}]
