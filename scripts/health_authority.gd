@@ -11,6 +11,8 @@ var _last_periodic_event_usec: Dictionary = {}
 
 
 func set_health(value: float) -> void:
+	if not is_finite(value):
+		return
 	var previous: float = current_health
 	current_health = clampf(value, 0.0, MAX_HEALTH)
 	if not is_equal_approx(previous, current_health):
@@ -20,7 +22,7 @@ func set_health(value: float) -> void:
 
 
 func apply_damage(event_id: String, amount: float, source: StringName = &"unknown") -> float:
-	if event_id.is_empty() or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
+	if event_id.is_empty() or not is_finite(amount) or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
 		return 0.0
 	_applied_event_ids[event_id] = true
 	var previous: float = current_health
@@ -34,7 +36,7 @@ func apply_damage(event_id: String, amount: float, source: StringName = &"unknow
 
 
 func apply_periodic_damage(source_id: String, timestamp_usec: int, amount: float, source: StringName = &"periodic") -> float:
-	if source_id.is_empty() or timestamp_usec < 0 or amount <= 0.0:
+	if source_id.is_empty() or timestamp_usec < 0 or not is_finite(amount) or amount <= 0.0:
 		return 0.0
 	var last_timestamp: int = int(_last_periodic_event_usec.get(source_id, -1))
 	if timestamp_usec <= last_timestamp or current_health <= 0.0:
@@ -51,7 +53,7 @@ func apply_periodic_damage(source_id: String, timestamp_usec: int, amount: float
 
 
 func apply_healing(event_id: String, amount: float, source: StringName = &"unknown") -> float:
-	if event_id.is_empty() or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
+	if event_id.is_empty() or not is_finite(amount) or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
 		return 0.0
 	_applied_event_ids[event_id] = true
 	var previous: float = current_health
@@ -72,6 +74,7 @@ func reset() -> void:
 func restore(value: float) -> bool:
 	if not is_finite(value) or value < 0.0 or value > MAX_HEALTH:
 		return false
+	var previous: float = current_health
 	_applied_event_ids.clear()
 	_last_periodic_event_usec.clear()
 	current_health = value
