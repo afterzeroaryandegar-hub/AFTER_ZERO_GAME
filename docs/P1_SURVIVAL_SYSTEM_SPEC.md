@@ -226,3 +226,14 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - A zombie-bite wound links to a separate infection case. Starting valid treatment for the wound stops bleeding from that injury, but does not treat, clear or suppress the linked infection.
 - Independent injury cases retain independent treatment and progression. DEC-045–051 treatment eligibility, doctor/location requirements, background progression and base durations are unchanged.
 - Recovery timing/conditions and critical-injury rescue windows remain open. Design approved only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
+
+
+## DEC-088 — Critical injury rescue and death condition (approved, 2026-12-23)
+- A critical injury immediately creates an emergency state and a prominent, actionable warning; critical injury does not itself trigger instant death.
+- No fixed or universal death timer is used. Rescue opportunity is conditional on the player's current Health and the combined active Health-damage rate: estimated time to death = current Health / total active damage rate, where a meaningful estimate is available.
+- Death occurs only when centralized Health reaches zero. Injury cases do not run independent death timers; all damage remains centralized and idempotent.
+- Existing wound/bite bleeding rates remain governed by DEC-087. Starting valid treatment for a wound stops bleeding from that wound, without treating or suppressing a linked zombie infection.
+- Rescue actions include stopping/removing the hazard, using available medical assistance, reaching a shelter, or receiving survivor assistance. Rescue is not guaranteed.
+- Blunt-trauma and burn Health-damage rates are not yet defined; therefore, a reliable time-to-death estimate for cases involving those damage sources remains unavailable until separate rates are approved.
+- DEC-088 clarifies DEC-024 and does not replace existing injury treatment requirements or the centralized Health authority.
+- Status: DESIGN CONFIRMED; implementation, automated tests, balancing and Godot runtime verification have not been performed. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
