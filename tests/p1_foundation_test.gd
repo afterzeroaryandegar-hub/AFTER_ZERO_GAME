@@ -104,7 +104,7 @@ func _run() -> void:
 	_check(str(SurvivalState.general_illness["severity"]) == "critical", "Untreated serious illness advances after twenty-four additional in-game hours")
 	SimulationClock.simulation_time_usec = 84 * 3_600_000_000
 	var health_before_critical_damage: float = HealthAuthority.current_health
-	SurvivalState._on_simulation_step(1_000_000)
+	SurvivalState._on_simulation_step(3_600_000_000)
 	_check(HealthAuthority.current_health < health_before_critical_damage, "Critical illness begins ongoing Health damage after its forty-eight-hour response window")
 
 	SurvivalState.reset()
