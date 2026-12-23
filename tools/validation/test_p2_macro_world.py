@@ -216,10 +216,12 @@ class MacroFixtures(unittest.TestCase):
     def test_MAC017_landmarks_are_canonical_and_validated(self):
         landmark = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial",
                     "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
-        model = generate_macro_world("w", SEED, landmarks=(landmark,))
+        landmark_b = {"landmark_id": "landmark_market", "district_id": "district_commercial",
+                      "archetype_id": "building.market", "x": 7.5, "z": 2.0}
+        model = generate_macro_world("w", SEED, landmarks=(landmark, landmark_b))
         self.assertEqual(model.macro_schema_version, 2)
-        self.assertEqual(model.landmark_anchors, (landmark,))
-        reverse = generate_macro_world("w", SEED, landmarks=(landmark,))
+        self.assertEqual(model.landmark_anchors, (landmark, landmark_b))
+        reverse = generate_macro_world("w", SEED, landmarks=(landmark_b, landmark))
         self.assertEqual(model.canonical_model_hash, reverse.canonical_model_hash)
         with self.assertRaises(MacroGenerationError) as error:
             generate_macro_world("w", SEED, landmarks=(
