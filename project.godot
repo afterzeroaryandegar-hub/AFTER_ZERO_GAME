@@ -16,6 +16,8 @@ HealthAuthority="*res://scripts/health_authority.gd"
 SimulationClock="*res://scripts/simulation_clock.gd"
 SurvivalState="*res://scripts/survival_state.gd"
 InjurySystem="*res://scripts/injury_system.gd"
+EncounterCoordinator="*res://scripts/encounter_coordinator.gd"
+ZombieInfectionSystem="*res://scripts/zombie_infection_system.gd"
 SessionController="*res://scripts/session_controller.gd"
 SaveManager="*res://scripts/save_manager.gd"
 
