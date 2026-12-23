@@ -110,3 +110,8 @@ These are required future tests, not implemented or executed evidence.
 Still open: exact supported-version retention windows; whether old generator versions ship with the game or rely on stored macro/base snapshots; the minimum snapshot completeness required to retire an old generator; catalog remap governance; quarantine storage/inspection UX; backup retention and cleanup; and whether a user-approved destructive reset is ever offered.
 
 This policy narrows unsafe behavior but does not close DB compatibility decisions or P2-A. Numeric version IDs, physical serialization format, and user-facing recovery behavior remain unapproved. Godot 4.8 runtime, migration tests and performance have not been executed in this environment.
+
+
+## Deterministic generation conformance reference — 2026-12-23
+
+See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
