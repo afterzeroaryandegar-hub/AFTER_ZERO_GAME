@@ -374,6 +374,16 @@ func _run_tests() -> void:
 		var invalid_p1_v5: Dictionary = migrated_v4.duplicate(true)
 		invalid_p1_v5["p1_survival"]["fatigue"] = 101.0
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_p1_v5)), "Save schema v5 rejects invalid P1 survival state")
+		for remainder_key in ["hunger_damage_remainder", "thirst_damage_remainder", "exposure_damage_remainder", "illness_damage_remainder"]:
+			var invalid_remainder_v5: Dictionary = migrated_v4.duplicate(true)
+			invalid_remainder_v5["p1_survival"][remainder_key] = 1.0
+			_check(not bool(save_manager.call("_is_compatible_payload", invalid_remainder_v5)), "Save schema v5 rejects out-of-range fractional remainder: " + remainder_key)
+		var invalid_recovery_v5: Dictionary = migrated_v4.duplicate(true)
+		invalid_recovery_v5["p1_survival"]["general_illness"] = {"case_id": "illness_fixture", "severity": "mild", "stage_started_at_usec": 0, "critical_started_at_usec": 0, "recovery_remaining_usec": 12 * 3_600_000_000 + 1, "recovery_started": true, "medicine_active": false, "contamination_active": false}
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_recovery_v5)), "Save schema v5 rejects illness recovery duration beyond its severity maximum")
+		var future_illness_timestamp_v5: Dictionary = migrated_v4.duplicate(true)
+		future_illness_timestamp_v5["p1_survival"]["general_illness"] = {"case_id": "illness_future", "severity": "mild", "stage_started_at_usec": 1, "critical_started_at_usec": 0, "recovery_remaining_usec": 0, "recovery_started": false, "medicine_active": false, "contamination_active": true}
+		_check(not bool(save_manager.call("_validate_p1_cross_references", future_illness_timestamp_v5)), "Save cross-reference validation rejects illness timestamps later than simulation time")
 		var orphan_treatment_v5: Dictionary = migrated_v4.duplicate(true)
 		orphan_treatment_v5["p1_treatments"] = [{"id": "orphan", "target_type": "injury", "target_id": "missing", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}]
 		_check(not bool(save_manager.call("_is_compatible_payload", orphan_treatment_v5)), "Save schema v5 rejects active treatments without a matching injury case")
