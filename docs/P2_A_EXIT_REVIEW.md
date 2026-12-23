@@ -50,7 +50,7 @@ These are architectural requirements/proposals, not implemented capabilities.
 
 | Gate | Decision IDs | Required evidence | Blocks |
 |---|---|---|---|
-| Deterministic identity and RNG | DB-01, DB-02, DB-05 | canonical encoding, golden vectors, negative-coordinate fixtures, stream-isolation tests | P2-B |
+| Deterministic identity and RNG | DB-01, DB-02, DB-05 | GDScript implementation and execution of SRNG-001..SRNG-014; logical contracts are specified | P2-B |
 | Macro graph and authoring split | DB-16, DB-17 | connected three-district fixtures, alternate routes, sample footprint/readability review | P2-B scale approval |
 | Chunk geometry and lifecycle | DB-04, DB-06, DB-07, DB-11 | Godot 4.8 seam/navigation prototype, cancellation/thread-safety, frame-time and memory measurements | P2-D / P2-G |
 | Persistent entity ownership and storage | DB-03, DB-08, DB-09, DB-10 | registry/index consistency fixtures, save/load latency, write amplification, corruption isolation and recovery | P2-D |
@@ -88,3 +88,8 @@ Created `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` with the concrete lifecycle st
 ## Entity ownership and event durability design update — 2026-12-23
 
 Created `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` (blob `21613642fd02ae9f34cdce1c55384ee8531d7069`). DB-08 is CLOSED at logical-contract level: world-level canonical entity registry, chunk-derived spatial indexes. DB-14 is CLOSED at logical-contract level: producer mutation+outbox commit together and consumer domain effect+inbox receipt commit atomically; delivery remains at-least-once. Physical registry/event storage layout, compaction, batching and performance remain OPEN under DB-09/DB-11/DB-14 implementation gates. EO-001..EO-016 are required fixtures, not executed tests. P2-A remains IN PROGRESS.
+
+
+## Seed/RNG/coordinate design update — 2026-12-23
+
+Created `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` (blob `56c6ee04fdd3ca53d5eaf1a904ba736db080b581`). DB-01 is logically set to a 128-bit seed encoded as 16 bytes/32 lowercase hex characters; DB-02 to SHA-256 domain-separated subsystem streams with xoshiro128**; DB-05 to a world-global X/Z origin with signed chunk coordinates and mathematical floor. The normative golden vector and SRNG-001..SRNG-014 are defined. These decisions are not implemented or runtime-tested. DB-04 chunk dimensions remain open. P2-A remains IN PROGRESS.
