@@ -17,7 +17,7 @@ func add_item(item_id: StringName, quantity: int = 1) -> int:
 	if added <= 0:
 		return 0
 	items[key] = current + added
-	inventory_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"inventory_changed", [])
 	return added
 
 
@@ -33,7 +33,7 @@ func remove_item(item_id: StringName, quantity: int = 1) -> bool:
 		items.erase(key)
 	else:
 		items[key] = remaining
-	inventory_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"inventory_changed", [])
 	return true
 
 
@@ -43,7 +43,7 @@ func get_count(item_id: StringName) -> int:
 
 func clear() -> void:
 	items.clear()
-	inventory_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"inventory_changed", [])
 
 
 func snapshot() -> Dictionary:
@@ -71,5 +71,5 @@ func restore_snapshot(data: Variant) -> bool:
 		if amount > 0:
 			restored[String(key)] = amount
 	items = restored
-	inventory_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"inventory_changed", [])
 	return true
