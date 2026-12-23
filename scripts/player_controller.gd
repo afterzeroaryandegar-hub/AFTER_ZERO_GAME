@@ -3,7 +3,8 @@ extends CharacterBody3D
 
 const MOVE_SPEED: float = 4.5
 const MAX_HEALTH: int = 100
-const const SCAVENGE_RANGE: float = 2.25
+const SCAVENGE_RANGE: float = 2.25
+const MAX_SURVIVAL_STAT: float = 100.0
 const SAFEHOUSE_RANGE: float = 3.5
 const ATTACK_RANGE: float = 2.0
 const ATTACK_DAMAGE: int = 35
@@ -33,8 +34,6 @@ var thirst: float:
 var interaction_message: String = ""
 var is_dead: bool = false
 var is_blocking: bool = false
-var hunger_damage_remainder: float = 0.0
-var thirst_damage_remainder: float = 0.0
 var _damage_event_sequence: int = 0
 var attack_cooldown: float = 0.0
 var spawn_position: Vector3
@@ -97,8 +96,9 @@ func _physics_process(delta: float) -> void:
 		right * input_vector.x + forward * -input_vector.y
 	).normalized()
 
-	velocity.x = move_direction.x * MOVE_SPEED
-	velocity.z = move_direction.z * MOVE_SPEED
+	var activity_multiplier: float = SurvivalState.get_activity_multiplier()
+	velocity.x = move_direction.x * MOVE_SPEED * activity_multiplier
+	velocity.z = move_direction.z * MOVE_SPEED * activity_multiplier
 
 	if move_direction.length_squared() > 0.001:
 		body_mesh.rotation.y = atan2(move_direction.x, move_direction.z)
@@ -280,8 +280,6 @@ func _try_upgrade_shelter() -> void:
 
 func _restart_run() -> void:
 	get_tree().paused = false
-	HealthAuthority.reset()
-	SimulationClock.reset_clock()
 	SaveManager.clear_save_data()
 	SessionController.reset_run()
 	get_tree().reload_current_scene()
