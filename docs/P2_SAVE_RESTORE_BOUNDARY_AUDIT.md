@@ -73,3 +73,8 @@ The following are P2 integration requirements, not tests claimed to exist or to 
 This audit strengthens the existing architecture and interface matrix. It does not close P2-A. Remaining decisions include the combined snapshot boundary, migration/compatibility policy, durable event inbox/outbox layout, macro-model persistence, entity ownership transfer, seed/RNG, chunk geometry and city scale. Those decisions remain OPEN until evidence and any required product approval exist.
 
 P0 runtime validation remains OPEN / ENVIRONMENT-BLOCKED. P1 runtime acceptance remains OPEN / NOT ACCEPTED. Godot 4.8 execution and all runtime fixtures remain unverified in this environment.
+
+
+## Version compatibility policy reference — 2026-12-23
+
+See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compatibility matrix, independent version axes, staged migration ordering, generator/catalog compatibility rules, downgrade/backup safeguards and VC-001..VC-012 required fixtures. This is a technical proposal; version retention, old-generator support, quarantine UX and destructive recovery behavior remain open. No runtime validation is claimed.
