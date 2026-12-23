@@ -6,6 +6,7 @@ from p2_chunk_world import (
     ChunkKey,
     ChunkLifecycleCoordinator,
     ChunkValidationError,
+    WorldPersistenceStore,
     apply_chunk_delta,
     build_entity_spatial_index,
     chunk_bounds,
@@ -232,6 +233,89 @@ class ChunkWorldFixtures(unittest.TestCase):
             self.assertTrue(coordinator.transition(key, token, stage))
         self.assertFalse(coordinator.cancel_load(key, token))
         self.assertTrue(coordinator.transition(key, token, "UNLOADED"))
+
+
+    def test_chunk_unload_reload_preserves_committed_delta(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        key = ChunkKey(0, 0)
+        store.load_chunk(key, 4, 4)
+        candidate = empty_chunk_delta(key)
+        candidate["revision"] = 1
+        candidate["mutations"] = [
+            {"mutation_id": "container_01", "mutation_type_id": "container", "state_schema_version": 1, "payload": {"opened": True}}
+        ]
+        candidate = seal_chunk_delta(candidate)
+        store.commit_delta(key, candidate, 0)
+        self.assertTrue(store.unload_chunk(key))
+        reloaded = store.load_chunk(key, 4, 4)
+        self.assertTrue(reloaded["mutations_by_id"]["container_01"]["payload"]["opened"])
+
+    def test_world_snapshot_round_trip_preserves_macro_chunks_and_deltas(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        key = ChunkKey(0, 0)
+        store.load_chunk(key, 4, 4)
+        candidate = empty_chunk_delta(key)
+        candidate["revision"] = 1
+        candidate["last_simulation_time_usec"] = 500
+        candidate = seal_chunk_delta(candidate)
+        store.commit_delta(key, candidate, 0)
+        raw = store.snapshot()
+        restored = WorldPersistenceStore.restore_snapshot(
+            raw, expected_world_id="fixture-world",
+            expected_macro_hash=self.macro.canonical_model_hash,
+        )
+        self.assertEqual(restored.snapshot(), raw)
+        self.assertEqual(restored.deltas["0,0"]["revision"], 1)
+        self.assertEqual(restored.load_chunk(key, 4, 4)["last_simulation_time_usec"], 500)
+
+    def test_world_snapshot_integrity_detects_tampering(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.load_chunk(ChunkKey(0, 0), 4, 4)
+        raw = store.snapshot()
+        tampered = raw.replace(b'"snapshot_revision":0', b'"snapshot_revision":1')
+        with self.assertRaises(ChunkValidationError):
+            WorldPersistenceStore.restore_snapshot(tampered)
+
+    def test_world_snapshot_restore_rejects_expected_identity_mismatch(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        raw = store.snapshot()
+        with self.assertRaises(ChunkValidationError):
+            WorldPersistenceStore.restore_snapshot(raw, expected_world_id="other-world")
+        with self.assertRaises(ChunkValidationError):
+            WorldPersistenceStore.restore_snapshot(raw, expected_macro_hash="0" * 64)
+
+    def test_stored_descriptor_rejects_changed_chunk_dimensions(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        key = ChunkKey(0, 0)
+        store.load_chunk(key, 4, 4)
+        with self.assertRaises(ChunkValidationError):
+            store.load_chunk(key, 8, 8)
+
+    def test_world_entity_registry_snapshot_rebuilds_derived_index(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.register_entity({
+            "world_id": "fixture-world", "entity_id": "persistent_zombie",
+            "entity_type_id": "zombie", "entity_schema_version": 1,
+            "state_revision": 0, "position": [-0.1, 0.0, 0.0],
+        }, 10, 10)
+        restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
+        self.assertEqual(restored.entity_spatial_index, {})
+        index = restored.rebuild_entity_index(10, 10)
+        self.assertIn("-1,0", index)
+        self.assertEqual(index["-1,0"][0]["entity_id"], "persistent_zombie")
+
+    def test_cross_chunk_entity_move_survives_world_snapshot(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.register_entity({
+            "world_id": "fixture-world", "entity_id": "persistent_vehicle",
+            "entity_type_id": "vehicle", "entity_schema_version": 1,
+            "state_revision": 2, "position": [-0.1, 0.0, 0.0],
+        }, 10, 10)
+        store.move_entity("persistent_vehicle", 2, [10.1, 0.0, 0.0], 10, 10)
+        restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
+        self.assertEqual(restored.entity_registry["persistent_vehicle"]["state_revision"], 3)
+        self.assertEqual(restored.entity_registry["persistent_vehicle"]["position"], [10.1, 0.0, 0.0])
+        self.assertIn("1,0", restored.rebuild_entity_index(10, 10))
 
 
 if __name__ == "__main__":
