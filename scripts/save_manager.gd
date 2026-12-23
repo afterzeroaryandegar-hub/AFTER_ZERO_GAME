@@ -224,7 +224,10 @@ func _read_payload(path: String) -> Variant:
 
 func _read_normalized_payload(path: String) -> Variant:
 	var payload: Variant = _read_payload(path)
-	if not _is_compatible_payload(payload):
+	if not (payload is Dictionary):
+		return null
+	var source_version: Variant = payload.get("version", null)
+	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, SAVE_VERSION]:
 		return null
 	var normalized: Dictionary = _migrate_to_v5(payload)
 	return normalized if _is_compatible_payload(normalized) else null
