@@ -156,3 +156,8 @@ See `docs/P2_A_EXIT_REVIEW.md` for the consolidated source-backed exit review. D
 **DB-05:** world-global X/Z grid anchored at (0,0), signed integer chunk coordinates and mathematical floor for negative positions. Physical chunk dimensions remain DB-04 OPEN.
 
 These are logical technical decisions; they do not claim a GDScript implementation or cross-platform execution. Golden-vector and engine integration fixtures are mandatory before generator use.
+
+
+## Independent RNG reference verification — 2026-12-23
+
+Added `tools/validation/verify_p2_rng_vectors.py` (blob `b8e50a4120426b8764120edf07e54086c8708ec5`) as a standard-library-only reference verifier. Executed its canonical SHA-256/xoshiro128** vector and negative-coordinate floor cases independently in the current Python environment: all expected digest/state/output values matched. This verifies the reference vector and Python contract only; it does not certify GDScript, Godot 4.8, or cross-platform runtime parity.
