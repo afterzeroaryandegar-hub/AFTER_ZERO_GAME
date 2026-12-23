@@ -6,6 +6,7 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 import hashlib
+import json
 import math
 from typing import Any
 
@@ -109,6 +110,8 @@ def generate_chunk_descriptor(
     )
     base = {
         "chunk_key": _key_record(key),
+        "chunk_width": width,
+        "chunk_depth": depth,
         "generator_version": macro_model.generator_version,
         "content_catalog_version": macro_model.content_catalog_version,
         "macro_model_hash": macro_model.canonical_model_hash,
@@ -139,6 +142,11 @@ def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
     for field in ("generator_version", "content_catalog_version", "macro_model_hash"):
         if not descriptor.get(field):
             raise ChunkValidationError("MISSING_CHUNK_PROVENANCE", (field,))
+    if (not isinstance(descriptor.get("chunk_width"), (int, float))
+        or not isinstance(descriptor.get("chunk_depth"), (int, float))
+        or not math.isfinite(descriptor["chunk_width"]) or not math.isfinite(descriptor["chunk_depth"])
+        or descriptor["chunk_width"] <= 0 or descriptor["chunk_depth"] <= 0):
+        raise ChunkValidationError("INVALID_CHUNK_DIMENSIONS")
     feature_ids = [item["feature_id"] for item in descriptor.get("feature_descriptors", [])]
     seam_ids = [item["connector_id"] for item in descriptor.get("seam_connectors", [])]
     if feature_ids != sorted(set(feature_ids)) or seam_ids != sorted(set(seam_ids)):
@@ -345,6 +353,8 @@ class WorldPersistenceStore:
             self.descriptors[identity] = descriptor
         else:
             validate_chunk_descriptor(descriptor)
+            if descriptor["chunk_width"] != width or descriptor["chunk_depth"] != depth:
+                raise ChunkValidationError("CHUNK_DIMENSION_MISMATCH", (identity,))
         delta = self.deltas.get(identity)
         if delta is None:
             delta = empty_chunk_delta(key)
@@ -410,7 +420,7 @@ class WorldPersistenceStore:
     @classmethod
     def restore_snapshot(cls, raw: bytes) -> "WorldPersistenceStore":
         try:
-            envelope = __import__("json").loads(raw.decode("utf-8"))
+            envelope = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_ENCODING") from exc
         if not isinstance(envelope, dict) or canonical_json(envelope) != raw:
