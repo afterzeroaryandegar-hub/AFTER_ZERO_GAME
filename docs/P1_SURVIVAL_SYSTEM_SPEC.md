@@ -158,3 +158,8 @@ Use deterministic ambient/world temperature in °C (not core-body temperature), 
 
 The temperature model uses a hidden accumulated-exposure index from 0–100, not a separate HUD meter. A value of 25 triggers a low-noise actionable warning; 50 begins performance consequences; 75 permits Health damage only through the centralized Health authority. Suitable clothing, shelter, shade and appropriate heating/cooling reduce accumulation; wind, rain and wetness intensify it; a safe suitable environment gradually reduces accumulated exposure. This index is not body temperature; ambient world temperature remains in °C with danger thresholds below 5°C and above 30°C. Exact rates, coefficients, performance effects and damage magnitudes remain OPEN and must not be guessed.
 
+
+
+## DEC-080 — General illness treatment (approved)
+
+Renewed contaminated-water exposure during an unresolved case worsens the same case and pauses recovery. Clean water and rest support gradual natural recovery, not an instant cure. General medicine accelerates recovery and may be used in mild, serious and critical stages. During the critical stage, ongoing Health damage continues through the centralized Health authority until the illness is controlled. General medicine and zombie anti-infection medicine remain separate. Exact recovery rates, medicine-use parameters, effect timing and Health damage magnitudes remain OPEN; no values are guessed. Design approval only; implementation and tests NOT RUN.
