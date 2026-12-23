@@ -143,3 +143,8 @@ P2-A must additionally review the event-envelope contract and benchmark register
 ## Save/restore source-audit reference — 2026-12-23
 
 See `docs/P2_SAVE_RESTORE_BOUNDARY_AUDIT.md` for the source-verified P1 save/restore sequence, the non-atomic in-memory restore limitation, coordinator-owned activation barrier, clock ownership constraints, and SR-001..SR-010 required fixtures. This evidence note is static review only; it does not represent implementation, runtime validation, or closure of P2-A.
+
+
+## Restore coordinator fixtures — 2026-12-23
+
+The staged restore and snapshot coordinator contract is detailed in `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`, including RC-001..RC-014. These fixtures complement the SR/VC matrices; they are required future automated tests and are not reported as executed.
