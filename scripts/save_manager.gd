@@ -134,41 +134,109 @@ func load_game(player: Node3D) -> bool:
 		WorldSessionCoordinator.abort_restore(generation)
 		return false
 
+	# Capture a complete prior-state checkpoint before the first live mutation.
+	var prior: Dictionary = _capture_live_restore_state(player)
+	if prior.is_empty():
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
 	# Candidate validators have passed. Commit synchronously while gameplay is gated.
 	if not SimulationClock.restore_clock(int(data["simulation_time_usec"]), int(data["simulation_step_remainder_usec"])):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	SimulationClock.set_simulation_enabled(false)
-	if not HealthAuthority.restore(float(data["health"])):
-		WorldSessionCoordinator.abort_restore(generation)
+	if not HealthAuthority.restore_snapshot(data["p1_health_authority"]):
+		_rollback_restore(generation, prior, player)
 		return false
 	if not SurvivalState.restore_snapshot(data["p1_survival"]):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	if not InjurySystem.restore_snapshot(data["p1_injuries"]):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	if not ZombieInfectionSystem.restore_snapshot(data["p1_zombie_infection"]):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	if not TreatmentSystem.restore_medical_state(data["p1_medical"]):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	if not TreatmentSystem.restore_treatments(data["p1_treatments"]):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	if not InventoryManager.restore_snapshot(data["inventory"]):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 	if not _restore_world_state(data):
-		WorldSessionCoordinator.abort_restore(generation)
+		_rollback_restore(generation, prior, player)
 		return false
 
 	player.set("hunger", float(data["hunger"]))
 	player.set("thirst", float(data["thirst"]))
 	var position_data: Array = data["player_position"]
 	player.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
-	return WorldSessionCoordinator.complete_restore(generation)
+	if not WorldSessionCoordinator.complete_restore(generation):
+		_rollback_restore(generation, prior, player)
+		return false
+	return true
+
+
+func _capture_live_restore_state(player: Node3D) -> Dictionary:
+	if not is_instance_valid(player):
+		return {}
+	var searched: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("searchable_containers"):
+		if is_instance_valid(node):
+			var identity: String = str(node.get("persistent_id"))
+			if not identity.is_empty(): searched[identity] = bool(node.get("searched"))
+	var pickups: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("scavenge_pickups"):
+		if is_instance_valid(node):
+			var identity: String = str(node.get("persistent_id"))
+			if not identity.is_empty(): pickups[identity] = bool(node.get("collected"))
+	var zombies: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("zombies"):
+		if is_instance_valid(node):
+			var identity: String = str(node.get("persistent_id"))
+			if not identity.is_empty(): zombies[identity] = {"health": int(node.get("health")), "is_dead": bool(node.get("is_dead"))}
+	var safehouse_level: int = 0
+	var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
+	if not safehouses.is_empty(): safehouse_level = int(safehouses[0].get("progress_level"))
+	var clock: Dictionary = SimulationClock.snapshot()
+	return {
+		"version": SAVE_VERSION, "health": HealthAuthority.current_health,
+		"hunger": float(player.get("hunger")), "thirst": float(player.get("thirst")),
+		"player_position": [player.global_position.x, player.global_position.y, player.global_position.z],
+		"simulation_time_usec": clock["simulation_time_usec"],
+		"simulation_step_remainder_usec": clock["simulation_step_remainder_usec"],
+		"p1_health_authority": HealthAuthority.snapshot(), "p1_survival": SurvivalState.snapshot(),
+		"p1_injuries": InjurySystem.snapshot(), "p1_zombie_infection": ZombieInfectionSystem.snapshot(),
+		"p1_treatments": TreatmentSystem.treatments.duplicate(true),
+		"p1_medical": {"facility_level": TreatmentSystem.facility_level, "doctor_present": TreatmentSystem.doctor_present},
+		"inventory": InventoryManager.snapshot(), "objective_completed": SessionController.objective_completed,
+		"searched_containers": searched, "collected_pickups": pickups, "zombies": zombies,
+		"safehouse_level": safehouse_level
+	}
+
+
+func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> void:
+	var clock_was_enabled: bool = bool(SimulationClock.simulation_enabled)
+	var ok: bool = true
+	ok = SimulationClock.restore_clock(int(prior["simulation_time_usec"]), int(prior["simulation_step_remainder_usec"])) and ok
+	ok = HealthAuthority.restore_snapshot(prior["p1_health_authority"]) and ok
+	ok = SurvivalState.restore_snapshot(prior["p1_survival"]) and ok
+	ok = InjurySystem.restore_snapshot(prior["p1_injuries"]) and ok
+	ok = ZombieInfectionSystem.restore_snapshot(prior["p1_zombie_infection"]) and ok
+	ok = TreatmentSystem.restore_medical_state(prior["p1_medical"]) and ok
+	ok = TreatmentSystem.restore_treatments(prior["p1_treatments"]) and ok
+	ok = InventoryManager.restore_snapshot(prior["inventory"]) and ok
+	ok = _restore_world_state(prior) and ok
+	if is_instance_valid(player):
+		player.set("hunger", float(prior["hunger"]))
+		player.set("thirst", float(prior["thirst"]))
+		var p: Array = prior["player_position"]
+		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	ok = WorldSessionCoordinator.complete_rollback(generation, ok, clock_was_enabled) and ok
+	if not ok:
+		push_error("SaveManager: restore rollback failed; world remains inactive and clock stays disabled.")
 
 
 func _restore_world_state(data: Dictionary) -> bool:
