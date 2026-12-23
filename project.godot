@@ -20,6 +20,7 @@ InjurySystem="*res://scripts/injury_system.gd"
 ZombieInfectionSystem="*res://scripts/zombie_infection_system.gd"
 TreatmentSystem="*res://scripts/treatment_system.gd"
 SessionController="*res://scripts/session_controller.gd"
+WorldSessionCoordinator="*res://scripts/world_session_coordinator.gd"
 SaveManager="*res://scripts/save_manager.gd"
 
 [display]
