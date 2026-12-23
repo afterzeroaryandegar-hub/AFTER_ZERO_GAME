@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 		simulation_enabled = false
 		simulation_step_remainder_usec = 0
 		get_tree().paused = true
-		emergency_paused.emit("FRAME_STALL_OVER_500MS")
+		WorldSessionCoordinator.dispatch_signal(self, &"emergency_paused", ["FRAME_STALL_OVER_500MS"])
 		return
 
 	var rate: int = SLEEP_REST_RATE if sleep_rest_mode else NORMAL_RATE
@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	while simulation_step_remainder_usec >= STEP_USEC and steps < MAX_STEPS_PER_FRAME:
 		simulation_step_remainder_usec -= STEP_USEC
 		simulation_time_usec += STEP_USEC
-		step_advanced.emit(STEP_USEC)
+		WorldSessionCoordinator.dispatch_signal(self, &"step_advanced", [STEP_USEC])
 		steps += 1
 
 
@@ -116,4 +116,4 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		simulation_enabled = false
 		get_tree().paused = true
-		emergency_paused.emit("APPLICATION_FOCUS_LOST")
+		WorldSessionCoordinator.dispatch_signal(self, &"emergency_paused", ["APPLICATION_FOCUS_LOST"])
