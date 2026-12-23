@@ -120,10 +120,13 @@ func _run() -> void:
 
 	# Coordinator-owned world persistence is prepared without publishing, then committed
 	# under the same restore barrier and recoverable by restoring the prior store reference.
-	var prior_session_result: Dictionary = P2WorldSession.create_from_macro_model(macro)
-	_check(prior_session_result.get("ok", false), "Validated macro model creates a coherent P2 world session")
+	var invalid_macro: Dictionary = macro.duplicate(true)
+	invalid_macro["world_id"] = "tampered-world"
+	_check(not P2WorldSession.create_from_macro_model(invalid_macro).get("ok", true), "World session factory rejects a macro model with a broken canonical identity")
+	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
+	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
-	_check(WorldSessionCoordinator.set_active_world_session(prior_world_session), "Coordinator accepts a valid P2 world session only while ACTIVE")
+	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
 	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
 	var captured_world: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
 	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_session.snapshot(), "Coordinator captures the registered world session only while quiesced")
