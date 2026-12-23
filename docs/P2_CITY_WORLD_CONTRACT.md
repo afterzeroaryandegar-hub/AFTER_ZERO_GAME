@@ -215,3 +215,8 @@ See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform det
 ## P2-A exit review reference — 2026-12-23
 
 The current architecture/evidence disposition is consolidated in `docs/P2_A_EXIT_REVIEW.md`. P2-A remains IN PROGRESS; no P2 implementation or runtime acceptance is implied. P0/P1 runtime gates remain unchanged. The SaveManager staged-restore/coordinator gap and the unavailable Godot 4.8 runtime are explicit blockers, not accepted exceptions.
+
+
+## Restore lifecycle contract reference — 2026-12-23
+
+See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifecycle, staged candidate restore, activation barrier, save snapshot protocol and failure semantics. The contract is designed; integration into current P1 authorities remains outstanding.
