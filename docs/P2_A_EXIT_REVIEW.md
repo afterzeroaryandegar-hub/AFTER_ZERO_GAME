@@ -103,3 +103,8 @@ Added `tools/validation/verify_p2_rng_vectors.py` (blob `b8e50a4120426b8764120ed
 ## Macro snapshot and threading policy update — 2026-12-23
 
 DB-03 now specifies an authoritative persisted macro snapshot with provenance/hash; restore must not silently regenerate an existing world under changed generator code. DB-06 specifies budgeted main-thread lifecycle orchestration first, with workers restricted to pure data after equivalence/thread-safety/cancellation proof. Required MS-001..MS-005 and TH-001..TH-005 fixtures were added to the interface validation matrix. These decisions are logical policy only; implementation and benchmarks remain open. P2-A remains IN PROGRESS.
+
+
+## Persistence and integrity design update — 2026-12-23
+
+Created `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` (blob `5251d2f549fa7bbc0376ae73eb7ce7c0c8bbeaae`). DB-10 is logically selected as SHA-256 per canonical record plus a canonical sorted manifest inventory root. DB-09 logical record decomposition is selected; physical alternatives A/B/C (monolithic, partitioned manifest, hybrid snapshot+journal) remain benchmark-open. PS-001..PS-014 are required but not executed. This design does not close P2-A or imply runtime/power-loss acceptance.
