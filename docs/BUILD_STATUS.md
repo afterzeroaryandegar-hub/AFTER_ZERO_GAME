@@ -587,3 +587,10 @@ Implemented after the previous status snapshot:
 - DEC-094: the user approved the default physical injury from a basic zombie bite as `minor / other` (severity/location). This is a conservative default, not a restriction on explicitly configured event producers.
 - Physical bite-wound treatment and zombie infection remain separate cases; treating the wound does not treat or suppress infection.
 - This closes the remaining bite-default approval item. It does not change runtime validation status: P1 remains in progress/not complete; Godot 4.8 parser/import, main scene, automated suites, save/load, export and performance remain NOT RUN / NOT VERIFIED.
+
+
+## P1 regression coverage extension — 2026-12-23
+
+- Smoke-test source now verifies that a basic zombie bite creates the approved physical injury default (`minor / other`) for each bite, independently from infection progression.
+- The v5 save/load fixture now persists an unresolved suspicious zombie-infection case, resets the live infection system, reloads the save, and asserts that the case stage is restored.
+- These are source-level test additions only. The smoke suite has **187 assertions** after this change; the P1 foundation suite remains **109 assertions**. Neither suite has been executed because Godot 4.8 is unavailable in the current environment.
