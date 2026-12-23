@@ -83,7 +83,6 @@ func abort_restore(generation: int) -> bool:
 		lifecycle = Lifecycle.ACTIVE
 		SimulationClock.set_simulation_enabled(_clock_was_enabled)
 		_flush_notifications()
-		_flush_notifications()
 	return true
 
 
