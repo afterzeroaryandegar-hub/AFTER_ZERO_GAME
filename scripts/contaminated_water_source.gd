@@ -21,6 +21,7 @@ func drink(player: Node) -> bool:
 		return false
 	if not SurvivalState.expose_to_contaminated_water(persistent_id):
 		return false
+	SurvivalState.end_contaminated_water_exposure()
 	consumed = true
 	_refresh_state()
 	return true
