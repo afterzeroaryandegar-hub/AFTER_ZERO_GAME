@@ -34,9 +34,9 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 
 ### 3.2 Sleep and fatigue
 - Fatigue accumulates in the background; rest/sleep is initiated in a safe location, and the player does not manage sleep phases or a continuous schedule (DEC-018).
-- Adequate rest reduces fatigue; severe fatigue gradually impairs performance.
-- Emergencies/threats may interrupt rest; continuing activity while tired remains the player's choice and has consequences.
-- Approved fatigue model: canonical range 0–100; 100 = fully rested and 0 = exhausted. Suggested status bands are 60–100 normal, 30–59 tired, 10–29 very tired with performance/stamina reduction, and 0–9 exhausted. Continuous wakefulness depletes the full range over 24 in-game hours. A 2-hour rest restores 20 points; 8 hours of safe sleep restores fatigue to 100. Sleep is unavailable in unsafe locations and is interrupted by a direct threat. The player may continue acting while fatigued and bears the resulting performance penalties. These values are approved design baselines and remain subject to later balance validation, not runtime-verified.
+- Rest restores 10 fatigue points per in-game hour, capped at 100. Sleep recovery is proportional to the fatigue deficit at sleep start: (100 - fatigue_at_sleep_start) × elapsed_sleep_usec ÷ (8 in-game hours in usec), capped at 100; a completed 8-hour safe sleep reaches 100, while interrupted sleep grants only proportional recovery.
+- A direct threat immediately interrupts sleep/rest; the authoritative clock returns from 60× to normal 12× active-play mode. Sleep cannot begin in an unsafe location. Continuing activity while tired remains the player's choice and has consequences.
+- Approved fatigue model: canonical range 0–100; 100 = fully rested and 0 = exhausted. Suggested status bands are 60–100 normal, 30–59 tired, 10–29 very tired with performance/stamina reduction, and 0–9 exhausted. Continuous wakefulness depletes the full range over 24 in-game hours. A 2-hour rest restores 20 points; 8 hours of safe sleep restores fatigue to 100. Sleep is unavailable in unsafe locations and is interrupted by a direct threat. The player may continue acting while fatigued and bears the resulting performance penalties. These values and the DEC-073 recovery rules are approved design baselines and remain subject to later balance validation, not runtime-verified.
 
 ### 3.3 Health
 - Retain one clear overall health condition and existing 0–100 compatibility (DEC-019).
@@ -73,7 +73,7 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 
 ## 6. Dependency gates before implementation
 
-1. P1-A must provide an approved clock advancement/lifecycle contract before any need rates or in-game-hour deadlines are implemented.
+1. P1-A provides the approved clock advancement/lifecycle contract: 12× normal active play, 60× during sleep/rest, one central clock, fixed one-second steps and bounded catch-up. Implementation still requires P1-A code and regression tests.
 2. Fatigue behavior is approved at the baseline level above; remaining tuning and implementation details must preserve it.
 3. Temperature thresholds and units are approved; environmental input schema, exposure/protection coefficients and consequences still require implementation design.
 4. General illness initial catalog, severity tiers, baseline durations and treatment separation are approved; exact progression/effect implementation details remain to be specified.
@@ -86,7 +86,7 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - clock pause/load/restart/offline-freeze invariants inherited from P1-A;
 - hunger/thirst restoration at full/depleted boundaries and no item consumption on no-op restoration;
 - no double damage when multiple needs are depleted;
-- fatigue accumulation/recovery, safe-rest eligibility and interruption once approved;
+- fatigue accumulation/recovery, safe-rest eligibility, 60× sleep/rest mode, proportional interrupted-sleep recovery, direct-threat interruption and return to 12×;
 - temperature exposure/recovery and environment-source changes once approved;
 - illness exposure/progression/clearance and separation from zombie infection once approved;
 - warning idempotence and HUD read-only ownership.
