@@ -234,3 +234,8 @@ The generated macro world is stored as authoritative immutable per-world data af
 ## Persistence record and integrity contract reference — 2026-12-23
 
 See `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` for the logical world record decomposition and DB-10 SHA-256 integrity scheme. The decomposition separates manifest, macro snapshot, sparse chunk deltas, world entity registry, durable event records, coordinator/session snapshot and recovery metadata. Physical storage alternatives remain benchmark-open; no runtime or power-loss guarantee is claimed.
+
+
+## Approved macro model authoring baseline — 2026-12-23
+
+DB-16 Option B is approved. The P2-B macro data model, authored anchor/constraint records, deterministic global road graph, validation invariants, failure semantics and MAC-001..MAC-016 fixtures are specified in `docs/P2_MACRO_WORLD_MODEL_CONTRACT.md`. This supplements the logical macro fields above; it does not select numeric city scale/density or chunk dimensions, and the fixtures are specified but not executed.
