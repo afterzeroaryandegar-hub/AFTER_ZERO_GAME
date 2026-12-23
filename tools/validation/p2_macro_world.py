@@ -237,12 +237,20 @@ def validate_model(model:MacroWorldModel)->None:
         raise MacroGenerationError("UNSUPPORTED_MACRO_VERSION")
     if len(model.authored_catalog_hash)!=64 or any(ch not in "0123456789abcdef" for ch in model.authored_catalog_hash):
         raise MacroGenerationError("INVALID_AUTHORED_CATALOG_HASH")
+    if model.generation_provenance.get("generator")!=model.generator_version or model.generation_provenance.get("catalog_version")!=model.authored_catalog_version or model.generation_provenance.get("catalog_hash")!=model.authored_catalog_hash:
+        raise MacroGenerationError("GENERATION_PROVENANCE_MISMATCH")
     district_ids=[d["district_id"] for d in model.districts]
+    district_anchor_ids=[d["anchor_id"] for d in model.districts]
     node_ids=[n["node_id"] for n in model.road_nodes]
     edge_ids=[e["edge_id"] for e in model.road_edges]
-    if len(set(district_ids))!=len(district_ids) or len(set(node_ids))!=len(node_ids) or len(set(edge_ids))!=len(edge_ids):
+    constraint_ids=[item["constraint_id"] for item in model.protected_constraints]
+    expansion_ids=[item["anchor_id"] for item in model.expansion_anchors]
+    if (len(set(district_ids))!=len(district_ids) or len(set(district_anchor_ids))!=len(district_anchor_ids)
+        or len(set(node_ids))!=len(node_ids) or len(set(edge_ids))!=len(edge_ids)
+        or len(set(constraint_ids))!=len(constraint_ids) or len(set(expansion_ids))!=len(expansion_ids)):
         raise MacroGenerationError("DUPLICATE_GRAPH_ID")
-    if node_ids!=sorted(node_ids) or edge_ids!=sorted(edge_ids):
+    if (district_ids!=sorted(district_ids) or node_ids!=sorted(node_ids) or edge_ids!=sorted(edge_ids)
+        or constraint_ids!=sorted(constraint_ids) or expansion_ids!=sorted(expansion_ids)):
         raise MacroGenerationError("NONCANONICAL_GRAPH_ORDER")
     required_families={("residential","west"),("commercial","east"),("industrial","north")}
     if not required_families.issubset({(d["family"],d["conceptual_side"]) for d in model.districts}):
@@ -286,6 +294,10 @@ def validate_model(model:MacroWorldModel)->None:
     expansion_id=model.expansion_anchors[0]["anchor_id"]
     if expansion_id not in nodes or not nodes[expansion_id].get("connected_edge_ids"):
         raise MacroGenerationError("EXPANSION_ANCHOR_UNCONNECTED")
+    for district in model.districts:
+        anchor_id=district["anchor_id"]
+        if anchor_id not in nodes or nodes[anchor_id]["x"]!=district["x"] or nodes[anchor_id]["z"]!=district["z"]:
+            raise MacroGenerationError("DISTRICT_ANCHOR_MISMATCH",(district["district_id"],))
     for constraint in model.protected_constraints:
         if constraint["start_anchor_id"] not in nodes or constraint["end_anchor_id"] not in nodes:
             raise MacroGenerationError("CONSTRAINT_ANCHOR_UNKNOWN",(constraint["constraint_id"],))
@@ -311,6 +323,8 @@ def restore_macro_snapshot(record: bytes) -> MacroWorldModel:
         raise MacroGenerationError("INVALID_MACRO_SNAPSHOT_ENCODING") from exc
     if not isinstance(envelope,dict) or set(envelope)!={"macro_schema_version","model"}:
         raise MacroGenerationError("INVALID_MACRO_SNAPSHOT_ENVELOPE")
+    if canonical_json(envelope)!=record:
+        raise MacroGenerationError("NONCANONICAL_MACRO_SNAPSHOT")
     if envelope["macro_schema_version"]!=1:
         raise MacroGenerationError("UNSUPPORTED_MACRO_SCHEMA")
     raw=envelope["model"]
