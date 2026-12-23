@@ -234,3 +234,10 @@ The three-district benchmark fixture now includes an explicit geometric road-net
 
 ## P2 execution acceleration update — 2026-12-23
 The product owner requested faster end-to-end P2 completion through the Godot 4.8 test gate, with fewer unnecessary handoffs while retaining evidence and approval boundaries. Execution remains dependency-ordered and zero-cost; open product decisions still require confirmation, and unverified behavior is not marked complete. During DB-04 review, seam connector identity was corrected so adjacent source segments of the same road share a boundary-vertex connector; a regression fixture was added. Exact committed test execution remains pending because the current container cannot resolve GitHub for checkout. No Godot runtime validation is claimed.
+
+
+## DB-04 verification reconciliation — 2026-12-23
+
+The current committed `test_p2_chunk_benchmark.py` contains 17 test methods. Earlier 12/12 PASS references describe a prior revision only; the current exact committed suite has not been executed from a checkout. Independent reconstructed Python screening covered 100,000 segment partition cases and 5,000 adjacent-polyline seam-continuity cases, without claiming the committed unittest suite passed.
+
+The current blockout dimensions are Godot spatial units but are not calibrated to intended real-world city scale. The abstract benchmark fixture cannot approve physical chunk dimensions. Godot 4.8 runtime, Navigation, scene-instantiation, memory, frame-time, streaming and save/load validation remain NOT RUN. DB-04 remains OPEN; no chunk dimensions are approved.
