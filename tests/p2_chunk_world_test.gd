@@ -99,6 +99,8 @@ func _run() -> void:
 	var store := P2WorldPersistence.new("fixture-world", macro)
 	var loaded: Dictionary = store.load_chunk(key, 4.0, 4.0)
 	_check(loaded.has("descriptor_hash"), "World persistence store generates and registers an immutable chunk descriptor")
+	_check(store.mark_chunk_dirty(key), "Loaded chunk can be marked dirty after an authoritative mutation")
+	_check(not store.unload_chunk(key) and store.snapshot().is_empty(), "Dirty chunk blocks unload and application snapshot until delta commit")
 	var persistent_delta: Dictionary = P2ChunkWorld.empty_chunk_delta(key)
 	persistent_delta["revision"] = 1
 	persistent_delta["mutations"] = [{"mutation_id": "container_01", "mutation_type_id": "container", "state_schema_version": 1, "payload": {"opened": true}}]
