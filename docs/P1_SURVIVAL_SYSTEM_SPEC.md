@@ -323,3 +323,22 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - The current bite event is emitted from the existing zombie close-range attack. A bite creates an independent physical wound and increments the unresolved infection case; neither case clears the other.
 
 **Acceptance status:** design decisions are approved; source implementation is in progress; Godot runtime tests and full QA are **NOT RUN**. This section does not declare P1 complete.
+
+
+---
+
+## World integration implementation update — 2026-12-23
+
+- Main scene now contains a configurable deterministic WorldClimateController. The current blockout baseline is 20°C with no weather modifiers; safehouse proximity supplies shelter/safe-environment protection. This wires the ambient sample contract without inventing a day/night or weather curve.
+- Two one-shot contaminated-water sources call the approved illness exposure API and restore 40 thirst. Their consumed state is reconstructed from the already-persisted exposure-event IDs.
+- Safehouse contains a live doctor NPC. Treatment support is discovered from the scene. Facility upgrades progress 0–2, using the existing 3-scrap upgrade action; approved duration multipliers remain unchanged. Save validation now accepts facility level 2.
+- General medicine and special anti-infection medicine are available in separate searchable loot caches.
+- One-shot impact and burn hazard areas emit injury events. Current scene instances use minor severity to avoid inventing unapproved severity thresholds; the event producer supports configured severity/location.
+- Player controller duplicate/malformed function declarations were repaired.
+- Automated P1 suite increased to 108 assertions, including scene-load, source-event idempotency and live doctor/facility checks. Suite remains NOT RUN.
+
+### Open approval
+The physical zombie-bite injury still uses the provisional `minor / other` default. Infection accumulation and deadlines are separate and unchanged. Do not treat this physical injury default as approved until the user explicitly confirms severity/location.
+
+### Runtime status
+No Godot 4.8 execution has been performed. Parser/import, main scene, automated tests, persistence execution and export remain NOT RUN / NOT VERIFIED.
