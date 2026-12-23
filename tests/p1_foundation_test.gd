@@ -14,6 +14,8 @@ func _run() -> void:
 	_check(root.get_node_or_null("SimulationClock") != null, "SimulationClock autoload exists")
 	_check(root.get_node_or_null("HealthAuthority") != null, "HealthAuthority autoload exists")
 	_check(root.get_node_or_null("InjurySystem") != null, "InjurySystem autoload exists")
+	_check(root.get_node_or_null("EncounterCoordinator") != null, "EncounterCoordinator autoload exists")
+	_check(root.get_node_or_null("ZombieInfectionSystem") != null, "ZombieInfectionSystem autoload exists")
 	if root.get_node_or_null("SimulationClock") == null or root.get_node_or_null("HealthAuthority") == null:
 		_finish()
 		return
@@ -78,9 +80,40 @@ func _run() -> void:
 	_check(InjurySystem.is_valid_snapshot(injury_snapshot), "InjurySystem snapshot passes structural validation")
 	_check(InjurySystem.complete_injury(injury_id), "InjurySystem can complete an injury case")
 	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 1.0), "Recovered injury no longer applies its functional penalty")
+
 	InjurySystem.reset()
 
+	EncounterCoordinator.reset()
+	EncounterCoordinator.report_zombie_state("zombie_a", &"pursue")
+	_check(EncounterCoordinator.encounter_active, "Pursuing zombie starts a tracked encounter")
+	EncounterCoordinator.report_zombie_state("zombie_a", &"idle")
+	EncounterCoordinator._on_simulation_step(9_000_000)
+	_check(EncounterCoordinator.encounter_active, "Encounter remains active before ten safe in-game seconds")
+	EncounterCoordinator.report_zombie_state("zombie_b", &"attack")
+	EncounterCoordinator._on_simulation_step(10_000_000)
+	_check(EncounterCoordinator.encounter_active, "A contributing attacking zombie resets the safe-exit timer")
+	EncounterCoordinator.report_zombie_state("zombie_b", &"idle")
+	EncounterCoordinator._on_simulation_step(10_000_000)
+	_check(not EncounterCoordinator.encounter_active, "Encounter closes after ten continuous safe in-game seconds")
+	EncounterCoordinator.reset()
+
+	ZombieInfectionSystem.reset()
+	_check(ZombieInfectionSystem.register_bite("p1_bite_1"), "First bite creates an unresolved infection case")
+	_check(ZombieInfectionSystem.get_stage() == &"suspicious", "One bite remains in suspicious infection stage")
+	_check(ZombieInfectionSystem.register_bite("p1_bite_2"), "Second distinct bite is recorded")
+	_check(ZombieInfectionSystem.get_stage() == &"active", "Two unresolved bites enter active infection stage")
+	_check(ZombieInfectionSystem.get_active_deadline_usec() == SimulationClock.simulation_time_usec + 24 * 3_600_000_000, "Active infection receives the approved 24-hour treatment window")
+	ZombieInfectionSystem.register_bite("p1_bite_3")
+	ZombieInfectionSystem.register_bite("p1_bite_4")
+	ZombieInfectionSystem.register_bite("p1_bite_5")
+	_check(ZombieInfectionSystem.get_stage() == &"critical", "Five unresolved bites enter critical infection stage")
+	_check(ZombieInfectionSystem.apply_special_medicine("p1_special_medicine"), "Special anti-infection medicine clears active/critical infection")
+	_check(ZombieInfectionSystem.get_stage() == &"clear", "Successful infection treatment clears the case and deadlines")
+	_check(ZombieInfectionSystem.is_valid_snapshot(ZombieInfectionSystem.snapshot()), "Zombie infection snapshot passes structural validation")
+	ZombieInfectionSystem.reset()
+
 	_finish()
+
 
 
 func _on_test_player_died() -> void:
