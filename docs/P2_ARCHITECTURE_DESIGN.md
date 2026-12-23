@@ -363,3 +363,8 @@ See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compa
 ## Deterministic generation conformance reference — 2026-12-23
 
 See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
+
+
+## Restore coordinator contract reference — 2026-12-23
+
+The detailed coordinator ownership, staged restore, participant commit/rollback, async generation token and save snapshot guarantees are specified in `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`. This is a logical architecture contract; current P1 SaveManager does not yet implement it.
