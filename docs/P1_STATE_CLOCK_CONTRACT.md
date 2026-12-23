@@ -42,7 +42,7 @@ Gameplay domains must not directly mutate each other's internal state. Cross-dom
 
 ### 3.2 Rate and conversion boundary
 - Simulation time is advanced from elapsed simulation delta, never by adding a fixed amount per rendered frame.
-- The normal active-play conversion is approved by DEC-068 (2 real hours = 24 in-game hours). The exact fixed update quantum and short-hitch catch-up budget remain OPEN; do not invent values.
+- The normal active-play conversion is approved by DEC-068 (2 real hours = 24 in-game hours). DEC-072 fixes the simulation quantum at one in-game second and the per-frame catch-up cap at six steps; see §14.
 - Approved in-game durations/deadlines use the authoritative simulation clock. Their normal active-play conversion follows DEC-068; pause and discarded-stall intervals do not advance them.
 - Do not silently interpret 24 in-game hours as 24 real-world hours, or as any arbitrary number of minutes.
 - The authoritative clock should retain fractional elapsed time internally and serialize a stable integer microsecond value. Rounding must not cause repeated small deltas to disappear.
@@ -173,9 +173,9 @@ Implementation must use ordered, testable migration steps rather than relying on
 - v1 → v2: add only the established v2 fields using deterministic legacy defaults; preserve player core values and position.
 - v2 → v3: add collected-pickup state with every known pickup defaulting to uncollected; preserve v2 state.
 - v3 → v4: add zombie-state container with no fabricated zombie damage/death; preserve v3 state.
-- v4 → v5: preserve every validated v4 field and add the P1 state containers plus `simulation_time_usec`.
+- v4 → v5: preserve every validated v4 field and add the P1 state containers plus `simulation_time_usec` and `simulation_step_remainder_usec`.
 
-For v4→v5, clock baseline is **OPEN**. The migration must not use file modification time, system time, or elapsed offline duration. A zero baseline is a possible deterministic policy but is not yet approved as the chosen migration rule. New P1 defaults must be explicit and must not invent balance values or stale IDs/deadlines.
+For v4→v5, initialize `simulation_time_usec = 0` and `simulation_step_remainder_usec = 0` under DEC-071/072. Do not use file modification time, system time, elapsed offline duration, or any wall-clock source. New P1 defaults must be explicit and must not invent balance values or stale IDs/deadlines.
 
 Migration tests must verify preservation at each edge (v1→2, v2→3, v3→4, v4→5), plus direct end-to-end migration of every supported source version to normalized v5, idempotent normalization, invalid-primary/valid-backup fallback, and no live-state mutation on failure.
 
@@ -238,7 +238,7 @@ This matrix closes validation responsibilities without inventing gameplay rates,
 
 ### 9.2 Canonical time
 
-- `simulation_time_usec` must be an integer representable by signed 64-bit storage and >= 0.
+- `simulation_time_usec` must be an integer representable by signed 64-bit storage and >= 0.\n- `simulation_step_remainder_usec` must be an exact integer in `0..999999`; reject missing, fractional, negative or out-of-range values in v5.\n- The effective accumulated simulation time is `simulation_time_usec + simulation_step_remainder_usec`; the remainder is sub-quantum time not yet committed as a complete one-second step.
 - Every timestamp/deadline must be an integer >= 0 and must not exceed the representable signed 64-bit maximum.
 - A record timestamp cannot be later than the snapshot's `simulation_time_usec`, except a future `due_at_usec` deadline by definition.
 - Deadline subtraction must not be used as persisted state; compute remaining time from absolute timestamps with overflow-safe comparisons.
@@ -348,3 +348,18 @@ For every schema-v4 Save migrated to schema v5:
 - After migration, advance the authoritative simulation clock only according to DEC-068, DEC-069, and DEC-070.
 
 **Required implementation/QA coverage:** migrate representative v4 saves with varied file timestamps and prove the resulting clock is always zero; prove old player/world fields are preserved; validate all new P1 defaults; prove no synthetic deadline, treatment, infection, or ID is introduced; and prove migration output is deterministic and independent of OS time. This is a design contract only. Code implementation, automated execution, and Godot runtime verification remain NOT RUN.
+
+
+## 14. DEC-072 — fixed simulation quantum and bounded catch-up (approved)
+
+- The survival simulation consumes elapsed simulation time in fixed quanta of exactly **1 in-game second**.
+- With DEC-068's 12× active-play conversion, each quantum corresponds to approximately **83.333333 milliseconds of real active-play time**.
+- Process no more than **6 simulation quanta per rendered frame**. A frame duration of exactly **0.5 real seconds** is allowed and may process all six quanta.
+- Preserve fractional elapsed simulation time without rounding or dropping it. Schema v5 must persist `simulation_step_remainder_usec` as a non-negative integer in the inclusive range `0..999999`. It is the accumulated in-game microsecond remainder below the next whole one-second simulation quantum. `simulation_time_usec` remains the canonical committed whole-second simulation timestamp; the effective accumulated clock is the sum of that timestamp and the remainder.
+- For v4→v5 migration, initialize both `simulation_time_usec` and `simulation_step_remainder_usec` to exactly `0`. No file timestamp, system clock, offline duration or other wall-clock source may contribute.
+- If a single rendered frame takes **more than 0.5 real seconds**, DEC-070 emergency Pause applies. Discard the entire elapsed interval associated with that long stall; do not retain any portion of it in the accumulator or carry it into a later frame.
+- This quantum applies only to authoritative survival-clock consumers and their deadlines. It does not alter Godot's physics tick rate, rendering rate, or player movement cadence.
+- The accumulator must convert each accepted active-play delta using the DEC-068 rate, retain sub-quantum remainder exactly in integer microseconds, and emit at most six one-second steps per frame. No domain may independently advance from render/physics delta.
+- **Required v5 validation:** `simulation_step_remainder_usec` must exist, be an exact integer, and be within `0..999999`; reject malformed values rather than clamp or repair them. The v4→v5 migration default is exactly zero.
+- **Required automated coverage:** below/equal/above 0.5-second frame boundaries; 1-second quantum boundaries; six-step maximum; repeated fractional deltas summing to a step; save/load preservation of remainder; deterministic v4 migration to zero; discarded-stall remainder isolation; and proof that Godot physics/movement rates are unchanged.
+- Design approval only. Implementation, automated execution and Godot runtime verification remain **NOT RUN**.
