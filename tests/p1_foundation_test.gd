@@ -24,6 +24,35 @@ func _run() -> void:
 	_check(load("res://scenes/contaminated_water_source.tscn") is PackedScene, "Contaminated water source scene loads")
 	_check(load("res://scenes/injury_hazard.tscn") is PackedScene, "Impact/burn hazard scene loads")
 
+	# Prepared restore plans are isolated deep copies and cannot be cross-committed.
+	var health_source: Dictionary = HealthAuthority.snapshot()
+	var health_plan: Dictionary = HealthAuthority.prepare_restore(health_source)
+	health_source["applied_event_ids"]["prepare_probe"] = true
+	_check(not health_plan["snapshot"]["applied_event_ids"].has("prepare_probe"), "HealthAuthority preparation deep-copies nested deduplication state")
+	_check(not HealthAuthority.commit_prepared_restore({"participant": "inventory_manager", "snapshot": health_plan["snapshot"]}), "HealthAuthority rejects another participant's prepared plan")
+	var survival_source: Dictionary = SurvivalState.snapshot()
+	var survival_plan: Dictionary = SurvivalState.prepare_restore(survival_source)
+	survival_source["general_illness"]["prepare_probe"] = true
+	_check(not survival_plan["snapshot"]["general_illness"].has("prepare_probe"), "SurvivalState preparation isolates nested illness state")
+	var injury_source: Array[Dictionary] = InjurySystem.snapshot()
+	var injury_plan: Dictionary = InjurySystem.prepare_restore(injury_source)
+	_check(injury_plan is Dictionary and not injury_plan.is_empty(), "InjurySystem produces a validated prepared plan")
+	var infection_source: Dictionary = ZombieInfectionSystem.snapshot()
+	var infection_plan: Dictionary = ZombieInfectionSystem.prepare_restore(infection_source)
+	infection_source["seen_bite_event_ids"]["prepare_probe"] = true
+	_check(not infection_plan["snapshot"]["seen_bite_event_ids"].has("prepare_probe"), "ZombieInfectionSystem preparation isolates event receipts")
+	var inventory_source: Dictionary = InventoryManager.snapshot()
+	var inventory_plan: Dictionary = InventoryManager.prepare_restore(inventory_source)
+	inventory_source["prepare_probe"] = 1
+	_check(not inventory_plan["snapshot"].has("prepare_probe"), "InventoryManager preparation deep-copies item state")
+	var clock_source: Dictionary = SimulationClock.snapshot()
+	var clock_plan: Dictionary = SimulationClock.prepare_restore(clock_source)
+	clock_source["simulation_time_usec"] = 1
+	_check(int(clock_plan["snapshot"]["simulation_time_usec"]) != 1, "SimulationClock preparation isolates timing state")
+	var medical_plan: Dictionary = TreatmentSystem.prepare_medical_restore({"facility_level": TreatmentSystem.facility_level, "doctor_present": TreatmentSystem.doctor_present})
+	var treatments_plan: Dictionary = TreatmentSystem.prepare_treatments_restore(TreatmentSystem.treatments)
+	_check(not medical_plan.is_empty() and not treatments_plan.is_empty(), "TreatmentSystem prepares medical and treatment participants independently")
+
 	# Coordinator notification barrier: candidate events stay private until activation.
 	HealthAuthority.health_changed.connect(_on_barrier_health_changed)
 	var barrier_generation: int = WorldSessionCoordinator.begin_restore()
