@@ -178,3 +178,8 @@ New supporting artifacts: `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`, `docs/P
 ## P2 persistence architecture update — 2026-12-23
 
 DB-10 is logically specified as SHA-256 per canonical record plus a canonical manifest inventory root. DB-09 logical record classes are specified; physical layout candidates A/B/C remain benchmark-open. The persistence contract and PS-001..PS-014 are documented in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`. No physical format or runtime acceptance is implied. P2-A remains IN PROGRESS.
+
+
+## P2 distant simulation and recovery safety update — 2026-12-23
+
+DB-12/DB-13 framework contracts are documented in `docs/P2_DISTANT_SIMULATION_CONTRACT.md`: hybrid durable events, domain-owned aggregates and canonical entities; event-driven bounded catch-up. P3/P4 own domain semantics and parity acceptance. DB-20 safety behavior preserves source data, tries only verified backup, and blocks unsafe activation rather than silently resetting. Player-facing recovery UX remains a product decision. No runtime acceptance is implied; P2-A remains IN PROGRESS.
