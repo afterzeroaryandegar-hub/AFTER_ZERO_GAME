@@ -469,3 +469,11 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - General medicine doubles recovery speed; effective durations during its active effect are 6, 12 and 24 in-game hours respectively.
 - Renewed contaminated-water exposure pauses recovery; progress resumes from the remaining duration after exposure stops. Existing same-case worsening and medicine-effect preservation rules remain unchanged.
 - DEC-082 is design approval only. P1-B gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-B — DEC-083 temperature exposure balance approved (2026-12-23)
+
+- Approved the ambient-temperature exposure rates, protection/aggravation modifiers, gradual recovery rates and threshold consequences defined in DEC-083.
+- Accumulation per in-game hour: 1–4°C +1; 0 to −10°C +2; below −10°C +3; 31–35°C +1; 36–40°C +2; above 40°C +3. Suitable clothing −30%, suitable shelter −50%, appropriate heat/cooling source −75%; wind/rain/wetness each +25%.
+- Recovery is 2 index points per in-game hour in safe suitable conditions, or 3 with suitable shelter and suitable conditions. Index 25 warning; 50: −10% movement/activity speed; 75: 1 Health damage/hour; 90: 2 Health damage/hour, exclusively through centralized Health.
+- DEC-083 is design approval only. Gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
