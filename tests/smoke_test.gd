@@ -377,6 +377,16 @@ func _run_tests() -> void:
 		var orphan_treatment_v5: Dictionary = migrated_v4.duplicate(true)
 		orphan_treatment_v5["p1_treatments"] = [{"id": "orphan", "target_type": "injury", "target_id": "missing", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}]
 		_check(not bool(save_manager.call("_is_compatible_payload", orphan_treatment_v5)), "Save schema v5 rejects active treatments without a matching injury case")
+		var orphan_injury_treatment_v5: Dictionary = migrated_v4.duplicate(true)
+		orphan_injury_treatment_v5["p1_injuries"] = [{"id": "injury_orphan_case", "family": "impact", "severity": "minor", "location": "leg", "source_event_id": "orphan_case", "created_at_usec": 0, "status": "under_treatment"}]
+		_check(not bool(save_manager.call("_is_compatible_payload", orphan_injury_treatment_v5)), "Save schema v5 rejects injuries marked under treatment without an active treatment record")
+		var duplicate_target_treatments_v5: Dictionary = migrated_v4.duplicate(true)
+		duplicate_target_treatments_v5["p1_injuries"] = [{"id": "injury_duplicate_case", "family": "impact", "severity": "minor", "location": "leg", "source_event_id": "duplicate_case", "created_at_usec": 0, "status": "under_treatment"}]
+		var duplicate_target_treatment: Dictionary = {"id": "treatment_duplicate_a", "target_type": "injury", "target_id": "injury_duplicate_case", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}
+		var second_duplicate_target_treatment: Dictionary = duplicate_target_treatment.duplicate(true)
+		second_duplicate_target_treatment["id"] = "treatment_duplicate_b"
+		duplicate_target_treatments_v5["p1_treatments"] = [duplicate_target_treatment, second_duplicate_target_treatment]
+		_check(not bool(save_manager.call("_is_compatible_payload", duplicate_target_treatments_v5)), "Save schema v5 rejects duplicate active treatments for one injury target")
 		var invalid_v4 := valid_v4.duplicate(true)
 		invalid_v4["zombies"]["zombie_01"]["health"] = 200
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v4)), "Save schema version 4 rejects invalid zombie health")
