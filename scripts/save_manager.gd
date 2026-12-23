@@ -85,7 +85,7 @@ func _save_game_quiesced(player: Node3D) -> bool:
 	}
 
 	if not _is_compatible_payload(payload):
-		push_error("SaveManager: generated save payload failed v6 validation.")
+		push_error("SaveManager: generated save payload failed v7 validation.")
 		return false
 
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
