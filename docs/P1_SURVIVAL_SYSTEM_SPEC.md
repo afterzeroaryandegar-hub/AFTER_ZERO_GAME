@@ -193,3 +193,11 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - Food/water raises its corresponding index. The corresponding periodic damage stops once that index rises above zero. Hunger and thirst activity penalties stack.
 - Depletion rates and per-item food/water recovery values remain open for separate decisions; no values are assumed here.
 - Design approved only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
+
+
+## DEC-085 — Approved hunger/thirst depletion and consumable recovery (2026-12-23)
+- Hunger decreases by 1 point per in-game hour; thirst decreases by 2 points per in-game hour.
+- One `food` item restores 35 hunger points; one `water` item restores 40 thirst points. `water` means safe drinking water; contaminated-water illness exposure is separate.
+- Both needs are capped at 100. Consumption is disallowed when the corresponding need is already 100, preventing item waste.
+- Depletion follows the authoritative in-game clock, including sleep/rest progression under DEC-073.
+- Design approval only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
