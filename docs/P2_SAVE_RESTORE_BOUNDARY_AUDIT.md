@@ -78,3 +78,8 @@ P0 runtime validation remains OPEN / ENVIRONMENT-BLOCKED. P1 runtime acceptance 
 ## Version compatibility policy reference — 2026-12-23
 
 See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compatibility matrix, independent version axes, staged migration ordering, generator/catalog compatibility rules, downgrade/backup safeguards and VC-001..VC-012 required fixtures. This is a technical proposal; version retention, old-generator support, quarantine UX and destructive recovery behavior remain open. No runtime validation is claimed.
+
+
+## Staged coordinator contract — 2026-12-23
+
+See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the implementable lifecycle state machine, participant validate/prepare/commit contract, restore generation tokens, clock/event activation barrier, snapshot protocol, typed failure semantics and RC-001..RC-014 fixtures. This resolves the logical snapshot/restore barrier design for DB-18; it does not claim implementation or runtime validation.
