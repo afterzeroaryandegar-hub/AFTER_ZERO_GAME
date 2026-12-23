@@ -105,7 +105,8 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
         raise MacroGenerationError("INVALID_WORLD_PROVENANCE")
     stream_state(seed_hex,generator_version,content_catalog_version,"district_macro","region_root")
     road_state=stream_state(seed_hex,generator_version,content_catalog_version,"road_topology","region_root")
-    tie,_=next_u32(road_state)
+    tie,road_state=next_u32(road_state)
+    geometry_seed,_=next_u32(road_state)
     if len({a.anchor_id for a in anchors})!=len(anchors) or len({a.district_id for a in anchors if a.family!="expansion"})!=len([a for a in anchors if a.family!="expansion"]):
         raise MacroGenerationError("DUPLICATE_ANCHOR_OR_DISTRICT")
     by={a.anchor_id:a for a in anchors}
@@ -167,7 +168,7 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
     for a,b in selected:
         pair=tuple(sorted((a.anchor_id,b.anchor_id))); edge_id=stable_id("road",*pair)
         start=by[pair[0]]; finish=by[pair[1]]
-        bend=(tie ^ int(hashlib.sha256((pair[0]+pair[1]).encode()).hexdigest()[:8],16))&1
+        bend=(geometry_seed ^ int(hashlib.sha256((pair[0]+pair[1]).encode()).hexdigest()[:8],16))&1
         points=[[start.x,start.z],[finish.x,start.z],[finish.x,finish.z]] if bend else [[start.x,start.z],[start.x,finish.z],[finish.x,finish.z]]
         points=[point for index,point in enumerate(points) if index==0 or point!=points[index-1]]
         if len(points)<2: raise MacroGenerationError("ZERO_LENGTH_ROAD",pair)
