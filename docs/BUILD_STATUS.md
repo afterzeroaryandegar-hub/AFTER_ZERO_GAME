@@ -617,3 +617,16 @@ Implemented after the previous status snapshot:
 - Added regression checks for valid active snapshots, tampered active deadlines, and impossible active bite counts.
 - Current authored test counts: **190 smoke assertions** and **112 P1 foundation assertions**. Both suites remain **NOT RUN**.
 - This remains source-level validation; Godot 4.8 runtime is still unavailable and no runtime pass is claimed.
+
+
+## P1-F non-Godot source audit — 2026-12-23
+
+- Tightened ZombieInfectionSystem snapshot validation: persistent bite/treatment event-ledger entries must be true, and the active case bite count cannot exceed the number of distinct recorded bite events.
+- Added two P1 foundation regression assertions for false ledger entries and insufficient distinct bite-event history.
+- Tightened SaveManager cross-reference validation: an injury cannot be created after the saved simulation time; an active infection cannot be saved at/after its treatment deadline; a critical infection cannot be saved at/after its fatal deadline or with its expired flag set.
+- Added a regression assertion rejecting an active infection save whose treatment deadline has elapsed.
+- Current authored source counts: **190 smoke assertions** and **115 P1 foundation assertions**. Both suites remain **NOT RUN**; counts are authored checks, not passes.
+- All four changed source/test files were read back from GitHub and their blob SHAs matched the corresponding update results.
+- Latest game branch head: `5f5306deae778b48a86b14d19daa3c3ebbe17454`.
+- No GitHub Actions run exists for this head on either push or pull_request. Godot 4.8 parser/import, main scene, suites and runtime persistence remain NOT RUN / NOT VERIFIED.
+- P1 remains **NOT COMPLETE**; P0 remains OPEN / ENVIRONMENT-BLOCKED and deferred.
