@@ -187,3 +187,8 @@ These are required future fixtures; none are claimed executed. They supplement D
 ## Persistence layout and integrity fixtures — 2026-12-23
 
 `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` defines PS-001..PS-014. They cover canonical inventory/root construction, per-record corruption, required/optional record behavior, revision consistency, crash-point commit selection, journal replay/compaction and same-fixture comparison of physical layouts A/B/C. These are required specifications, not executed tests. DB-10 is logically selected as SHA-256 per canonical record plus a sorted manifest root. DB-09 logical record classes are selected; physical packing remains open.
+
+
+## Distant simulation fixtures — 2026-12-23
+
+`docs/P2_DISTANT_SIMULATION_CONTRACT.md` defines DS-001..DS-010 for hybrid event/aggregate/entity representation, event-driven bounded catch-up, active-vs-distant exclusivity, deterministic reconciliation, durable deferral and P3/P4 parity ownership. These are future required fixtures, not executed evidence. DB-12/DB-13 are closed at framework-contract level only.
