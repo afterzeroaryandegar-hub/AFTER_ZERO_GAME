@@ -91,3 +91,10 @@ No deferred value may be guessed from the abstract fixture.
 Added tools/validation/p2_chunk_world.py with explicit-dimension signed ChunkKey mapping, half-open bounds, immutable clipped-road descriptors, stable feature/seam IDs, canonical descriptor hashes, versioned sparse ChunkDelta sealing/validation, revision compare-and-swap, monotonic timestamp checks, immutable-base delta application, world-level entity registry validation, derived spatial-index construction, isolated cross-chunk movement preparation and a tokenized lifecycle state machine. Added 25 Python reference test methods in tools/validation/test_p2_chunk_world.py.
 
 Added scripts/p2_chunk_world.gd and scripts/p2_chunk_lifecycle.gd as the GDScript counterparts, plus tests/p2_chunk_world_test.gd with 30 assertions. The GDScript code keeps dimensions explicit and does not perform SceneTree mutation or worker-thread work. All new source/test files are committed and read back. Python and GDScript test suites have NOT RUN; GDScript/Python byte parity and Godot runtime/navigation are not claimed.
+
+
+## World persistence and unload barrier — 2026-12-24
+
+Added WorldPersistenceStore in the Python reference and P2WorldPersistence in GDScript. The in-memory reference store ties the macro snapshot, immutable chunk descriptors, sparse chunk deltas and canonical world-level dynamic entity registry into one integrity-checked application snapshot. It validates expected world/macro identity on restore, checks descriptor dimensions against the existing chunk policy, restores chunk records in canonical key order, and deliberately rebuilds spatial indexes on demand rather than persisting derived indexes.
+
+A loaded chunk can be marked dirty after an authoritative mutation. Dirty chunks cannot unload and an application snapshot is rejected until the chunk delta is committed at the expected revision; successful commit clears the dirty marker. The store is an in-memory reference and does not choose the DB-09 physical file/record layout. Python fixtures now contain 33 test methods; GDScript chunk/world persistence fixtures contain 46 assertions. Both suites remain NOT RUN.
