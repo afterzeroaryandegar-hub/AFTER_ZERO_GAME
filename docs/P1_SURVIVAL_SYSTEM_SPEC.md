@@ -201,3 +201,17 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - Both needs are capped at 100. Consumption is disallowed when the corresponding need is already 100, preventing item waste.
 - Depletion follows the authoritative in-game clock, including sleep/rest progression under DEC-073.
 - Design approval only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
+
+
+## DEC-086 — Injury case baseline (approved, 2026-12-23)
+
+- Each injury is an independent, uniquely identified, persistable case.
+- Minimum case data: unique ID, injury family, severity, source/causing event, lifecycle status, and creation time on the authoritative simulation clock.
+- Families remain limited to wound/bite, blunt trauma, and burn (DEC-022); severity remains minor, serious, or critical (DEC-020).
+- Lifecycle status is active, under treatment, or recovered. Infection remains a separate complication/case and is not folded into the injury lifecycle status.
+- Family-specific consequences remain aligned with DEC-023: wounds/bites may bleed and zombie bites link to a separate infection case; blunt trauma may impair movement or combat capability; burns impair relevant function.
+- All Health changes route exclusively through the centralized Health authority. Damage events must be idempotent and applied no more than once.
+- Injury progression, deadlines and persistence use the single authoritative simulation clock; no injury-specific clock is permitted.
+- This baseline does not supersede DEC-020/022/023/024 or treatment decisions DEC-045–051.
+- Bleeding rates, numeric severity effects, recovery timing/conditions and critical-injury rescue windows remain open for separate decisions.
+- Design approved only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
