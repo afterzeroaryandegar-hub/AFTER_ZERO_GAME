@@ -146,6 +146,8 @@ static func seal_chunk_delta(delta: Dictionary) -> Dictionary:
 	candidate["mutations"] = candidate.get("mutations", [])
 	candidate["entity_records"] = candidate.get("entity_records", [])
 	candidate["tombstones"] = candidate.get("tombstones", [])
+	if not (candidate["mutations"] is Array) or not (candidate["entity_records"] is Array) or not (candidate["tombstones"] is Array):
+		return _failure("INVALID_CHUNK_DELTA_COLLECTIONS")
 	candidate["mutations"].sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("mutation_id", "")) < str(b.get("mutation_id", ""))
 	)
@@ -166,7 +168,7 @@ static func validate_chunk_delta(delta: Dictionary) -> Dictionary:
 		return _failure("CHUNK_DELTA_INTEGRITY_MISMATCH")
 	if not _valid_key(delta.get("chunk_key", {})):
 		return _failure("INVALID_CHUNK_KEY")
-	if int(delta.get("delta_schema_version", -1)) != DELTA_SCHEMA_VERSION:
+	if typeof(delta.get("delta_schema_version", null)) != TYPE_INT or int(delta["delta_schema_version"]) != DELTA_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_CHUNK_DELTA_SCHEMA")
 	if typeof(delta.get("revision", null)) != TYPE_INT or int(delta["revision"]) < 0:
 		return _failure("INVALID_CHUNK_DELTA_REVISION")
@@ -191,6 +193,9 @@ static func validate_chunk_delta(delta: Dictionary) -> Dictionary:
 	if entity_ids != _sorted_unique_strings(entity_ids):
 		return _failure("DUPLICATE_OR_NONCANONICAL_CHUNK_ENTITY_ID")
 	var tombstones: Array = delta.get("tombstones", [])
+	for tombstone in tombstones:
+		if typeof(tombstone) != TYPE_STRING or str(tombstone).is_empty():
+			return _failure("INVALID_CHUNK_TOMBSTONES")
 	if tombstones != _sorted_unique_strings(tombstones):
 		return _failure("INVALID_CHUNK_TOMBSTONES")
 	return {"ok": true, "error": "", "refs": []}
