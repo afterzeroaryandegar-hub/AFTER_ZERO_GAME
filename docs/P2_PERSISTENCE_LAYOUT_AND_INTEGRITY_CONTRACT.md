@@ -128,3 +128,11 @@ Added `tests/p2_save_integrity_test.gd` with 14 engine-side assertions covering 
 ## DB-09 candidate policy decision — 2026-12-24
 
 Candidate C (hybrid committed snapshots plus append journal) is selected as the primary benchmark reference only. Candidate B (manifest plus partitioned records) is the fallback comparator; candidate A (monolithic container) is the baseline. This is an experiment ordering decision, not approval of a production physical layout. Every candidate must preserve the same logical records, canonical per-record integrity, manifest inventory root, coordinator-quiesced snapshot boundary, verified commit publication, previous-snapshot recovery and no-regeneration/no-overwrite rules. Selection of the actual backend remains contingent on identical-fixture measurements of write amplification, latency, corruption isolation, file count, compaction and crash recovery.
+
+## P2 world snapshot integration checkpoint — 2026-12-24
+
+Save schema v7 now carries `p2_world_snapshot` inside the existing canonical `session_snapshot/active_session` record. The field contains the canonical, self-integrity-checked `P2WorldPersistence` aggregate snapshot; the outer session-record SHA-256 and manifest root also cover the complete P1+P2 payload. Save capture fails closed if an attached P2 store has dirty/uncommitted chunks or cannot produce a valid snapshot.
+
+Restore prepares and validates the P2 candidate store before entering `COMMITTING`; the coordinator publishes it as the first P2 participant and retains the prior store reference for rollback. A P1-only legacy save cannot clear an already attached P2 world. v1-v6 payloads/envelopes remain on the explicit migration/compatibility path; v6 migrates to v7 with an empty P2 field. This is still one transitional outer session record, not the final multi-record manifest/inventory layout. No physical DB-09 choice is implied.
+
+No production WorldSession startup currently attaches a store, and no new GDScript/Godot execution is claimed.
