@@ -125,3 +125,10 @@ The approved experience target describes a meaningful long-horizon play experien
 - Proposed active/near/distant simulation tiers; distant outcomes use idempotent scheduled events/aggregate state. P3 retains advanced zombie ecology; P4 retains community simulation rules.
 - Day/night derives from the existing P1 SimulationClock and must not introduce another gameplay clock. Numerical day/night and streaming parameters remain open.
 - P2-A remains IN PROGRESS pending architecture review and approvals. Godot 4.8 runtime and performance validation remain NOT RUN.
+
+
+## P2 world data contract progress — 2026-12-23
+
+- Added `docs/P2_WORLD_DATA_CONTRACT.md` as a logical data-model proposal companion to `docs/P2_ARCHITECTURE_DESIGN.md`.
+- It specifies world identity/version separation, manifest, macro model invariants, chunk descriptor and deterministic stream contracts, persistent deltas, stable entity ownership, event records, snapshot/load ordering and required validation fixtures.
+- P2-A remains IN PROGRESS; no implementation/runtime acceptance is claimed. Seed encoding/RNG, chunk dimensions, storage layout, moving-entity ownership and old-world compatibility remain OPEN.
