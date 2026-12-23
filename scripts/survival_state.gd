@@ -174,6 +174,8 @@ func begin_general_illness_recovery(clean_water_available: bool, resting: bool) 
 func activate_general_medicine() -> bool:
 	if general_illness.is_empty() or str(general_illness.get("severity", "none")) == "recovered":
 		return false
+	if bool(general_illness.get("medicine_active", false)):
+		return false
 	general_illness["medicine_active"] = true
 	return true
 
