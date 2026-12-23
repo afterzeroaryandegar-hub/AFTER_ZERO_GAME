@@ -212,3 +212,8 @@ Added `tests/p2_save_integrity_test.gd` with 14 engine-side assertions for canon
 ## P2-B reference model and snapshot codec additions — 2026-12-24
 
 The engine-independent reference now checks catalog-hash integrity, fail-closed hard constraints, deterministic soft alternate paths, alternate district routing, edge/constraint identity binding, graph adjacency/provenance, and canonical macro snapshot serialization/restoration. MAC-012/013 tests now invoke the shared geometric clipping helper for per-segment ownership, continuity, seam identity and reversed road request order. The committed suite contains 19 methods and is NOT RUN in this turn. GDScript parity, parallel scheduling, Godot Navigation and runtime/performance acceptance remain open.
+
+
+## P2-B GDScript macro implementation and tests — 2026-12-24
+
+Added `scripts/p2_macro_world.gd` and `tests/p2_macro_world_test.gd` (16 assertions). Source covers seed-stream use, canonical authored catalog hash, directional district anchors, hard/soft route handling, stable graph IDs, symmetric adjacency, endpoint geometry, provenance and macro snapshot codec. Tests cover determinism, seed variation, hard conflict, soft alternate path, insertion-order invariance and snapshot corruption. The test script is authored/read back but NOT RUN. GDScript/Python parity, local streets/parcels, landmarks, Godot Navigation/scene integration and performance remain open.
