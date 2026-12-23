@@ -6,6 +6,9 @@ const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
 
+var _test_failure_after_participant: StringName = &""
+var _test_force_rollback_failure: bool = false
+
 
 func save_game(player: Node3D) -> bool:
 	if not WorldSessionCoordinator.begin_snapshot():
@@ -170,27 +173,43 @@ func load_game(player: Node3D) -> bool:
 		return false
 	SimulationClock.set_simulation_enabled(false)
 	if not HealthAuthority.restore_snapshot(data["p1_health_authority"]):
+		if _should_inject_commit_failure(&"health_authority"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not SurvivalState.restore_snapshot(data["p1_survival"]):
+		if _should_inject_commit_failure(&"survival_state"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not InjurySystem.restore_snapshot(data["p1_injuries"]):
+		if _should_inject_commit_failure(&"injury_system"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not ZombieInfectionSystem.restore_snapshot(data["p1_zombie_infection"]):
+		if _should_inject_commit_failure(&"zombie_infection_system"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not TreatmentSystem.restore_medical_state(data["p1_medical"]):
+		if _should_inject_commit_failure(&"treatment_medical"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not TreatmentSystem.restore_treatments(data["p1_treatments"]):
+		if _should_inject_commit_failure(&"treatments"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not InventoryManager.restore_snapshot(data["inventory"]):
+		if _should_inject_commit_failure(&"inventory"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 	if not _restore_world_state(data):
+		if _should_inject_commit_failure(&"world_state"):
+			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
 
@@ -202,6 +221,18 @@ func load_game(player: Node3D) -> bool:
 		_rollback_restore(generation, prior, player)
 		return false
 	return true
+
+
+func _should_inject_commit_failure(participant: StringName) -> bool:
+	if not OS.is_debug_build() or _test_failure_after_participant != participant:
+		return false
+	_test_failure_after_participant = &""
+	return true
+
+
+func _rollback_and_fail(generation: int, prior: Dictionary, player: Node3D) -> bool:
+	_rollback_restore(generation, prior, player)
+	return false
 
 
 func _capture_live_restore_state(player: Node3D) -> Dictionary:
@@ -265,6 +296,9 @@ func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> vo
 		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
 	ok = SimulationClock.restore_snapshot(prior["clock_snapshot"]) and ok
 	ok = WorldSessionCoordinator.complete_rollback(generation, ok, clock_was_enabled) and ok
+	if _test_force_rollback_failure and OS.is_debug_build():
+		_test_force_rollback_failure = false
+		ok = false
 	if not ok:
 		push_error("SaveManager: restore rollback failed; world remains inactive and clock stays disabled.")
 
