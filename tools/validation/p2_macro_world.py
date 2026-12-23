@@ -148,11 +148,13 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
             if pair not in selected_pairs:
                 selected.append((by[pair[0]],by[pair[1]])); selected_pairs.add(pair)
     # Ensure at least one alternate route exists for the required three-district network.
+    blocked_soft_pairs={tuple(sorted((item.start_anchor_id,item.end_anchor_id)))
+        for item in constraints if not item.hard and not item.allowed}
     core_pairs=[]
     for i,left in enumerate(required):
         for right in required[i+1:]:
             pair=tuple(sorted((left.anchor_id,right.anchor_id)))
-            if pair not in selected_pairs:
+            if pair not in selected_pairs and pair not in blocked_soft_pairs:
                 distance=abs(left.x-right.x)+abs(left.z-right.z)
                 salt=hashlib.sha256(f"alternate:{tie}:{pair[0]}:{pair[1]}".encode()).hexdigest()
                 core_pairs.append((distance,salt,pair,left,right))
@@ -292,6 +294,9 @@ def validate_model(model:MacroWorldModel)->None:
             raise MacroGenerationError("CONSTRAINT_UNRESOLVED",(constraint["constraint_id"],))
         if constraint.get("hard",False) and constraint.get("resolution")!="required_route":
             raise MacroGenerationError("HARD_CONSTRAINT_RESOLUTION_INVALID",(constraint["constraint_id"],))
+        if not constraint.get("hard",False) and not constraint.get("allowed",True):
+            if constraint.get("resolution")!="alternate_path" or len(resolved)<2:
+                raise MacroGenerationError("SOFT_ALTERNATIVE_PATH_INVALID",(constraint["constraint_id"],))
 
 
 def serialize_macro_snapshot(model: MacroWorldModel) -> bytes:
