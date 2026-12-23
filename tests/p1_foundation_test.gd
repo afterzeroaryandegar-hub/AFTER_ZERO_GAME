@@ -16,6 +16,7 @@ func _run() -> void:
 	_check(root.get_node_or_null("InjurySystem") != null, "InjurySystem autoload exists")
 	_check(root.get_node_or_null("EncounterCoordinator") != null, "EncounterCoordinator autoload exists")
 	_check(root.get_node_or_null("ZombieInfectionSystem") != null, "ZombieInfectionSystem autoload exists")
+	_check(root.get_node_or_null("TreatmentSystem") != null, "TreatmentSystem autoload exists")
 	if root.get_node_or_null("SimulationClock") == null or root.get_node_or_null("HealthAuthority") == null:
 		_finish()
 		return
