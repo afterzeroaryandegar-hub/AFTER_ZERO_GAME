@@ -155,3 +155,10 @@ SaveManager now captures under a coordinator-owned synchronous quiescence bounda
 These are source changes and test authoring only. The new tests have NOT RUN. No Godot 4.8 binary was successfully obtained or executed in the current container during this checkpoint. The official Godot 4.8 stable Linux x86_64 release is available as a free portable download, but availability of an official artifact is not evidence that this environment can retrieve or execute it.
 
 Still open: arbitrary external/direct signal producers are not mechanically intercepted; participant-specific prepare objects and per-participant deterministic failure injection are incomplete; snapshot canonicalization and persisted cryptographic integrity envelope are incomplete; migration and fault-injection tests have not executed. **P2-A remains IN PROGRESS / NOT EXITED.**
+
+## Save v6 regression and failure-injection coverage — 2026-12-23
+The existing smoke test was stale after the schema v6 change. It has now been updated from v5 labels and _migrate_to_v5 calls to v6 and _migrate_to_v6. A legacy v5 fixture explicitly removes the v6-only HealthAuthority and expanded SurvivalState fields and checks v5-to-v6 normalization. The suite includes debug-only failure injection after ten restore commit boundaries (clock, eight participant/world commits, and player state), checks successful rollback restoration, and checks fail-closed behavior when rollback is deliberately forced to fail.
+
+SaveManager exposes these injection seams only in debug builds. Source review confirms all ten sites are placed after the corresponding successful commit, and forced rollback failure is passed to the coordinator before it can reactivate the world. The new smoke tests are authored and read back, not executed. A fresh structural source pass returned 16/16 checks; this is not a GDScript parser or runtime result.
+
+Godot 4.8 stable is available as an official free Linux x86_64 portable build, but the current container cannot resolve github.com and did not retrieve the binary. P2-A remains IN PROGRESS / NOT EXITED.
