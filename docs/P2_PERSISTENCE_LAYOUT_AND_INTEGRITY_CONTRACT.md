@@ -114,3 +114,12 @@ These are required future fixtures; none are claimed executed.
 ## 8. Non-goals
 
 This document does not select a final physical container, compression algorithm, encryption, cloud synchronization, anti-cheat mechanism, chunk dimensions, journal compaction threshold, or Godot API implementation. It does not claim runtime or power-loss testing.
+
+
+## Current P1 save-envelope implementation checkpoint — 2026-12-24
+
+SaveManager now writes schema-v6 session snapshots inside a canonical integrity envelope. The transitional envelope currently contains one required `session_snapshot/active_session` record; it is deliberately not represented as the final multi-record P2 physical layout. Canonical JSON recursively sorts string dictionary keys, preserves array order, rejects non-finite floats and unsupported Variant types, and emits compact UTF-8 bytes. The envelope stores record schema/revision/byte length/SHA-256 and a manifest root derived from the canonical inventory header. Reads verify canonical envelope framing, the exact field set, record length, record digest, manifest root, schema version, and canonical record bytes before returning the payload to the existing v1-v5 migration/compatibility path.
+
+Existing unwrapped v1-v6 payloads remain readable for backward compatibility; newly written v6 saves use the integrity envelope. The current single-record wrapper is a migration bridge for the P1 save file, not completion of the DB-09 world manifest/macro/chunk/entity/event record decomposition. It does not yet provide multi-record atomic commit, persisted world identity/revision inventory, journal/outbox/inbox storage, authenticity, encryption, or power-loss durability guarantees.
+
+Added `tests/p2_save_integrity_test.gd` with 14 engine-side assertions covering deterministic key order, compact canonical encoding, non-finite rejection, envelope creation/round-trip, SHA-256 field shape, record tampering, manifest tampering, length/schema/field-set rejection, canonical framing, and legacy unwrapped payload compatibility. The test is authored and read back but NOT RUN. No runtime or cross-platform integrity acceptance is claimed.
