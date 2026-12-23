@@ -48,12 +48,12 @@ func _ready() -> void:
 
 func set_hunger(value: float) -> void:
 	hunger = clampf(value, 0.0, MAX_NEED)
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
 
 func set_thirst(value: float) -> void:
 	thirst = clampf(value, 0.0, MAX_NEED)
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
 
 func set_environment_snapshot(
@@ -153,7 +153,7 @@ func expose_to_contaminated_water(event_id: String) -> bool:
 			int(general_illness.get("recovery_remaining_usec", 0)),
 			_illness_recovery_duration_usec(str(general_illness["severity"]))
 		)
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 	return true
 
 
@@ -164,7 +164,7 @@ func has_contaminated_water_event(event_id: String) -> bool:
 func end_contaminated_water_exposure() -> void:
 	if not general_illness.is_empty():
 		general_illness["contamination_active"] = false
-		state_changed.emit()
+		WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
 
 func begin_general_illness_recovery(clean_water_available: bool, resting: bool) -> bool:
@@ -181,7 +181,7 @@ func begin_general_illness_recovery(clean_water_available: bool, resting: bool) 
 			str(general_illness.get("severity", "mild"))
 		)
 	general_illness["recovery_started"] = true
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 	return true
 
 
@@ -297,7 +297,7 @@ func restore_snapshot(data: Variant) -> bool:
 	exposure_warning_emitted = bool(data["exposure_warning_emitted"])
 	_illness_exposure_events = data["illness_exposure_events"].duplicate(true)
 	SimulationClock.set_sleep_rest_mode(is_resting)
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 	return true
 
 
@@ -385,7 +385,7 @@ func reset() -> void:
 	_illness_exposure_events.clear()
 	general_illness.clear()
 	_last_warning_stage = ""
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
 
 func _on_simulation_step(step_usec: int) -> void:
@@ -412,7 +412,7 @@ func _on_simulation_step(step_usec: int) -> void:
 	_advance_need_damage(step_usec)
 	_advance_environment(step_usec)
 	_advance_illness(step_usec)
-	state_changed.emit()
+	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
 
 func _advance_need_damage(step_usec: int) -> void:
@@ -463,7 +463,7 @@ func _advance_environment(step_usec: int) -> void:
 
 	if environmental_exposure_index >= 25.0 and not exposure_warning_emitted:
 		exposure_warning_emitted = true
-		warning_raised.emit(&"environment_exposure", "Environmental exposure is becoming dangerous.")
+		WorldSessionCoordinator.dispatch_signal(self, &"warning_raised", [&"environment_exposure", "Environmental exposure is becoming dangerous."])
 	elif environmental_exposure_index < 25.0:
 		exposure_warning_emitted = false
 
