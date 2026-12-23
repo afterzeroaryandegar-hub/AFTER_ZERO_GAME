@@ -305,3 +305,8 @@ These are static repository observations. Godot 4.8 import/parser/runtime/perfor
 - Day/night/event architecture: **PROPOSED; numerical/player-facing parameters open**.
 - Godot prototype and runtime validation: **NOT RUN**.
 - P2-A: **IN PROGRESS pending architecture review and required approvals**.
+
+
+## 15. Detailed data contract reference
+
+The logical field-level contracts for the world manifest, macro model, chunk key/descriptor, persistent chunk delta, entity ownership, world event records, snapshot consistency and required fixtures are maintained in `docs/P2_WORLD_DATA_CONTRACT.md`. This is a companion proposal; it does not fix open numeric or serialization choices.
