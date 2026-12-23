@@ -26,9 +26,9 @@ func load_chunk(key: Dictionary, width: float, depth: float) -> Dictionary:
 	var descriptor: Dictionary = {}
 	if chunk_descriptors.has(identity):
 		descriptor = chunk_descriptors[identity]
-		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
-		if not validation.get("ok", false):
-			return validation
+		var descriptor_validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
+		if not descriptor_validation.get("ok", false):
+			return descriptor_validation
 		if float(descriptor.get("chunk_width", -1.0)) != width or float(descriptor.get("chunk_depth", -1.0)) != depth:
 			return _failure("CHUNK_DIMENSION_MISMATCH", [identity])
 	else:
@@ -137,7 +137,7 @@ func snapshot() -> String:
 
 static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or str(parsed.get("snapshot_schema_version", "")) != str(SNAPSHOT_SCHEMA_VERSION):
+	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or int(parsed["snapshot_schema_version"]) != SNAPSHOT_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	if _canonical_json(parsed) != raw_text:
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
@@ -165,18 +165,18 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
 			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
-		var identity: String = _key_string(descriptor["chunk_key"])
-		if store.chunk_descriptors.has(identity):
-			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [identity])
-		store.chunk_descriptors[identity] = descriptor.duplicate(true)
+		var descriptor_identity: String = _key_string(descriptor["chunk_key"])
+		if store.chunk_descriptors.has(descriptor_identity):
+			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [descriptor_identity])
+		store.chunk_descriptors[descriptor_identity] = descriptor.duplicate(true)
 	for delta in parsed.get("chunk_deltas", []):
-		var validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
-		if not validation.get("ok", false):
+		var delta_validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
+		if not delta_validation.get("ok", false):
 			return _failure("INVALID_STORED_CHUNK_DELTA")
-		var identity: String = _key_string(delta["chunk_key"])
-		if store.chunk_deltas.has(identity) or not store.chunk_descriptors.has(identity):
-			return _failure("ORPHAN_OR_DUPLICATE_CHUNK_DELTA", [identity])
-		store.chunk_deltas[identity] = delta.duplicate(true)
+		var delta_identity: String = _key_string(delta["chunk_key"])
+		if store.chunk_deltas.has(delta_identity) or not store.chunk_descriptors.has(delta_identity):
+			return _failure("ORPHAN_OR_DUPLICATE_CHUNK_DELTA", [delta_identity])
+		store.chunk_deltas[delta_identity] = delta.duplicate(true)
 	var registry: Variant = parsed.get("entity_registry", null)
 	if not (registry is Dictionary):
 		return _failure("INVALID_ENTITY_REGISTRY")
@@ -189,15 +189,15 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	return {"ok": true, "store": store}
 
 
-func _valid_key(key: Dictionary) -> bool:
+static func _valid_key(key: Dictionary) -> bool:
 	return key.size() == 2 and typeof(key.get("x", null)) == TYPE_INT and typeof(key.get("z", null)) == TYPE_INT
 
 
-func _key_string(key: Dictionary) -> String:
+static func _key_string(key: Dictionary) -> String:
 	return "%d,%d" % [int(key["x"]), int(key["z"])]
 
 
-func _dictionary_values_sorted(source: Dictionary) -> Array:
+static func _dictionary_values_sorted(source: Dictionary) -> Array:
 	var keys: Array = source.keys()
 	keys.sort()
 	var values: Array = []
@@ -206,7 +206,7 @@ func _dictionary_values_sorted(source: Dictionary) -> Array:
 	return values
 
 
-func _dictionary_sorted(source: Dictionary) -> Dictionary:
+static func _dictionary_sorted(source: Dictionary) -> Dictionary:
 	var keys: Array = source.keys()
 	keys.sort()
 	var result: Dictionary = {}
@@ -215,7 +215,7 @@ func _dictionary_sorted(source: Dictionary) -> Dictionary:
 	return result
 
 
-func _canonical_json(value: Variant) -> String:
+static func _canonical_json(value: Variant) -> String:
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
 			return JSON.stringify(value)
@@ -246,7 +246,7 @@ func _canonical_json(value: Variant) -> String:
 			return ""
 
 
-func _sha256_hex(bytes: PackedByteArray) -> String:
+static func _sha256_hex(bytes: PackedByteArray) -> String:
 	var hasher := HashingContext.new()
 	if hasher.start(HashingContext.HASH_SHA256) != OK or hasher.update(bytes) != OK:
 		return ""
@@ -254,5 +254,5 @@ func _sha256_hex(bytes: PackedByteArray) -> String:
 	return digest.hex_encode() if digest.size() == 32 else ""
 
 
-func _failure(code: String, refs: Array = []) -> Dictionary:
+static func _failure(code: String, refs: Array = []) -> Dictionary:
 	return {"ok": false, "error": code, "refs": refs}
