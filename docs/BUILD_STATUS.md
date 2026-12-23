@@ -497,3 +497,10 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Families and three severity tiers remain governed by DEC-020/022. Infection is tracked separately. Health changes route through the centralized authority and damage events are idempotent.
 - Bleeding rates, numeric severity effects, recovery timing/conditions and critical-injury rescue windows remain open for separate decisions.
 - Design approval only. P1-C implementation, automated tests, balance validation and Godot runtime verification have not started/run. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-C — DEC-087 injury effects and bleeding approved (2026-12-23)
+- Approved severity effects: minor 0% direct performance penalty; serious −10%; critical −20%, restricted to functions relevant to the specific injury/location rather than all activities.
+- Approved wound/bite bleeding: minor 0.25, serious 1, critical 2 Health points per in-game hour. Fractional accumulation is preserved; all damage passes through centralized Health.
+- Starting valid treatment for a wound stops that wound's bleeding, but does not treat a linked zombie infection. Existing treatment eligibility, doctor/location requirements and durations in DEC-045–051 remain unchanged.
+- Recovery timing/conditions, critical rescue windows and exact injury-to-function mapping remain open. Design approval only; implementation, automated tests, balance and Godot runtime verification NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
