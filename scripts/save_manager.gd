@@ -258,11 +258,12 @@ func _restore_world_state(data: Dictionary) -> bool:
 		var pickup_id: String = str(pickup.get("persistent_id"))
 		pickup.call("restore_collected", bool(collected_pickups.get(pickup_id, false)))
 
+	var exposure_events: Dictionary = data["p1_survival"]["illness_exposure_events"]
 	for source in get_tree().get_nodes_in_group("contaminated_water_sources"):
-		if not is_instance_valid(source):
-			continue
+		if not is_instance_valid(source) or not source.has_method("restore_consumed"):
+			return false
 		var source_id: String = str(source.get("persistent_id"))
-		source.call("restore_consumed", SurvivalState.has_contaminated_water_event(source_id))
+		source.call("restore_consumed", exposure_events.has(source_id))
 
 	var zombie_states: Dictionary = data["zombies"]
 	for zombie in get_tree().get_nodes_in_group("zombies"):
