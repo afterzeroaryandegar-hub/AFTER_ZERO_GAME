@@ -26,10 +26,12 @@ Findings:
 ## 2. Validation environment and CI evidence
 
 - The current execution container was checked for `godot` and `godot4`; neither executable is installed.
-- The smoke workflow is configured for push events on `production/p2-persistent-city`, pull requests targeting `main`, and manual dispatch. The P2 branch push path filter includes the workflow and project/runtime sources; the evidence review document is also included to allow an explicit validation run after a review update.
+- The smoke workflow is configured for push events on `production/p2-persistent-city`, pull requests targeting `main`, and manual dispatch. The P2 branch push path filter includes the workflow, project/runtime sources and the staged restore coordinator contract. This avoids triggering repeated runs for unrelated review-only edits.
 - P2 push run `51383555129` failed; job returned no step summaries or logs.
 - P2 push run `51383967938` failed on attempt 1 and attempt 2 after retry; the latest job response again had `steps: null` and no logs. This is runner/provisioning failure evidence, not a Godot test result.
-- P2 push run `51384238626` was queued at the time of this review update; its result must be checked before claiming runtime validation.
+- P2 push run `51384238626` completed with failure; its job returned `steps: null` and no logs.
+- P2 push run `51384292561` also completed with failure; its job returned `steps: null` and no logs.
+- These failures are consistent with runner/provisioning failure before job steps. They do not establish a parser, import, scene, or test failure in the project.
 - Repository PR #1 remains the earlier P1 branch `production/first-playable-foundation`, not the P2 branch.
 
 Therefore parser/import, main-scene launch, P1/P2 tests, save/restore fault injection, export, and performance benchmarks remain **NOT RUN / NOT VERIFIED** in this environment. The P2 CI workflow is now wired to the active branch, but available runs have failed before producing job steps/logs; workflow configuration alone is not validation.
@@ -89,3 +91,12 @@ P2-A may exit only when:
 ## Restore coordinator design update — 2026-12-23
 
 Created `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` with the concrete lifecycle state machine, validate/prepare/commit participant API, restore generation cancellation rules, clock/event activation barrier, snapshot protocol, typed failures and RC-001..RC-014 fixtures. This closes the logical restore/snapshot barrier design for DB-18. It does not resolve physical persistence layout (DB-09/DB-14), implement the coordinator, or close P2-A. Current P1 SaveManager still violates the contract and requires refactoring.
+
+
+## Latest branch evidence — 2026-12-23
+
+- Restore coordinator contract: `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`, blob `d58d4e720950f3d48f1cfbdc16e4502da96e5a02`, read-back verified.
+- DB-18 logical snapshot boundary: CLOSED; implementation acceptance remains OPEN.
+- Decision register blob after DB-18 disposition: `f38f49163c2f69e58c6aaa0a7714c39649058bca`, read-back verified.
+- Smoke workflow latest blob: `3631dae7f4804f64fef944ad850b01373916b7be`; it triggers on P2 pushes that touch project/runtime sources or the restore coordinator contract.
+- Three recent P2 runs failed with no step summaries/logs; the latest two were `51384238626` and `51384292561`. These are not test results. No Godot runtime gate is accepted.
