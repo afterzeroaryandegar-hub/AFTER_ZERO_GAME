@@ -155,13 +155,13 @@ item_quantity = 3
 position = Vector3(-2, 0.0, -2)
 persistent_id = "loose_food_pickup"
 stat_to_restore = &"hunger"
-restore_amount = 30.0
+restore_amount = 35.0
 
 [node name="WaterPickup" parent="." instance=ExtResource("4_pickup")]
 position = Vector3(2, 0.0, -4)
 persistent_id = "loose_water_pickup"
 stat_to_restore = &"thirst"
-restore_amount = 30.0
+restore_amount = 40.0
 
 [node name="Safehouse" parent="." instance=ExtResource("5_safehouse")]
 position = Vector3(-6, 0, 3)
