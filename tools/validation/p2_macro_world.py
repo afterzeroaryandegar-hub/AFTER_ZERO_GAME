@@ -68,6 +68,7 @@ def sample_authored_catalog():
     canonical_anchors=tuple(sorted(anchors,key=lambda x:x.anchor_id))
     canonical_constraints=tuple(sorted(constraints,key=lambda x:x.constraint_id))
     payload={"anchors":[asdict(x) for x in canonical_anchors],"constraints":[asdict(x) for x in canonical_constraints]}
+    payload["landmarks"]=[]
     return anchors,constraints,"macro_catalog_fixture_v1",hashlib.sha256(canonical_json(payload)).hexdigest()
 
 def _shortest_edge_path(start: str, end: str, adjacency: dict[str, list[str]], edges: dict[str, dict[str, Any]]) -> list[str]:
@@ -91,12 +92,13 @@ def _shortest_edge_path(start: str, end: str, adjacency: dict[str, list[str]], e
 
 def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_ref_v1",
     content_catalog_version:str="catalog_v1",anchors=None,constraints=None,
-    authored_catalog_version=None,authored_catalog_hash=None)->MacroWorldModel:
+    authored_catalog_version=None,authored_catalog_hash=None,landmarks=())->MacroWorldModel:
     default_anchors,default_constraints,default_version,default_hash=sample_authored_catalog()
     anchors=tuple(sorted(anchors if anchors is not None else default_anchors,key=lambda a:a.anchor_id))
     constraints=tuple(sorted(constraints if constraints is not None else default_constraints,key=lambda c:c.constraint_id))
     catalog_version=authored_catalog_version or default_version
-    catalog_payload={"anchors":[asdict(x) for x in anchors],"constraints":[asdict(x) for x in constraints]}
+    landmarks=tuple(sorted((dict(item) for item in landmarks),key=lambda item:str(item.get("landmark_id",""))))
+    catalog_payload={"anchors":[asdict(x) for x in anchors],"constraints":[asdict(x) for x in constraints],"landmarks":list(landmarks)}
     calculated_catalog_hash=hashlib.sha256(canonical_json(catalog_payload)).hexdigest()
     if authored_catalog_hash is not None and authored_catalog_hash!=calculated_catalog_hash:
         raise MacroGenerationError("AUTHORED_CATALOG_HASH_MISMATCH")
@@ -225,9 +227,9 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
             resolution="alternate_path"
         resolved_constraints.append({**asdict(constraint),"resolution":resolution,"resolved_edge_ids":resolved})
     base={"world_id":world_id,"world_seed":seed_hex,"generator_version":generator_version,"content_catalog_version":content_catalog_version,
-      "macro_schema_version":1,"authored_catalog_version":catalog_version,"authored_catalog_hash":catalog_hash,"macro_revision":1,"coordinate_frame_id":"world_xz_origin_v1",
+      "macro_schema_version":2,"authored_catalog_version":catalog_version,"authored_catalog_hash":catalog_hash,"macro_revision":1,"coordinate_frame_id":"world_xz_origin_v1",
       "districts":tuple({"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in sorted(required,key=lambda x:x.district_id)),
-      "landmark_anchors":tuple(),"road_nodes":tuple(nodes[k] for k in sorted(nodes)),"road_edges":tuple(edges[k] for k in sorted(edges)),
+      "landmark_anchors":landmarks,"road_nodes":tuple(nodes[k] for k in sorted(nodes)),"road_edges":tuple(edges[k] for k in sorted(edges)),
       "expansion_anchors":({"anchor_id":expansion.anchor_id,"x":expansion.x,"z":expansion.z,"continuation":True},),
       "protected_constraints":tuple(sorted(resolved_constraints,key=lambda x:x["constraint_id"])),
       "generation_provenance":{"generator":generator_version,"catalog_version":catalog_version,"catalog_hash":catalog_hash,"streams":["district_macro","road_topology"],"algorithm_version":1}}
@@ -247,7 +249,7 @@ def validate_model(model:MacroWorldModel)->None:
         raise MacroGenerationError("INVALID_WORLD_SEED")
     try: seed_bytes=bytes.fromhex(model.world_seed)
     except ValueError as exc: raise MacroGenerationError("INVALID_WORLD_SEED") from exc
-    if len(seed_bytes)!=16 or model.macro_schema_version!=1 or model.macro_revision<1 or model.coordinate_frame_id!="world_xz_origin_v1":
+    if len(seed_bytes)!=16 or model.macro_schema_version!=2 or model.macro_revision<1 or model.coordinate_frame_id!="world_xz_origin_v1":
         raise MacroGenerationError("UNSUPPORTED_MACRO_VERSION")
     if len(model.authored_catalog_hash)!=64 or any(ch not in "0123456789abcdef" for ch in model.authored_catalog_hash):
         raise MacroGenerationError("INVALID_AUTHORED_CATALOG_HASH")
@@ -255,6 +257,18 @@ def validate_model(model:MacroWorldModel)->None:
         raise MacroGenerationError("GENERATION_PROVENANCE_MISMATCH")
     district_ids=[d["district_id"] for d in model.districts]
     district_anchor_ids=[d["anchor_id"] for d in model.districts]
+    known_districts=set(district_ids)
+    landmark_ids=[str(item.get("landmark_id","")) for item in model.landmark_anchors]
+    if landmark_ids!=sorted(set(landmark_ids)):
+        raise MacroGenerationError("NONCANONICAL_LANDMARK_ORDER")
+    for item in model.landmark_anchors:
+        landmark_id=str(item.get("landmark_id","")); district_id=str(item.get("district_id","")); archetype_id=str(item.get("archetype_id",""))
+        if not landmark_id or district_id not in known_districts or not archetype_id:
+            raise MacroGenerationError("INVALID_LANDMARK_REFERENCE",(landmark_id,district_id,archetype_id))
+        for coordinate_name in ("x","z"):
+            coordinate=item.get(coordinate_name)
+            if isinstance(coordinate,bool) or not isinstance(coordinate,(int,float)) or not math.isfinite(float(coordinate)):
+                raise MacroGenerationError("INVALID_LANDMARK_COORDINATE",(landmark_id,coordinate_name))
     node_ids=[n["node_id"] for n in model.road_nodes]
     edge_ids=[e["edge_id"] for e in model.road_edges]
     constraint_ids=[item["constraint_id"] for item in model.protected_constraints]
@@ -347,9 +361,21 @@ def restore_macro_snapshot(record: bytes) -> MacroWorldModel:
         raise MacroGenerationError("INVALID_MACRO_SNAPSHOT_ENVELOPE")
     if canonical_json(envelope)!=record:
         raise MacroGenerationError("NONCANONICAL_MACRO_SNAPSHOT")
-    if envelope["macro_schema_version"]!=1:
-        raise MacroGenerationError("UNSUPPORTED_MACRO_SCHEMA")
     raw=envelope["model"]
+    if not isinstance(raw,dict):
+        raise MacroGenerationError("INVALID_MACRO_MODEL_RECORD")
+    if envelope["macro_schema_version"]==1:
+        if raw.get("macro_schema_version")!=1 or raw.get("landmark_anchors")!=[]:
+            raise MacroGenerationError("UNSUPPORTED_LEGACY_MACRO_MODEL")
+        legacy= dict(raw); legacy_digest=legacy.pop("canonical_model_hash","")
+        if not legacy_digest or hashlib.sha256(canonical_json(legacy)).hexdigest()!=legacy_digest:
+            raise MacroGenerationError("MACRO_HASH_MISMATCH")
+        raw["macro_schema_version"]=2
+        raw["landmark_anchors"]=[]
+        raw.pop("canonical_model_hash",None)
+        raw["canonical_model_hash"]=hashlib.sha256(canonical_json(raw)).hexdigest()
+    elif envelope["macro_schema_version"]!=2:
+        raise MacroGenerationError("UNSUPPORTED_MACRO_SCHEMA")
     try:
         for field in ("districts","landmark_anchors","road_nodes","road_edges","expansion_anchors","protected_constraints"):
             raw[field]=tuple(raw[field])
