@@ -17,6 +17,10 @@ func _run() -> void:
 	_check(root.get_node_or_null("EncounterCoordinator") != null, "EncounterCoordinator autoload exists")
 	_check(root.get_node_or_null("ZombieInfectionSystem") != null, "ZombieInfectionSystem autoload exists")
 	_check(root.get_node_or_null("TreatmentSystem") != null, "TreatmentSystem autoload exists")
+	_check(load("res://scenes/main.tscn") is PackedScene, "Main world scene and its P1 producers load as a PackedScene")
+	_check(load("res://scenes/doctor.tscn") is PackedScene, "Shelter doctor scene loads")
+	_check(load("res://scenes/contaminated_water_source.tscn") is PackedScene, "Contaminated water source scene loads")
+	_check(load("res://scenes/injury_hazard.tscn") is PackedScene, "Impact/burn hazard scene loads")
 	if root.get_node_or_null("SimulationClock") == null or root.get_node_or_null("HealthAuthority") == null:
 		_finish()
 		return
@@ -108,6 +112,8 @@ func _run() -> void:
 
 	SimulationClock.reset_clock()
 	_check(SurvivalState.expose_to_contaminated_water("p1_illness_exposure_1"), "Contaminated water creates one general illness case")
+	_check(SurvivalState.has_contaminated_water_event("p1_illness_exposure_1"), "Contaminated-water event identity is queryable for persistent source consumption")
+	_check(not SurvivalState.expose_to_contaminated_water("p1_illness_exposure_1"), "A persisted contaminated-water source event cannot be consumed twice")
 	SurvivalState.end_contaminated_water_exposure()
 	_check(str(SurvivalState.general_illness["severity"]) == "mild", "General illness begins at mild stage")
 	SimulationClock.simulation_time_usec = 12 * 3_600_000_000
@@ -185,6 +191,7 @@ func _run() -> void:
 
 	var injury_id: String = InjurySystem.add_injury("p1_leg_test", "impact", "serious", "leg")
 	_check(not injury_id.is_empty(), "InjurySystem creates a validated independent injury case")
+	_check(InjurySystem.has_source_event("p1_leg_test"), "InjurySystem exposes persistent source-event identity for one-shot hazards")
 	_check(InjurySystem.add_injury("p1_leg_test", "impact", "serious", "leg").is_empty(), "InjurySystem rejects duplicate source events")
 	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 0.9), "Serious leg injury applies only its approved movement penalty")
 	var injury_snapshot: Array[Dictionary] = InjurySystem.snapshot()
@@ -325,6 +332,17 @@ func _run() -> void:
 	TreatmentSystem.reset()
 	ZombieInfectionSystem.reset()
 	InventoryManager.clear()
+
+	var safehouse_scene: PackedScene = load("res://scenes/safehouse.tscn") as PackedScene
+	_check(safehouse_scene != null, "Safehouse scene with doctor and medical facility loads")
+	if safehouse_scene != null:
+		var safehouse_instance: Node3D = safehouse_scene.instantiate() as Node3D
+		root.add_child(safehouse_instance)
+		safehouse_instance.call("restore_progress", 2)
+		_check(TreatmentSystem.facility_level == 2, "Safehouse level two configures the highest treatment-facility tier")
+		_check(TreatmentSystem.doctor_present, "Shelter doctor NPC is discovered as live medical support")
+		safehouse_instance.queue_free()
+	TreatmentSystem.reset()
 
 	_finish()
 
