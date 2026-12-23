@@ -339,6 +339,11 @@ func _validate_p1_cross_references(data: Dictionary) -> bool:
 			return false
 		injury_status_by_id[str(injury["id"])] = str(injury["status"])
 
+	var illness: Dictionary = data["p1_survival"]["general_illness"]
+	if not illness.is_empty():
+		if int(illness["stage_started_at_usec"]) > simulation_time or int(illness["critical_started_at_usec"]) > simulation_time:
+			return false
+
 	var infection: Dictionary = data["p1_zombie_infection"]["infection_case"]
 	var infection_case_id: String = str(infection.get("case_id", "")) if not infection.is_empty() else ""
 	var infection_stage: String = str(infection.get("stage", "clear")) if not infection.is_empty() else "clear"
