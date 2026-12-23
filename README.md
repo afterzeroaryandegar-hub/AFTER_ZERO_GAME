@@ -57,3 +57,15 @@ The repository includes a headless integration script at `tests/smoke_test.gd`. 
 - **Escape** — pause; explicit Resume is required after focus loss
 
 These controls and the P1 systems are source-implemented but have not yet been executed in Godot 4.8. See [Build Status](docs/BUILD_STATUS.md) for the exact remaining gaps and validation state.
+
+
+## P1 world integration
+
+- The world climate controller publishes a deterministic ambient-temperature/weather sample to SurvivalState. Its neutral blockout default is 20°C; temperature, clothing, wind, rain, wetness and heat/cooling inputs are configurable on the scene node. Safehouse proximity supplies shelter/safe-environment protection.
+- Press **E** at a contaminated water source to drink; it restores thirst and creates a persistent general-illness exposure event. Each source is one-shot and its consumed state is derived from the saved exposure-event ledger.
+- The safehouse includes a doctor NPC. The **B** upgrade now advances treatment-facility levels 0 → 1 → 2; each level costs the existing 3 scrap. Level 1 applies the approved 25% duration reduction; level 2 applies 50%; doctor eligibility adds the separate multiplicative 25% reduction.
+- Searchable caches now support general medicine and special zombie anti-infection medicine. One cache for each is placed in the current blockout.
+- Entering the marked rubble/burned-debris hazard volumes emits one-shot minor impact/burn injury events. Severity and location are inspector-configurable; the current scene uses conservative minor defaults.
+- Zombie-bite physical injury remains a provisional **minor / other** default pending explicit approval; the infection case remains separately tracked.
+
+These scene integrations and tests are source-authored but not yet executed in Godot 4.8.
