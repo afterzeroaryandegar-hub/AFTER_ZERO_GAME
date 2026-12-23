@@ -132,3 +132,10 @@ The approved experience target describes a meaningful long-horizon play experien
 - Added `docs/P2_WORLD_DATA_CONTRACT.md` as a logical data-model proposal companion to `docs/P2_ARCHITECTURE_DESIGN.md`.
 - It specifies world identity/version separation, manifest, macro model invariants, chunk descriptor and deterministic stream contracts, persistent deltas, stable entity ownership, event records, snapshot/load ordering and required validation fixtures.
 - P2-A remains IN PROGRESS; no implementation/runtime acceptance is claimed. Seed encoding/RNG, chunk dimensions, storage layout, moving-entity ownership and old-world compatibility remain OPEN.
+
+
+## P2 interface and validation matrix — 2026-12-23
+
+- Added `docs/P2_INTERFACE_VALIDATION_MATRIX.md`, mapping world identity, macro/chunk data, lifecycle, persistence, clock, event, presentation, and P3/P4 adapter interfaces to source status and 20 mandatory automated fixtures.
+- Corrected the architecture integration statement against source: current SessionController is MVP objective/reset logic, not a complete lifecycle coordinator; SaveManager v5 does not yet implement whole-world snapshot/restore.
+- P2-A remains IN PROGRESS. The new matrix is design/test planning only; no P2 implementation or Godot runtime validation is claimed.
