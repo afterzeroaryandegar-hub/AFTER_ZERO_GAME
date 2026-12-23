@@ -165,6 +165,8 @@ func _run_tests() -> void:
 		player.set("thirst", 61.25)
 		SurvivalState.fatigue = 43.5
 		SurvivalState.environmental_exposure_index = 12.25
+		SimulationClock.simulation_time_usec = 987_654_321
+		SimulationClock.simulation_step_remainder_usec = 123_456
 		InjurySystem.add_injury("smoke_save_injury", "impact", "minor", "leg")
 		TreatmentSystem.configure_medical_support(1, true)
 		_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
@@ -174,6 +176,8 @@ func _run_tests() -> void:
 		player.set("thirst", 2.0)
 		SurvivalState.fatigue = 100.0
 		SurvivalState.environmental_exposure_index = 0.0
+		SimulationClock.simulation_time_usec = 0
+		SimulationClock.simulation_step_remainder_usec = 0
 		InjurySystem.reset()
 		TreatmentSystem.reset()
 		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v5 save")
@@ -182,6 +186,8 @@ func _run_tests() -> void:
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
 		_check(is_equal_approx(SurvivalState.fatigue, 43.5), "P1 fatigue state round-trips")
 		_check(is_equal_approx(SurvivalState.environmental_exposure_index, 12.25), "P1 exposure index round-trips")
+		_check(SimulationClock.simulation_time_usec == 987_654_321, "Authoritative simulation time round-trips")
+		_check(SimulationClock.simulation_step_remainder_usec == 123_456, "Fixed-step fractional remainder round-trips")
 		_check(InjurySystem.get_active_injuries().size() == 1, "P1 injury cases round-trip")
 		_check(TreatmentSystem.get_active_treatment_count() == 1, "P1 background treatments round-trip")
 		_check(TreatmentSystem.facility_level == 1 and TreatmentSystem.doctor_present, "P1 medical facility state round-trips")
