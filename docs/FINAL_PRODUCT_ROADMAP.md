@@ -101,3 +101,15 @@ The approved experience target describes a meaningful long-horizon play experien
 - Added `docs/P1_SURVIVAL_SYSTEM_SPEC.md`, consolidating approved decisions DEC-014, DEC-016–020 and DEC-022–055 into implementation boundaries, persistence requirements, QA gates, and explicit open items.
 - P1 is **DESIGN BASELINE RECORDED / IMPLEMENTATION NOT YET STARTED**. The first implementation package is P1-A (state/simulation contracts), after reconciling the exact in-game clock and unresolved DEC-029 encounter-boundary wording.
 - P0 Godot runtime validation remains **BLOCKED / NOT RUN** and is not waived by P1 work.
+
+
+## P2 initiation update — 2026-12-23
+
+- The user explicitly initiated P2 while P0 runtime validation and P1 runtime acceptance remain open. This is a deliberate parallel-priority change, not a declaration that either earlier gate has passed.
+- P2 workstream status: **INITIATED**. A dedicated branch, `production/p2-persistent-city`, was created from the current production foundation.
+- Added `docs/P2_CITY_WORLD_CONTRACT.md` defining confirmed requirements, constraints, work packages P2-A through P2-G, open decisions, and acceptance evidence.
+- P2-A is **IN PROGRESS**. P2-B through P2-G are **NOT STARTED**.
+- Confirmed requirements include a continuous seed-based city; residential, commercial, industrial, medical, military, and outskirts districts; an initial connected residential/commercial/industrial sample; controlled procedural detail; chunk streaming/persistence; distant-world state retention; day/night effects; and world events.
+- City footprint, chunk dimensions, generation parameters, distant-simulation policy, day length, and event parameters remain open pending architecture and benchmark evidence. No unapproved numerical scale is introduced.
+- Advanced zombie ecology remains P3 scope. P2 must provide interfaces without absorbing P3 behavior.
+- The first personal user playtest remains deferred until the complete final game and release QA are ready.
