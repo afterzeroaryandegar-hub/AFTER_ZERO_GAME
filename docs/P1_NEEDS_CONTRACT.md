@@ -142,3 +142,8 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - Active medicine effect/duration must not be wasted during renewed contamination; preserve/pause the active treatment effect until contaminated exposure stops, then allow recovery to continue.
 - This remains general-illness treatment and does not cross-treat zombie infection.
 - Exact stage recovery durations, medicine-use/timing parameters and Health damage magnitudes remain OPEN. DEC-081 is design approval only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
+
+
+## DEC-082 — General illness stage recovery durations (approved, 2026-12-23)
+
+Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hours, critical 48 in-game hours. General medicine doubles recovery speed, so effective durations while its effect is active are 6, 12 and 24 in-game hours respectively. Renewed contaminated-water exposure pauses recovery progress; after exposure stops, recovery resumes from the remaining duration. Same-case worsening and preservation/pausing of active medicine effect remain governed by DEC-080/081. Design approval only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
