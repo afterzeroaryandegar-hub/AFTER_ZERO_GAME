@@ -168,6 +168,8 @@ func _run_tests() -> void:
 		SimulationClock.simulation_time_usec = 987_000_000
 		SimulationClock.simulation_step_remainder_usec = 123_456
 		InjurySystem.add_injury("smoke_save_injury", "impact", "minor", "leg")
+		ZombieInfectionSystem.reset()
+		ZombieInfectionSystem.register_bite("smoke_save_bite")
 		TreatmentSystem.configure_medical_support(1, true)
 		_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
 		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v5 save with P1 state")
@@ -180,6 +182,7 @@ func _run_tests() -> void:
 		SimulationClock.simulation_step_remainder_usec = 0
 		InjurySystem.reset()
 		TreatmentSystem.reset()
+		ZombieInfectionSystem.reset()
 		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v5 save")
 		_check(is_equal_approx(float(player.get("health")), 73.25), "Fractional Health value round-trips")
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
@@ -191,6 +194,7 @@ func _run_tests() -> void:
 		_check(InjurySystem.get_active_injuries().size() == 1, "P1 injury cases round-trip")
 		_check(TreatmentSystem.get_active_treatment_count() == 1, "P1 background treatments round-trip")
 		_check(TreatmentSystem.facility_level == 1 and TreatmentSystem.doctor_present, "P1 medical facility state round-trips")
+		_check(ZombieInfectionSystem.get_stage() == &"suspicious", "P1 unresolved zombie-infection case round-trips")
 
 		if food_pickup != null and water_pickup != null:
 			var food_node := food_pickup as Node3D
@@ -463,6 +467,14 @@ func _run_tests() -> void:
 		_check(EncounterCoordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
 		_check(ZombieInfectionSystem.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
 		_check(InjurySystem.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
+		var bite_defaults_valid: bool = true
+		var bite_default_count: int = 0
+		for injury in InjurySystem.get_active_injuries():
+			if str(injury["family"]) == "wound_bite":
+				bite_default_count += 1
+				if str(injury["severity"]) != "minor" or str(injury["location"]) != "other":
+					bite_defaults_valid = false
+		_check(bite_default_count == 2 and bite_defaults_valid, "Basic zombie bites create the approved minor/other physical injury default")
 		_check(int(safehouse.call("start_medical_treatment", player)) == 3, "Shelter starts independent bite-wound and doctor infection treatments")
 		var treated_bites: int = 0
 		for injury in InjurySystem.get_active_injuries():
