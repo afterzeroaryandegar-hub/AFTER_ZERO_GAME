@@ -461,3 +461,11 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - General medicine doubles recovery speed; it is not an instant cure.
 - Renewed contamination pauses recovery and worsens the same unresolved case. Active medicine effect/duration is preserved/paused rather than wasted during contamination.
 - Exact stage durations and medicine-use parameters remain undecided. DEC-081 is design approval only; P1-B gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-B — DEC-082 stage recovery durations approved (2026-12-23)
+
+- General illness base recovery durations: mild 12, serious 24, critical 48 in-game hours.
+- General medicine doubles recovery speed; effective durations during its active effect are 6, 12 and 24 in-game hours respectively.
+- Renewed contaminated-water exposure pauses recovery; progress resumes from the remaining duration after exposure stops. Existing same-case worsening and medicine-effect preservation rules remain unchanged.
+- DEC-082 is design approval only. P1-B gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
