@@ -84,7 +84,7 @@ func _survival_status_line() -> String:
 		warnings.append("EXPOSURE RISK")
 
 	var illness_stage: String = str(SurvivalState.general_illness.get("severity", "none"))
-	if illness_stage in ["serious", "critical"]:
+	if illness_stage in ["mild", "serious", "critical"]:
 		warnings.append("ILLNESS " + illness_stage.to_upper())
 	var infection_stage: String = str(ZombieInfectionSystem.get_stage())
 	if infection_stage in ["suspicious", "active", "critical"]:
@@ -99,16 +99,28 @@ func _survival_status_line() -> String:
 		warnings.append("CRITICAL INJURY")
 	elif active_injuries > 0:
 		warnings.append("INJURED x%d" % active_injuries)
+	if SurvivalState.is_sleeping:
+		warnings.append("SLEEPING")
+	elif SurvivalState.is_resting:
+		warnings.append("RESTING")
 	return "SURVIVAL  STABLE" if warnings.is_empty() else "SURVIVAL  " + "  •  ".join(warnings)
 
 
 func _medical_status_line() -> String:
 	var active_count: int = TreatmentSystem.get_active_treatment_count()
-	if active_count <= 0:
-		return "MEDICAL  CLEAR"
-	var remaining_usec: int = TreatmentSystem.get_nearest_completion_remaining_usec()
-	var remaining_hours: int = ceili(float(maxi(0, remaining_usec)) / 3_600_000_000.0)
-	return "MEDICAL  %d TREATMENTS ACTIVE  •  NEXT %dh" % [active_count, remaining_hours]
+	var treatment_text: String = "MEDICAL  CLEAR"
+	if active_count > 0:
+		var remaining_usec: int = TreatmentSystem.get_nearest_completion_remaining_usec()
+		var remaining_hours: int = ceili(float(maxi(0, remaining_usec)) / 3_600_000_000.0)
+		treatment_text = "MEDICAL  %d ACTIVE  •  NEXT %dh" % [active_count, remaining_hours]
+	var infection_stage: String = str(ZombieInfectionSystem.get_stage())
+	if infection_stage == "active":
+		var infection_hours: int = ceili(float(maxi(0, ZombieInfectionSystem.get_active_deadline_usec() - SimulationClock.simulation_time_usec)) / 3_600_000_000.0)
+		return treatment_text + "  •  INFECTION DEADLINE %dh" % infection_hours
+	if infection_stage == "critical":
+		var rescue_hours: int = ceili(float(maxi(0, ZombieInfectionSystem.get_critical_deadline_usec() - SimulationClock.simulation_time_usec)) / 3_600_000_000.0)
+		return treatment_text + "  •  CRITICAL RESCUE %dh" % rescue_hours
+	return treatment_text
 
 
 func _threat_status_line() -> String:
