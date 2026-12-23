@@ -2,16 +2,18 @@ extends Node3D
 ## Lightweight safehouse interaction point.
 
 @export var persistent_id: String = "safehouse_main"
-@export_range(0, 1, 1) var progress_level: int = 0
-const MAX_PROGRESS_LEVEL: int = 1
+@export_range(0, 2, 1) var progress_level: int = 0
+const MAX_PROGRESS_LEVEL: int = 2
 const SCRAP_UPGRADE_COST: int = 3
 
 @onready var upgrade_visual: MeshInstance3D = $UpgradeVisual
+@onready var medical_facility_visual: MeshInstance3D = get_node_or_null("MedicalFacilityVisual") as MeshInstance3D
 
 
 func _ready() -> void:
 	add_to_group("safehouses")
 	_refresh_progress_visual()
+	_refresh_medical_support()
 
 func interact(player: Node3D) -> void:
 	if not is_instance_valid(player):
@@ -36,6 +38,7 @@ func upgrade(player: Node3D) -> bool:
 		return false
 	progress_level += 1
 	_refresh_progress_visual()
+	_refresh_medical_support()
 	if SaveManager.save_game(player):
 		player.set("interaction_message", "SAFEHOUSE UPGRADED  •  SAVED")
 	else:
@@ -46,11 +49,24 @@ func upgrade(player: Node3D) -> bool:
 func restore_progress(value: int) -> void:
 	progress_level = clampi(value, 0, MAX_PROGRESS_LEVEL)
 	_refresh_progress_visual()
+	_refresh_medical_support()
 
 
 func _refresh_progress_visual() -> void:
 	if is_instance_valid(upgrade_visual):
 		upgrade_visual.visible = progress_level > 0
+	if is_instance_valid(medical_facility_visual):
+		medical_facility_visual.visible = progress_level >= 2
+
+
+
+func _refresh_medical_support() -> void:
+	var has_doctor: bool = false
+	for candidate in get_tree().get_nodes_in_group("doctors"):
+		if candidate is Node3D and (candidate as Node3D).global_position.distance_to(global_position) <= 5.0:
+			has_doctor = true
+			break
+	TreatmentSystem.configure_medical_support(progress_level, has_doctor)
 
 
 func start_rest(player: Node3D) -> bool:
@@ -70,6 +86,7 @@ func start_sleep(player: Node3D) -> bool:
 func start_medical_treatment(player: Node3D) -> int:
 	if not is_instance_valid(player):
 		return 0
+	_refresh_medical_support()
 	var started: int = TreatmentSystem.start_all_eligible_injury_treatments(true)
 	if TreatmentSystem.start_doctor_infection_treatment(true):
 		started += 1
