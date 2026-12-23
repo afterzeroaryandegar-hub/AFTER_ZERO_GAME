@@ -1,7 +1,7 @@
 extends Node
-## Versioned offline save with v1-v5 migration, canonical v6 integrity envelope and atomic replacement.
+## Versioned offline save with v1-v6 migration, canonical v7 integrity envelope and atomic replacement.
 
-const SAVE_VERSION: int = 6
+const SAVE_VERSION: int = 7
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
@@ -20,6 +20,10 @@ func save_game(player: Node3D) -> bool:
 
 func _save_game_quiesced(player: Node3D) -> bool:
 	if not is_instance_valid(player) or float(player.get("health")) <= 0.0:
+		return false
+	var world_snapshot: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
+	if not world_snapshot.get("ok", false):
+		push_error("SaveManager: active P2 world is not snapshot-ready.")
 		return false
 
 	var searched_containers: Dictionary = {}
@@ -56,6 +60,7 @@ func _save_game_quiesced(player: Node3D) -> bool:
 
 	var payload := {
 		"version": SAVE_VERSION,
+		"p2_world_snapshot": str(world_snapshot.get("snapshot", "")),
 		"health": clampf(float(player.get("health")), 1.0, 100.0),
 		"p1_health_authority": HealthAuthority.snapshot(),
 		"hunger": clampf(float(player.get("hunger")), 0.0, 100.0),
@@ -183,6 +188,13 @@ func load_game(player: Node3D) -> bool:
 		return false
 
 	data = prepared["payload"]
+	# The world store is the first P2 participant in the dependency order; publish it
+	# only after every participant has prepared and the prior-state checkpoint exists.
+	if not WorldSessionCoordinator.commit_world_persistence_restore(prepared["world_persistence"]):
+		_rollback_restore(generation, prior, player)
+		return false
+	if _should_inject_commit_failure(&"world_persistence"):
+		return _rollback_and_fail(generation, prior, player)
 	# Candidate validators have passed. Commit synchronously while gameplay is gated.
 	if not SimulationClock.commit_prepared_restore(prepared["participants"]["simulation_clock"]):
 		_rollback_restore(generation, prior, player)
@@ -290,7 +302,8 @@ func _capture_live_restore_state(player: Node3D) -> Dictionary:
 		"p1_medical": {"facility_level": TreatmentSystem.facility_level, "doctor_present": TreatmentSystem.doctor_present},
 		"inventory": InventoryManager.snapshot(), "objective_completed": SessionController.objective_completed,
 		"searched_containers": searched, "collected_pickups": pickups, "zombies": zombies,
-		"safehouse_level": safehouse_level
+		"safehouse_level": safehouse_level,
+		"world_persistence_checkpoint": WorldSessionCoordinator.capture_world_persistence_checkpoint()
 	}
 
 
@@ -314,6 +327,7 @@ func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> vo
 		player.set("thirst", float(prior["thirst"]))
 		var p: Array = prior["player_position"]
 		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	ok = WorldSessionCoordinator.restore_world_persistence_checkpoint(prior["world_persistence_checkpoint"]) and ok
 	ok = SimulationClock.restore_snapshot(prior["clock_snapshot"]) and ok
 	if _test_force_rollback_failure and OS.is_debug_build():
 		_test_force_rollback_failure = false
@@ -327,6 +341,9 @@ func _prepare_restore_plan(data: Dictionary) -> Dictionary:
 	if not _is_compatible_payload(data):
 		return {}
 	var payload: Dictionary = data.duplicate(true)
+	var world_persistence_plan: Dictionary = WorldSessionCoordinator.prepare_world_persistence_restore(str(payload.get("p2_world_snapshot", "")))
+	if not world_persistence_plan.get("ok", false):
+		return {}
 	var clock_candidate: Dictionary = SimulationClock.snapshot()
 	clock_candidate["simulation_time_usec"] = int(payload["simulation_time_usec"])
 	clock_candidate["simulation_step_remainder_usec"] = int(payload["simulation_step_remainder_usec"])
@@ -372,7 +389,7 @@ func _prepare_restore_plan(data: Dictionary) -> Dictionary:
 			world_nodes[group_name].append({"node": node, "id": identity})
 	if world_nodes["safehouses"].size() > 1:
 		return {}
-	return {"payload": payload, "participants": participants, "world_nodes": world_nodes}
+	return {"payload": payload, "participants": participants, "world_nodes": world_nodes, "world_persistence": world_persistence_plan}
 
 
 func _commit_prepared_world_state(world_nodes: Dictionary, data: Dictionary) -> bool:
@@ -488,7 +505,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
 		return null
-	if int(parsed.get("record_schema_version", -1)) != SAVE_VERSION or int(parsed.get("record_revision", -1)) != 0:
+	if int(parsed.get("record_schema_version", -1)) not in [6, SAVE_VERSION] or int(parsed.get("record_revision", -1)) != 0:
 		return null
 	var record_bytes_text: Variant = parsed.get("record_bytes", null)
 	if typeof(record_bytes_text) != TYPE_STRING:
@@ -502,7 +519,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	var inventory_entry := {
 		"record_type": "session_snapshot",
 		"stable_record_key": "active_session",
-		"schema_version": SAVE_VERSION,
+		"schema_version": record_schema_version,
 		"byte_length": record_bytes.size(),
 		"revision": 0,
 		"sha256": record_hash
@@ -517,7 +534,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
 		return null
 	var payload: Variant = JSON.parse_string(str(record_bytes_text))
-	if not (payload is Dictionary) or int(payload.get("version", -1)) != SAVE_VERSION:
+	if not (payload is Dictionary) or int(payload.get("version", -1)) != int(parsed["record_schema_version"]):
 		return null
 	if _canonical_json(payload) != str(record_bytes_text):
 		return null
@@ -525,6 +542,9 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
+	var record_schema_version: int = int(payload.get("version", -1))
+	if record_schema_version not in [6, SAVE_VERSION]:
+		return {}
 	var canonical_payload: String = _canonical_json(payload)
 	if canonical_payload.is_empty():
 		return {}
@@ -556,7 +576,7 @@ func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 		"envelope_version": 1,
 		"record_type": "session_snapshot",
 		"record_key": "active_session",
-		"record_schema_version": SAVE_VERSION,
+		"record_schema_version": record_schema_version,
 		"record_revision": 0,
 		"record_length": record_bytes.size(),
 		"record_sha256": record_hash,
@@ -615,10 +635,22 @@ func _read_normalized_payload(path: String) -> Variant:
 	if not (payload is Dictionary):
 		return null
 	var source_version: Variant = payload.get("version", null)
-	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, SAVE_VERSION]:
+	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
 		return null
-	var normalized: Dictionary = _migrate_to_v6(payload)
+	var normalized: Dictionary = _migrate_to_v7(payload)
 	return normalized if _is_compatible_payload(normalized) else null
+
+
+func _migrate_to_v7(payload: Dictionary) -> Dictionary:
+	var source_version: int = int(payload.get("version", -1))
+	if source_version < 1 or source_version > SAVE_VERSION:
+		return {}
+	var data: Dictionary = payload.duplicate(true)
+	if source_version < SAVE_VERSION:
+		data = _migrate_to_v6(data)
+		data["p2_world_snapshot"] = ""
+		data["version"] = SAVE_VERSION
+	return data
 
 
 func _migrate_to_v6(payload: Dictionary) -> Dictionary:
@@ -709,7 +741,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if typeof(data.get("version", null)) != TYPE_INT:
 		return false
 	var version: int = int(data["version"])
-	if version not in [1, 2, 3, 4, 5, SAVE_VERSION]:
+	if version not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
 		return false
 
 	for key in ["health", "hunger", "thirst"]:
@@ -760,6 +792,9 @@ func _is_compatible_payload(payload: Variant) -> bool:
 			return false
 		if typeof(data.get("objective_completed", null)) != TYPE_BOOL:
 			return false
+
+	if version >= 7 and typeof(data.get("p2_world_snapshot", null)) != TYPE_STRING:
+		return false
 
 	if version >= 5:
 		var simulation_time: Variant = data.get("simulation_time_usec", null)
