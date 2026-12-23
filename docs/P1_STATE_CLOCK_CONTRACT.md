@@ -42,16 +42,16 @@ Gameplay domains must not directly mutate each other's internal state. Cross-dom
 
 ### 3.2 Rate and conversion boundary
 - Simulation time is advanced from elapsed simulation delta, never by adding a fixed amount per rendered frame.
-- The conversion between real process seconds and in-game seconds (game-time scale), the in-game day length, fixed update quantum, and maximum catch-up policy are OPEN. Do not select or hardcode values without an approved decision.
-- Consequently, approved windows such as 24 in-game hours and 48 in-game hours are stored as game-time durations/deadlines, but their real-play duration cannot be calculated until the time-scale decision is closed.
+- The normal active-play conversion is approved by DEC-068 (2 real hours = 24 in-game hours). The exact fixed update quantum and short-hitch catch-up budget remain OPEN; do not invent values.
+- Approved in-game durations/deadlines use the authoritative simulation clock. Their normal active-play conversion follows DEC-068; pause and discarded-stall intervals do not advance them.
 - Do not silently interpret 24 in-game hours as 24 real-world hours, or as any arbitrary number of minutes.
 - The authoritative clock should retain fractional elapsed time internally and serialize a stable integer microsecond value. Rounding must not cause repeated small deltas to disappear.
 
 ### 3.3 Lifecycle and pause
 - SessionController is the only authority that advances or resets the clock.
 - A paused/non-running session must not advance needs, injuries, infection, treatment, AI timers or warnings.
-- Window focus loss, OS suspension, long frame stalls, pause availability during combat and catch-up/clamp behavior require an explicit policy before final clock integration.
-- Until that policy is approved, no system may independently read engine monotonic ticks or local system time to progress gameplay.
+- Window focus loss, minimize/restore and OS suspension follow DEC-069. Long-stall handling follows DEC-070. Exact short-hitch fixed-step quantum/catch-up budget and pause availability during combat remain implementation/design items.
+- No gameplay domain may independently read engine monotonic ticks or local system time to progress gameplay; all advancement is mediated by the central clock.
 
 ## 4. P1 save schema v5 contract
 
@@ -322,3 +322,17 @@ The user approved the following lifecycle behavior:
 **Implementation notes:** This is a design contract, not an implementation claim. The runtime must reliably detect focus loss, window minimization, and resume after OS suspension; avoid double-pausing or accidental auto-resume; and route all transitions through the authoritative session/pause lifecycle. Add automated regression coverage for focus loss, minimize/restore, suspend/resume, and proof that simulation time and domain deadlines remain unchanged while paused. Godot runtime verification remains NOT RUN.
 
 **Still unresolved elsewhere in P1-A:** long-stall/frame-hitch catch-up and maximum-step policy; deterministic simulation_time_usec baseline for v4→v5 migration; and the implementation mechanics/rate of sleep/rest time advancement. DEC-069 does not resolve these items.
+
+
+## 12. Approved short-hitch and long-stall policy — DEC-070 (2026-12-23)
+
+The user approved the following frame-hitch policy:
+
+- Short frame hitches preserve elapsed time and are caught up through small fixed simulation steps; never inject one large delta into survival or deadline systems.
+- If a single frame takes more than **0.5 real seconds**, immediately enter an emergency Pause state.
+- Discard the elapsed interval associated with that long stall. The authoritative simulation clock remains at its last valid state; do not catch up the discarded interval.
+- Do not auto-resume after the emergency pause. The player must explicitly resume from the Pause menu.
+- Needs, environmental exposure, illness, injury, zombie infection, treatment and all deadlines advance only through the authoritative central simulation clock.
+- The exact fixed-step quantum and the catch-up step/time budget for short hitches remain OPEN for implementation design; DEC-070 does not invent those numeric values.
+
+**Implementation and QA requirements:** distinguish short hitches from a frame exceeding 0.5 seconds; ensure the discarded interval cannot leak into a later delta; preserve deterministic clock accumulation; trigger emergency Pause exactly once; require explicit resume; and add automated tests for below/equal/above-threshold behavior, repeated hitches, bounded catch-up, clock monotonicity, and no deadline advancement during the discarded interval. This is a design contract only. Code implementation, automated execution and Godot runtime verification remain NOT RUN.
