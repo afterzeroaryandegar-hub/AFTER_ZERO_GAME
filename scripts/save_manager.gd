@@ -1,7 +1,7 @@
 extends Node
 ## Versioned offline save with v1-v4 migration, v5 P1 state and atomic replacement.
 
-const SAVE_VERSION: int = 5
+const SAVE_VERSION: int = 6
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
@@ -46,6 +46,7 @@ func save_game(player: Node3D) -> bool:
 	var payload := {
 		"version": SAVE_VERSION,
 		"health": clampf(float(player.get("health")), 1.0, 100.0),
+		"p1_health_authority": HealthAuthority.snapshot(),
 		"hunger": clampf(float(player.get("hunger")), 0.0, 100.0),
 		"thirst": clampf(float(player.get("thirst")), 0.0, 100.0),
 		"player_position": [player.global_position.x, player.global_position.y, player.global_position.z],
@@ -258,6 +259,21 @@ func _migrate_to_v5(payload: Dictionary) -> Dictionary:
 		data["p1_treatments"] = []
 		data["p1_medical"] = {"facility_level": 0, "doctor_present": false}
 		version = 5
+	if version == 5:
+		data["p1_health_authority"] = {
+			"current_health": float(data.get("health", 100.0)),
+			"applied_event_ids": {},
+			"last_periodic_event_usec": {}
+		}
+		var survival: Dictionary = data["p1_survival"]
+		survival["hunger"] = float(data.get("hunger", 100.0))
+		survival["thirst"] = float(data.get("thirst", 100.0))
+		survival["ambient_temperature_c"] = 20.0
+		survival["has_environment_sample"] = false
+		for key in ["clothing_protection", "shelter_protection", "heat_cooling_source", "wind_exposure", "rain_exposure", "wetness_exposure", "safe_environment", "suitable_shelter_conditions"]:
+			survival[key] = false
+		survival["last_warning_stage"] = ""
+		version = 6
 
 	data["version"] = version
 	return data
@@ -265,7 +281,20 @@ func _migrate_to_v5(payload: Dictionary) -> Dictionary:
 
 func _default_p1_survival() -> Dictionary:
 	return {
+		"hunger": 100.0,
+		"thirst": 100.0,
 		"fatigue": 100.0,
+		"ambient_temperature_c": 20.0,
+		"has_environment_sample": false,
+		"clothing_protection": false,
+		"shelter_protection": false,
+		"heat_cooling_source": false,
+		"wind_exposure": false,
+		"rain_exposure": false,
+		"wetness_exposure": false,
+		"safe_environment": false,
+		"suitable_shelter_conditions": false,
+		"last_warning_stage": "",
 		"environmental_exposure_index": 0.0,
 		"general_illness": {},
 		"is_resting": false,
@@ -289,7 +318,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if typeof(data.get("version", null)) != TYPE_INT:
 		return false
 	var version: int = int(data["version"])
-	if version not in [1, 2, 3, 4, SAVE_VERSION]:
+	if version not in [1, 2, 3, 4, 5, SAVE_VERSION]:
 		return false
 
 	for key in ["health", "hunger", "thirst"]:
@@ -341,7 +370,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		if typeof(data.get("objective_completed", null)) != TYPE_BOOL:
 			return false
 
-	if version == 5:
+	if version >= 5:
 		var simulation_time: Variant = data.get("simulation_time_usec", null)
 		var remainder: Variant = data.get("simulation_step_remainder_usec", null)
 		if typeof(simulation_time) != TYPE_INT or int(simulation_time) < 0 or int(simulation_time) % 1_000_000 != 0:
@@ -357,6 +386,8 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		if not TreatmentSystem.is_valid_treatments(data.get("p1_treatments", null)):
 			return false
 		if not TreatmentSystem.is_valid_medical_state(data.get("p1_medical", null)):
+			return false
+		if version >= 6 and not HealthAuthority.is_valid_snapshot(data.get("p1_health_authority", null)):
 			return false
 		if not _validate_p1_cross_references(data):
 			return false
