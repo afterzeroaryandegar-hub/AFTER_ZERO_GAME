@@ -2,7 +2,7 @@
 """Engine-independent P2 macro-world reference. Abstract fixture units are not production scale."""
 from __future__ import annotations
 from dataclasses import asdict, dataclass
-import hashlib, json, struct
+import hashlib, json, struct, math
 from typing import Any
 
 MASK32=0xffffffff
@@ -68,85 +68,245 @@ def sample_authored_catalog():
     payload={"anchors":[asdict(x) for x in anchors],"constraints":[asdict(x) for x in constraints]}
     return anchors,constraints,"macro_catalog_fixture_v1",hashlib.sha256(canonical_json(payload)).hexdigest()
 
+def _shortest_edge_path(start: str, end: str, adjacency: dict[str, list[str]], edges: dict[str, dict[str, Any]]) -> list[str]:
+    if start not in adjacency or end not in adjacency:
+        return []
+    queue=[start]; previous={start:(None,None)}
+    for node in queue:
+        if node==end: break
+        for edge_id in sorted(adjacency[node]):
+            edge=edges[edge_id]
+            other=edge["end_node_id"] if edge["start_node_id"]==node else edge["start_node_id"]
+            if other not in previous:
+                previous[other]=(node,edge_id); queue.append(other)
+    if end not in previous: return []
+    path=[]; cursor=end
+    while cursor!=start:
+        parent,edge_id=previous[cursor]
+        path.append(edge_id); cursor=parent
+    return list(reversed(path))
+
+
 def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_ref_v1",
     content_catalog_version:str="catalog_v1",anchors=None,constraints=None,
     authored_catalog_version=None,authored_catalog_hash=None)->MacroWorldModel:
-    da,dc,dv,dh=sample_authored_catalog()
-    anchors=tuple(sorted(anchors if anchors is not None else da,key=lambda a:a.anchor_id))
-    constraints=tuple(sorted(constraints if constraints is not None else dc,key=lambda c:(c.priority,c.constraint_id)))
-    cv=authored_catalog_version or dv; ch=authored_catalog_hash or dh
+    default_anchors,default_constraints,default_version,default_hash=sample_authored_catalog()
+    anchors=tuple(sorted(anchors if anchors is not None else default_anchors,key=lambda a:a.anchor_id))
+    constraints=tuple(sorted(constraints if constraints is not None else default_constraints,key=lambda c:(c.priority,c.constraint_id)))
+    catalog_version=authored_catalog_version or default_version
+    catalog_payload={"anchors":[asdict(x) for x in anchors],"constraints":[asdict(x) for x in constraints]}
+    calculated_catalog_hash=hashlib.sha256(canonical_json(catalog_payload)).hexdigest()
+    if authored_catalog_hash is not None and authored_catalog_hash!=calculated_catalog_hash:
+        raise MacroGenerationError("AUTHORED_CATALOG_HASH_MISMATCH")
+    catalog_hash=calculated_catalog_hash
+    if not world_id or not generator_version or not content_catalog_version or not catalog_version:
+        raise MacroGenerationError("INVALID_WORLD_PROVENANCE")
+    stream_state(seed_hex,generator_version,content_catalog_version,"district_macro","region_root")
+    road_state=stream_state(seed_hex,generator_version,content_catalog_version,"road_topology","region_root")
+    tie,_=next_u32(road_state)
     if len({a.anchor_id for a in anchors})!=len(anchors) or len({a.district_id for a in anchors if a.family!="expansion"})!=len([a for a in anchors if a.family!="expansion"]):
         raise MacroGenerationError("DUPLICATE_ANCHOR_OR_DISTRICT")
     by={a.anchor_id:a for a in anchors}
+    required=[]
     for family,side in (("residential","west"),("commercial","east"),("industrial","north")):
-        if not any(a.family==family and a.side==side for a in anchors):
+        matches=[a for a in anchors if a.family==family and a.side==side]
+        if len(matches)!=1:
             raise MacroGenerationError("REQUIRED_DISTRICT_ANCHOR_MISSING",(family,))
-    if not any(a.family=="expansion" and a.side=="south" for a in anchors):
+        required.extend(matches)
+    expansion_matches=[a for a in anchors if a.family=="expansion" and a.side=="south"]
+    if len(expansion_matches)!=1:
         raise MacroGenerationError("SOUTHERN_EXPANSION_ANCHOR_MISSING")
-    state=stream_state(seed_hex,generator_version,content_catalog_version,"road_topology","region_root")
-    tie,_=next_u32(state)
-    districts=[a for a in anchors if a.family!="expansion"]
-    connected={districts[0].anchor_id}; selected=[]
-    while len(connected)<len(districts):
+    for anchor in anchors:
+        if not anchor.anchor_id or not anchor.district_id or not anchor.family:
+            raise MacroGenerationError("INVALID_ANCHOR_IDENTITY")
+    selected=[]; selected_pairs=set(); connected={required[0].anchor_id}
+    while len(connected)<len(required):
         candidates=[]
-        for a in districts:
+        for a in required:
             if a.anchor_id not in connected: continue
-            for b in districts:
+            for b in required:
                 if b.anchor_id in connected: continue
                 salt=hashlib.sha256(f"{tie}:{a.anchor_id}:{b.anchor_id}".encode()).hexdigest()
                 candidates.append((abs(a.x-b.x)+abs(a.z-b.z),salt,a.anchor_id,b.anchor_id,a,b))
         if not candidates: raise MacroGenerationError("ROAD_GRAPH_DISCONNECTED")
-        *_,a,b=min(candidates); selected.append((a,b)); connected.add(b.anchor_id)
-    c_map={}
-    for c in constraints:
-        if c.start_anchor_id not in by or c.end_anchor_id not in by:
-            raise MacroGenerationError("CONSTRAINT_ANCHOR_UNKNOWN",(c.constraint_id,))
-        if c.hard and not c.allowed: raise MacroGenerationError("HARD_ROUTE_CONSTRAINT_CONFLICT",(c.constraint_id,))
-        if c.allowed:
-            pair=tuple(sorted((c.start_anchor_id,c.end_anchor_id))); c_map.setdefault(pair,[]).append(c.constraint_id)
-            if pair not in {tuple(sorted((a.anchor_id,b.anchor_id))) for a,b in selected}:
-                selected.append((by[pair[0]],by[pair[1]]))
+        *_,a,b=min(candidates)
+        pair=tuple(sorted((a.anchor_id,b.anchor_id)))
+        if pair not in selected_pairs:
+            selected.append((a,b)); selected_pairs.add(pair)
+        connected.add(b.anchor_id)
+    for constraint in constraints:
+        if constraint.start_anchor_id not in by or constraint.end_anchor_id not in by:
+            raise MacroGenerationError("CONSTRAINT_ANCHOR_UNKNOWN",(constraint.constraint_id,))
+        if constraint.start_anchor_id==constraint.end_anchor_id:
+            raise MacroGenerationError("CONSTRAINT_SELF_LOOP",(constraint.constraint_id,))
+        if constraint.hard and not constraint.allowed:
+            raise MacroGenerationError("HARD_ROUTE_CONSTRAINT_CONFLICT",(constraint.constraint_id,))
+        if constraint.allowed:
+            pair=tuple(sorted((constraint.start_anchor_id,constraint.end_anchor_id)))
+            if pair not in selected_pairs:
+                selected.append((by[pair[0]],by[pair[1]])); selected_pairs.add(pair)
+    # Ensure at least one alternate route exists for the required three-district network.
+    core_pairs=[]
+    for i,left in enumerate(required):
+        for right in required[i+1:]:
+            pair=tuple(sorted((left.anchor_id,right.anchor_id)))
+            if pair not in selected_pairs:
+                distance=abs(left.x-right.x)+abs(left.z-right.z)
+                salt=hashlib.sha256(f"alternate:{tie}:{pair[0]}:{pair[1]}".encode()).hexdigest()
+                core_pairs.append((distance,salt,pair,left,right))
+    if core_pairs:
+        _,_,pair,left,right=min(core_pairs)
+        selected.append((left,right)); selected_pairs.add(pair)
     nodes={a.anchor_id:{"node_id":a.anchor_id,"x":a.x,"z":a.z,"role":"district_anchor" if a.family!="expansion" else "expansion_anchor"} for a in anchors}
     edges={}; adjacency={a.anchor_id:[] for a in anchors}
     for a,b in selected:
-        pair=tuple(sorted((a.anchor_id,b.anchor_id))); eid=stable_id("road",*pair)
+        pair=tuple(sorted((a.anchor_id,b.anchor_id))); edge_id=stable_id("road",*pair)
         bend=(tie ^ int(hashlib.sha256((a.anchor_id+b.anchor_id).encode()).hexdigest()[:8],16))&1
-        pts=[[a.x,a.z],[b.x,a.z],[b.x,b.z]] if bend else [[a.x,a.z],[a.x,b.z],[b.x,b.z]]
-        if pts[0]==pts[-1]: raise MacroGenerationError("ZERO_LENGTH_ROAD",pair)
-        edges[eid]={"edge_id":eid,"start_node_id":a.anchor_id,"end_node_id":b.anchor_id,"road_class":"arterial","points":pts,"constraint_ids":sorted(c_map.get(pair,[]))}
-        adjacency[a.anchor_id].append(eid); adjacency[b.anchor_id].append(eid)
-    expansion=next(a for a in anchors if a.family=="expansion")
-    nearest=min(districts,key=lambda a:(abs(a.x-expansion.x)+abs(a.z-expansion.z),a.anchor_id))
-    pair=tuple(sorted((nearest.anchor_id,expansion.anchor_id))); eid=stable_id("road",*pair)
-    pts=[[nearest.x,nearest.z],[expansion.x,nearest.z],[expansion.x,expansion.z]] if tie&1 else [[nearest.x,nearest.z],[nearest.x,expansion.z],[expansion.x,expansion.z]]
-    edges[eid]={"edge_id":eid,"start_node_id":nearest.anchor_id,"end_node_id":expansion.anchor_id,"road_class":"expansion_connector","points":pts,"constraint_ids":[]}
-    adjacency[nearest.anchor_id].append(eid); adjacency[expansion.anchor_id].append(eid)
-    for nid in nodes: nodes[nid]["connected_edge_ids"]=sorted(adjacency[nid])
-    for a in anchors:
-        if a.required_road_access and not adjacency[a.anchor_id]: raise MacroGenerationError("DISTRICT_ROAD_ACCESS_MISSING",(a.anchor_id,))
-    for e in edges.values():
-        if e["start_node_id"] not in nodes or e["end_node_id"] not in nodes: raise MacroGenerationError("DANGLING_ROAD_ENDPOINT",(e["edge_id"],))
-    for n in nodes.values():
-        for eid in n["connected_edge_ids"]:
-            if n["node_id"] not in (edges[eid]["start_node_id"],edges[eid]["end_node_id"]):
-                raise MacroGenerationError("ASYMMETRIC_ADJACENCY",(n["node_id"],eid))
+        points=[[a.x,a.z],[b.x,a.z],[b.x,b.z]] if bend else [[a.x,a.z],[a.x,b.z],[b.x,b.z]]
+        if points[0]==points[-1]: raise MacroGenerationError("ZERO_LENGTH_ROAD",pair)
+        edges[edge_id]={"edge_id":edge_id,"start_node_id":a.anchor_id,"end_node_id":b.anchor_id,"road_class":"arterial","points":points,"constraint_ids":[]}
+        adjacency[a.anchor_id].append(edge_id); adjacency[b.anchor_id].append(edge_id)
+    expansion=expansion_matches[0]
+    nearest=min(required,key=lambda a:(abs(a.x-expansion.x)+abs(a.z-expansion.z),a.anchor_id))
+    pair=tuple(sorted((nearest.anchor_id,expansion.anchor_id))); edge_id=stable_id("road",*pair)
+    points=[[nearest.x,nearest.z],[expansion.x,nearest.z],[expansion.x,expansion.z]] if tie&1 else [[nearest.x,nearest.z],[nearest.x,expansion.z],[expansion.x,expansion.z]]
+    edges[edge_id]={"edge_id":edge_id,"start_node_id":nearest.anchor_id,"end_node_id":expansion.anchor_id,"road_class":"expansion_connector","points":points,"constraint_ids":[]}
+    adjacency[nearest.anchor_id].append(edge_id); adjacency[expansion.anchor_id].append(edge_id)
+    for constraint in constraints:
+        pair=tuple(sorted((constraint.start_anchor_id,constraint.end_anchor_id)))
+        if constraint.allowed:
+            edge_id=stable_id("road",*pair)
+            resolution="required_route" if constraint.hard else "selected_soft_corridor"
+            resolved=[edge_id]
+        else:
+            resolved=_shortest_edge_path(constraint.start_anchor_id,constraint.end_anchor_id,adjacency,edges)
+            if not resolved: raise MacroGenerationError("SOFT_ROUTE_UNRESOLVED",(constraint.constraint_id,))
+            resolution="alternate_path"
+        if constraint.hard and not resolved:
+            raise MacroGenerationError("HARD_ROUTE_UNRESOLVED",(constraint.constraint_id,))
+    for node_id in nodes:
+        nodes[node_id]["connected_edge_ids"]=sorted(adjacency[node_id])
+    for anchor in anchors:
+        if anchor.required_road_access and not adjacency[anchor.anchor_id]:
+            raise MacroGenerationError("DISTRICT_ROAD_ACCESS_MISSING",(anchor.anchor_id,))
+    for edge in edges.values():
+        if edge["start_node_id"] not in nodes or edge["end_node_id"] not in nodes:
+            raise MacroGenerationError("DANGLING_ROAD_ENDPOINT",(edge["edge_id"],))
+    for node in nodes.values():
+        for edge_id in node["connected_edge_ids"]:
+            if node["node_id"] not in (edges[edge_id]["start_node_id"],edges[edge_id]["end_node_id"]):
+                raise MacroGenerationError("ASYMMETRIC_ADJACENCY",(node["node_id"],edge_id))
+    resolved_constraints=[]
+    for constraint in constraints:
+        pair=tuple(sorted((constraint.start_anchor_id,constraint.end_anchor_id)))
+        if constraint.allowed:
+            resolved=[stable_id("road",*pair)]
+            resolution="required_route" if constraint.hard else "selected_soft_corridor"
+        else:
+            resolved=_shortest_edge_path(constraint.start_anchor_id,constraint.end_anchor_id,adjacency,edges)
+            resolution="alternate_path"
+        resolved_constraints.append({**asdict(constraint),"resolution":resolution,"resolved_edge_ids":resolved})
     base={"world_id":world_id,"world_seed":seed_hex,"generator_version":generator_version,"content_catalog_version":content_catalog_version,
-      "macro_schema_version":1,"authored_catalog_version":cv,"authored_catalog_hash":ch,"macro_revision":1,"coordinate_frame_id":"world_xz_origin_v1",
-      "districts":[{"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in anchors if a.family!="expansion"],
+      "macro_schema_version":1,"authored_catalog_version":catalog_version,"authored_catalog_hash":catalog_hash,"macro_revision":1,"coordinate_frame_id":"world_xz_origin_v1",
+      "districts":[{"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in required],
       "landmark_anchors":[],"road_nodes":[nodes[k] for k in sorted(nodes)],"road_edges":[edges[k] for k in sorted(edges)],
-      "expansion_anchors":[{"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"continuation":True} for a in anchors if a.family=="expansion"],
-      "protected_constraints":[asdict(c) for c in constraints],
-      "generation_provenance":{"generator":generator_version,"catalog_version":cv,"catalog_hash":ch,"streams":["district_macro","road_topology"]}}
+      "expansion_anchors":[{"anchor_id":expansion.anchor_id,"x":expansion.x,"z":expansion.z,"continuation":True}],
+      "protected_constraints":resolved_constraints,
+      "generation_provenance":{"generator":generator_version,"catalog_version":catalog_version,"catalog_hash":catalog_hash,"streams":["district_macro","road_topology"],"algorithm_version":2}}
     digest=hashlib.sha256(canonical_json(base)).hexdigest()
-    return MacroWorldModel(**base,canonical_model_hash=digest)
+    model=MacroWorldModel(**base,canonical_model_hash=digest)
+    validate_model(model)
+    return model
+
 
 def validate_model(model:MacroWorldModel)->None:
     raw=asdict(model); digest=raw.pop("canonical_model_hash")
-    if hashlib.sha256(canonical_json(raw)).hexdigest()!=digest: raise MacroGenerationError("MACRO_HASH_MISMATCH")
+    if hashlib.sha256(canonical_json(raw)).hexdigest()!=digest:
+        raise MacroGenerationError("MACRO_HASH_MISMATCH")
+    if not all((model.world_id,model.generator_version,model.content_catalog_version,model.authored_catalog_version,model.coordinate_frame_id)):
+        raise MacroGenerationError("INVALID_WORLD_PROVENANCE")
+    if len(model.world_seed)!=32 or model.world_seed.lower()!=model.world_seed:
+        raise MacroGenerationError("INVALID_WORLD_SEED")
+    try: seed_bytes=bytes.fromhex(model.world_seed)
+    except ValueError as exc: raise MacroGenerationError("INVALID_WORLD_SEED") from exc
+    if len(seed_bytes)!=16 or model.macro_schema_version!=1 or model.macro_revision<1 or model.coordinate_frame_id!="world_xz_origin_v1":
+        raise MacroGenerationError("UNSUPPORTED_MACRO_VERSION")
+    if len(model.authored_catalog_hash)!=64 or any(ch not in "0123456789abcdef" for ch in model.authored_catalog_hash):
+        raise MacroGenerationError("INVALID_AUTHORED_CATALOG_HASH")
+    district_ids=[d["district_id"] for d in model.districts]
+    node_ids=[n["node_id"] for n in model.road_nodes]
+    edge_ids=[e["edge_id"] for e in model.road_edges]
+    if len(set(district_ids))!=len(district_ids) or len(set(node_ids))!=len(node_ids) or len(set(edge_ids))!=len(edge_ids):
+        raise MacroGenerationError("DUPLICATE_GRAPH_ID")
+    if node_ids!=sorted(node_ids) or edge_ids!=sorted(edge_ids):
+        raise MacroGenerationError("NONCANONICAL_GRAPH_ORDER")
+    required_families={("residential","west"),("commercial","east"),("industrial","north")}
+    if not required_families.issubset({(d["family"],d["conceptual_side"]) for d in model.districts}):
+        raise MacroGenerationError("REQUIRED_DISTRICT_LAYOUT_INVALID")
+    if len(model.expansion_anchors)!=1 or not model.expansion_anchors[0].get("continuation",False):
+        raise MacroGenerationError("SOUTHERN_EXPANSION_ANCHOR_MISSING")
     nodes={n["node_id"]:n for n in model.road_nodes}; edges={e["edge_id"]:e for e in model.road_edges}
-    if len(nodes)!=len(model.road_nodes) or len(edges)!=len(model.road_edges): raise MacroGenerationError("DUPLICATE_GRAPH_ID")
-    for e in edges.values():
-        if e["start_node_id"] not in nodes or e["end_node_id"] not in nodes: raise MacroGenerationError("DANGLING_ROAD_ENDPOINT",(e["edge_id"],))
+    expected_adjacency={node_id:[] for node_id in nodes}
+    for edge_id,edge in edges.items():
+        start=edge["start_node_id"]; end=edge["end_node_id"]
+        if start not in nodes or end not in nodes or start==end:
+            raise MacroGenerationError("DANGLING_ROAD_ENDPOINT",(edge_id,))
+        points=edge["points"]
+        if len(points)<2 or points[0]!=[nodes[start]["x"],nodes[start]["z"]] or points[-1]!=[nodes[end]["x"],nodes[end]["z"]]:
+            raise MacroGenerationError("ROAD_GEOMETRY_ENDPOINT_MISMATCH",(edge_id,))
+        if any(len(point)!=2 or not all(isinstance(v,(int,float)) and math.isfinite(v) for v in point) for point in points):
+            raise MacroGenerationError("INVALID_ROAD_GEOMETRY",(edge_id,))
+        if any(a==b for a,b in zip(points,points[1:])):
+            raise MacroGenerationError("ZERO_LENGTH_ROAD_SEGMENT",(edge_id,))
+        expected_adjacency[start].append(edge_id); expected_adjacency[end].append(edge_id)
+    for node_id,node in nodes.items():
+        actual=node.get("connected_edge_ids",[])
+        if actual!=sorted(actual) or actual!=sorted(expected_adjacency[node_id]):
+            raise MacroGenerationError("ASYMMETRIC_ADJACENCY",(node_id,))
+    if len(model.districts)>=3:
+        graph={node_id:set() for node_id in nodes}
+        for edge in edges.values():
+            graph[edge["start_node_id"]].add(edge["end_node_id"])
+            graph[edge["end_node_id"]].add(edge["start_node_id"])
+        required_nodes={d["anchor_id"] for d in model.districts}
+        start=next(iter(sorted(required_nodes))); seen={start}; stack=[start]
+        while stack:
+            current=stack.pop()
+            for neighbor in graph[current]-seen:
+                seen.add(neighbor); stack.append(neighbor)
+        if not required_nodes.issubset(seen):
+            raise MacroGenerationError("ROAD_GRAPH_DISCONNECTED")
+        core_edges=[e for e in edges.values() if e["start_node_id"] in required_nodes and e["end_node_id"] in required_nodes]
+        if len(core_edges)<len(required_nodes):
+            raise MacroGenerationError("ALTERNATE_ROUTE_MISSING")
+    for constraint in model.protected_constraints:
+        if constraint["start_anchor_id"] not in nodes or constraint["end_anchor_id"] not in nodes:
+            raise MacroGenerationError("CONSTRAINT_ANCHOR_UNKNOWN",(constraint["constraint_id"],))
+        if not constraint.get("resolved_edge_ids"):
+            raise MacroGenerationError("CONSTRAINT_UNRESOLVED",(constraint["constraint_id"],))
+
+
+def serialize_macro_snapshot(model: MacroWorldModel) -> bytes:
+    validate_model(model)
+    return canonical_json({"macro_schema_version":model.macro_schema_version,"model":asdict(model)})
+
+
+def restore_macro_snapshot(record: bytes) -> MacroWorldModel:
+    try:
+        envelope=json.loads(record.decode("utf-8"))
+    except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+        raise MacroGenerationError("INVALID_MACRO_SNAPSHOT_ENCODING") from exc
+    if not isinstance(envelope,dict) or set(envelope)!={"macro_schema_version","model"}:
+        raise MacroGenerationError("INVALID_MACRO_SNAPSHOT_ENVELOPE")
+    if envelope["macro_schema_version"]!=1:
+        raise MacroGenerationError("UNSUPPORTED_MACRO_SCHEMA")
+    raw=envelope["model"]
+    try:
+        model=MacroWorldModel(**raw)
+    except (TypeError,KeyError) as exc:
+        raise MacroGenerationError("INVALID_MACRO_MODEL_RECORD") from exc
+    validate_model(model)
+    return model
 
 if __name__=="__main__":
     m=generate_macro_world("fixture-world","00000000000000000000000000000001"); validate_model(m)
