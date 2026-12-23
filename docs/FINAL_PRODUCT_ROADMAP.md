@@ -209,3 +209,13 @@ DB-12/DB-13 framework contracts are documented in `docs/P2_DISTANT_SIMULATION_CO
 Following explicit approval of DB-16 Option B, added the engine-independent macro reference model at `tools/validation/p2_macro_world.py` and 16 reference-level unittest cases at `tools/validation/test_p2_macro_world.py`. The prototype establishes deterministic authored-anchor records, named-stream initialization, abstract global road connectivity, seed-dependent route geometry, fail-closed hard constraints and canonical model hashing. The fixture catalog uses abstract layout units only and does not set production city scale/density.
 
 P2-B is IN PROGRESS (reference prototype stage). The fixture suite has not yet been executed from the committed target checkout. Actual chunk clipping/seam tests, parallel equivalence, full secondary-street/parcel generation, Godot scene/navigation integration and runtime/performance validation remain open. P2-A remains IN PROGRESS.
+
+
+## P2-B / DB-04 representative chunk geometry fixture — 2026-12-23
+
+- Added `tools/validation/p2_chunk_benchmark.py` and `tools/validation/test_p2_chunk_benchmark.py`: a deterministic three-district abstract-world fixture with road polylines, parcel/building footprints, southern expansion connector and low/typical/stress detail densities.
+- Candidate sweep (experiment inputs only): 20×20, 40×20, 20×40, 40×40, 80×40, 80×80. Typical-density results and fixture hashes are in `docs/P2_CHUNK_DIMENSION_BENCHMARK_PLAN.md`.
+- 11 Python unit tests pass locally; Python bytecode compilation also passes. The committed test was strengthened with a golden fixture hash. This is engine-independent geometric evidence only.
+- Geometry shows the expected trade-off: smaller chunks create more occupied cells/object references/road seam splits; larger chunks reduce those counts but concentrate more objects per chunk. No candidate wins on these proxies alone.
+- Godot 4.8 scene instantiation, Navigation, memory, frame-time, streaming and save/load measurements remain NOT RUN. The fixture uses abstract world units and does not approve physical city scale.
+- DB-04 remains OPEN; no chunk dimensions are approved. P2-B remains IN PROGRESS; P2-A remains IN PROGRESS.
