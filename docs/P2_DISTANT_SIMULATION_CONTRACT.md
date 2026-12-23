@@ -1,0 +1,72 @@
+# AFTER ZERO — Distant Simulation and Catch-up Contract
+
+**Status:** P2-A framework-level technical contract. DB-12/DB-13 logical policies selected; P3/P4 domain behavior, numeric cadence and performance acceptance remain open. No gameplay simulation implementation is claimed.
+
+## 1. Scope and ownership
+
+P2 owns generic scheduling, durable event transport, region-level aggregate storage hooks, authoritative clock integration, deterministic catch-up orchestration and persistence boundaries.
+
+P3 owns zombie/ecology domain state and its aggregate semantics. P4 owns community/faction domain state and its aggregate semantics. P2 must not invent their rules, rates, probabilities, conflict outcomes or gameplay consequences.
+
+## 2. Distant representation — DB-12
+
+Select a hybrid representation:
+
+- **Durable scheduled events** represent discrete, causally meaningful transitions with a known due time or trigger condition: arrival, expiry, state transition, scheduled work completion, and similar domain-owned events.
+- **Region aggregates** represent compact summaries of large populations or continuous state that should not require one live Node/entity per simulated actor while distant.
+- **Canonical entity records** remain authoritative for individually persistent entities whose identity, inventory, health, ownership or unique state must survive streaming.
+- **Derived spatial indexes** are rebuilt from canonical records and region/aggregate ownership; they are not independent authority.
+
+A domain adapter decides which state belongs in events, aggregates or individual canonical entities. The same entity or effect must not be authoritatively represented in two layers at once.
+
+On activation/approach, the adapter materializes only the entities and details required by the active simulation; on departure, it folds results back into its canonical distant representation under one coordinator snapshot boundary. Conversion must be deterministic and reversible to the extent required by that domain's contract.
+
+## 3. Distant update cadence — DB-13
+
+Select event-driven scheduling as the primary wake-up mechanism, with deterministic reconciliation on region activation and at explicitly requested maintenance boundaries.
+
+- A region with no due event and no domain-defined continuous process need not receive a periodic update solely because wall-clock time passed.
+- A due durable event wakes the relevant adapter at its authoritative simulation timestamp.
+- Continuous aggregate evolution must declare a deterministic integration/catch-up rule owned by the domain adapter. P2 provides the elapsed simulation interval and bounded scheduling opportunity; it does not invent the formula.
+- On region reactivation, the adapter reconciles from its last committed simulation timestamp to the current authoritative SimulationClock time. It must not simulate time backwards or double-apply already receipted events.
+- Catch-up work is bounded per coordinator pass to protect frame time. Remaining work stays durable and is resumed in deterministic order; it may not be silently skipped.
+- Any approximation or time-step coalescing that changes gameplay outcomes requires explicit P3/P4 domain approval and parity fixtures.
+
+No numeric cadence, catch-up budget, region size or population cap is selected here. These are benchmark- and domain-dependent.
+
+## 4. Determinism and persistence
+
+- Event ordering uses due simulation timestamp, then stable event ID as the tie-break.
+- Aggregate updates use stable region IDs, explicit schema versions and deterministic arithmetic/ordering.
+- The same initial aggregate, event stream and elapsed simulation interval must produce the same canonical result regardless of chunk load order or frame partitioning.
+- Event receipts, aggregate revisions and last-processed simulation timestamp are committed consistently.
+- A crash before commit replays the uncommitted operation; a crash after commit returns the durable prior result.
+- Unknown required domain adapters or aggregate schemas are preserved and block unsafe activation; P2 does not drop them or substitute defaults.
+- Active simulation remains authoritative while loaded. A region may not be advanced simultaneously by active entity simulation and distant aggregate simulation.
+
+## 5. Required fixtures
+
+| Fixture | Assertion |
+|---|---|
+| DS-001 | Discrete event due-time ordering is stable by due timestamp and event ID. |
+| DS-002 | Region aggregate and event revisions commit at one coordinator boundary. |
+| DS-003 | A region is not advanced by both active and distant simulation at the same time. |
+| DS-004 | Reactivation catch-up uses authoritative SimulationClock time, not wall-clock time. |
+| DS-005 | Repeated catch-up with the same committed interval is idempotent. |
+| DS-006 | Splitting elapsed time across different frame partitions yields equivalent canonical results for adapters that claim partition independence. |
+| DS-007 | Bounded catch-up defers remaining work durably without skipping it. |
+| DS-008 | Unknown required adapter/schema blocks activation while preserving source data. |
+| DS-009 | Chunk load/unload order does not change aggregate/event outcomes. |
+| DS-010 | P3/P4 adapters own and pass domain-specific active-vs-distant parity fixtures. |
+
+These are required future fixtures; none are claimed executed.
+
+## 6. Decision register impact
+
+- **DB-12:** CLOSED at framework-contract level as hybrid (durable discrete events + domain-owned region aggregates + canonical unique entities). P3/P4 representation semantics remain their responsibility.
+- **DB-13:** CLOSED at framework-contract level as event-driven wakeups plus deterministic bounded catch-up/reconciliation. Numeric cadence and budgets remain open.
+- **P2-E/P2-F:** still require implementation, P3/P4 adapters, parity tests and performance measurements. No domain behavior is approved by this framework contract.
+
+## 7. Non-goals
+
+This contract does not define zombie ecology, community/faction behavior, combat/encounters, population density, event rates, aggregate formulas, exact region dimensions, update cadence values, or a Godot runtime implementation.
