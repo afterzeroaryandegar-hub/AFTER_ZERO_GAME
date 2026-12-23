@@ -1,0 +1,117 @@
+# AFTER ZERO — P2 Interface and Validation Matrix
+
+**Status:** P2-A — architecture companion proposal; not implemented  
+**Date:** 2026-12-23  
+**Authority:** `docs/P2_CITY_WORLD_CONTRACT.md`, `docs/P2_ARCHITECTURE_DESIGN.md`, `docs/P2_WORLD_DATA_CONTRACT.md`, `docs/P1_STATE_CLOCK_CONTRACT.md`, and the approved product scope.
+
+This matrix makes subsystem boundaries testable. It distinguishes current source capabilities from target contracts. A listed test is a required future automated gate; it is not claimed to have run.
+
+## 1. Cross-system interface matrix
+
+| Interface | Producer / authority | Consumer | Contract payload / operation | Failure and consistency rule | Current source status |
+|---|---|---|---|---|---|
+| World identity | WorldSession | Macro generator, chunk generator, persistence | world_id, seed, generator_version, content_catalog_version, world_schema_version | Reject missing/unsupported identity; never silently regenerate incompatible content | Not present |
+| Macro model | WorldMacroGenerator | ChunkGenerator, district queries, navigation | Immutable district/road/landmark graph + deterministic hash | Validate connectivity, stable IDs and hash before chunks may consume it | Not present |
+| Chunk descriptor | ChunkGenerator | Validator, ChunkSceneFactory | Data-only immutable descriptor keyed by ChunkKey | Reject invalid bounds, unknown required archetypes, duplicate IDs and incompatible seams | Not present |
+| Chunk lifecycle | ChunkStreamer | Scene factory, registry, persistence | Request token, lifecycle state, desired-set changes, cancellation | Stale results are discarded; unload waits for durable capture | Not present |
+| Persistent world state | WorldStateRegistry/domain owners | Snapshot coordinator, chunk materializer | Stable IDs, owner chunk, mutable state, revision | Exactly one authoritative owner; ownership transfer is atomic | Not present |
+| World snapshot | Snapshot coordinator | SaveManager/storage | Coherent P1 clock + P2 manifest/deltas/entities/events snapshot | Capture at a defined simulation boundary; validate complete candidate before commit | SaveManager v5 captures current MVP/P1 state only |
+| World restore | Restore coordinator | WorldSession, chunk services, P1 domains | Staged target world + validated domain snapshots | No live activation or partial success before all mandatory stages pass | Current P1 restore is sequential; some world restore is deferred |
+| Simulation time | SimulationClock | WorldClockAdapter, WorldEventScheduler, P1 domains | simulation_time_usec and fixed-step signal | Read-only consumers; no wall-clock or second clock; due events idempotent | Present; exclusive coordinator enforcement is not guaranteed by API |
+| World events | WorldEventScheduler | P3/P4 domain adapters | event_id, type/version, due_at_usec, target, payload | Stable identity; at-most-once consequence; persist pending/resolved state | Not present |
+| P3 threat stimulus | P2 world/time/event adapter | P3 zombie ecology | Typed region/time/resource/threat stimulus | P2 does not own zombie AI, migration, group logic or encounter outcomes | Interface pending |
+| P4 community stimulus | P2 world/time/event adapter | P4 survivor/community simulation | Typed region/time/resource/event stimulus | P2 does not own survivor roles, relationships, needs or community decisions | Interface pending |
+| Presentation time | WorldClockAdapter | Lighting/sky/visibility presentation | Derived day index and time-of-day | Pure derivation from authoritative clock; visual changes do not mutate gameplay time | Not present; climate controller is not day/night |
+
+## 2. P1 integration constraints verified from source
+
+### SimulationClock
+
+Current source contract in `scripts/simulation_clock.gd`:
+
+- `simulation_time_usec` and `simulation_step_remainder_usec` are integer microsecond state.
+- Fixed simulation quantum: 1,000,000 usec.
+- Per-frame cap: six simulation steps.
+- Normal rate: 12 simulation seconds per real second.
+- Sleep/rest rate: 60 simulation seconds per real second.
+- A frame delta above 500 ms triggers emergency pause and clears the fractional remainder.
+- Focus loss pauses simulation.
+- `restore_clock` rejects negative time, non-quantized simulation time, and remainder outside [0, 1,000,000).
+
+P2 implications:
+- The day index/time-of-day adapter must derive values from the authoritative clock; it must not independently accumulate delta.
+- Event deadlines are absolute `due_at_usec` values on this clock.
+- Event dispatch must be deterministic and idempotent when the same timestamp is observed more than once.
+- Only the lifecycle coordinator may authorize clock progression, reset or restore. Current public methods do not enforce this ownership by themselves.
+
+### SaveManager
+
+Current source contract in `scripts/save_manager.gd`:
+
+- `SAVE_VERSION = 5`; migration accepts v1-v4 and normalizes to v5.
+- The v5 payload persists simulation time and step remainder plus P1 state.
+- It does not persist world seed, generator/content versions, macro graph, chunk manifest, chunk deltas, persistent world entity registry or world event scheduler state.
+- Current save capture scans live scene-tree groups for MVP entities.
+- Current load validates the normalized P1 payload before restoration, then restores domains sequentially; some world-state restoration is deferred.
+
+P2 implications:
+- Keep P1 domain schema versioning distinct from world-data schema and any outer save-envelope version.
+- Do not assume v5 can represent a persistent city.
+- Do not choose v6 or a physical file layout until the combined snapshot/migration contract is documented.
+- Stage complete world restore in isolation; a failed world restore must not leave a partially active world.
+- Preserve all v1-v5 compatibility behavior and backup recovery guarantees with regression fixtures.
+
+### SessionController
+
+Current source only owns the MVP objective/reset behavior. It is not yet a full lifecycle coordinator. Architecture must introduce or evolve one exclusive coordinator for run/world lifecycle and clock authorization; this is a target requirement, not an existing source capability.
+
+## 3. Mandatory automated validation matrix
+
+| ID | Fixture / test | Pass condition | Required phase |
+|---|---|---|---|
+| IF-001 | World identity validation | Missing/unsupported versions fail with typed diagnostics; valid identity round-trips exactly | P2-B |
+| IF-002 | Macro determinism | Same seed + generator/content versions produce identical macro hash | P2-B |
+| IF-003 | Chunk order independence | A→B and B→A requests produce identical descriptor hashes | P2-B |
+| IF-004 | Named stream isolation | Adding content to one subsystem does not alter unrelated subsystem outputs | P2-B |
+| IF-005 | Macro connectivity | Required residential/commercial/industrial regions are connected with approved route alternatives | P2-B |
+| IF-006 | Seam agreement | Adjacent chunk connectors match by stable ID/type/width/direction and nav continuity | P2-B/P2-D |
+| IF-007 | Persistent ID uniqueness | Duplicate generated or runtime IDs are rejected; no overwrite | P2-B/P2-D |
+| IF-008 | Lifecycle cancellation | Stale generation completion cannot activate a cancelled/replaced world or chunk | P2-D |
+| IF-009 | Safe unload | A chunk cannot unload while dirty state is uncaptured or a save is pending | P2-D |
+| IF-010 | Delta round-trip | Mutations/tombstones survive unload, reload and full save/load without duplication | P2-D |
+| IF-011 | Entity ownership transfer | Boundary transfer has exactly one owner before and after commit; injected failure recovers safely | P2-D |
+| IF-012 | Snapshot consistency | P1 clock, world manifest, chunk revisions, entities and events share one logical snapshot boundary | P2-D |
+| IF-013 | Atomic world restore | Invalid chunk/event/domain payload prevents activation and preserves prior valid world/save | P2-D |
+| IF-014 | P1 migration regression | v1-v5 fixtures remain valid; P2 envelope/world schema migrations are explicit | P2-D |
+| IF-015 | Event idempotency | Repeated dispatch/reload cannot duplicate event consequences | P2-E/F |
+| IF-016 | Clock adapter determinism | Same simulation_time_usec always derives the same day/time; pause/offline wall time has no effect | P2-F |
+| IF-017 | Distant reconciliation | Aggregate event outcomes reconcile identically across unload/reload and varied chunk activation order | P2-E |
+| IF-018 | P3/P4 boundary | P2 publishes typed stimuli but does not execute P3/P4-owned rules | P2-E/F |
+| IF-019 | Performance budget | Generation, instantiation, memory, navigation, save/load and distant updates meet measured target budgets | P2-G |
+| IF-020 | Corruption/recovery | Corrupt manifest/chunk/delta is detected; last valid snapshot/backup remains recoverable | P2-D/G |
+
+## 4. Failure semantics required across interfaces
+
+- **Unsupported required version/type:** fail closed with a typed diagnostic; no arbitrary fallback archetype or regenerated world.
+- **Determinism mismatch/hash mismatch:** reject the candidate descriptor/snapshot and preserve the last valid world state.
+- **Cancellation/stale async result:** discard by request token; never publish to a newer world session.
+- **Save failure:** keep the chunk dirty and loaded; preserve the last valid committed snapshot.
+- **Restore failure:** do not activate the staged world; do not report load success.
+- **Duplicate persistent identity/ownership:** reject before mutation; never silently select one copy.
+- **Repeated event dispatch:** no duplicate consequence; resolution record remains authoritative.
+- **P3/P4 adapter unavailable:** retain typed pending stimulus/event data if required by persistence policy; do not emulate the downstream system inside P2.
+
+## 5. P2-A closure checklist
+
+P2-A may close only after all of the following are true:
+
+1. Architecture boundaries and source-vs-target distinctions are reviewed.
+2. World identity, version axes, deterministic stream contract and stable-ID policy are defined sufficiently to prototype.
+3. Chunk lifecycle, cancellation, seam and persistence ownership contracts are explicit.
+4. Combined P1/P2 snapshot and staged restore protocol is agreed without silently changing P1 v1-v5 migration behavior.
+5. P3/P4 ownership and typed stimulus boundaries are explicit.
+6. Required automated fixtures and failure semantics are mapped to P2-B through P2-G.
+7. Remaining product/scale decisions are separated from technical choices that can be benchmarked later.
+8. No runtime, parser, export or performance pass is claimed until executed under Godot 4.8.
+
+**Current status:** P2-A remains IN PROGRESS. This matrix is a proposal and test plan; none of its future P2 fixtures have been executed.
