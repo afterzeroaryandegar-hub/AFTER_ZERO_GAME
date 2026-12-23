@@ -259,3 +259,10 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 
 ### DB-04 scale convention approval — 2026-12-23
 **APPROVED by product owner:** 1 Godot world-space unit = 1 metre. This is the project's coordinate-scale convention. Existing authored primitive dimensions remain provisional proxy content and are not certified production measurements. Godot 4.8 runtime calibration has NOT RUN; player visual/collision alignment and physical clearances still require calibration. This approval does not select a Chunk dimension: candidate Chunk sizes remain experimental and must be benchmarked before selection. DB-04 remains OPEN only for the physical Chunk-dimension decision/benchmark; the reference-scale convention itself is APPROVED.
+
+
+## P2-A prepared restore and RNG implementation update — 2026-12-24
+
+- Added participant-scoped prepared restore plans for the P1 authorities, preflighted world restore nodes, and moved checkpoint capture before the COMMITTING transition. Preparation failure now aborts before any live mutation.
+- Added source assertions for participant plan deep-copy isolation/ownership and a GDScript P2SeedRng implementation with normative SHA-256/xoshiro128** vector, bounded sampling, weighted selection and world-global floor-coordinate fixtures.
+- Source writes were read back from GitHub. The new Godot test scripts have not been executed; no parser/runtime/conformance pass is claimed. P2-A remains IN PROGRESS; P2-B remains reference-prototype stage, and later P2 workstreams remain unimplemented.
