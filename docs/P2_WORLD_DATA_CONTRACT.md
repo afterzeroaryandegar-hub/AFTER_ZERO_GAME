@@ -210,3 +210,8 @@ The following cannot be fixed by this logical data contract alone:
 - save frequency/trigger and player-facing recovery policy.
 
 P2-A remains open until these are either resolved by prototype evidence or explicitly deferred with compatibility safeguards.
+
+
+## Version compatibility policy reference — 2026-12-23
+
+See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compatibility matrix, independent version axes, staged migration ordering, generator/catalog compatibility rules, downgrade/backup safeguards and VC-001..VC-012 required fixtures. This is a technical proposal; version retention, old-generator support, quarantine UX and destructive recovery behavior remain open. No runtime validation is claimed.
