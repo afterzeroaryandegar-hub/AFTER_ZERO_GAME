@@ -45,7 +45,7 @@ func save_game(player: Node3D) -> bool:
 
 	var payload := {
 		"version": SAVE_VERSION,
-		"health": clampi(int(player.get("health")), 1, 100),
+		"health": clampf(float(player.get("health")), 1.0, 100.0),
 		"hunger": clampf(float(player.get("hunger")), 0.0, 100.0),
 		"thirst": clampf(float(player.get("thirst")), 0.0, 100.0),
 		"player_position": [
@@ -106,7 +106,7 @@ func load_game(player: Node3D) -> bool:
 
 	var data: Dictionary = payload
 	var position_data: Array = data.get("player_position", [])
-	player.set("health", clampi(int(data.get("health", 100)), 0, 100))
+	player.set("health", clampf(float(data.get("health", 100.0)), 0.0, 100.0))
 	player.set("hunger", clampf(float(data.get("hunger", 100.0)), 0.0, 100.0))
 	player.set("thirst", clampf(float(data.get("thirst", 100.0)), 0.0, 100.0))
 	player.global_position = Vector3(
