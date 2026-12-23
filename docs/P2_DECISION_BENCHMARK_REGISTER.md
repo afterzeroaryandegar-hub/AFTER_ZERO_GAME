@@ -100,3 +100,8 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 - No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or serialization layout is approved by this register.
 - Godot 4.8 runtime benchmarking and minimum-target profiling have not been executed in this environment.
 - P2-A remains IN PROGRESS; this register is a decision/measurement plan, not implementation or benchmark evidence.
+
+
+## Version compatibility policy reference — 2026-12-23
+
+See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compatibility matrix, independent version axes, staged migration ordering, generator/catalog compatibility rules, downgrade/backup safeguards and VC-001..VC-012 required fixtures. This is a technical proposal; version retention, old-generator support, quarantine UX and destructive recovery behavior remain open. No runtime validation is claimed.
