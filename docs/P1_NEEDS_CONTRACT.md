@@ -102,3 +102,14 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - Contaminated water starts one mild general-illness case. If untreated, 12 in-game hours in mild advances to serious; 24 in-game hours in serious advances to critical. Critical has a 48 in-game-hour baseline response window; its expiry does not instantly kill the player, but untreated illness then causes ongoing damage through centralized Health.
 - Damage magnitude, treatment effects and detailed balance remain unspecified and require separate approval; do not invent values. Repeated exposure worsens the same unresolved case, not a parallel case. General illness treatment remains separate from zombie-infection treatment.
 - These decisions are approved design only. P1-B implementation, automated execution and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
+
+
+## DEC-078 — Approved ambient-temperature exposure principles
+
+- Keep temperature as deterministic ambient/world °C; below 5°C is cold danger, above 30°C is heatstroke danger, and 5–30°C is non-extreme. Do not model player core-body temperature.
+- Exposure accumulates gradually with duration. Brief exposure followed by prompt exit must not cause severe or immediate damage.
+- Suitable clothing, shelter, shade and appropriate heat/cooling sources reduce exposure; wind, rain and wetness intensify it.
+- A safe, suitable environment gradually reduces accumulated exposure; recovery is not instantaneous.
+- Consequences escalate: actionable low-noise warning first, performance effects only after sustained/severe exposure, and advanced-stage Health damage only through centralized Health.
+- Exact rates, coefficients, stage thresholds, warning cadence and effect magnitudes remain open for separate design/balance decisions. Do not invent values.
+- DEC-078 approves principles only. Implementation and runtime verification remain NOT STARTED / NOT VERIFIED.
