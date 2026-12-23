@@ -477,3 +477,9 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Accumulation per in-game hour: 1–4°C +1; 0 to −10°C +2; below −10°C +3; 31–35°C +1; 36–40°C +2; above 40°C +3. Suitable clothing −30%, suitable shelter −50%, appropriate heat/cooling source −75%; wind/rain/wetness each +25%.
 - Recovery is 2 index points per in-game hour in safe suitable conditions, or 3 with suitable shelter and suitable conditions. Index 25 warning; 50: −10% movement/activity speed; 75: 1 Health damage/hour; 90: 2 Health damage/hour, exclusively through centralized Health.
 - DEC-083 is design approval only. Gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## DEC-084 design status (2026-12-23)
+- Approved general illness damage: mild none; serious 1 Health per 6 in-game hours; critical 1 per hour. Centralized Health only; damage stops when recovery begins; critical-stage medicine alone does not immediately stop damage—illness control is required.
+- Hunger/thirst are independent 0–100 indices: 60–100 normal; 40–59 warning; 20–39 activity speed −10%; 1–19 −20%; at zero hunger deals 1 Health/hour and thirst 2 Health/hour. Food/water raises the relevant index; damage stops above zero; activity penalties stack.
+- Hunger/thirst depletion rates and item recovery values remain undecided. DEC-084 is design approval only; implementation, automated tests, balance and Godot runtime verification remain NOT RUN. P1 incomplete; P0 OPEN / ENVIRONMENT-BLOCKED.
