@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/doctor_controller.gd" id="1_doctor"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_doctor"]
+radius = 0.32
+height = 1.75
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_doctor_head"]
+radius = 0.24
+height = 0.48
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Material_doctor"]
+albedo_color = Color(0.78, 0.78, 0.72, 1)
+roughness = 1.0
+
+[node name="ShelterDoctor" type="Node3D"]
+script = ExtResource("1_doctor")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("CapsuleMesh_doctor")
+material_override = SubResource("Material_doctor")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.85, 0)
+mesh = SubResource("SphereMesh_doctor_head")
+material_override = SubResource("Material_doctor")
