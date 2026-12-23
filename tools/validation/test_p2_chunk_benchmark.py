@@ -1,0 +1,65 @@
+import unittest
+from p2_chunk_benchmark import build_fixture, chunk_key, default_sweep, evaluate, rect_cells, split_segment, Rect
+
+class ChunkBenchmarkFixtures(unittest.TestCase):
+    def test_negative_coordinates_use_mathematical_floor(self):
+        self.assertEqual(chunk_key(-0.001, -20, 20, 20), (-1, -1))
+        self.assertEqual(chunk_key(-20, 20, 20, 20), (-1, 1))
+        self.assertEqual(chunk_key(20, -20, 20, 20), (1, -1))
+
+    def test_half_open_rect_does_not_claim_far_boundary_cell(self):
+        r=Rect("r","building",0,0,20,20)
+        self.assertEqual(rect_cells(r,20,20), {(0,0)})
+
+    def test_rect_spanning_negative_and_positive_cells(self):
+        r=Rect("r","road",-10,-10,10,10)
+        self.assertEqual(rect_cells(r,20,20), {(-1,-1),(-1,0),(0,-1),(0,0)})
+
+    def test_segment_piece_intervals_cover_exactly_once(self):
+        pieces=split_segment((-45,-30),(55,50),20,20)
+        self.assertTrue(pieces)
+        self.assertAlmostEqual(pieces[0][2],0.0)
+        self.assertAlmostEqual(pieces[-1][3],1.0)
+        for left,right in zip(pieces,pieces[1:]):
+            self.assertAlmostEqual(left[3],right[2])
+        self.assertTrue(all(p[3]>p[2] for p in pieces))
+
+    def test_segment_on_grid_line_has_single_deterministic_owner(self):
+        pieces=split_segment((0,-30),(0,30),20,20)
+        self.assertEqual({p[:2] for p in pieces}, {(0,-2),(0,-1),(0,0),(0,1)})
+
+    def test_fixture_is_byte_reproducible(self):
+        self.assertEqual(build_fixture().canonical_hash,build_fixture().canonical_hash)
+
+    def test_density_changes_detail_not_macro_roads(self):
+        low,typ,stress=(build_fixture(x) for x in ("low","typical","stress"))
+        self.assertEqual(low.roads,typ.roads)
+        self.assertEqual(typ.roads,stress.roads)
+        self.assertLess(len(low.rects),len(typ.rects))
+        self.assertLess(len(typ.rects),len(stress.rects))
+
+    def test_fixture_spans_negative_and_positive_world(self):
+        f=build_fixture()
+        self.assertLess(min(r.min_x for r in f.rects),0)
+        self.assertGreater(max(r.max_x for r in f.rects),0)
+        self.assertLess(min(r.min_z for r in f.rects),0)
+        self.assertGreater(max(r.max_z for r in f.rects),0)
+
+    def test_all_candidate_dimensions_are_experiment_inputs(self):
+        self.assertEqual(default_sweep(),((20,20),(40,20),(20,40),(40,40),(80,40),(80,80)))
+        f=build_fixture()
+        results=[evaluate(f,w,d) for w,d in default_sweep()]
+        self.assertTrue(all(r["geometry_only"] for r in results))
+        self.assertEqual(len({(r["width"],r["depth"]) for r in results}),6)
+
+    def test_candidate_metrics_are_deterministic(self):
+        f=build_fixture()
+        for w,d in default_sweep():
+            self.assertEqual(evaluate(f,w,d),evaluate(f,w,d))
+
+    def test_invalid_dimensions_fail_closed(self):
+        with self.assertRaises(ValueError): chunk_key(1,1,0,20)
+        with self.assertRaises(ValueError): split_segment((0,0),(1,1),20,0)
+
+if __name__ == "__main__":
+    unittest.main()
