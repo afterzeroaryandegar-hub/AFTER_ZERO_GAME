@@ -158,15 +158,25 @@ func load_game(player: Node3D) -> bool:
 	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.PREPARING):
 		WorldSessionCoordinator.abort_restore(generation)
 		return false
-	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.COMMITTING):
+
+	# Prepare every participant and resolve all world-node adapters before COMMITTING.
+	# This phase is pure: it copies candidate data and validates the complete target set.
+	var prepared: Dictionary = _prepare_restore_plan(data)
+	if prepared.is_empty():
 		WorldSessionCoordinator.abort_restore(generation)
 		return false
 
-	# Capture a complete prior-state checkpoint before the first live mutation.
+	# Capture the prior state while still in PREPARING. A checkpoint failure must not
+	# be misclassified as a partial commit or force the session into NO_ACTIVE_WORLD.
 	var prior: Dictionary = _capture_live_restore_state(player)
 	if prior.is_empty():
 		WorldSessionCoordinator.abort_restore(generation)
 		return false
+	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.COMMITTING):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+
+	data = prepared["payload"]
 	# Candidate validators have passed. Commit synchronously while gameplay is gated.
 	if not SimulationClock.restore_clock(int(data["simulation_time_usec"]), int(data["simulation_step_remainder_usec"])):
 		_rollback_restore(generation, prior, player)
@@ -209,7 +219,7 @@ func load_game(player: Node3D) -> bool:
 		return false
 	if _should_inject_commit_failure(&"inventory"):
 		return _rollback_and_fail(generation, prior, player)
-	if not _restore_world_state(data):
+	if not _commit_prepared_world_state(prepared["world_nodes"], data):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"world_state"):
@@ -305,6 +315,76 @@ func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> vo
 	ok = WorldSessionCoordinator.complete_rollback(generation, ok, clock_was_enabled) and ok
 	if not ok:
 		push_error("SaveManager: restore rollback failed; world remains inactive and clock stays disabled.")
+
+
+func _prepare_restore_plan(data: Dictionary) -> Dictionary:
+	if not _is_compatible_payload(data):
+		return {}
+	var payload: Dictionary = data.duplicate(true)
+	var world_nodes := {
+		"searchable_containers": [],
+		"scavenge_pickups": [],
+		"contaminated_water_sources": [],
+		"zombies": [],
+		"safehouses": []
+	}
+	var requirements := {
+		"searchable_containers": &"restore_searched",
+		"scavenge_pickups": &"restore_collected",
+		"contaminated_water_sources": &"restore_consumed",
+		"zombies": &"restore_state",
+		"safehouses": &"restore_progress"
+	}
+	for group_name in requirements.keys():
+		var seen_ids: Dictionary = {}
+		for node in get_tree().get_nodes_in_group(group_name):
+			if not is_instance_valid(node) or not node.has_method(requirements[group_name]):
+				return {}
+			var identity: String = str(node.get("persistent_id"))
+			if identity.is_empty() or seen_ids.has(identity):
+				return {}
+			seen_ids[identity] = true
+			world_nodes[group_name].append({"node": node, "id": identity})
+	if world_nodes["safehouses"].size() > 1:
+		return {}
+	return {"payload": payload, "world_nodes": world_nodes}
+
+
+func _commit_prepared_world_state(world_nodes: Dictionary, data: Dictionary) -> bool:
+	SessionController.objective_completed = bool(data["objective_completed"])
+	var searched: Dictionary = data["searched_containers"]
+	for entry in world_nodes["searchable_containers"]:
+		var node: Node = entry["node"]
+		if not is_instance_valid(node):
+			return false
+		node.call("restore_searched", bool(searched.get(str(entry["id"]), false)))
+	var collected: Dictionary = data["collected_pickups"]
+	for entry in world_nodes["scavenge_pickups"]:
+		var node: Node = entry["node"]
+		if not is_instance_valid(node):
+			return false
+		node.call("restore_collected", bool(collected.get(str(entry["id"]), false)))
+	var exposure_events: Dictionary = data["p1_survival"]["illness_exposure_events"]
+	for entry in world_nodes["contaminated_water_sources"]:
+		var node: Node = entry["node"]
+		if not is_instance_valid(node):
+			return false
+		node.call("restore_consumed", exposure_events.has(str(entry["id"])))
+	var zombie_states: Dictionary = data["zombies"]
+	for entry in world_nodes["zombies"]:
+		var node: Node = entry["node"]
+		if not is_instance_valid(node):
+			return false
+		var identity: String = str(entry["id"])
+		if zombie_states.has(identity):
+			var state: Dictionary = zombie_states[identity]
+			node.call("restore_state", int(state.get("health", 0)), bool(state.get("is_dead", false)))
+	if not world_nodes["safehouses"].is_empty():
+		var safehouse: Node = world_nodes["safehouses"][0]["node"]
+		if not is_instance_valid(safehouse):
+			return false
+		safehouse.call("restore_progress", int(data["safehouse_level"]))
+	return true
 
 
 func _restore_world_state(data: Dictionary) -> bool:
