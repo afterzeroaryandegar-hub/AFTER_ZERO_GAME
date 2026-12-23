@@ -202,3 +202,10 @@ DB-12/DB-13 framework contracts are documented in `docs/P2_DISTANT_SIMULATION_CO
 - Added `docs/P2_MACRO_WORLD_MODEL_CONTRACT.md` as the P2-B design baseline under approved DB-16 Option B.
 - It defines authored district/landmark anchors and protected constraints; deterministic global road graph, secondary streets and parcel structure; canonical macro model fields; initial district connectivity/orientation invariants; fail-closed validation; and MAC-001..MAC-016 fixtures.
 - This is a data/validation contract, not a claim that the Godot generator, scene integration or runtime fixtures have been implemented or executed. P2-A remains IN PROGRESS; DB-17 and DB-04 remain open.
+
+
+## P2-B implementation start — 2026-12-23
+
+Following explicit approval of DB-16 Option B, added the engine-independent macro reference model at `tools/validation/p2_macro_world.py` and 16 reference-level unittest cases at `tools/validation/test_p2_macro_world.py`. The prototype establishes deterministic authored-anchor records, named-stream initialization, abstract global road connectivity, seed-dependent route geometry, fail-closed hard constraints and canonical model hashing. The fixture catalog uses abstract layout units only and does not set production city scale/density.
+
+P2-B is IN PROGRESS (reference prototype stage). The fixture suite has not yet been executed from the committed target checkout. Actual chunk clipping/seam tests, parallel equivalence, full secondary-street/parcel generation, Godot scene/navigation integration and runtime/performance validation remain open. P2-A remains IN PROGRESS.
