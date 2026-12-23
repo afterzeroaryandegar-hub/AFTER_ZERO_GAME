@@ -213,6 +213,37 @@ class MacroFixtures(unittest.TestCase):
             restore_macro_snapshot(canonical_json(envelope))
         self.assertEqual(error.exception.code, "UNSUPPORTED_MACRO_SCHEMA")
 
+    def test_MAC017_landmarks_are_canonical_and_validated(self):
+        landmark = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial",
+                    "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
+        model = generate_macro_world("w", SEED, landmarks=(landmark,))
+        self.assertEqual(model.macro_schema_version, 2)
+        self.assertEqual(model.landmark_anchors, (landmark,))
+        reverse = generate_macro_world("w", SEED, landmarks=(landmark,))
+        self.assertEqual(model.canonical_model_hash, reverse.canonical_model_hash)
+        with self.assertRaises(MacroGenerationError) as error:
+            generate_macro_world("w", SEED, landmarks=(
+                landmark, {**landmark, "district_id": "missing_district", "landmark_id": "landmark_bad"}))
+        self.assertEqual(error.exception.code, "INVALID_LANDMARK_REFERENCE")
+        with self.assertRaises(MacroGenerationError) as error:
+            generate_macro_world("w", SEED, landmarks=(landmark, landmark))
+        self.assertEqual(error.exception.code, "NONCANONICAL_LANDMARK_ORDER")
+
+    def test_MAC018_v1_snapshot_migrates_to_v2(self):
+        import hashlib
+        model = generate_macro_world("w", SEED)
+        legacy = dataclasses.asdict(model)
+        legacy["macro_schema_version"] = 1
+        legacy["landmark_anchors"] = []
+        legacy.pop("canonical_model_hash")
+        legacy["canonical_model_hash"] = hashlib.sha256(canonical_json(legacy)).hexdigest()
+        record = canonical_json({"macro_schema_version": 1, "model": legacy})
+        restored = restore_macro_snapshot(record)
+        self.assertEqual(restored.macro_schema_version, 2)
+        self.assertEqual(restored.landmark_anchors, ())
+        self.assertEqual(serialize_macro_snapshot(restored),
+                         canonical_json({"macro_schema_version": 2, "model": dataclasses.asdict(restored)}))
+
     def test_invalid_seed_rejected(self):
         with self.assertRaises(MacroGenerationError):
             generate_macro_world("w", "bad")
