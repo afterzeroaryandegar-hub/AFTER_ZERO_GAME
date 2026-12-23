@@ -228,3 +228,10 @@ See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifec
 - `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`: DB-08 canonical world entity registry and DB-14 atomic producer outbox/consumer inbox boundaries; logical contracts closed, physical storage/implementation open.
 - `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`: DB-18 coordinator-quiesced snapshot/restore barrier; logical contract closed, implementation/fault injection open.
 - DB-03 macro snapshot persistence and DB-06 conservative main-thread-first scheduling policies are also logically specified in the decision register. P2-A remains IN PROGRESS; P2-B has not started.
+
+
+## Persistence and distant simulation framework references — 2026-12-23
+
+- `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` defines logical persistence record classes, DB-10 SHA-256 integrity and benchmark candidates for physical DB-09 layout. Physical packing/journal choice remains open.
+- `docs/P2_DISTANT_SIMULATION_CONTRACT.md` defines DB-12 hybrid event/aggregate/entity representation and DB-13 event-driven bounded catch-up. P3/P4 own domain semantics and parity acceptance.
+- DB-20 safety behavior is preserve source, try a verified backup, then block activation; player-facing recovery flow remains a product decision.
