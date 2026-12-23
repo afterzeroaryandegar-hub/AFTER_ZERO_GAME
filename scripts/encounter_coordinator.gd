@@ -3,6 +3,7 @@ extends Node
 
 signal encounter_started(encounter_id: int)
 signal encounter_closed(encounter_id: int)
+signal threat_detected(encounter_id: int)
 
 const SAFE_EXIT_USEC: int = 10_000_000
 
@@ -22,20 +23,35 @@ func report_zombie_state(zombie_id: String, zombie_state: StringName) -> void:
 	if zombie_id.is_empty():
 		return
 	if zombie_state == &"pursue" or zombie_state == &"attack":
+		var threat_was_active: bool = has_active_threat()
 		if not encounter_active:
 			_start_encounter()
 		contributors[zombie_id] = true
 		safe_elapsed_usec = 0
+		if not threat_was_active:
+			threat_detected.emit(current_encounter_id)
 	elif contributors.has(zombie_id):
 		contributors[zombie_id] = false
 
 
 func set_direct_threat_active(active: bool) -> void:
+	var threat_was_active: bool = has_active_threat()
 	direct_threat_active = active
 	if active:
 		if not encounter_active:
 			_start_encounter()
 		safe_elapsed_usec = 0
+		if not threat_was_active:
+			threat_detected.emit(current_encounter_id)
+
+
+func has_active_threat() -> bool:
+	if direct_threat_active:
+		return true
+	for contributor_id in contributors.keys():
+		if bool(contributors[contributor_id]):
+			return true
+	return false
 
 
 func get_current_encounter_id() -> int:
