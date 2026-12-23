@@ -281,7 +281,7 @@ The validator can be implemented without deciding:
 - fatigue/temperature/general-illness numeric domains and balance values, provided the fields remain absent until their owner schema is approved;
 - injury effect magnitudes and critical rescue rules;
 - encounter safe-state predicate/duration;
-- game-time conversion, day length, focus-loss and catch-up policies, provided clock accumulation remains independent of gameplay-hour conversion;
+- long-stall/frame-hitch catch-up policy, provided clock accumulation remains independent of gameplay-hour conversion;
 - v4 migration clock baseline;
 - station upgrade multipliers and treatment balance.
 
@@ -306,3 +306,19 @@ This decision does **not** resolve:
 - the implementation mechanics/rate of sleep/rest time advancement.
 
 **Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. The open items above remain explicit blockers for their respective implementation details.
+
+
+## 11. Approved focus-loss and OS-suspension policy — DEC-069 (2026-12-23)
+
+The user approved the following lifecycle behavior:
+
+- On window focus loss (including Alt+Tab or switching to another application), the game immediately auto-pauses.
+- Minimizing the game window immediately auto-pauses it as well.
+- Regaining focus or restoring the window never auto-resumes gameplay. The game remains paused and displays the Pause menu; an explicit player action is required to resume.
+- During operating-system process suspension or computer sleep, elapsed wall-clock time is discarded. On return, the game remains paused and requires explicit player resumption.
+- No survival needs, environmental exposure, illness, injuries, zombie infection, treatment, or simulation deadlines progress during any of these intervals.
+- This is consistent with DEC-068: simulation time advances only during actively running gameplay; pause and offline time do not advance survival time.
+
+**Implementation notes:** This is a design contract, not an implementation claim. The runtime must reliably detect focus loss, window minimization, and resume after OS suspension; avoid double-pausing or accidental auto-resume; and route all transitions through the authoritative session/pause lifecycle. Add automated regression coverage for focus loss, minimize/restore, suspend/resume, and proof that simulation time and domain deadlines remain unchanged while paused. Godot runtime verification remains NOT RUN.
+
+**Still unresolved elsewhere in P1-A:** long-stall/frame-hitch catch-up and maximum-step policy; deterministic simulation_time_usec baseline for v4→v5 migration; and the implementation mechanics/rate of sleep/rest time advancement. DEC-069 does not resolve these items.
