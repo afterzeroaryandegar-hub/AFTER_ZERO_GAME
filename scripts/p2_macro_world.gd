@@ -230,13 +230,18 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		return _failure("MACRO_HASH_MISMATCH")
 	if str(model.get("coordinate_frame_id", "")) != COORDINATE_FRAME_ID or int(model.get("macro_schema_version", -1)) != MACRO_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_MACRO_VERSION")
-	if str(model.get("world_id", "")).is_empty() or str(model.get("generator_version", "")).is_empty() or str(model.get("content_catalog_version", "")).is_empty() or str(model.get("authored_catalog_version", "")).is_empty():
+	if str(model.get("world_id", "")).is_empty() or str(model.get("generator_version", "")).is_empty() or str(model.get("content_catalog_version", "")).is_empty() or str(model.get("authored_catalog_version", "")).is_empty() or int(model.get("macro_revision", 0)) < 1:
 		return _failure("INVALID_WORLD_PROVENANCE")
+	var catalog_hash: String = str(model.get("authored_catalog_hash", ""))
+	if catalog_hash.length() != 64 or catalog_hash != catalog_hash.to_lower():
+		return _failure("INVALID_AUTHORED_CATALOG_HASH")
 	if P2SeedRng.parse_seed(str(model.get("world_seed", ""))).size() != 16:
 		return _failure("INVALID_WORLD_SEED")
 	var provenance: Dictionary = model.get("generation_provenance", {})
 	if str(provenance.get("generator", "")) != str(model["generator_version"]) or str(provenance.get("catalog_version", "")) != str(model["authored_catalog_version"]) or str(provenance.get("catalog_hash", "")) != str(model["authored_catalog_hash"]):
 		return _failure("GENERATION_PROVENANCE_MISMATCH")
+	var node_order: Array = []
+	var edge_order: Array = []
 	var nodes: Dictionary = {}
 	var edges: Dictionary = {}
 	for node in model.get("road_nodes", []):
@@ -244,11 +249,15 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		if node_id.is_empty() or nodes.has(node_id):
 			return _failure("DUPLICATE_GRAPH_ID", [node_id])
 		nodes[node_id] = node
+		node_order.append(node_id)
 	for edge in model.get("road_edges", []):
 		var edge_id: String = str(edge.get("edge_id", ""))
 		if edge_id.is_empty() or edges.has(edge_id):
 			return _failure("DUPLICATE_GRAPH_ID", [edge_id])
 		edges[edge_id] = edge
+		edge_order.append(edge_id)
+	if node_order != _sorted_unique_strings(node_order) or edge_order != _sorted_unique_strings(edge_order):
+		return _failure("NONCANONICAL_GRAPH_ORDER")
 	var expected: Dictionary = {}
 	for node_id in nodes:
 		expected[node_id] = []
@@ -314,16 +323,21 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	for constraint in model.get("protected_constraints", []):
 		var start_id: String = str(constraint.get("start_anchor_id", ""))
 		var end_id: String = str(constraint.get("end_anchor_id", ""))
+		var constraint_id: String = str(constraint.get("constraint_id", ""))
 		var resolved: Array = constraint.get("resolved_edge_ids", [])
 		if not nodes.has(start_id) or not nodes.has(end_id) or resolved.is_empty():
-			return _failure("CONSTRAINT_UNRESOLVED", [str(constraint.get("constraint_id", ""))])
+			return _failure("CONSTRAINT_UNRESOLVED", [constraint_id])
 		for edge_id in resolved:
 			if not edges.has(str(edge_id)):
-				return _failure("CONSTRAINT_EDGE_REFERENCE_INVALID", [str(constraint.get("constraint_id", ""))])
+				return _failure("CONSTRAINT_EDGE_REFERENCE_INVALID", [constraint_id])
+		if bool(constraint.get("allowed", true)):
+			var required_edge: String = _stable_id("road", _ordered_pair(start_id, end_id))
+			if resolved != [required_edge] or not edges.has(required_edge) or not edges[required_edge]["constraint_ids"].has(constraint_id):
+				return _failure("CONSTRAINT_EDGE_REFERENCE_INVALID", [constraint_id])
 		if bool(constraint.get("hard", true)) and str(constraint.get("resolution", "")) != "required_route":
-			return _failure("HARD_CONSTRAINT_RESOLUTION_INVALID", [str(constraint.get("constraint_id", ""))])
-		if not bool(constraint.get("hard", true)) and not bool(constraint.get("allowed", true)) and resolved.size() < 2:
-			return _failure("SOFT_ALTERNATIVE_PATH_INVALID", [str(constraint.get("constraint_id", ""))])
+			return _failure("HARD_CONSTRAINT_RESOLUTION_INVALID", [constraint_id])
+		if not bool(constraint.get("hard", true)) and not bool(constraint.get("allowed", true)) and (resolved.size() < 2 or str(constraint.get("resolution", "")) != "alternate_path"):
+			return _failure("SOFT_ALTERNATIVE_PATH_INVALID", [constraint_id])
 	var expansion: Array = model.get("expansion_anchors", [])
 	if expansion.size() != 1 or not nodes.has(str(expansion[0].get("anchor_id", ""))) or nodes[str(expansion[0]["anchor_id"])].get("connected_edge_ids", []).is_empty():
 		return _failure("EXPANSION_ANCHOR_UNCONNECTED")
@@ -345,6 +359,17 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	for core_id in core_node_ids:
 		if not visited.has(str(core_id)):
 			return _failure("ROAD_GRAPH_DISCONNECTED")
+	var blocked_soft_pair: bool = false
+	for constraint in model.get("protected_constraints", []):
+		if not bool(constraint.get("hard", true)) and not bool(constraint.get("allowed", true)):
+			blocked_soft_pair = true
+	if not blocked_soft_pair:
+		var core_edges: int = 0
+		for edge in model.get("road_edges", []):
+			if district_anchor_ids.has(str(edge["start_node_id"])) and district_anchor_ids.has(str(edge["end_node_id"])):
+				core_edges += 1
+		if core_edges < 3:
+			return _failure("ALTERNATE_ROUTE_MISSING")
 	return {"ok": true, "error": "", "refs": []}
 
 
