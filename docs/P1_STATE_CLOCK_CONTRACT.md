@@ -288,3 +288,21 @@ The validator can be implemented without deciding:
 These are blockers for their respective gameplay implementations, not permission to insert guessed values into v5. Until their owner contracts are approved, the v5 normalizer must accept only the explicitly defined structural subset and must not fabricate the unresolved fields.
 
 **P1-A validation disposition:** structural invariants are now specified; final domain enums/defaults remain owned by P1-B through P1-E. Clock accumulation can be implemented independently, but no gameplay-hour conversion/deadline advancement may be enabled before its policy is approved.
+
+
+## 10. Approved simulation time scale — DEC-068 (2026-12-23)
+
+The user approved the following global simulation-time policy:
+
+- Normal active-play conversion: **2 real hours = 24 in-game hours**, equivalent to a 12× simulation rate (12 in-game seconds per real second) while the session is actively running.
+- The survival simulation clock advances only during active gameplay. A game pause or closing/exiting the game freezes survival time; no offline wall-clock progression is applied.
+- Sleep and rest must advance in-game time. A direct threat interrupts sleep/rest. Their dedicated fast-forward/acceleration behavior is not specified by this decision and must be designed separately; do not silently introduce a second multiplier.
+- All P1 needs, environmental exposure, illness, injury, zombie-infection deadlines and treatment durations must consume the same authoritative simulation clock and express durations in in-game time.
+
+This decision does **not** resolve:
+- window focus loss or OS suspension behavior;
+- long-stall/frame-hitch catch-up and maximum-step policy;
+- deterministic simulation_time_usec baseline for v4→v5 migration;
+- the implementation mechanics/rate of sleep/rest time advancement.
+
+**Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. The open items above remain explicit blockers for their respective implementation details.
