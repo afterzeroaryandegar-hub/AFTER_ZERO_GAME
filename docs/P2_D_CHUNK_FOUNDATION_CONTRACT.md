@@ -103,3 +103,11 @@ A loaded chunk can be marked dirty after an authoritative mutation. Dirty chunks
 ## DB-11 streaming policy alignment — 2026-12-24
 
 The chunk foundation follows the DB-11 logical policy: demand and release boundaries are asymmetric; unload is forbidden while dirty/uncommitted state, active ownership residency, save/capture work or a current lifecycle operation requires the chunk. Lifecycle tokens remain the authority for rejecting stale work. Request priority must be deterministic and route-aware, with stable tie-breaking. This contract does not assign radii, per-frame quotas, concurrency, memory or frame-time budgets. Those remain benchmark inputs, not production defaults. SceneTree changes remain on the main thread.
+
+## Save/restore coordinator integration checkpoint — 2026-12-24
+
+`P2WorldPersistence` can now be attached to `WorldSessionCoordinator` as the active world data store. The coordinator exposes capture, pure restore preparation, COMMITTING-only publication and prior-store checkpoint restoration. `SaveManager` includes the canonical world snapshot in schema-v7 session payloads, rejects saving an attached store whose snapshot is blocked by dirty chunks, and restores P2 before P1 clock/session participants. Rollback restores the retained previous store reference before restoring the clock and reopening the notification barrier.
+
+The v1-v6 P1 save migration chain remains supported through v7; legacy P1-only data receives an explicit empty P2 snapshot. If a P2 store is already attached, attempting to restore such a legacy save fails closed rather than silently dropping the active world. The physical storage layout remains DB-09 benchmark-open.
+
+**Not yet complete:** no runtime WorldSession startup path currently creates and attaches a production store; scene/chunk activation, runtime entity adapters, event durability participants and end-to-end transaction fixtures remain open. The new GDScript fixtures are authored/read back but NOT RUN; Godot 4.8 parser/import/runtime validation remains NOT RUN.
