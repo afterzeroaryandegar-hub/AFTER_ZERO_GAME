@@ -335,7 +335,7 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - General medicine and special anti-infection medicine are available in separate searchable loot caches.
 - One-shot impact and burn hazard areas emit injury events. Current scene instances use minor severity to avoid inventing unapproved severity thresholds; the event producer supports configured severity/location.
 - Player controller duplicate/malformed function declarations were repaired.
-- Automated P1 suite increased to 108 assertions, including scene-load, source-event idempotency and live doctor/facility checks. Suite remains NOT RUN.
+- Automated P1 suite increased to 109 assertions, including scene-load, source-event idempotency and live doctor/facility checks. Suite remains NOT RUN.
 
 ### Open approval
 The physical zombie-bite injury still uses the provisional `minor / other` default. Infection accumulation and deadlines are separate and unchanged. Do not treat this physical injury default as approved until the user explicitly confirms severity/location.
