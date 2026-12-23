@@ -209,11 +209,23 @@ def evaluate(fixture: Fixture, width: float, depth: float) -> dict:
     occupied: set[tuple[int,int]] = set()
     refs = Counter()
     multi = 0
+    kind_refs = Counter()
+    kind_multi = Counter()
     for obj in fixture.rects:
         cells = rect_cells(obj,width,depth)
         occupied.update(cells)
         refs.update(cells)
         multi += len(cells)>1
+        kind_refs[obj.kind] += len(cells)
+        kind_multi[obj.kind] += len(cells)>1
+    # Only buildings and props represent instantiable local content in this
+    # fixture. District and parcel rectangles are hierarchy/authoring metadata.
+    content_kinds = {"building", "prop"}
+    metadata_kinds = {"district", "parcel"}
+    content_refs = sum(kind_refs[k] for k in content_kinds)
+    content_multi = sum(kind_multi[k] for k in content_kinds)
+    metadata_refs = sum(kind_refs[k] for k in metadata_kinds)
+    metadata_multi = sum(kind_multi[k] for k in metadata_kinds)
     road_pieces=0
     seam_crossings=0
     for road in fixture.roads:
@@ -225,8 +237,15 @@ def evaluate(fixture: Fixture, width: float, depth: float) -> dict:
     return {
         "width":width,"depth":depth,
         "occupied_chunks":len(occupied),
+        # Legacy aggregate includes district/parcel hierarchy metadata.
         "object_chunk_references":sum(refs.values()),
         "objects_spanning_chunks":multi,
+        "content_object_chunk_references":content_refs,
+        "content_objects_spanning_chunks":content_multi,
+        "metadata_chunk_references":metadata_refs,
+        "metadata_objects_spanning_chunks":metadata_multi,
+        "chunk_references_by_kind":dict(sorted(kind_refs.items())),
+        "objects_spanning_chunks_by_kind":dict(sorted(kind_multi.items())),
         "road_segment_pieces":road_pieces,
         "road_seam_crossings":seam_crossings,
         "road_network_components":road_network_components(fixture.roads),
