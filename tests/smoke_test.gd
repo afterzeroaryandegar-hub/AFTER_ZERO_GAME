@@ -250,6 +250,7 @@ func _run_tests() -> void:
 		player.set("health", 0)
 		_check(save_manager.call("save_game", player) == false, "Dead player state cannot be saved")
 		player.set("health", 100)
+		player.set("is_dead", false)
 		player.set("hunger", 50.0)
 		player.set("thirst", 50.0)
 		SurvivalState._on_simulation_step(3_600_000_000)
