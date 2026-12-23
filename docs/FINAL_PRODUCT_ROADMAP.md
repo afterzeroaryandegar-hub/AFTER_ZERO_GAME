@@ -146,3 +146,8 @@ The approved experience target describes a meaningful long-horizon play experien
 - Added `docs/P2_WORLD_EVENT_ENVELOPE.md` for generic versioned world-event transport and P3/P4 adapter boundaries.
 - Added `docs/P2_DECISION_BENCHMARK_REGISTER.md` with 20 open technical/product decisions and the evidence required before closure.
 - Updated P2 interface matrix and architecture references. P2-A remains IN PROGRESS; DB-01..DB-20 remain OPEN. No P2 implementation, Godot runtime test or performance benchmark is claimed.
+
+
+## Save/restore source-audit reference — 2026-12-23
+
+See `docs/P2_SAVE_RESTORE_BOUNDARY_AUDIT.md` for the source-verified P1 save/restore sequence, the non-atomic in-memory restore limitation, coordinator-owned activation barrier, clock ownership constraints, and SR-001..SR-010 required fixtures. This evidence note is static review only; it does not represent implementation, runtime validation, or closure of P2-A.
