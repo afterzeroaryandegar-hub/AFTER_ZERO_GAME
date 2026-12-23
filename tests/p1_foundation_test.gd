@@ -177,6 +177,18 @@ func _run() -> void:
 	_check(InjurySystem.is_valid_snapshot(injury_snapshot), "InjurySystem snapshot passes structural validation")
 	_check(InjurySystem.complete_injury(injury_id), "InjurySystem can complete an injury case")
 	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 1.0), "Recovered injury no longer applies its functional penalty")
+	HealthAuthority.reset()
+	SurvivalState.reset()
+	SurvivalState.set_hunger(0.0)
+	SurvivalState.set_thirst(0.0)
+	SurvivalState.environmental_exposure_index = 75.0
+	var critical_rate_injury: String = InjurySystem.add_injury("p1_damage_rate_test", "impact", "serious", "torso")
+	_check(not critical_rate_injury.is_empty(), "Combined damage-rate fixture creates a serious torso injury")
+	_check(is_equal_approx(HealthAuthority.get_total_periodic_damage_rate_per_hour(), 4.25), "Health authority aggregates independent active periodic damage rates")
+	_check(is_equal_approx(HealthAuthority.get_estimated_time_to_zero_hours(), 100.0 / 4.25), "Critical rescue estimate uses current Health divided by combined damage rate")
+	SurvivalState.reset()
+	InjurySystem.reset()
+	HealthAuthority.reset()
 
 	InjurySystem.reset()
 
