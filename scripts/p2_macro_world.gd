@@ -145,7 +145,7 @@ static func generate(
 		if bool(constraint.get("allowed", true)):
 			var left: Dictionary = by_id[str(constraint["start_anchor_id"])]
 			var right: Dictionary = by_id[str(constraint["end_anchor_id"])]
-			if not _add_edge(left, right, "arterial", tie, edges, adjacency):
+			if not _add_edge(left, right, "arterial", topology_tie, edges, adjacency):
 				return _failure("ROAD_EDGE_CREATION_FAILED", [str(constraint["constraint_id"])])
 	var nearest: Dictionary = required[0]
 	var nearest_distance: int = 0x7FFFFFFF
