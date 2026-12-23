@@ -1,6 +1,6 @@
 # AFTER ZERO — Macro Layout Authoring Decision Proposal
 
-**Status:** Decision required from product owner before P2-B macro-world implementation. This document proposes options; it does not approve one.
+**Status:** APPROVED — Option B selected by product owner on 2026-12-23. This document records the approved macro authoring split; numeric scale/density remain open.
 
 ## Decision DB-16 — authored/procedural split
 
@@ -22,7 +22,7 @@
 
 ## Recommended baseline
 
-Option B best balances the approved continuous multi-district city scope, readable navigation and deterministic seed variation. It keeps authored data to stable anchors/constraints rather than a complete hand-authored map. This recommendation is not a decision until approved.
+Option B is approved: it balances the continuous multi-district city scope, readable navigation and deterministic seed variation while keeping authored data to stable anchors/constraints rather than a complete hand-authored map.
 
 ## DB-16 approval boundary
 
@@ -45,4 +45,4 @@ Do not lock numeric scale before P2-B/G measurements. P2-B should produce compar
 - Macro generation determinism and generation-time distribution.
 - Estimated chunk count and persistent record growth at each profile.
 
-**Decision request:** approve Option A, B or C for DB-16. Option B is recommended. DB-17 numeric scale remains deferred until comparative P2-B/G evidence exists.
+**Decision record (2026-12-23):** Product owner approved Option B. P2-B may implement authored district/landmark anchors, protected route constraints and macro composition rules, with deterministic seed-driven generation of connecting road graph, secondary streets, parcel structure and local detail. Approval does not set district count, city footprint, chunk dimensions, density, road widths, block sizes, building counts or final art catalog. DB-17 numeric scale/density remains deferred until comparable P2-B/G evidence exists.
