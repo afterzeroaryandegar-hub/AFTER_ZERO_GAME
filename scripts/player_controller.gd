@@ -160,6 +160,8 @@ func _on_simulation_step(step_usec: int) -> void:
 
 
 func _die() -> void:
+	if is_dead:
+		return
 	is_dead = true
 	health = 0
 	velocity = Vector3.ZERO
