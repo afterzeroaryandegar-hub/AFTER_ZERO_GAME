@@ -172,6 +172,8 @@ func load_game(player: Node3D) -> bool:
 		_rollback_restore(generation, prior, player)
 		return false
 	SimulationClock.set_simulation_enabled(false)
+	if _should_inject_commit_failure(&"simulation_clock"):
+		return _rollback_and_fail(generation, prior, player)
 	if not HealthAuthority.restore_snapshot(data["p1_health_authority"]):
 		_rollback_restore(generation, prior, player)
 		return false
