@@ -1,0 +1,212 @@
+# AFTER ZERO — P2 World Data Contract
+
+**Status:** P2-A — DATA MODEL PROPOSAL (NOT IMPLEMENTED)  
+**Date:** 2026-12-23  
+**Authority:** `docs/P2_CITY_WORLD_CONTRACT.md` and `docs/P2_ARCHITECTURE_DESIGN.md`  
+**Purpose:** Define the minimum logical data contracts required before generator, streamer, and world persistence implementation.
+
+This document defines logical fields and invariants, not a final JSON/binary encoding. Exact seed width, chunk dimensions, numeric budgets, save-file layout, and supported old-version policy remain open.
+
+## 1. Identity and version separation
+
+These identifiers answer different questions and must not be conflated:
+
+| Field | Meaning | Changes when |
+|---|---|---|
+| `world_id` | Identity of one created world/save namespace | A new world is created |
+| `world_seed` | Deterministic input for generated world content | A different world is generated |
+| `generator_version` | Exact rules used to build macro/chunk base data | Generation semantics change |
+| `content_catalog_version` | Stable catalog of district/building/prop/resource archetypes and IDs | Content identity/placement compatibility changes |
+| `world_schema_version` | Encoding/meaning of persisted world records | Persisted world-data structure changes |
+| `save_envelope_version` | Outer save container/migration format | Overall save envelope changes |
+| `game_build_id` | Diagnostic/release build identity | A build is produced |
+
+Do not use the game build number as a substitute for generator or data schema versions. Cosmetic changes that do not alter IDs, placement, collision, navigation, or gameplay semantics need not automatically invalidate a generated world; define catalog compatibility rules explicitly.
+
+## 2. World manifest
+
+A logical `WorldManifest` contains:
+
+| Field | Type | Required | Invariant |
+|---|---|---:|---|
+| `world_id` | stable string/UUID-like ID | yes | Non-empty; unique in local save namespace |
+| `world_seed` | integer seed | yes | Valid for the selected deterministic RNG implementation |
+| `generator_version` | stable version ID | yes | Must resolve to a supported generator or explicit migration |
+| `content_catalog_version` | stable version ID | yes | Must resolve to compatible stable content IDs |
+| `world_schema_version` | integer | yes | Supported version with complete migration path |
+| `macro_model_hash` | stable digest | yes | Must match reconstructed/stored macro model |
+| `macro_model_snapshot` | data object or reference | policy-dependent | Stored or reconstructible exactly for this world/version |
+| `world_simulation_time_usec` | non-negative integer | yes | Must agree with authoritative P1 SimulationClock snapshot |
+| `district_index` | stable district IDs and coarse bounds | yes | No duplicate IDs; bounds consistent with macro model |
+| `chunk_index` | chunk keys and persisted revision metadata | policy-dependent | Index must not claim missing required chunk data |
+| `manifest_revision` | non-negative integer | yes | Monotonic per committed world snapshot |
+
+The manifest must not duplicate mutable copies of player needs, inventory, injuries, or other P1 domain state. The outer save transaction coordinates a coherent snapshot across P1 and P2 owners.
+
+## 3. Macro world model
+
+The macro model is data-only and independent of scene nodes. It contains:
+
+- district records: stable ID, district family, macro region/bounds, generation constraints and landmark references;
+- road/path graph nodes and edges: stable IDs, endpoints, road class/type, connectivity and expansion flags;
+- major landmark anchors and authored exceptions;
+- chunk-to-district membership references or a deterministic query mechanism;
+- cross-region/exit/expansion anchors;
+- macro generator compatibility metadata.
+
+Macro invariants:
+1. All required initial districts are connected through the global road/path graph.
+2. The first sample has residential west, commercial east, industrial north and southern future expansion routes.
+3. At least one meaningful alternate route exists between required district pairs; exact redundancy threshold remains a design decision.
+4. Graph node/edge IDs are stable and collision-checked.
+5. The graph is independent of chunk request/load order.
+6. District membership is not required to align with chunk boundaries.
+7. Major roads are global graph features clipped into chunks, not independently rolled local features.
+
+The macro snapshot is small relative to full geometry and should be stored in the manifest or represented by a verified deterministic reconstruction plus hash. Which strategy is selected remains subject to measurement; a world must never silently reconstruct a different macro graph.
+
+## 4. Chunk key and generated descriptor
+
+### 4.1 Chunk key
+
+Logical key:
+
+- `x`: signed integer chunk coordinate on world XZ plane;
+- `z`: signed integer chunk coordinate on world XZ plane;
+- optional `layer`: only if a proven multi-level/underground world requirement needs it.
+
+Physical chunk dimensions, coordinate origin, vertical partitioning and chunk bounds remain open.
+
+### 4.2 Generated chunk descriptor
+
+A generated descriptor is immutable for a fixed world identity and generation/content versions:
+
+| Field | Type | Purpose |
+|---|---|---|
+| `chunk_key` | ChunkKey | Stable spatial identity |
+| `generator_version` | version ID | Prevents ambiguous reconstruction |
+| `content_catalog_version` | version ID | Resolves stable archetype IDs |
+| `district_refs` | array of stable IDs | District membership, including boundary overlap |
+| `feature_descriptors` | typed array | Roads, footprints, buildings, entrances, props and spawn anchors |
+| `seam_connectors` | typed array | Cross-chunk road/path/portal contracts |
+| `navigation_metadata` | data object | Traversable surface and connectivity hints |
+| `descriptor_hash` | stable digest | Detects nondeterministic or incompatible output |
+
+Each generated feature needs a stable deterministic ID, a known archetype/content ID, transform/placement data, and only the static properties required to instantiate it. Mutable player/world changes do not modify this base descriptor.
+
+### 4.3 Deterministic stream contract
+
+A random stream is derived from a canonical tuple:
+
+`(world_seed, generator_version, subsystem_key, chunk_x, chunk_z, stable_region_key)`
+
+Not every subsystem needs every tuple element; the derivation rule must be versioned and documented. Separate streams are required for macro layout, roads, building footprints, building variants, props, resources, and other independent placement domains.
+
+The exact RNG algorithm and seed encoding must be fixed before implementation and covered by golden fixtures. Never depend on iteration order of dictionaries, scene nodes, filesystem enumeration, thread completion, or a shared mutable global RNG.
+
+## 5. Persistent chunk delta
+
+A `ChunkDelta` stores only mutable state that cannot be reconstructed from the generated base:
+
+| Field | Type | Invariant |
+|---|---|---|
+| `chunk_key` | ChunkKey | Matches owning chunk |
+| `delta_schema_version` | integer | Explicitly migratable |
+| `revision` | non-negative integer | Increases after committed mutations |
+| `mutations` | array | Stable entity ID + type + state version + validated payload |
+| `entity_records` | array | Persistent dynamic entities owned by this chunk |
+| `tombstones` | array of stable IDs | Records generated entities permanently removed/consumed where needed |
+| `last_simulation_time_usec` | non-negative integer | Last committed logical world time for this delta |
+| `integrity_hash` | digest | Detects truncation/corruption if adopted by storage format |
+
+Mutation records must be data-only. A record must not serialize a live Node, Resource instance, object pointer, scene path as sole identity, or arbitrary script state.
+
+Unknown required mutation types or unsupported state versions must fail validation or enter an explicit migration. Unknown optional presentation-only fields may be ignored only if the schema explicitly marks them optional.
+
+## 6. Persistent entity identity and chunk ownership
+
+Every persistent entity has:
+
+- `persistent_id`: stable unique world-scoped ID;
+- `archetype_id`: stable catalog ID;
+- `state_schema_version`: version for its mutable payload;
+- `owner_chunk_key`: exactly one authoritative chunk owner;
+- `origin_key`: deterministic generation origin or spawn event identity;
+- `state_payload`: only mutable consequential state;
+- `last_changed_sim_usec`: authoritative simulation time of last committed change.
+
+An entity crossing a chunk boundary must transfer ownership through one atomic logical operation: capture state, update owner key, remove old ownership, add new ownership, then commit. Never persist duplicate authoritative copies in both chunks. Whether moving entities are stored by origin chunk, current chunk, or a separate entity partition is an implementation choice requiring prototype evidence; the single-owner invariant is mandatory.
+
+## 7. World event record
+
+A persistent scheduled event has:
+
+- `event_id`: deterministic, globally unique within the world;
+- `event_type_id`: stable event definition ID;
+- `event_schema_version`: payload version;
+- `due_at_usec`: absolute authoritative simulation time;
+- `status`: pending, resolved, cancelled, or another explicitly approved lifecycle value;
+- `region_ref` / `chunk_ref`: optional target scope;
+- `payload`: validated data-only event context;
+- `resolution_id`: stable result identity when resolved.
+
+Event processing must be idempotent. Reprocessing the same event at the same or later simulation timestamp must not duplicate its consequence. Event randomness, if any, must derive from the event's stable ID and versioned event stream, not from load order or frame count.
+
+P2 defines generic scheduling and persistence only. P3 owns zombie ecology/encounter event semantics; P4 owns community event semantics.
+
+## 8. Snapshot consistency and load ordering
+
+A world snapshot must capture the same logical simulation point across:
+
+1. authoritative P1 SimulationClock;
+2. world manifest and macro identity;
+3. chunk mutation revisions;
+4. persistent entity ownership/state;
+5. scheduled/resolved world event records;
+6. player/session references that depend on the world.
+
+Recommended load sequence:
+
+1. Read and validate outer envelope and all schema/version metadata.
+2. Validate world identity and generator/content compatibility.
+3. Reconstruct or restore the exact macro model and verify its hash.
+4. Validate chunk index, deltas, entity IDs, ownership and event references.
+5. Build required runtime chunk data and scene instances in an isolated target world.
+6. Apply deltas and persistent entity records.
+7. Restore event scheduler and aggregate region state.
+8. Restore P1 clock/session/player state under the approved lifecycle boundary.
+9. Activate simulation only after the complete world is coherent.
+
+If any mandatory step fails, do not partially mutate the active world. Preserve source saves and report a typed failure/recovery result.
+
+## 9. Required validation fixtures
+
+Before P2 data contracts are considered implementation-ready, create automated fixtures for:
+
+- same world identity/version -> same macro hash;
+- same chunk requested in any order -> same descriptor hash;
+- independent subsystem stream stability after unrelated content additions;
+- macro road graph connectivity and alternate route checks;
+- district membership and boundary-crossing chunks;
+- seam connector agreement between neighboring chunks;
+- unique IDs across generated and persistent entities;
+- chunk delta apply/reapply idempotency;
+- entity ownership transfer without duplication/loss;
+- event scheduling/resolution idempotency;
+- save/load round trip and world-version rejection/migration;
+- corruption and backup recovery.
+
+## 10. Open items
+
+The following cannot be fixed by this logical data contract alone:
+
+- seed integer width, signedness, and exact RNG algorithm;
+- exact world/chunk coordinate units and chunk dimensions;
+- macro graph encoding and whether the macro snapshot is stored or reconstructed;
+- persistence file partitioning and integrity hash algorithm;
+- entity ownership policy for moving entities;
+- supported old generator/content versions and world upgrade policy;
+- exact distant-region aggregate fields and P3/P4 event payload contracts;
+- save frequency/trigger and player-facing recovery policy.
+
+P2-A remains open until these are either resolved by prototype evidence or explicitly deferred with compatibility safeguards.
