@@ -28,8 +28,8 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-06 | Chunk lifecycle scheduling | CLOSED (initial policy): budgeted main-thread lifecycle first; workers only for pure data after thread-safety and byte-equivalence proof | Frame-time/memory benchmark decides when safe worker execution is justified; SceneTree mutation stays on main thread | P2 technical; before P2-D |
 | DB-07 | Scene instantiation budget | bounded per-frame object creation vs packed batches/sector scenes | frame-time p95/p99, first-visible latency, navigation registration cost | P2 technical; before P2-G |
 | DB-08 | Persistent entity ownership | CLOSED (logical contract): world-level authoritative entity registry; chunks hold derived spatial indexes only | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; implementation/performance acceptance remains required | P2 technical; before P2-D |
-| DB-09 | Persistence layout | single world container vs manifest + per-chunk records vs hybrid journal | save/load latency, write amplification, corruption isolation, atomic commit/backup, file count | P2 technical; before P2-D |
-| DB-10 | Integrity protection | per-record hash vs per-chunk hash + manifest root vs checksums plus hashes | corruption detection, incremental verification cost, recovery granularity | P2 technical; before P2-D |
+| DB-09 | Persistence layout | PARTIAL: logical record decomposition selected (manifest, macro snapshot, chunk deltas, entity registry, event durability, session snapshot, recovery metadata); physical A/B/C layouts remain benchmark-open | save/load latency, write amplification, corruption isolation, atomic commit/backup, file count, compaction/recovery | P2 technical; before P2-D |
+| DB-10 | Integrity protection | CLOSED (logical algorithm): SHA-256 per canonical record plus canonical sorted manifest inventory root | `P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`; runtime cost, incremental verification and platform recovery tests remain required | P2 technical; before P2-D |
 | DB-11 | Streaming load/unload hysteresis | configurable radius bands and route-aware priorities | boundary thrash, traversal speed, memory peak, visible gaps, cancellation and stutter | P2 technical + product impact; before P2-G |
 | DB-12 | Distant simulation representation | scheduled events vs region aggregates + events vs hybrid | consequence parity against active simulation, replay determinism, CPU cost, persistence size | P2 with P3/P4 owners; before P2-E |
 | DB-13 | Distant update cadence | event-driven vs fixed coarse cadence vs hybrid | worst-case overdue event latency, CPU cost, result equivalence, catch-up after reload | P2 with P3/P4 owners; before P2-E |
@@ -97,7 +97,8 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 ## 5. Current disposition
 
 - DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
-- DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-14 and DB-18 are CLOSED at logical-contract level only; implementation/conformance gates remain open.
+- DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-10, DB-14 and DB-18 are CLOSED at logical-contract level only; implementation/conformance gates remain open.
+- DB-09 is PARTIAL: logical record decomposition selected; physical packing/journal choice remains benchmark-open.
 - DB-03, DB-04, DB-06, DB-07, DB-09 through DB-13, and DB-15 through DB-17, DB-19 and DB-20 remain OPEN.
 - DB-20 technical fail-closed behavior is narrowed by the version/restore contracts: preserve source data and block unsafe activation; user-facing recovery wording and any destructive-reset UX remain open.
 - No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or physical serialization layout is approved by this register.
@@ -170,3 +171,12 @@ Added `tools/validation/verify_p2_rng_vectors.py` (blob `b8e50a4120426b8764120ed
 **DB-06:** initial chunk lifecycle uses budgeted main-thread orchestration and scene-tree mutation. Pure-data generation may move to workers only after cancellation safety, thread-safety, deterministic stream isolation and byte-equivalence against main-thread execution are demonstrated. This is a conservative safety baseline, not a claim that main-thread generation meets the final frame budget. Performance decides when/which pure-data tasks can be parallelized.
 
 Both decisions close logical policy only; implementation and required benchmarks remain open.
+
+
+## Persistence decomposition and integrity decision — 2026-12-23
+
+**DB-09 partial decision:** define stable logical record classes: world manifest, macro snapshot, sparse chunk deltas, canonical world entity registry, event outbox/inbox/scheduler state, coordinator/session snapshot and recovery metadata. Retain three physical candidates for measured comparison: monolithic container (A), manifest + partitioned records (B), and hybrid snapshot + append journal (C). C is the initial benchmark reference, not a final selection; B is the simpler fallback and A the baseline. Physical packing, compaction and journal retention remain open until identical-fixture measurements exist.
+
+**DB-10 logical decision:** SHA-256 each canonical serialized record and compute a root over the canonical sorted manifest inventory. Verify exact bytes, lengths, versions and revision consistency before activation. SHA-256 provides integrity/corruption detection, not authenticity or anti-cheat. Runtime cost and platform commit/recovery behavior remain acceptance gates.
+
+Required PS-001..PS-014 fixtures are in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`; none are claimed executed.
