@@ -483,3 +483,9 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Approved general illness damage: mild none; serious 1 Health per 6 in-game hours; critical 1 per hour. Centralized Health only; damage stops when recovery begins; critical-stage medicine alone does not immediately stop damage—illness control is required.
 - Hunger/thirst are independent 0–100 indices: 60–100 normal; 40–59 warning; 20–39 activity speed −10%; 1–19 −20%; at zero hunger deals 1 Health/hour and thirst 2 Health/hour. Food/water raises the relevant index; damage stops above zero; activity penalties stack.
 - Hunger/thirst depletion rates and item recovery values remain undecided. DEC-084 is design approval only; implementation, automated tests, balance and Godot runtime verification remain NOT RUN. P1 incomplete; P0 OPEN / ENVIRONMENT-BLOCKED.
+
+
+## DEC-085 design status (2026-12-23)
+- Approved hunger depletion: 1 point/in-game hour; thirst: 2 points/in-game hour. One food restores 35 hunger; one safe drinking water restores 40 thirst.
+- Needs cap at 100; consumption is blocked at 100. Depletion uses the authoritative clock including sleep/rest. Contaminated-water exposure remains separate.
+- DEC-085 is design approval only. Implementation, automated tests, balance and Godot runtime verification remain NOT RUN. P1 incomplete; P0 OPEN / ENVIRONMENT-BLOCKED.
