@@ -114,7 +114,7 @@ A `ChunkDelta` stores only mutable state that cannot be reconstructed from the g
 | `delta_schema_version` | integer | Explicitly migratable |
 | `revision` | non-negative integer | Increases after committed mutations |
 | `mutations` | array | Stable entity ID + type + state version + validated payload |
-| `entity_records` | array | Persistent dynamic entities owned by this chunk |
+| `entity_records` | array | Chunk-local anchored persistent records only; moving/dynamic entities are canonical in the world-level entity registry (DB-08) |
 | `tombstones` | array of stable IDs | Records generated entities permanently removed/consumed where needed |
 | `last_simulation_time_usec` | non-negative integer | Last committed logical world time for this delta |
 | `integrity_hash` | digest | Detects truncation/corruption if adopted by storage format |
@@ -239,3 +239,8 @@ See `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` for the logical world
 ## Approved macro model authoring baseline — 2026-12-23
 
 DB-16 Option B is approved. The P2-B macro data model, authored anchor/constraint records, deterministic global road graph, validation invariants, failure semantics and MAC-001..MAC-016 fixtures are specified in `docs/P2_MACRO_WORLD_MODEL_CONTRACT.md`. This supplements the logical macro fields above; it does not select numeric city scale/density or chunk dimensions, and the fixtures are specified but not executed.
+
+
+## Chunk entity ownership clarification — 2026-12-24
+
+The ChunkDelta entity_records field is restricted to chunk-local anchored persistent records that do not migrate between chunks. All persistent moving/dynamic entities are canonical only in the world-level entity registry selected by DB-08. Chunk spatial-index entries are derived references containing entity_id and observed state_revision; they are rebuildable and never second canonical copies. This resolves the apparent overlap between the original ChunkDelta field list and the later entity-registry ownership contract.
