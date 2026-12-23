@@ -249,3 +249,8 @@ The ChunkDelta entity_records field is restricted to chunk-local anchored persis
 ## P2-D chunk foundation implementation reference — 2026-12-24
 
 See docs/P2_D_CHUNK_FOUNDATION_CONTRACT.md for the engine-independent descriptor, sparse delta, entity-registry/spatial-index and lifecycle implementation baseline. The Python reference and GDScript source are present with 25 Python test methods and 30 GDScript assertions, authored/read back but NOT RUN. DB-04 physical dimensions, DB-09 storage layout and DB-11 performance budgets remain open.
+
+
+### World snapshot and dirty-chunk barrier implementation — 2026-12-24
+
+P2-D reference stores now aggregate the macro snapshot, chunk descriptors, chunk deltas and world-level entity registry into a canonical integrity-checked world snapshot. Runtime loaded-chunk state and spatial indexes are omitted and rebuilt. Dirty chunks block unload and application snapshot until the delta is committed. Chunk descriptors persist the explicit width/depth inputs they were generated against; attempting to reuse a descriptor with different dimensions fails closed. These are source/reference semantics only; DB-09 physical persistence and DB-04 production dimensions remain open.
