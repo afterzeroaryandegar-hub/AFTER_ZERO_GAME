@@ -84,9 +84,18 @@ func _run() -> void:
 	_check(not serialized.is_empty() and restored.get("canonical_model_hash", "") == first["canonical_model_hash"], "Canonical macro snapshot round-trips")
 	var noncanonical_restore: Dictionary = P2MacroWorld.restore_snapshot(serialized + "\n")
 	_check(not noncanonical_restore.get("ok", true), "Noncanonical macro snapshot framing is rejected")
+	var legacy_model: Dictionary = first.duplicate(true)
+	legacy_model["macro_schema_version"] = 1
+	legacy_model["landmark_anchors"] = []
+	legacy_model.erase("canonical_model_hash")
+	legacy_model["canonical_model_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(legacy_model).to_utf8_buffer())
+	var legacy_text: String = P2MacroWorld._canonical_json({"macro_schema_version": 1, "model": legacy_model})
+	var migrated_macro: Dictionary = P2MacroWorld.restore_snapshot(legacy_text)
+	_check(migrated_macro.get("macro_schema_version", -1) == 2 and migrated_macro.get("landmark_anchors", []).is_empty(), "Valid v1 macro snapshot upgrades to v2 with an empty landmark collection")
+	_check(migrated_macro.get("canonical_model_hash", "") != legacy_model["canonical_model_hash"], "Macro migration recalculates the canonical model hash")
 	var tampered: Dictionary = first.duplicate(true)
 	tampered["world_id"] = "tampered-world"
-	var tampered_text: String = P2MacroWorld._canonical_json({"macro_schema_version": 1, "model": tampered})
+	var tampered_text: String = P2MacroWorld._canonical_json({"macro_schema_version": 2, "model": tampered})
 	var tampered_restore: Dictionary = P2MacroWorld.restore_snapshot(tampered_text)
 	_check(not tampered_restore.get("ok", true), "Macro snapshot payload tampering is rejected")
 	var invalid_seed: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "bad")
