@@ -26,6 +26,7 @@ func reset_run() -> void:
 	InventoryManager.clear()
 	HealthAuthority.reset()
 	SurvivalState.reset()
+	TreatmentSystem.reset()
 	InjurySystem.reset()
 	EncounterCoordinator.reset()
 	ZombieInfectionSystem.reset()
