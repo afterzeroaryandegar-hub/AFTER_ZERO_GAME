@@ -15,6 +15,7 @@ var simulation_step_remainder_usec: int = 0
 var sleep_rest_mode: bool = false
 var simulation_enabled: bool = true
 var emergency_pause_active: bool = false
+var _dispatching_step: bool = false
 
 
 func _ready() -> void:
@@ -43,8 +44,14 @@ func _process(delta: float) -> void:
 	while simulation_step_remainder_usec >= STEP_USEC and steps < MAX_STEPS_PER_FRAME:
 		simulation_step_remainder_usec -= STEP_USEC
 		simulation_time_usec += STEP_USEC
+		_dispatching_step = true
 		WorldSessionCoordinator.dispatch_signal(self, &"step_advanced", [STEP_USEC])
+		_dispatching_step = false
 		steps += 1
+
+
+func is_dispatching_step() -> bool:
+	return _dispatching_step
 
 
 func set_sleep_rest_mode(active: bool) -> void:
