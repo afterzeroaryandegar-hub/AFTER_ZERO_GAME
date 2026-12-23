@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Engine-independent P2-D chunk descriptor, delta, registry and lifecycle reference."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import asdict, dataclass
+import hashlib
+import math
+from typing import Any
+
+from p2_chunk_benchmark import chunk_key, split_segment_geometry
+from p2_macro_world import MacroGenerationError, canonical_json, stable_id, validate_model
+
+
+class ChunkValidationError(ValueError):
+    def __init__(self, code: str, refs: tuple[str, ...] = ()):
+        self.code = code
+        self.refs = tuple(sorted(refs))
+        super().__init__(f"{code}: {','.join(self.refs)}")
+
+
+@dataclass(frozen=True, order=True)
+class ChunkKey:
+    x: int
+    z: int
+
+
+def chunk_key_for_position(x: float, z: float, width: float, depth: float) -> ChunkKey:
+    if not all(math.isfinite(value) for value in (x, z, width, depth)) or width <= 0 or depth <= 0:
+        raise ChunkValidationError("INVALID_CHUNK_DIMENSIONS_OR_POSITION")
+    cx, cz = chunk_key(x, z, width, depth)
+    return ChunkKey(cx, cz)
+
+
+def chunk_bounds(key: ChunkKey, width: float, depth: float) -> tuple[float, float, float, float]:
+    if not math.isfinite(width) or not math.isfinite(depth) or width <= 0 or depth <= 0:
+        raise ChunkValidationError("INVALID_CHUNK_DIMENSIONS")
+    min_x, min_z = key.x * width, key.z * depth
+    return min_x, min_z, min_x + width, min_z + depth
+
+
+def _key_record(key: ChunkKey) -> dict[str, int]:
+    return {"x": key.x, "z": key.z}
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(canonical_json(value)).hexdigest()
+
+
+def generate_chunk_descriptor(
+    macro_model: Any, key: ChunkKey, width: float, depth: float
+) -> dict[str, Any]:
+    try:
+        validate_model(macro_model)
+    except MacroGenerationError as exc:
+        raise ChunkValidationError("INVALID_MACRO_SOURCE", (exc.code,)) from exc
+    bounds = chunk_bounds(key, width, depth)
+    min_x, min_z, max_x, max_z = bounds
+    features: list[dict[str, Any]] = []
+    seam_map: dict[str, dict[str, Any]] = {}
+
+    for road in macro_model.road_edges:
+        for segment_index, (start, end) in enumerate(zip(road["points"], road["points"][1:])):
+            pieces = split_segment_geometry(
+                road["edge_id"], segment_index, tuple(start), tuple(end), width, depth
+            )
+            for piece in pieces:
+                if piece["chunk"] != (key.x, key.z):
+                    continue
+                feature_id = stable_id(
+                    "chunk_road_piece",
+                    road["edge_id"],
+                    str(segment_index),
+                    str(piece["piece_index"]),
+                    str(key.x),
+                    str(key.z),
+                )
+                features.append({
+                    "feature_id": feature_id,
+                    "feature_type_id": "road_segment",
+                    "source_road_id": road["edge_id"],
+                    "road_class": road["road_class"],
+                    "source_segment_index": segment_index,
+                    "piece_index": piece["piece_index"],
+                    "geometry": [list(piece["start"]), list(piece["end"])],
+                })
+                for endpoint, connector_ids in (
+                    (piece["start"], piece["start_connectors"]),
+                    (piece["end"], piece["end_connectors"]),
+                ):
+                    for connector_id in connector_ids:
+                        candidate = {
+                            "connector_id": connector_id,
+                            "source_road_id": road["edge_id"],
+                            "position": list(endpoint),
+                        }
+                        previous = seam_map.get(connector_id)
+                        if previous is not None and previous != candidate:
+                            raise ChunkValidationError("SEAM_CONNECTOR_ID_COLLISION", (connector_id,))
+                        seam_map[connector_id] = candidate
+
+    features.sort(key=lambda item: item["feature_id"])
+    seams = [seam_map[identity] for identity in sorted(seam_map)]
+    district_refs = sorted(
+        district["district_id"]
+        for district in macro_model.districts
+        if min_x <= district["x"] < max_x and min_z <= district["z"] < max_z
+    )
+    base = {
+        "chunk_key": _key_record(key),
+        "generator_version": macro_model.generator_version,
+        "content_catalog_version": macro_model.content_catalog_version,
+        "macro_model_hash": macro_model.canonical_model_hash,
+        "district_refs": district_refs,
+        "feature_descriptors": features,
+        "seam_connectors": seams,
+        "navigation_metadata": {
+            "road_feature_ids": [item["feature_id"] for item in features],
+            "boundary_connector_ids": [item["connector_id"] for item in seams],
+            "geometry_only": True,
+        },
+    }
+    descriptor = {**base, "descriptor_hash": _digest(base)}
+    validate_chunk_descriptor(descriptor)
+    return descriptor
+
+
+def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
+    base = deepcopy(descriptor)
+    digest = base.pop("descriptor_hash", None)
+    if not isinstance(digest, str) or _digest(base) != digest:
+        raise ChunkValidationError("CHUNK_DESCRIPTOR_HASH_MISMATCH")
+    key = descriptor.get("chunk_key")
+    if not isinstance(key, dict) or set(key) != {"x", "z"}:
+        raise ChunkValidationError("INVALID_CHUNK_KEY")
+    if type(key["x"]) is not int or type(key["z"]) is not int:
+        raise ChunkValidationError("INVALID_CHUNK_KEY")
+    for field in ("generator_version", "content_catalog_version", "macro_model_hash"):
+        if not descriptor.get(field):
+            raise ChunkValidationError("MISSING_CHUNK_PROVENANCE", (field,))
+    feature_ids = [item["feature_id"] for item in descriptor.get("feature_descriptors", [])]
+    seam_ids = [item["connector_id"] for item in descriptor.get("seam_connectors", [])]
+    if feature_ids != sorted(set(feature_ids)) or seam_ids != sorted(set(seam_ids)):
+        raise ChunkValidationError("NONCANONICAL_CHUNK_DESCRIPTOR_ORDER")
+    for feature in descriptor.get("feature_descriptors", []):
+        if not feature.get("feature_id") or not feature.get("source_road_id"):
+            raise ChunkValidationError("INVALID_CHUNK_FEATURE")
+        geometry = feature.get("geometry", [])
+        if len(geometry) != 2 or geometry[0] == geometry[1]:
+            raise ChunkValidationError("INVALID_CHUNK_FEATURE_GEOMETRY", (feature["feature_id"],))
+    for seam in descriptor.get("seam_connectors", []):
+        if len(seam.get("position", [])) != 2:
+            raise ChunkValidationError("INVALID_SEAM_CONNECTOR", (seam.get("connector_id", ""),))
+
+
+def seal_chunk_delta(delta: dict[str, Any]) -> dict[str, Any]:
+    candidate = deepcopy(delta)
+    candidate.pop("integrity_hash", None)
+    candidate["mutations"] = sorted(candidate.get("mutations", []), key=lambda item: item["mutation_id"])
+    candidate["entity_records"] = sorted(candidate.get("entity_records", []), key=lambda item: item["entity_id"])
+    candidate["tombstones"] = sorted(set(candidate.get("tombstones", [])))
+    candidate["integrity_hash"] = _digest(candidate)
+    validate_chunk_delta(candidate)
+    return candidate
+
+
+def empty_chunk_delta(key: ChunkKey) -> dict[str, Any]:
+    return seal_chunk_delta({
+        "chunk_key": _key_record(key),
+        "delta_schema_version": 1,
+        "revision": 0,
+        "mutations": [],
+        "entity_records": [],
+        "tombstones": [],
+        "last_simulation_time_usec": 0,
+    })
+
+
+def validate_chunk_delta(delta: dict[str, Any]) -> None:
+    base = deepcopy(delta)
+    digest = base.pop("integrity_hash", None)
+    if not isinstance(digest, str) or _digest(base) != digest:
+        raise ChunkValidationError("CHUNK_DELTA_INTEGRITY_MISMATCH")
+    key = delta.get("chunk_key")
+    if not isinstance(key, dict) or set(key) != {"x", "z"} or type(key["x"]) is not int or type(key["z"]) is not int:
+        raise ChunkValidationError("INVALID_CHUNK_KEY")
+    if delta.get("delta_schema_version") != 1:
+        raise ChunkValidationError("UNSUPPORTED_CHUNK_DELTA_SCHEMA")
+    if type(delta.get("revision")) is not int or delta["revision"] < 0:
+        raise ChunkValidationError("INVALID_CHUNK_DELTA_REVISION")
+    if type(delta.get("last_simulation_time_usec")) is not int or delta["last_simulation_time_usec"] < 0:
+        raise ChunkValidationError("INVALID_CHUNK_DELTA_TIME")
+    mutations = delta.get("mutations", [])
+    mutation_ids = [item.get("mutation_id", "") for item in mutations]
+    if mutation_ids != sorted(set(mutation_ids)) or any(not identity for identity in mutation_ids):
+        raise ChunkValidationError("DUPLICATE_OR_NONCANONICAL_MUTATION_ID")
+    for mutation in mutations:
+        if not mutation.get("mutation_type_id") or type(mutation.get("state_schema_version")) is not int or mutation["state_schema_version"] < 1:
+            raise ChunkValidationError("INVALID_MUTATION_SCHEMA", (mutation.get("mutation_id", ""),))
+        if not isinstance(mutation.get("payload"), dict):
+            raise ChunkValidationError("INVALID_MUTATION_PAYLOAD", (mutation.get("mutation_id", ""),))
+        try:
+            canonical_json(mutation["payload"])
+        except (TypeError, ValueError) as exc:
+            raise ChunkValidationError("NONCANONICAL_MUTATION_PAYLOAD", (mutation.get("mutation_id", ""),)) from exc
+    entity_records = delta.get("entity_records", [])
+    entity_ids = [item.get("entity_id", "") for item in entity_records]
+    if entity_ids != sorted(set(entity_ids)) or any(not identity for identity in entity_ids):
+        raise ChunkValidationError("DUPLICATE_OR_NONCANONICAL_CHUNK_ENTITY_ID")
+    for record in entity_records:
+        if not record.get("entity_type_id") or type(record.get("entity_schema_version")) is not int or record["entity_schema_version"] < 1:
+            raise ChunkValidationError("INVALID_CHUNK_ENTITY_SCHEMA", (record.get("entity_id", ""),))
+        if type(record.get("state_revision")) is not int or record["state_revision"] < 0:
+            raise ChunkValidationError("INVALID_CHUNK_ENTITY_REVISION", (record.get("entity_id", ""),))
+    tombstones = delta.get("tombstones", [])
+    if tombstones != sorted(set(tombstones)) or any(not isinstance(identity, str) or not identity for identity in tombstones):
+        raise ChunkValidationError("INVALID_CHUNK_TOMBSTONES")
+
+
+def commit_chunk_delta(
+    current: dict[str, Any], candidate: dict[str, Any], expected_revision: int
+) -> dict[str, Any]:
+    validate_chunk_delta(current)
+    validate_chunk_delta(candidate)
+    if current["chunk_key"] != candidate["chunk_key"]:
+        raise ChunkValidationError("CHUNK_DELTA_KEY_MISMATCH")
+    if current["revision"] != expected_revision or candidate["revision"] != expected_revision + 1:
+        raise ChunkValidationError("CHUNK_DELTA_REVISION_CONFLICT")
+    if candidate["last_simulation_time_usec"] < current["last_simulation_time_usec"]:
+        raise ChunkValidationError("CHUNK_DELTA_TIME_REGRESSION")
+    return deepcopy(candidate)
+
+
+def apply_chunk_delta(descriptor: dict[str, Any], delta: dict[str, Any]) -> dict[str, Any]:
+    validate_chunk_descriptor(descriptor)
+    validate_chunk_delta(delta)
+    if descriptor["chunk_key"] != delta["chunk_key"]:
+        raise ChunkValidationError("CHUNK_DELTA_KEY_MISMATCH")
+    return {
+        "descriptor_hash": descriptor["descriptor_hash"],
+        "generated_features": deepcopy(descriptor["feature_descriptors"]),
+        "mutations_by_id": {item["mutation_id"]: deepcopy(item) for item in delta["mutations"]},
+        "chunk_entities_by_id": {item["entity_id"]: deepcopy(item) for item in delta["entity_records"]},
+        "tombstones": list(delta["tombstones"]),
+        "revision": delta["revision"],
+        "last_simulation_time_usec": delta["last_simulation_time_usec"],
+    }
+
+
+def validate_entity_registry(records: dict[str, dict[str, Any]], world_id: str) -> None:
+    if not world_id:
+        raise ChunkValidationError("INVALID_WORLD_ID")
+    for entity_id, record in records.items():
+        if entity_id != record.get("entity_id") or record.get("world_id") != world_id:
+            raise ChunkValidationError("ENTITY_REGISTRY_IDENTITY_MISMATCH", (entity_id,))
+        if not record.get("entity_type_id") or type(record.get("entity_schema_version")) is not int or record["entity_schema_version"] < 1:
+            raise ChunkValidationError("INVALID_ENTITY_SCHEMA", (entity_id,))
+        if type(record.get("state_revision")) is not int or record["state_revision"] < 0:
+            raise ChunkValidationError("INVALID_ENTITY_REVISION", (entity_id,))
+        position = record.get("position")
+        if not isinstance(position, list) or len(position) != 3 or not all(
+            isinstance(value, (int, float)) and math.isfinite(value) for value in position
+        ):
+            raise ChunkValidationError("INVALID_ENTITY_POSITION", (entity_id,))
+
+
+def build_entity_spatial_index(
+    records: dict[str, dict[str, Any]], world_id: str, width: float, depth: float
+) -> dict[str, list[dict[str, Any]]]:
+    validate_entity_registry(records, world_id)
+    index: dict[str, list[dict[str, Any]]] = {}
+    for entity_id, record in records.items():
+        key = chunk_key_for_position(float(record["position"][0]), float(record["position"][2]), width, depth)
+        encoded = f"{key.x},{key.z}"
+        index.setdefault(encoded, []).append({
+            "entity_id": entity_id,
+            "state_revision": record["state_revision"],
+        })
+    return {
+        key: sorted(values, key=lambda item: item["entity_id"])
+        for key, values in sorted(index.items())
+    }
+
+
+def move_entity_transaction(
+    records: dict[str, dict[str, Any]],
+    world_id: str,
+    entity_id: str,
+    expected_revision: int,
+    new_position: list[float],
+    width: float,
+    depth: float,
+) -> dict[str, Any]:
+    validate_entity_registry(records, world_id)
+    if entity_id not in records:
+        raise ChunkValidationError("ENTITY_NOT_FOUND", (entity_id,))
+    if records[entity_id]["state_revision"] != expected_revision:
+        raise ChunkValidationError("ENTITY_REVISION_CONFLICT", (entity_id,))
+    if not isinstance(new_position, list) or len(new_position) != 3 or not all(
+        isinstance(value, (int, float)) and math.isfinite(value) for value in new_position
+    ):
+        raise ChunkValidationError("INVALID_ENTITY_POSITION", (entity_id,))
+    candidate = deepcopy(records)
+    candidate[entity_id]["position"] = list(new_position)
+    candidate[entity_id]["state_revision"] = expected_revision + 1
+    key = chunk_key_for_position(float(new_position[0]), float(new_position[2]), width, depth)
+    candidate[entity_id]["owner_chunk"] = _key_record(key)
+    validate_entity_registry(candidate, world_id)
+    return {
+        "records": candidate,
+        "spatial_index": build_entity_spatial_index(candidate, world_id, width, depth),
+    }
+
+
+class ChunkLifecycleCoordinator:
+    """Tokenized state machine; it owns no Nodes and never mutates the SceneTree."""
+
+    TRANSITIONS = {
+        "UNLOADED": {"QUEUED"},
+        "QUEUED": {"GENERATING_DATA", "UNLOADED"},
+        "GENERATING_DATA": {"VALIDATING_DATA", "UNLOADED"},
+        "VALIDATING_DATA": {"INSTANTIATING", "UNLOADED"},
+        "INSTANTIATING": {"APPLYING_PERSISTENT_DELTA", "UNLOADED"},
+        "APPLYING_PERSISTENT_DELTA": {"ACTIVE", "UNLOADED"},
+        "ACTIVE": {"QUIESCING"},
+        "QUIESCING": {"CAPTURING_DELTA"},
+        "CAPTURING_DELTA": {"SAVING"},
+        "SAVING": {"UNLOADED"},
+    }
+
+    def __init__(self) -> None:
+        self._next_token = 1
+        self._entries: dict[ChunkKey, dict[str, Any]] = {}
+
+    def request_load(self, key: ChunkKey) -> int:
+        current = self._entries.get(key)
+        if current and current["state"] != "UNLOADED":
+            return int(current["token"])
+        token = self._next_token
+        self._next_token += 1
+        self._entries[key] = {"state": "QUEUED", "token": token}
+        return token
+
+    def transition(self, key: ChunkKey, token: int, next_state: str) -> bool:
+        current = self._entries.get(key)
+        if not current or current["token"] != token:
+            return False
+        if next_state not in self.TRANSITIONS.get(current["state"], set()):
+            return False
+        current["state"] = next_state
+        return True
+
+    def cancel_load(self, key: ChunkKey, token: int) -> bool:
+        current = self._entries.get(key)
+        if not current or current["token"] != token:
+            return False
+        if current["state"] in {"ACTIVE", "QUIESCING", "CAPTURING_DELTA", "SAVING"}:
+            return False
+        current["state"] = "UNLOADED"
+        current["token"] = self._next_token
+        self._next_token += 1
+        return True
+
+    def state(self, key: ChunkKey) -> str:
+        current = self._entries.get(key)
+        return str(current["state"]) if current else "UNLOADED"
