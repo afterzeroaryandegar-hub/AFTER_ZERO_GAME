@@ -38,9 +38,9 @@ func add_injury(event_id: String, family: String, severity: String, location: St
 		"status": "active"
 	}
 	injuries.append(record)
-	injury_added.emit(injury_id, StringName(severity))
+	WorldSessionCoordinator.dispatch_signal(self, &"injury_added", [injury_id, StringName(severity)])
 	if severity == "critical":
-		critical_injury_detected.emit(injury_id)
+		WorldSessionCoordinator.dispatch_signal(self, &"critical_injury_detected", [injury_id])
 	return injury_id
 
 
