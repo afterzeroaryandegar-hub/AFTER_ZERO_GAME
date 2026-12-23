@@ -641,3 +641,13 @@ Implemented after the previous status snapshot:
 - Updated source and test files were read back from GitHub and blob SHA values matched update results.
 - Latest game head: `e70bafa114a5fe5f1b84b575e24cb10687cfc18d`.
 - Godot 4.8 and current-head Actions runs remain unavailable; parser/import, main scene, both suites and runtime Save/Load remain NOT RUN / NOT VERIFIED. P1 NOT COMPLETE; P0 deferred.
+
+
+## P0 pre-Godot readiness recheck — 2026-12-23
+
+- Current production branch head verified: `b9c602df9caa405abda7686215c675120a699083`.
+- Static pre-Godot checks completed: all 9 tracked scenes have matching `load_steps` counts; their `SubResource` references resolve; scene external `res://` paths resolve to tracked files.
+- Windows export configuration is present: Windows Desktop x86_64, embedded PCK, output `build/AFTER_ZERO.exe`; build helper enforces Godot 4.8 and checks the output file. No executable has been exported.
+- Current authored assertion counts were recounted from committed test files: Smoke **193**; P1 Foundation **115**. Both suites remain **NOT RUN**. Correction: the earlier 196 Smoke count was an overcount; 193 is the current verified source call-site count.
+- Current head has no GitHub Actions run on `push` or `pull_request`. The execution container has no Godot binary or export templates and cannot resolve `github.com`; runtime validation remains **BLOCKED / NOT RUN**.
+- P0 source/configuration preparation is complete. P0 runtime validation remains **OPEN / ENVIRONMENT-BLOCKED**; Godot parser/import, main scene, both suites, runtime Save/Load/migrations, Windows export, clean launch and performance/stability remain NOT RUN / NOT VERIFIED.
