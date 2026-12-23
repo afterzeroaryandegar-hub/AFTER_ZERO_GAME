@@ -206,6 +206,14 @@ func _run_tests() -> void:
 		HealthAuthority.reset()
 		player.set("health", 100.0)
 		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v6 save after rollback tests")
+
+		var rollback_health_before: float = HealthAuthority.current_health
+		var rollback_position_before: Vector3 = player.global_position
+		for failure_point in [&"health_authority", &"survival_state", &"injury_system", &"zombie_infection_system", &"treatment_medical", &"treatments", &"inventory", &"world_state", &"player_state"]:
+			save_manager.set("_test_failure_after_participant", failure_point)
+			_check(save_manager.call("load_game", player) == false, "Failure injection aborts after participant: " + str(failure_point))
+			_check(WorldSessionCoordinator.is_active(), "Rollback restores ACTIVE after participant: " + str(failure_point))
+			_check(is_equal_approx(HealthAuthority.current_health, rollback_health_before) and player.global_position.is_equal_approx(rollback_position_before), "Rollback restores canonical Health and transform after: " + str(failure_point))
 		_check(is_equal_approx(float(player.get("health")), 73.25), "Fractional Health value round-trips")
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
