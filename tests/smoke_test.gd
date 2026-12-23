@@ -318,7 +318,6 @@ func _run_tests() -> void:
 		SurvivalState._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("health")), 99.0), "Guard does not mitigate centralized hunger damage")
 		player.set("is_blocking", false)
-		player.set("is_blocking", false)
 
 	if player != null and food_cache != null and water_cache != null and scrap_cache != null and safehouse != null and hud != null and status_label != null and pause_menu != null and food_pickup != null and water_pickup != null and zombie != null:
 		zombie.set_physics_process(false)
