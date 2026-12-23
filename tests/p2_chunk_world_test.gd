@@ -117,6 +117,30 @@ func _run() -> void:
 	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
+
+	# Coordinator-owned world persistence is prepared without publishing, then committed
+	# under the same restore barrier and recoverable by restoring the prior store reference.
+	var prior_world_store := P2WorldPersistence.new("fixture-world", macro)
+	_check(WorldSessionCoordinator.set_active_world_persistence(prior_world_store), "Coordinator accepts an active P2 world store only while ACTIVE")
+	var captured_world: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
+	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_store.snapshot(), "Coordinator captures the registered world snapshot")
+	var prior_clock_enabled: bool = SimulationClock.simulation_enabled
+	var world_restore_generation: int = WorldSessionCoordinator.begin_restore()
+	_check(world_restore_generation > 0, "Coordinator opens a generation for world restore")
+	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING)
+	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.VALIDATING)
+	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.PREPARING)
+	var world_restore_plan: Dictionary = WorldSessionCoordinator.prepare_world_persistence_restore(str(captured_world["snapshot"]))
+	_check(world_restore_plan.get("ok", false) and WorldSessionCoordinator._active_world_persistence == prior_world_store, "World restore preparation leaves the active store untouched")
+	_check(not WorldSessionCoordinator.prepare_world_persistence_restore("").get("ok", true), "P1-only legacy restore cannot silently erase an active P2 world")
+	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.COMMITTING)
+	_check(WorldSessionCoordinator.commit_world_persistence_restore(world_restore_plan), "Prepared P2 world store commits only inside COMMITTING")
+	_check(WorldSessionCoordinator._active_world_persistence != prior_world_store, "Committed world snapshot publishes an isolated restored store")
+	var world_checkpoint := WorldSessionCoordinator.capture_world_persistence_checkpoint()
+	_check(WorldSessionCoordinator.restore_world_persistence_checkpoint({"active_store": prior_world_store}), "Coordinator can restore the retained prior world-store reference")
+	_check(WorldSessionCoordinator.complete_rollback(world_restore_generation, true, prior_clock_enabled), "World-store rollback completes the coordinator transaction")
+	_check(WorldSessionCoordinator._active_world_persistence == prior_world_store, "Successful rollback reinstates the exact prior P2 world store")
+	_check(WorldSessionCoordinator.clear_active_world_persistence(), "Coordinator can detach the test world store after rollback")
 	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":1', '"snapshot_revision":2')
 	_check(not P2WorldPersistence.restore_snapshot(tampered_snapshot).get("ok", true), "World snapshot integrity rejects payload tampering")
 
