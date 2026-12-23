@@ -126,3 +126,14 @@ Maximum object references concentrated in a single chunk were 15, 22, 20, 32, 51
 The 12 committed-fixture unit tests were run in a local Python environment and passed. Coverage includes negative-coordinate floor mapping, exact half-open rectangle ownership, cross-boundary rectangles, segment interval coverage, grid-line ownership, deterministic fixture identity, density-profile isolation, signed-world coverage, candidate sweep stability, road-network connectivity and invalid-dimension rejection.
 
 This is engine-independent Python evidence only. It does not certify GDScript parity, actual road-graph topology in Godot, geometric mesh clipping, Navigation seam behavior, threaded execution or runtime performance. DB-04 remains OPEN and no candidate is approved.
+
+
+## 9. Seam clipping and ownership hardening — 2026-12-23
+
+The geometry runner now exposes clipped segment pieces with source road ID, source segment index, deterministic piece order, chunk owner, source parameter interval, exact reconstructed endpoints and stable seam connector identifiers. Ownership remains single-valued per positive-length interval; adjacent pieces share an endpoint and connector identity rather than duplicating segment length. A corner crossing may carry both X- and Z-grid seam identifiers.
+
+Additional committed fixtures cover diagonal corner crossings, tangent/grid-corner contact, zero-length input, endpoint reconstruction, adjacent interval continuity, seam identity agreement and repeatability. These tests are geometry-policy checks only; they do not prove Godot mesh clipping, Navigation linking, road graph semantics or runtime behavior.
+
+The ownership policy is explicit: positive-length segment intervals are assigned by their midpoint using mathematical floor; a segment lying exactly on a grid line is assigned to the positive-side cell on that axis. Rectangle ownership remains half-open. This asymmetry is intentional and must be preserved consistently by any future GDScript implementation. Zero-length segments produce no owned road piece and must be handled as invalid/degenerate source geometry by the producer.
+
+DB-04 remains OPEN. The new clipping representation improves correctness evidence but supplies no physical-scale or performance winner.
