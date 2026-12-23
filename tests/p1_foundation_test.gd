@@ -41,6 +41,12 @@ func _run() -> void:
 	SimulationClock._process(0.1)
 	_check(SimulationClock.simulation_time_usec == 6_000_000, "60x sleep/rest clock advances six in-game seconds per 0.1 real seconds")
 	SimulationClock.set_sleep_rest_mode(false)
+	SimulationClock.reset_clock()
+	SimulationClock.set_sleep_rest_mode(true)
+	SimulationClock._process(0.5)
+	_check(SimulationClock.simulation_time_usec == 6_000_000, "Fixed-step catch-up is capped at six steps per frame even at 60x")
+	_check(SimulationClock.simulation_step_remainder_usec < 1_000_000, "Clock keeps persisted fractional remainder within the v5 range")
+	SimulationClock.reset_clock()
 	var aligned_clock_time: int = SimulationClock.simulation_time_usec
 	_check(not SimulationClock.restore_clock(1, 0) and SimulationClock.simulation_time_usec == aligned_clock_time, "Clock rejects off-quantum restore without mutating live time")
 	_check(SimulationClock.restore_clock(2_000_000, 999_999), "Clock restores aligned time with a valid fractional remainder")
