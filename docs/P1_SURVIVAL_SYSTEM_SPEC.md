@@ -366,3 +366,9 @@ The previously documented P1-A through P1-E source implementations and world pro
 - Source files and tests were read back from GitHub and their returned blob SHAs matched the update results.
 
 **Current acceptance status:** P1 source implementation and static integration audit are substantially advanced, but P1-F is **NOT COMPLETE** until Godot 4.8 parser/import, main-scene launch, the 190 smoke assertions, the 109 P1 assertions, runtime save/load/migration and relevant integration checks are actually executed and reviewed. No runtime pass is claimed. The current assistant environment has no Godot executable, and the active branch head has no Actions run for either push or pull-request events. P0 remains OPEN / ENVIRONMENT-BLOCKED and stays out of the active workstream until P1 is closed.
+
+
+### Final P1-F source audit refinement — 2026-12-23
+- Zombie-infection snapshot validation now enforces stage/bite-count consistency (suspicious=1, active=2–4, critical=5+), event-ledger sufficiency, exact 24-hour active and 48-hour critical deadline arithmetic, and required stage-entry warning flags.
+- Added three P1 foundation regression assertions for a valid active-case snapshot, a tampered active deadline, and an active stage with an invalid bite count.
+- Authored suite counts after this refinement: smoke **190**; P1 foundation **112**. Both remain **NOT RUN**.
