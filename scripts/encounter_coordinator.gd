@@ -29,7 +29,7 @@ func report_zombie_state(zombie_id: String, zombie_state: StringName) -> void:
 		contributors[zombie_id] = true
 		safe_elapsed_usec = 0
 		if not threat_was_active:
-			threat_detected.emit(current_encounter_id)
+			WorldSessionCoordinator.dispatch_signal(self, &"threat_detected", [current_encounter_id])
 	elif contributors.has(zombie_id):
 		contributors[zombie_id] = false
 
@@ -42,7 +42,7 @@ func set_direct_threat_active(active: bool) -> void:
 			_start_encounter()
 		safe_elapsed_usec = 0
 		if not threat_was_active:
-			threat_detected.emit(current_encounter_id)
+			WorldSessionCoordinator.dispatch_signal(self, &"threat_detected", [current_encounter_id])
 
 
 func has_active_threat() -> bool:
@@ -71,7 +71,7 @@ func _start_encounter() -> void:
 	current_encounter_id += 1
 	safe_elapsed_usec = 0
 	contributors.clear()
-	encounter_started.emit(current_encounter_id)
+	WorldSessionCoordinator.dispatch_signal(self, &"encounter_started", [current_encounter_id])
 
 
 func _on_simulation_step(step_usec: int) -> void:
@@ -92,4 +92,4 @@ func _on_simulation_step(step_usec: int) -> void:
 		contributors.clear()
 		safe_elapsed_usec = 0
 		direct_threat_active = false
-		encounter_closed.emit(closed_id)
+		WorldSessionCoordinator.dispatch_signal(self, &"encounter_closed", [closed_id])
