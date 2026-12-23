@@ -197,3 +197,8 @@ These are required future fixtures; none are claimed executed. They supplement D
 ## P1 prepared restore and GDScript RNG test additions — 2026-12-24
 
 Added nine participant-prepare assertions to tests/p1_foundation_test.gd and a dedicated tests/p2_seed_rng_test.gd with 20 assertions covering SRNG-001, SRNG-003..005, SRNG-009..012. The GDScript suites are authored and read back but have NOT been executed. The independent Python verifier is not a substitute for the GDScript fixtures.
+
+
+## Coordinator signal-source audit fixtures — 2026-12-24
+
+Added tools/validation/check_signal_dispatch.py and tools/validation/test_signal_dispatch_audit.py. Four Python fixtures cover direct Signal.emit rejection, direct emit_signal rejection, coordinator Callable dispatch allowance, and the current project-wide scripts/ audit. A GitHub-fetched scan of all 23 current GDScript scripts found zero direct emission call sites. The Python test suite is authored/read back but NOT RUN; it is source-level regression protection, not an engine-level guarantee.
