@@ -171,3 +171,16 @@ The reference prototype implements typed anchor/constraint records, canonical JS
 The 16 unittest cases map to MAC-001..MAC-016 at reference-contract level. Important limits: MAC-012/013 currently prove that the macro model is independent of a simulated chunk-request ordering; actual geometric clipping/seam ownership is not implemented. MAC-014 currently proves deterministic retry equivalence, not parallel execution. Soft-constraint recording is covered, but a full alternative-corridor optimizer is not implemented. Landmark catalog, secondary-street hierarchy, parcels/blocks and Godot scene/navigation integration remain future implementation work.
 
 **Evidence status:** source-level Python prototype and fixture implementation added. The exact committed files must be run in the target checkout before their results are treated as verified. No Godot 4.8 parser/import, GDScript parity, runtime, navigation or performance acceptance is claimed. P2-B is IN PROGRESS; P2-A remains IN PROGRESS.
+
+
+## Reference prototype expansion — 2026-12-24
+
+The engine-independent macro reference in `tools/validation/p2_macro_world.py` has been strengthened beyond the initial graph skeleton:
+
+- Authored anchor/constraint catalogs are canonicalized before hashing; a supplied catalog-hash mismatch fails closed.
+- The three required district anchors are validated exactly once, with deterministic connectivity and a cycle/alternate route when no authored soft corridor explicitly prohibits that direct pair.
+- Hard route contradictions fail closed. Soft prohibited corridors are not materialized as direct edges; a deterministic shortest alternate edge path is recorded in the resolved constraint record.
+- Road edge IDs are derived from canonical endpoint identity. Authored constraints are linked back to their stable edge IDs; node adjacency is validated in both directions. Provenance, graph ordering, endpoint geometry, duplicate IDs, expansion connectivity and model hash are checked.
+- A canonical macro snapshot codec now serializes the complete model and restores it only after strict envelope/schema/canonical-byte/hash validation. Existing stored bytes are independent of later generation attempts.
+- MAC-012/013 reference fixtures now exercise actual polyline-to-chunk geometric clipping and seam connector identity using the shared DB-04 geometry helper, including request-order invariance. This remains Python geometry validation, not Godot mesh/Navigation behavior.
+- The committed Python fixture file now contains 19 test methods. It is authored/read back but has NOT been executed in this turn. MAC-014 still proves deterministic retry equivalence only; parallel execution remains unverified. Landmark catalog, full secondary-street/parcel authoring, Godot generator parity, SceneTree/navigation integration and performance remain open. No city footprint/density or chunk dimensions have been selected.
