@@ -13,7 +13,7 @@ The following files were fetched from the active P2 branch:
 - `scripts/session_controller.gd` — blob `b1d2a6492d287d7cac7affa286940ee1bc3ea275`
 - `scripts/simulation_clock.gd` — blob `9ab38b466cbaacbbe64402c2a121c8b581592d1a`
 - `project.godot` — blob `f75dc5c626c66c57bd661660280808329a9ba28e`
-- `.github/workflows/godot-smoke-test.yml` — blob `7fada73844754992295338e4040bd14d4beeeeea`
+- `.github/workflows/godot-smoke-test.yml` — latest verified blob `7937155a8e2ee6e73ef1dde01982595f55f6ff61`
 
 Findings:
 
@@ -26,12 +26,13 @@ Findings:
 ## 2. Validation environment and CI evidence
 
 - The current execution container was checked for `godot` and `godot4`; neither executable is installed.
-- The active P2 branch head is `9d1103e7568d5915e1b28e64881d623987a5bcbe`.
-- No Actions run was returned for that P2 head.
-- Repository PR #1 is still the earlier P1 branch `production/first-playable-foundation`, not the P2 branch.
-- The latest listed historical smoke run failed before runner/job execution. It is infrastructure/provisioning failure evidence, not a Godot test result.
+- The smoke workflow is configured for push events on `production/p2-persistent-city`, pull requests targeting `main`, and manual dispatch. The P2 branch push path filter includes the workflow and project/runtime sources; the evidence review document is also included to allow an explicit validation run after a review update.
+- P2 push run `51383555129` failed; job returned no step summaries or logs.
+- P2 push run `51383967938` failed on attempt 1 and attempt 2 after retry; the latest job response again had `steps: null` and no logs. This is runner/provisioning failure evidence, not a Godot test result.
+- P2 push run `51384238626` was queued at the time of this review update; its result must be checked before claiming runtime validation.
+- Repository PR #1 remains the earlier P1 branch `production/first-playable-foundation`, not the P2 branch.
 
-Therefore parser/import, main-scene launch, P1/P2 tests, save/restore fault injection, export, and performance benchmarks remain **NOT RUN / NOT VERIFIED** in this environment.
+Therefore parser/import, main-scene launch, P1/P2 tests, save/restore fault injection, export, and performance benchmarks remain **NOT RUN / NOT VERIFIED** in this environment. The P2 CI workflow is now wired to the active branch, but available runs have failed before producing job steps/logs; workflow configuration alone is not validation.
 
 ## 3. P2-A architecture baseline now specified
 
