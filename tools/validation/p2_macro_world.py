@@ -281,11 +281,17 @@ def validate_model(model:MacroWorldModel)->None:
         core_edges=[e for e in edges.values() if e["start_node_id"] in required_nodes and e["end_node_id"] in required_nodes]
         if len(core_edges)<len(required_nodes):
             raise MacroGenerationError("ALTERNATE_ROUTE_MISSING")
+    expansion_id=model.expansion_anchors[0]["anchor_id"]
+    if expansion_id not in nodes or not nodes[expansion_id].get("connected_edge_ids"):
+        raise MacroGenerationError("EXPANSION_ANCHOR_UNCONNECTED")
     for constraint in model.protected_constraints:
         if constraint["start_anchor_id"] not in nodes or constraint["end_anchor_id"] not in nodes:
             raise MacroGenerationError("CONSTRAINT_ANCHOR_UNKNOWN",(constraint["constraint_id"],))
-        if not constraint.get("resolved_edge_ids"):
+        resolved=constraint.get("resolved_edge_ids",[])
+        if not resolved or any(edge_id not in edges for edge_id in resolved):
             raise MacroGenerationError("CONSTRAINT_UNRESOLVED",(constraint["constraint_id"],))
+        if constraint.get("hard",False) and constraint.get("resolution")!="required_route":
+            raise MacroGenerationError("HARD_CONSTRAINT_RESOLUTION_INVALID",(constraint["constraint_id"],))
 
 
 def serialize_macro_snapshot(model: MacroWorldModel) -> bytes:
@@ -304,6 +310,8 @@ def restore_macro_snapshot(record: bytes) -> MacroWorldModel:
         raise MacroGenerationError("UNSUPPORTED_MACRO_SCHEMA")
     raw=envelope["model"]
     try:
+        for field in ("districts","landmark_anchors","road_nodes","road_edges","expansion_anchors","protected_constraints"):
+            raw[field]=tuple(raw[field])
         model=MacroWorldModel(**raw)
     except (TypeError,KeyError) as exc:
         raise MacroGenerationError("INVALID_MACRO_MODEL_RECORD") from exc
