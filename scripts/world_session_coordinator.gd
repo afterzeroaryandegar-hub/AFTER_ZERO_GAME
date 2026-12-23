@@ -35,6 +35,23 @@ func _discard_notifications() -> void:
 	_deferred_notifications.clear()
 
 
+func begin_snapshot() -> bool:
+	if lifecycle != Lifecycle.ACTIVE or SimulationClock.is_dispatching_step():
+		return false
+	_clock_was_enabled = SimulationClock.simulation_enabled
+	lifecycle = Lifecycle.QUIESCING
+	SimulationClock.set_simulation_enabled(false)
+	return true
+
+
+func end_snapshot() -> void:
+	if lifecycle != Lifecycle.QUIESCING:
+		return
+	lifecycle = Lifecycle.ACTIVE
+	SimulationClock.set_simulation_enabled(_clock_was_enabled)
+	_flush_notifications()
+
+
 func begin_restore() -> int:
 	if lifecycle != Lifecycle.ACTIVE:
 		return -1
