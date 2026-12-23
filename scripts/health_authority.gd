@@ -1,0 +1,61 @@
+extends Node
+## Sole authority for player Health, idempotent damage/healing and death threshold.
+
+signal health_changed(current: float, delta: float, source: StringName)
+signal player_died
+
+const MAX_HEALTH: float = 100.0
+var current_health: float = MAX_HEALTH
+var _applied_event_ids: Dictionary = {}
+
+
+func set_health(value: float) -> void:
+	var previous: float = current_health
+	current_health = clampf(value, 0.0, MAX_HEALTH)
+	if not is_equal_approx(previous, current_health):
+		health_changed.emit(current_health, current_health - previous, &"restore")
+	if current_health <= 0.0:
+		player_died.emit()
+
+
+func apply_damage(event_id: String, amount: float, source: StringName = &"unknown") -> float:
+	if event_id.is_empty() or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
+		return 0.0
+	_applied_event_ids[event_id] = true
+	var previous: float = current_health
+	current_health = maxf(0.0, current_health - amount)
+	var applied: float = previous - current_health
+	if applied > 0.0:
+		health_changed.emit(current_health, -applied, source)
+	if current_health <= 0.0:
+		player_died.emit()
+	return applied
+
+
+func apply_healing(event_id: String, amount: float, source: StringName = &"unknown") -> float:
+	if event_id.is_empty() or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
+		return 0.0
+	_applied_event_ids[event_id] = true
+	var previous: float = current_health
+	current_health = minf(MAX_HEALTH, current_health + amount)
+	var applied: float = current_health - previous
+	if applied > 0.0:
+		health_changed.emit(current_health, applied, source)
+	return applied
+
+
+func reset() -> void:
+	current_health = MAX_HEALTH
+	_applied_event_ids.clear()
+	health_changed.emit(current_health, 0.0, &"reset")
+
+
+func restore(value: float) -> bool:
+	if not is_finite(value) or value < 0.0 or value > MAX_HEALTH:
+		return false
+	_applied_event_ids.clear()
+	current_health = value
+	health_changed.emit(current_health, 0.0, &"restore")
+	if current_health <= 0.0:
+		player_died.emit()
+	return true
