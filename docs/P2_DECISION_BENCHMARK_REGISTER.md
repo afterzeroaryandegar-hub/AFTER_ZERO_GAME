@@ -27,13 +27,13 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-05 | Chunk coordinate/origin policy | world-origin grid vs authored macro anchor origin | negative-coordinate correctness, precision, stable IDs, district-boundary fixtures | P2 technical; before P2-B |
 | DB-06 | Chunk lifecycle scheduling | synchronous budgeted main-thread vs async pure-data workers | frame-time spikes, cancellation safety, thread-safety, determinism, memory pressure | P2 technical; before P2-D |
 | DB-07 | Scene instantiation budget | bounded per-frame object creation vs packed batches/sector scenes | frame-time p95/p99, first-visible latency, navigation registration cost | P2 technical; before P2-G |
-| DB-08 | Persistent entity ownership | current chunk vs origin chunk vs separate entity partition | boundary crossing cost, atomic transfer complexity, save size, reload locality, no duplicate/loss tests | P2 technical; before P2-D |
+| DB-08 | Persistent entity ownership | CLOSED (logical contract): world-level authoritative entity registry; chunks hold derived spatial indexes only | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; implementation/performance acceptance remains required | P2 technical; before P2-D |
 | DB-09 | Persistence layout | single world container vs manifest + per-chunk records vs hybrid journal | save/load latency, write amplification, corruption isolation, atomic commit/backup, file count | P2 technical; before P2-D |
 | DB-10 | Integrity protection | per-record hash vs per-chunk hash + manifest root vs checksums plus hashes | corruption detection, incremental verification cost, recovery granularity | P2 technical; before P2-D |
 | DB-11 | Streaming load/unload hysteresis | configurable radius bands and route-aware priorities | boundary thrash, traversal speed, memory peak, visible gaps, cancellation and stutter | P2 technical + product impact; before P2-G |
 | DB-12 | Distant simulation representation | scheduled events vs region aggregates + events vs hybrid | consequence parity against active simulation, replay determinism, CPU cost, persistence size | P2 with P3/P4 owners; before P2-E |
 | DB-13 | Distant update cadence | event-driven vs fixed coarse cadence vs hybrid | worst-case overdue event latency, CPU cost, result equivalence, catch-up after reload | P2 with P3/P4 owners; before P2-E |
-| DB-14 | World event durable transport | main snapshot queue vs append-only journal vs hybrid inbox/outbox | crash-point injection, duplicate delivery, write amplification, recovery and compaction | P2 with P3/P4; before P2-F |
+| DB-14 | World event durable transport | CLOSED (logical contract): producer mutation+outbox commit together; consumer effect+inbox receipt commit atomically; at-least-once transport | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; physical snapshot/journal/hybrid layout, compaction and performance remain OPEN | P2 with P3/P4; before P2-F |
 | DB-15 | Day/night presentation curve | authored curve/resource vs deterministic formula sampled from clock | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/product review; before P2-F |
 | DB-16 | Macro layout authoring/procedural split | authored anchors + procedural graph/detail vs fully procedural constrained graph | sample readability, route alternatives, seed variation, authoring cost | P2 product/design; before P2-B |
 | DB-17 | District/landmark density and city scale | several controlled sample footprints and density profiles | route traversal, landmark readability, generation cost, memory, content workload | Product approval informed by P2-B/G measurements |
@@ -133,3 +133,14 @@ See `docs/P2_A_EXIT_REVIEW.md` for the consolidated source-backed exit review. D
 **Evidence:** P2_RESTORE_COORDINATOR_CONTRACT.md sections 6–7 and RC-009/RC-010; P2_SAVE_RESTORE_BOUNDARY_AUDIT.md; current scripts/simulation_clock.gd fixed-step clock.
 
 **Remaining gate:** implement coordinator integration and pass RC-001..RC-014 plus SR-001..SR-010. Until then DB-18 implementation acceptance is OPEN and P2-A remains IN PROGRESS.
+
+
+## Entity ownership and event durability decisions — 2026-12-23
+
+**DB-08 logical decision:** the world-level entity registry is the sole canonical owner of persistent dynamic entity state. Chunks contain derived spatial indexes/references only. Crossing chunk boundaries updates canonical position/revision once; it does not transfer canonical ownership between chunk files. This is selected to prevent duplicate/lost entities and decouple entity persistence from chunk load/unload order. Physical registry placement and performance remain part of DB-09/DB-11.
+
+**DB-14 logical decision:** producer domain mutation and its outbox event share one logical commit; consumer domain effect and durable inbox receipt share one logical commit. P2 transport remains at-least-once; consumer effects are idempotent by durable `(consumer_id, event_id)` receipt. Exactly-once delivery is not claimed. Physical snapshot/journal/hybrid layout, compaction and write-amplification measurements remain open.
+
+**Evidence:** `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`, fixtures EO-001..EO-016; `docs/P2_WORLD_DATA_CONTRACT.md`; `docs/P2_WORLD_EVENT_ENVELOPE.md`; `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`.
+
+**Acceptance gate:** implement registry/index reconciliation and durable outbox/inbox integration; pass EO-001..EO-016, EVT-001..EVT-014, RC-001..RC-014 and crash-point fault injection. Logical decisions do not claim implementation or runtime acceptance.
