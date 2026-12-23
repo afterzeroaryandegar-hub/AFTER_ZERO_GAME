@@ -514,3 +514,13 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Rescue options include removing the hazard, available medical assistance, reaching shelter or survivor assistance; rescue is not guaranteed.
 - Blunt-trauma and burn Health-damage rates remain undefined, so a reliable time-to-death estimate for those sources is unavailable pending separate decisions.
 - Design approval only; implementation, automated tests, balance and Godot runtime verification NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-C تا P1-F — تصمیم‌های مصوب جدید (2026-12-23)
+- DEC-089 نرخ آسیب Health برای جراحت ضربه‌ای و سوختگی را تعیین کرد: ضربه‌ای جدی ۰٫۲۵ و بحرانی ۱؛ سوختگی جدی ۰٫۵ و بحرانی ۱٫۵ واحد در ساعت درون‌بازی؛ جزئی بدون آسیب دوره‌ای.
+- DEC-090 زمان درمان جراحت جزئی/جدی/بحرانی را ۴/۱۲/۲۴ ساعت تعیین کرد؛ درمان زخم فیزیکی گازگرفتگی ۶ ساعت با پزشک و سایر شروط قبلی باقی است.
+- DEC-091 نگاشت عملکرد را تصویب کرد: پا→سرعت حرکت؛ دست/بازو→سلاح و فعالیت‌های وابسته به دست؛ تنه→حرکت و عملکردهای وابسته به تنه. جریمه شدت طبق DEC-087 فقط روی عملکرد مرتبط اعمال می‌شود.
+- DEC-092 ضرایب درمان را تصویب کرد: سطح پایه ۱٫۰، ارتقای ۱ برابر ۰٫۷۵، ارتقای ۲ برابر ۰٫۵؛ پزشک برای درمان‌های واجد شرایط ضریب اضافه ۰٫۷۵؛ محاسبه ضربی. داروی ضدعفونت فوری مستثناست.
+- DEC-093 معیارهای یکپارچه‌سازی و QA را برای Save v5، مهاجرت ۱ تا ۴، validation، backup/atomic restore، idempotency، تست‌های جامع P1، حفظ regression و منع تست دستی کاربر تصویب کرد.
+- با تأیید این بسته، موارد طراحی باز C1، C2، C3، E1 و معیار F بسته شدند؛ D1 تصمیم تکراری DEC-033 بود و DEC جدید نمی‌گیرد.
+- P1 هنوز از نظر پیاده‌سازی و تست کامل نیست؛ این‌ها تأیید طراحی/معیار خروج‌اند. P0 همچنان OPEN / ENVIRONMENT-BLOCKED و تا تکمیل P1 خارج از مسیر فعال است.
