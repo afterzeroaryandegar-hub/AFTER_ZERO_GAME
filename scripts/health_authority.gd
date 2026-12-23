@@ -7,6 +7,7 @@ signal player_died
 const MAX_HEALTH: float = 100.0
 var current_health: float = MAX_HEALTH
 var _applied_event_ids: Dictionary = {}
+var _last_periodic_event_usec: Dictionary = {}
 
 
 func set_health(value: float) -> void:
@@ -32,6 +33,23 @@ func apply_damage(event_id: String, amount: float, source: StringName = &"unknow
 	return applied
 
 
+func apply_periodic_damage(source_id: String, timestamp_usec: int, amount: float, source: StringName = &"periodic") -> float:
+	if source_id.is_empty() or timestamp_usec < 0 or amount <= 0.0:
+		return 0.0
+	var last_timestamp: int = int(_last_periodic_event_usec.get(source_id, -1))
+	if timestamp_usec <= last_timestamp or current_health <= 0.0:
+		return 0.0
+	_last_periodic_event_usec[source_id] = timestamp_usec
+	var previous: float = current_health
+	current_health = maxf(0.0, current_health - amount)
+	var applied: float = previous - current_health
+	if applied > 0.0:
+		health_changed.emit(current_health, -applied, source)
+	if previous > 0.0 and current_health <= 0.0:
+		player_died.emit()
+	return applied
+
+
 func apply_healing(event_id: String, amount: float, source: StringName = &"unknown") -> float:
 	if event_id.is_empty() or amount <= 0.0 or _applied_event_ids.has(event_id) or current_health <= 0.0:
 		return 0.0
@@ -47,6 +65,7 @@ func apply_healing(event_id: String, amount: float, source: StringName = &"unkno
 func reset() -> void:
 	current_health = MAX_HEALTH
 	_applied_event_ids.clear()
+	_last_periodic_event_usec.clear()
 	health_changed.emit(current_health, 0.0, &"reset")
 
 
@@ -54,6 +73,7 @@ func restore(value: float) -> bool:
 	if not is_finite(value) or value < 0.0 or value > MAX_HEALTH:
 		return false
 	_applied_event_ids.clear()
+	_last_periodic_event_usec.clear()
 	current_health = value
 	health_changed.emit(current_health, 0.0, &"restore")
 	if previous > 0.0 and current_health <= 0.0:
