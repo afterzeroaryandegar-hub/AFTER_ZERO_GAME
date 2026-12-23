@@ -196,3 +196,8 @@ Contracts and fixtures: `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (DS-001..DS-010
 ## DB-16 product decision packet — 2026-12-23
 
 Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca7c8d65ec122bb576e2fc0e`). Option B (authored macro anchors/constraints + deterministic procedural road graph and detail) is recommended, but not approved. Option A is fully procedural constrained graph; Option C is authored macro map with procedural local detail. DB-17 numeric city scale/density is intentionally deferred until comparable P2-B/G samples provide traversal, readability, generation and memory evidence.
+
+
+## DB-04 initial geometry screening — 2026-12-23
+
+See `docs/P2_CHUNK_DIMENSION_BENCHMARK_PLAN.md` for the first source-backed screening and the required representative benchmark fixture. The current neighborhood blockout is not sufficient to choose physical chunk dimensions: it contains one 40×5 road, two 40×1.1 sidewalks, three 7×6 building footprints and a small set of props, all within a compact approximately 40×30 horizontal envelope. The macro reference catalog uses normalized abstract coordinates and explicitly does not define world-unit scale. A simple half-open AABB-to-grid screen over selected blockout primitives yields 16 occupied chunk cells / 30 object-to-chunk references at 10×10, 11 / 26 at 15×15, and 4 / 13 at each of 20×20, 40×40 and 80×80. These are geometry bookkeeping counts only, not performance or navigation measurements; the larger candidates collapse to the same coarse occupancy because the sample is too small and centered on the world origin. No DB-04 candidate is selected or approved. A representative three-district road/block/building sample and Godot 4.8 runtime evidence are still required.
