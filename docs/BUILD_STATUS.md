@@ -454,3 +454,10 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Critical-stage treatment does not suspend ongoing Health damage until the illness is controlled; damage is routed through centralized Health.
 - General medicine remains distinct from zombie anti-infection medicine.
 - Exact recovery rates, medicine-use parameters, effect timing and Health damage magnitudes remain OPEN. DEC-080 is design approval only; P1-B implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+## P1-B — DEC-081 illness recovery rules approved (2026-12-23)
+
+- Natural recovery starts after contaminated-water exposure stops and is supported by clean water and rest; each illness stage has its own recovery duration, with exact durations still OPEN.
+- General medicine doubles recovery speed; it is not an instant cure.
+- Renewed contamination pauses recovery and worsens the same unresolved case. Active medicine effect/duration is preserved/paused rather than wasted during contamination.
+- Exact stage durations and medicine-use parameters remain undecided. DEC-081 is design approval only; P1-B gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
