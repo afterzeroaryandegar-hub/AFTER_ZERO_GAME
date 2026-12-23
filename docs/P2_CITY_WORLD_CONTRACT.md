@@ -173,3 +173,8 @@ This is a static repository inspection only. Godot 4.8 import, parser, scene lau
 - Recommended direction: data-first deterministic world model; global macro road/district graph; per-subsystem deterministic random streams; integer chunk coordinates; immutable generated base plus sparse persistent deltas; explicit chunk lifecycle; aggregate distant simulation; read-only time adapter over the P1 SimulationClock.
 - Chunk dimensions, final city scale, load/unload thresholds, threading strategy, persistence file layout, distant simulation cadence and day/night visual parameters remain OPEN pending prototypes/benchmarks and any required user approval.
 - P2-A remains IN PROGRESS. No P2 implementation or Godot runtime validation is claimed.
+
+
+## 12. Detailed world data contract — 2026-12-23
+
+Added companion proposal `docs/P2_WORLD_DATA_CONTRACT.md` defining world identity/version separation, world manifest, macro model invariants, chunk keys/descriptors, deterministic RNG stream inputs, sparse chunk deltas, persistent entity ownership, idempotent event records, snapshot consistency/load ordering and automated fixture requirements. It deliberately leaves seed encoding/RNG algorithm, chunk dimensions, serialization layout, moving-entity ownership policy and old-world compatibility policy open pending evidence.
