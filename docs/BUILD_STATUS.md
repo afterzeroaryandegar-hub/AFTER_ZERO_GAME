@@ -580,3 +580,10 @@ Implemented after the previous status snapshot:
 - Zombie-bite physical injury default remains **PROVISIONAL: minor / other**. It is not marked approved because no existing decision explicitly fixes the physical bite severity/location. Await user approval before changing this gameplay default.
 - The current climate producer is configurable and deterministic but uses a neutral static blockout sample by default; a dynamic climate/time-of-day model is not implemented.
 - Godot 4.8 parser/import, main-scene execution, automated suites, save/load runtime, export and performance remain **NOT RUN / NOT VERIFIED**. P1 remains **IN PROGRESS / NOT COMPLETE**.
+
+
+## P1 design approval update — 2026-12-23
+
+- DEC-094: the user approved the default physical injury from a basic zombie bite as `minor / other` (severity/location). This is a conservative default, not a restriction on explicitly configured event producers.
+- Physical bite-wound treatment and zombie infection remain separate cases; treating the wound does not treat or suppress infection.
+- This closes the remaining bite-default approval item. It does not change runtime validation status: P1 remains in progress/not complete; Godot 4.8 parser/import, main scene, automated suites, save/load, export and performance remain NOT RUN / NOT VERIFIED.
