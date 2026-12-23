@@ -51,3 +51,15 @@ This audit records the actual execution options available for the mandatory Godo
 - A single rerun of the latest failed workflow job was requested through the available GitHub integration. GitHub accepted the rerun request.
 - Rerun attempt 2 (run ID `51144147793`, job ID `158078963744`) again completed with `failure`; the job-steps endpoint returned an empty array and the run exposed no executed step output. The failure occurred before any observable Godot installation/import/test step.
 - This confirms that the current blocker is upstream of the Godot project test steps. The precise GitHub Actions runner/account cause remains undiagnosed. No further reruns are justified until the runner issue changes.
+
+
+## P0 pre-Godot readiness recheck — 2026-12-23
+
+- Rechecked the active execution container: no `godot` or `godot4` executable exists; no Godot editor/export-template files were found under the standard user locations; `apt-cache` exposes no install candidate; DNS lookup for `github.com` returns no address. Godot 4.8 runtime remains unavailable here.
+- Re-fetched the production branch. Current head: `b9c602df9caa405abda7686215c675120a699083`.
+- Queried Actions runs for this exact head: no `pull_request` or `push` runs exist. The workflow file is active and contains Godot 4.8 import, main-scene launch, P1 foundation and smoke-test steps. The connected GitHub tools expose no workflow-dispatch operation; no paid runner/service is introduced and no redundant retry is made.
+- Revalidated the Windows export preparation: `export_presets.cfg` defines Windows Desktop x86_64 with embedded PCK and output `build/AFTER_ZERO.exe`; `tools/build_windows.bat` checks for Godot 4.8, the preset and the resulting executable; `.gitignore` excludes generated editor/import/export/build outputs. These are configuration/source checks only; no export was run.
+- Rechecked all **9** tracked `.tscn` files. Each declared `load_steps` equals external resources + subresources + scene; every referenced `SubResource` ID resolves; all scene `res://` external paths resolve to tracked project paths. This does not establish GDScript parsing, scene loading, signal validity or runtime correctness.
+- Recounted test assertion call sites directly from the current committed files, excluding helper definitions and comments: `tests/smoke_test.gd` = **193**; `tests/p1_foundation_test.gd` = **115**. Both remain **NOT RUN**. The previously documented smoke count of 196 was an overcount and must not be used as the current count.
+- The latest listed Actions run (#80) is for a different head and failed before observable runner steps; it is not a test result for current head `b9c602d`. The current head has no Actions run.
+- **P0 pre-Godot source/configuration readiness checks: COMPLETE. P0 runtime gate: OPEN / ENVIRONMENT-BLOCKED.** The next valid gate is an actual Godot 4.8 environment; no parser, main-scene, test, Save/Load, Windows export or performance pass is claimed.
