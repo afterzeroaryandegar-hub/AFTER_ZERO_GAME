@@ -142,3 +142,14 @@ DB-04 remains OPEN. The new clipping representation improves correctness evidenc
 ## Seam identity continuity correction — 2026-12-23
 
 Static review found that connector IDs included the source polyline segment index. That made two adjacent segments of the same road produce different connector IDs at a shared grid-boundary vertex, even though their geometry touched. The implementation now keys seam identity by road ID, seam axis/grid index and the coordinate along the seam, independent of source segment index. A regression fixture covers adjacent source segments meeting on a chunk-grid vertex. This correction is committed, but the exact committed suite has not been executed in this environment; it is not reported as passing. DB-04 remains OPEN and Godot Navigation/Mesh behavior remains unverified.
+
+
+## Current verification reconciliation — 2026-12-23
+
+A source inventory of the current committed `test_p2_chunk_benchmark.py` identifies **17 test methods**. The previously recorded 12/12 PASS refers to an earlier suite revision and must not be interpreted as verification of the current 17-test revision. The exact current committed suite has not been executed from a checkout in this environment.
+
+An independent deterministic Python screening run exercised 100,000 generated non-degenerate line segments for interval coverage, monotonic partitioning and positive-length ownership; a separate 5,000-case adjacent-polyline endpoint experiment found matching seam connector sets at shared grid vertices. These are independently reconstructed checks, not execution of the committed module or its unittest suite.
+
+Static source review of `scenes/neighborhood_blockout.tscn` confirms dimensions are authored as Godot spatial units (for example, a 40-unit road and 7×6-unit buildings), but the project contracts do not establish a validated conversion from those units to intended real-world scale. The existing blockout therefore cannot calibrate chunk dimensions for the full city. The macro fixture also remains explicitly abstract.
+
+**Disposition unchanged:** DB-04 OPEN; no physical chunk dimensions approved. Godot 4.8 runtime, Navigation, scene-instantiation, memory, frame-time, streaming and save/load measurements remain NOT RUN.
