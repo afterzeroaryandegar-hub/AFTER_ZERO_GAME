@@ -167,3 +167,8 @@ Renewed contaminated-water exposure during an unresolved case worsens the same c
 ## DEC-081 — General illness recovery and medicine persistence (approved)
 
 Natural recovery from contaminated-water illness proceeds after contaminated exposure stops, supported by clean water and rest. Each severity stage has a separately defined recovery duration, but the actual durations remain OPEN. General medicine doubles the recovery rate and is not an instant cure. Renewed contaminated-water exposure pauses recovery and worsens the same unresolved case rather than creating a parallel case. Active medicine effect/duration is preserved or paused during renewed contamination rather than wasted, and recovery may continue after exposure stops. Exact stage durations and medicine-use parameters remain undecided; general medicine remains separate from zombie anti-infection treatment. Design approval only; implementation and tests NOT RUN.
+
+
+## DEC-082 — General illness stage recovery durations (approved, 2026-12-23)
+
+Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hours, critical 48 in-game hours. General medicine doubles recovery speed, so effective durations while its effect is active are 6, 12 and 24 in-game hours respectively. Renewed contaminated-water exposure pauses recovery progress; after exposure stops, recovery resumes from the remaining duration. Same-case worsening and preservation/pausing of active medicine effect remain governed by DEC-080/081. Design approval only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
