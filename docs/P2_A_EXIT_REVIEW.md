@@ -186,3 +186,8 @@ This closes the missing source-level persisted integrity wrapper for the current
 ## P2-B macro reference hardening — 2026-12-24
 
 The Python macro reference now validates canonical authored-catalog hashes, required directional anchors, deterministic connected road topology, alternate routes, hard/soft constraint resolution, stable edge/constraint identities, symmetric node adjacency, endpoint geometry, provenance and canonical model hash. A canonical macro snapshot serializer/restorer rejects noncanonical, corrupt and unsupported-schema records. The test suite was expanded to 19 methods, including real polyline clipping/seam continuity against the existing abstract DB-04 geometry helper. Source and tests were written and read back; the Python suite was NOT RUN in this turn. This does not constitute a production GDScript generator, parallel equivalence, Godot Navigation, or runtime acceptance. P2-B remains IN PROGRESS.
+
+
+## P2-B GDScript macro generator checkpoint — 2026-12-24
+
+Added a pure-data GDScript macro graph generator and canonical snapshot codec in `scripts/p2_macro_world.gd`, consuming the shared `P2SeedRng` API. Added 16 GDScript assertions in `tests/p2_macro_world_test.gd`. The source-level implementation covers canonical authored-catalog hashing, required district anchors, deterministic road topology, stable edge/constraint identities, hard/soft route handling, adjacency/geometry/provenance validation and strict snapshot restore. The fixture coordinates are abstract only. The new GDScript tests have NOT RUN; GDScript/Python byte parity, secondary street/parcel authoring, landmark catalog, Godot scene/navigation integration and performance remain open. P2-B remains IN PROGRESS.
