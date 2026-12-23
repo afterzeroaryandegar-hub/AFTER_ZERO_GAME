@@ -118,8 +118,10 @@ func snapshot() -> Array[Dictionary]:
 func restore_snapshot(data: Variant) -> bool:
 	if not is_valid_snapshot(data):
 		return false
-	injuries = data.duplicate(true)
+	injuries.clear()
 	_seen_event_ids.clear()
+	for record in data:
+		injuries.append(record.duplicate(true))
 	for injury in injuries:
 		_seen_event_ids[str(injury["source_event_id"])] = true
 	return true
@@ -130,6 +132,7 @@ func is_valid_snapshot(data: Variant) -> bool:
 		return false
 	var records: Array = data
 	var ids: Dictionary = {}
+	var source_event_ids: Dictionary = {}
 	for record in records:
 		if not (record is Dictionary):
 			return false
@@ -142,9 +145,12 @@ func is_valid_snapshot(data: Variant) -> bool:
 			return false
 		if typeof(record.get("created_at_usec", null)) != TYPE_INT or int(record["created_at_usec"]) < 0:
 			return false
-		if ids.has(str(record["id"])):
+		if ids.has(str(record["id"])) or source_event_ids.has(str(record["source_event_id"])):
+			return false
+		if str(record["id"]) != "injury_" + str(record["source_event_id"]):
 			return false
 		ids[str(record["id"])] = true
+		source_event_ids[str(record["source_event_id"])] = true
 	return true
 
 
