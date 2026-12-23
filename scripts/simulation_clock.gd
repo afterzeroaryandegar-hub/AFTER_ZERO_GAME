@@ -33,7 +33,10 @@ func _process(delta: float) -> void:
 		return
 
 	var rate: int = SLEEP_REST_RATE if sleep_rest_mode else NORMAL_RATE
-	simulation_step_remainder_usec += roundi(delta * float(rate) * 1_000_000.0)
+	var incoming_usec: int = roundi(delta * float(rate) * 1_000_000.0)
+	var accumulator_cap: int = MAX_STEPS_PER_FRAME * STEP_USEC
+	var available_capacity: int = maxi(0, accumulator_cap - simulation_step_remainder_usec)
+	simulation_step_remainder_usec += mini(incoming_usec, available_capacity)
 	var steps: int = 0
 	while simulation_step_remainder_usec >= STEP_USEC and steps < MAX_STEPS_PER_FRAME:
 		simulation_step_remainder_usec -= STEP_USEC
