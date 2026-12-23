@@ -108,3 +108,8 @@ DB-03 now specifies an authoritative persisted macro snapshot with provenance/ha
 ## Persistence and integrity design update — 2026-12-23
 
 Created `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` (blob `5251d2f549fa7bbc0376ae73eb7ce7c0c8bbeaae`). DB-10 is logically selected as SHA-256 per canonical record plus a canonical sorted manifest inventory root. DB-09 logical record decomposition is selected; physical alternatives A/B/C (monolithic, partitioned manifest, hybrid snapshot+journal) remain benchmark-open. PS-001..PS-014 are required but not executed. This design does not close P2-A or imply runtime/power-loss acceptance.
+
+
+## Distant simulation and recovery safety update — 2026-12-23
+
+Created `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (blob `69895da40159408cfe98bb7175410682b2619c77`). DB-12 framework policy is hybrid events + domain aggregates + canonical unique entities; DB-13 is event-driven bounded catch-up. P3/P4 domain behavior and numeric budgets remain open. DB-20 safety behavior is preserve source, attempt verified backup, otherwise block activation; no silent reset/regeneration/overwrite. DS-001..DS-010 are required but not executed. P2-A remains IN PROGRESS.
