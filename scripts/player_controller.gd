@@ -53,6 +53,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not WorldSessionCoordinator.is_active():
+		velocity = Vector3.ZERO
+		return
 	if is_dead or SessionController.objective_completed:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("restart"):
