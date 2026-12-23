@@ -9,7 +9,7 @@ on:
       - "scenes/**"
       - "scripts/**"
       - "tests/**"
-      - "docs/P2_A_EXIT_REVIEW.md"
+      - "docs/P2_RESTORE_COORDINATOR_CONTRACT.md"
   pull_request:
     branches: [main]
     paths:
