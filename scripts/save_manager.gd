@@ -173,45 +173,45 @@ func load_game(player: Node3D) -> bool:
 		return false
 	SimulationClock.set_simulation_enabled(false)
 	if not HealthAuthority.restore_snapshot(data["p1_health_authority"]):
-		if _should_inject_commit_failure(&"health_authority"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"health_authority"):
+		return _rollback_and_fail(generation, prior, player)
 	if not SurvivalState.restore_snapshot(data["p1_survival"]):
-		if _should_inject_commit_failure(&"survival_state"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"survival_state"):
+		return _rollback_and_fail(generation, prior, player)
 	if not InjurySystem.restore_snapshot(data["p1_injuries"]):
-		if _should_inject_commit_failure(&"injury_system"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"injury_system"):
+		return _rollback_and_fail(generation, prior, player)
 	if not ZombieInfectionSystem.restore_snapshot(data["p1_zombie_infection"]):
-		if _should_inject_commit_failure(&"zombie_infection_system"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"zombie_infection_system"):
+		return _rollback_and_fail(generation, prior, player)
 	if not TreatmentSystem.restore_medical_state(data["p1_medical"]):
-		if _should_inject_commit_failure(&"treatment_medical"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"treatment_medical"):
+		return _rollback_and_fail(generation, prior, player)
 	if not TreatmentSystem.restore_treatments(data["p1_treatments"]):
-		if _should_inject_commit_failure(&"treatments"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"treatments"):
+		return _rollback_and_fail(generation, prior, player)
 	if not InventoryManager.restore_snapshot(data["inventory"]):
-		if _should_inject_commit_failure(&"inventory"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"inventory"):
+		return _rollback_and_fail(generation, prior, player)
 	if not _restore_world_state(data):
-		if _should_inject_commit_failure(&"world_state"):
-			return _rollback_and_fail(generation, prior, player)
 		_rollback_restore(generation, prior, player)
 		return false
+	if _should_inject_commit_failure(&"world_state"):
+		return _rollback_and_fail(generation, prior, player)
 
 	player.set("hunger", float(data["hunger"]))
 	player.set("thirst", float(data["thirst"]))
