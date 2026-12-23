@@ -164,7 +164,7 @@ func is_valid_snapshot(data: Variant) -> bool:
 		for key in ["started_at_usec", "due_at_usec", "duration_usec"]:
 			if typeof(record.get(key, null)) != TYPE_INT or int(record[key]) < 0:
 				return false
-		if int(record["due_at_usec"]) < int(record["started_at_usec"]):
+		if int(record["duration_usec"]) <= 0 or int(record["due_at_usec"]) < int(record["started_at_usec"]):
 			return false
 		if int(record["duration_usec"]) != int(record["due_at_usec"]) - int(record["started_at_usec"]):
 			return false
