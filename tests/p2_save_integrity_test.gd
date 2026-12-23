@@ -38,16 +38,16 @@ func _run() -> void:
 
 	var changed_record: Dictionary = envelope.duplicate(true)
 	changed_record["record_bytes"] = str(changed_record["record_bytes"]) + " "
-	_check(SaveManager._decode_save_artifact(JSON.stringify(changed_record)) == null, "Record byte tampering is rejected")
+	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_record)) == null, "Record byte tampering is rejected")
 	var changed_root: Dictionary = envelope.duplicate(true)
 	changed_root["manifest_root"] = "0".repeat(64)
-	_check(SaveManager._decode_save_artifact(JSON.stringify(changed_root)) == null, "Manifest root tampering is rejected")
+	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_root)) == null, "Manifest root tampering is rejected")
 	var changed_length: Dictionary = envelope.duplicate(true)
 	changed_length["record_length"] = int(changed_length["record_length"]) + 1
-	_check(SaveManager._decode_save_artifact(JSON.stringify(changed_length)) == null, "Record byte-length mismatch is rejected")
+	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_length)) == null, "Record byte-length mismatch is rejected")
 	var changed_schema: Dictionary = envelope.duplicate(true)
 	changed_schema["record_schema_version"] = 5
-	_check(SaveManager._decode_save_artifact(JSON.stringify(changed_schema)) == null, "Unsupported envelope record schema is rejected")
+	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
 
 	var legacy_payload := {"version": 6, "health": 100.0}
 	_check(SaveManager._decode_save_artifact(JSON.stringify(legacy_payload)) == legacy_payload, "Legacy unwrapped save payload remains readable for migration compatibility")
