@@ -287,7 +287,7 @@ The validator can be implemented without deciding:
 
 These are blockers for their respective gameplay implementations, not permission to insert guessed values into v5. Until their owner contracts are approved, the v5 normalizer must accept only the explicitly defined structural subset and must not fabricate the unresolved fields.
 
-**P1-A validation disposition:** structural invariants are now specified; final domain enums/defaults remain owned by P1-B through P1-E. Clock accumulation can be implemented independently, but no gameplay-hour conversion/deadline advancement may be enabled before its policy is approved.
+**P1-A validation disposition:** structural invariants and the global clock advancement policies are specified by DEC-068 through DEC-073; final domain enums/defaults remain owned by P1-B through P1-E. Clock implementation may proceed against these approved contracts, but must not invent unresolved domain values.
 
 
 ## 10. Approved simulation time scale — DEC-068 (2026-12-23)
@@ -299,9 +299,7 @@ The user approved the following global simulation-time policy:
 - Sleep and rest advance the same authoritative in-game clock in an explicit 60× activity mode under DEC-073. Normal active gameplay remains 12×. This is a temporary rate on the single central clock, not a second clock.
 - All P1 needs, environmental exposure, illness, injury, zombie-infection deadlines and treatment durations must consume the same authoritative simulation clock and express durations in in-game time.
 
-This decision does **not** resolve:
-- window focus loss or OS suspension behavior;
-- deterministic simulation_time_usec baseline for v4→v5 migration;
+This decision's original open items were subsequently resolved by DEC-069 (focus loss/OS suspension), DEC-071 (v4→v5 clock baseline), and DEC-073 (sleep/rest mode and rate).
 
 **Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. Combat pause availability remains a separate open item.
 
@@ -357,7 +355,7 @@ For every schema-v4 Save migrated to schema v5:
 - For v4→v5 migration, initialize both `simulation_time_usec` and `simulation_step_remainder_usec` to exactly `0`. No file timestamp, system clock, offline duration or other wall-clock source may contribute.
 - If a single rendered frame takes **more than 0.5 real seconds**, DEC-070 emergency Pause applies. Discard the entire elapsed interval associated with that long stall; do not retain any portion of it in the accumulator or carry it into a later frame.
 - This quantum applies only to authoritative survival-clock consumers and their deadlines. It does not alter Godot's physics tick rate, rendering rate, or player movement cadence.
-- The accumulator must convert each accepted active-play delta using the DEC-068 rate, retain sub-quantum remainder exactly in integer microseconds, and emit at most six one-second steps per frame. No domain may independently advance from render/physics delta.
+- The accumulator must convert each accepted active-play delta using the current approved mode rate: 12× in normal active gameplay (DEC-068) or 60× during active sleep/rest (DEC-073). Retain sub-quantum remainder exactly in integer microseconds and emit at most six one-second steps per frame. No domain may independently advance from render/physics delta.
 - **Required v5 validation:** `simulation_step_remainder_usec` must exist, be an exact integer, and be within `0..999999`; reject malformed values rather than clamp or repair them. The v4→v5 migration default is exactly zero.
 - **Required automated coverage:** below/equal/above 0.5-second frame boundaries; 1-second quantum boundaries; six-step maximum; repeated fractional deltas summing to a step; save/load preservation of remainder; deterministic v4 migration to zero; discarded-stall remainder isolation; and proof that Godot physics/movement rates are unchanged.
 - Design approval only. Implementation, automated execution and Godot runtime verification remain **NOT RUN**.
