@@ -210,7 +210,7 @@ The authoritative decision text was re-read in `STUDIO_MEMORY/DECISION_LOG.md`:
 
 The current `scripts/zombie_controller.gd` has only local `idle`, `pursue`, `attack` and `dead` states. It switches to `idle` immediately when target distance exceeds `detection_range`, and attacks on a local cooldown. It has no encounter identifier, encounter coordinator, bite event, aggregate multi-zombie threat state, or safe-duration timer. Therefore its local AI state cannot alone implement DEC-029: a single zombie becoming idle is not proof that the player is globally safe, and the current detection-range boundary is not the approved encounter-end condition.
 
-P1-D must consume explicit bite events and use a shared encounter coordinator that observes all relevant pursuing/attacking threats. It must not reset an unresolved infection case when an encounter closes. The safe-state predicate and minimum safe duration remain OPEN and require a product/technical decision before final implementation; no arbitrary duration is introduced.
+P1-D must consume explicit bite events and use a shared encounter coordinator that observes all relevant pursuing/attacking threats. It must not reset an unresolved infection case when an encounter closes. DEC-075 now closes the safe-state predicate and duration: all tracked encounter members must stop pursuing/attacking, no direct threat may remain, and the conditions must persist continuously for 10 in-game seconds on the authoritative clock. Any renewed pursuit/attack or direct threat resets the timer. The encounter coordinator must aggregate all contributing zombies; local idle/detection-range state is insufficient. Closing the encounter never clears an unresolved infection case (DEC-037).
 
 Updated audit disposition:
 - DEC-029/030/037 authoritative wording: **RE-READ / CONFIRMED**.
@@ -301,7 +301,7 @@ The user approved the following global simulation-time policy:
 
 This decision's original open items were subsequently resolved by DEC-069 (focus loss/OS suspension), DEC-071 (v4→v5 clock baseline), and DEC-073 (sleep/rest mode and rate).
 
-**Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. Combat pause availability remains a separate open item.
+**Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. Combat pause availability is resolved by DEC-074; Pause freezes all gameplay simulation and deadlines, including during combat.
 
 
 ## 11. Approved focus-loss and OS-suspension policy — DEC-069 (2026-12-23)
@@ -317,7 +317,7 @@ The user approved the following lifecycle behavior:
 
 **Implementation notes:** This is a design contract, not an implementation claim. The runtime must reliably detect focus loss, window minimization, and resume after OS suspension; avoid double-pausing or accidental auto-resume; and route all transitions through the authoritative session/pause lifecycle. Add automated regression coverage for focus loss, minimize/restore, suspend/resume, and proof that simulation time and domain deadlines remain unchanged while paused. Godot runtime verification remains NOT RUN.
 
-**Still unresolved elsewhere in P1-A:** pause availability during combat and the technical safe-duration criterion for ending a zombie encounter. DEC-073 resolves the sleep/rest rate and fatigue-recovery policy; DEC-070, DEC-071 and DEC-072 resolve frame stalls, migration baseline and fixed-step behavior.
+**P1-A design decisions are closed:** DEC-074 permits Pause during combat and freezes the entire simulation; DEC-075 defines the aggregate encounter safe-state and 10 in-game-second continuous timer. DEC-070 through DEC-073 resolve stall handling, migration baseline, fixed-step behavior and sleep/rest clock mode. Implementation and automated/runtime verification remain NOT RUN.
 
 
 ## 12. Approved short-hitch and long-stall policy — DEC-070 (2026-12-23)
@@ -372,3 +372,23 @@ For every schema-v4 Save migrated to schema v5:
 - Sleep cannot begin in an unsafe location. Interruption uses the authoritative direct-threat event; this decision does not define a new threat predicate.
 - Required automated coverage: normal 12× vs sleep/rest 60×; 2h-rest/8h-sleep elapsed real-time equivalents; every clock consumer advances from the same clock; interruption and return to 12×; unsafe-start rejection; proportional interrupted-sleep recovery; rest recovery rate/cap; fixed-step cap and stall behavior remain invariant under 60×; pause/focus/OS-suspend freeze.
 - Design approval only. Implementation, automated execution and Godot runtime verification remain NOT RUN.
+
+
+## 16. DEC-074 — Pause during combat (approved)
+
+- Pause is available at all times, including during active combat/encounter and direct zombie attack.
+- Pause freezes the entire gameplay simulation: player and zombie simulation, gameplay-relevant animation/state progression, the authoritative survival clock, and every domain deadline/timer. No attack, damage, bite, infection progression, treatment progress or other simulation event advances while paused.
+- Resume requires explicit player action; automatic resume is prohibited. Focus loss, minimization and OS suspension remain governed by DEC-069.
+- Required automated coverage: pause during pursuit, attack wind-up, active attack, and bite resolution; assert no player/zombie state, damage, bite count, infection/treatment deadline, simulation clock or remainder advances while paused; assert explicit resume only; verify focus-loss/minimize/suspend interactions.
+- Design approval only. Implementation, automated execution and Godot runtime verification remain NOT RUN.
+
+## 17. DEC-075 — encounter safe-close criterion (approved)
+
+- Encounter closes only when every zombie tracked as a member/contributor to that encounter has stopped pursuing and attacking the player and no direct threat/attack is active.
+- Start a continuous 10 in-game-second safe timer on the authoritative simulation clock only after all safe conditions are simultaneously true.
+- Any tracked member resuming pursuit/attack, or any direct attack/threat becoming active, resets the timer to zero. A local idle state or leaving one zombie's detection range cannot establish global safety.
+- Close only after the complete 10-second interval elapses without interruption. A subsequent direct zombie attack starts a new encounter.
+- The coordinator tracks all zombies contributing pursuit/attack to the encounter; unrelated non-engaged zombies are not automatically members.
+- Encounter closure never clears an unresolved infection case. New bites continue to accumulate under DEC-037.
+- Required automated coverage: multi-zombie aggregation; one zombie idle while another pursues; no timer start while any member attacks/pursues; exact 10-second boundary; reset on renewed pursuit/attack/direct threat; close only after uninterrupted duration; new encounter after closure; unresolved infection case persistence and continued bite accumulation.
+- Design approval only. Implementation, automated execution, balance validation and Godot runtime verification remain NOT RUN.
