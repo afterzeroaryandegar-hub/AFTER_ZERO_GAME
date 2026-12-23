@@ -155,9 +155,9 @@ def split_segment_geometry(road_id: str, segment_index: int,
             gx = round(x / width)
             gz = round(z / depth)
             if abs(x - gx*width) <= 1e-9:
-                ids.append(f"{road_id}:{segment_index}:seam:x:{gx}:{z:.9f}")
+                ids.append(f"{road_id}:seam:x:{gx}:{z:.9f}")
             if abs(z - gz*depth) <= 1e-9:
-                ids.append(f"{road_id}:{segment_index}:seam:z:{gz}:{x:.9f}")
+                ids.append(f"{road_id}:seam:z:{gz}:{x:.9f}")
             return tuple(sorted(ids))
         result.append({
             "road_id": road_id, "segment_index": segment_index,
