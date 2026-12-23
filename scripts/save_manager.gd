@@ -1,14 +1,14 @@
 extends Node
-## Versioned offline save with atomic replacement, backup recovery and MVP world state.
+## Versioned offline save with v1-v4 migration, v5 P1 state and atomic replacement.
 
-const SAVE_VERSION: int = 4
+const SAVE_VERSION: int = 5
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
 
 
 func save_game(player: Node3D) -> bool:
-	if not is_instance_valid(player) or int(player.get("health")) <= 0:
+	if not is_instance_valid(player) or float(player.get("health")) <= 0.0:
 		return false
 
 	var searched_containers: Dictionary = {}
@@ -48,18 +48,28 @@ func save_game(player: Node3D) -> bool:
 		"health": clampf(float(player.get("health")), 1.0, 100.0),
 		"hunger": clampf(float(player.get("hunger")), 0.0, 100.0),
 		"thirst": clampf(float(player.get("thirst")), 0.0, 100.0),
-		"player_position": [
-			player.global_position.x,
-			player.global_position.y,
-			player.global_position.z
-		],
+		"player_position": [player.global_position.x, player.global_position.y, player.global_position.z],
 		"inventory": InventoryManager.snapshot(),
 		"searched_containers": searched_containers,
 		"collected_pickups": collected_pickups,
 		"zombies": zombie_states,
 		"safehouse_level": safehouse_level,
-		"objective_completed": SessionController.objective_completed
+		"objective_completed": SessionController.objective_completed,
+		"simulation_time_usec": SimulationClock.simulation_time_usec,
+		"simulation_step_remainder_usec": SimulationClock.simulation_step_remainder_usec,
+		"p1_survival": SurvivalState.snapshot(),
+		"p1_injuries": InjurySystem.snapshot(),
+		"p1_zombie_infection": ZombieInfectionSystem.snapshot(),
+		"p1_treatments": TreatmentSystem.treatments.duplicate(true),
+		"p1_medical": {
+			"facility_level": TreatmentSystem.facility_level,
+			"doctor_present": TreatmentSystem.doctor_present
+		}
 	}
+
+	if not _is_compatible_payload(payload):
+		push_error("SaveManager: generated save payload failed v5 validation.")
+		return false
 
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
@@ -97,63 +107,61 @@ func save_game(player: Node3D) -> bool:
 func load_game(player: Node3D) -> bool:
 	if not is_instance_valid(player):
 		return false
-	var payload: Variant = _read_payload(SAVE_PATH)
-	if not _is_compatible_payload(payload):
-		payload = _read_payload(BACKUP_PATH)
-	if not _is_compatible_payload(payload):
+	var data: Variant = _read_normalized_payload(SAVE_PATH)
+	if data == null:
+		data = _read_normalized_payload(BACKUP_PATH)
+	if data == null:
 		push_warning("SaveManager: no compatible primary or backup save was found.")
 		return false
 
-	var data: Dictionary = payload
-	var position_data: Array = data.get("player_position", [])
-	player.set("health", clampf(float(data.get("health", 100.0)), 0.0, 100.0))
-	player.set("hunger", clampf(float(data.get("hunger", 100.0)), 0.0, 100.0))
-	player.set("thirst", clampf(float(data.get("thirst", 100.0)), 0.0, 100.0))
-	player.global_position = Vector3(
-		float(position_data[0]),
-		float(position_data[1]),
-		float(position_data[2])
-	)
+	# Every field and cross-reference is validated before any live state is changed.
+	if not SimulationClock.restore_clock(int(data["simulation_time_usec"]), int(data["simulation_step_remainder_usec"])):
+		return false
+	if not HealthAuthority.restore(float(data["health"])):
+		return false
+	if not SurvivalState.restore_snapshot(data["p1_survival"]):
+		return false
+	if not InjurySystem.restore_snapshot(data["p1_injuries"]):
+		return false
+	if not ZombieInfectionSystem.restore_snapshot(data["p1_zombie_infection"]):
+		return false
+	if not TreatmentSystem.restore_medical_state(data["p1_medical"]):
+		return false
+	if not TreatmentSystem.restore_treatments(data["p1_treatments"]):
+		return false
+
+	player.set("hunger", float(data["hunger"]))
+	player.set("thirst", float(data["thirst"]))
+	var position_data: Array = data["player_position"]
+	player.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 	call_deferred("_restore_world_state", data)
 	return true
 
 
 func _restore_world_state(data: Dictionary) -> void:
-	var version: int = int(data.get("version", 1))
-	if version >= 2:
-		InventoryManager.restore_snapshot(data.get("inventory", {}))
-		SessionController.objective_completed = bool(data.get("objective_completed", false))
-		var searched: Dictionary = data.get("searched_containers", {})
-		for container in get_tree().get_nodes_in_group("searchable_containers"):
-			var identity: String = str(container.get("persistent_id"))
-			container.call("restore_searched", bool(searched.get(identity, false)))
-		if version >= 3:
-			var collected_pickups: Dictionary = data.get("collected_pickups", {})
-			for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
-				var pickup_id: String = str(pickup.get("persistent_id"))
-				pickup.call("restore_collected", bool(collected_pickups.get(pickup_id, false)))
-		else:
-			for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
-				pickup.call("restore_collected", false)
-		if version >= 4:
-			var zombie_states: Dictionary = data.get("zombies", {})
-			for zombie in get_tree().get_nodes_in_group("zombies"):
-				var zombie_id: String = str(zombie.get("persistent_id"))
-				if zombie_states.has(zombie_id):
-					var state: Dictionary = zombie_states[zombie_id]
-					zombie.call("restore_state", int(state.get("health", 0)), bool(state.get("is_dead", false)))
-		var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
-		if not safehouses.is_empty():
-			safehouses[0].call("restore_progress", int(data.get("safehouse_level", 0)))
-	else:
-		InventoryManager.clear()
-		SessionController.objective_completed = false
-		for container in get_tree().get_nodes_in_group("searchable_containers"):
-			container.call("restore_searched", false)
-		for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
-			pickup.call("restore_collected", false)
-		for safehouse in get_tree().get_nodes_in_group("safehouses"):
-			safehouse.call("restore_progress", 0)
+	InventoryManager.restore_snapshot(data["inventory"])
+	SessionController.objective_completed = bool(data["objective_completed"])
+
+	var searched: Dictionary = data["searched_containers"]
+	for container in get_tree().get_nodes_in_group("searchable_containers"):
+		var identity: String = str(container.get("persistent_id"))
+		container.call("restore_searched", bool(searched.get(identity, false)))
+
+	var collected_pickups: Dictionary = data["collected_pickups"]
+	for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+		var pickup_id: String = str(pickup.get("persistent_id"))
+		pickup.call("restore_collected", bool(collected_pickups.get(pickup_id, false)))
+
+	var zombie_states: Dictionary = data["zombies"]
+	for zombie in get_tree().get_nodes_in_group("zombies"):
+		var zombie_id: String = str(zombie.get("persistent_id"))
+		if zombie_states.has(zombie_id):
+			var state: Dictionary = zombie_states[zombie_id]
+			zombie.call("restore_state", int(state.get("health", 0)), bool(state.get("is_dead", false)))
+
+	var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
+	if not safehouses.is_empty():
+		safehouses[0].call("restore_progress", int(data["safehouse_level"]))
 
 
 func clear_save_data() -> void:
@@ -172,9 +180,67 @@ func _read_payload(path: String) -> Variant:
 		return null
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if not (parsed is Dictionary):
+	return parsed if parsed is Dictionary else null
+
+
+func _read_normalized_payload(path: String) -> Variant:
+	var payload: Variant = _read_payload(path)
+	if not _is_compatible_payload(payload):
 		return null
-	return parsed
+	var normalized: Dictionary = _migrate_to_v5(payload)
+	return normalized if _is_compatible_payload(normalized) else null
+
+
+func _migrate_to_v5(payload: Dictionary) -> Dictionary:
+	var data: Dictionary = payload.duplicate(true)
+	var version: int = int(data["version"])
+
+	if version == 1:
+		data["inventory"] = {}
+		data["searched_containers"] = {}
+		data["safehouse_level"] = 0
+		data["objective_completed"] = false
+		version = 2
+	if version == 2:
+		data["collected_pickups"] = {}
+		version = 3
+	if version == 3:
+		data["zombies"] = {}
+		version = 4
+	if version == 4:
+		data["simulation_time_usec"] = 0
+		data["simulation_step_remainder_usec"] = 0
+		data["p1_survival"] = _default_p1_survival()
+		data["p1_injuries"] = []
+		data["p1_zombie_infection"] = {
+			"infection_case": {},
+			"seen_bite_event_ids": {},
+			"seen_treatment_event_ids": {}
+		}
+		data["p1_treatments"] = []
+		data["p1_medical"] = {"facility_level": 0, "doctor_present": false}
+		version = 5
+
+	data["version"] = version
+	return data
+
+
+func _default_p1_survival() -> Dictionary:
+	return {
+		"fatigue": 100.0,
+		"environmental_exposure_index": 0.0,
+		"general_illness": {},
+		"is_resting": false,
+		"is_sleeping": false,
+		"sleep_fatigue_at_start": 100.0,
+		"sleep_elapsed_usec": 0,
+		"hunger_damage_remainder": 0.0,
+		"thirst_damage_remainder": 0.0,
+		"exposure_damage_remainder": 0.0,
+		"illness_damage_remainder": 0.0,
+		"exposure_warning_emitted": false,
+		"illness_exposure_events": {}
+	}
 
 
 func _is_compatible_payload(payload: Variant) -> bool:
@@ -182,20 +248,21 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		return false
 	var data: Dictionary = payload
 	var version: int = int(data.get("version", -1))
-	if version not in [1, 2, 3, SAVE_VERSION]:
+	if version not in [1, 2, 3, 4, SAVE_VERSION]:
 		return false
+
 	for key in ["health", "hunger", "thirst"]:
-		var value: Variant = data.get(key)
-		if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
+		var value: Variant = data.get(key, null)
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
 			return false
 		if float(value) < 0.0 or float(value) > 100.0:
 			return false
 
-	var position_data: Variant = data.get("player_position", [])
+	var position_data: Variant = data.get("player_position", null)
 	if not (position_data is Array) or position_data.size() != 3:
 		return false
 	for coordinate in position_data:
-		if typeof(coordinate) not in [TYPE_INT, TYPE_FLOAT]:
+		if typeof(coordinate) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(coordinate)):
 			return false
 
 	if version >= 2:
@@ -231,5 +298,44 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 1:
 			return false
 		if typeof(data.get("objective_completed", null)) != TYPE_BOOL:
+			return false
+
+	if version == 5:
+		var simulation_time: Variant = data.get("simulation_time_usec", null)
+		var remainder: Variant = data.get("simulation_step_remainder_usec", null)
+		if typeof(simulation_time) != TYPE_INT or int(simulation_time) < 0:
+			return false
+		if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= 1_000_000:
+			return false
+		if not SurvivalState.is_valid_snapshot(data.get("p1_survival", null)):
+			return false
+		if not InjurySystem.is_valid_snapshot(data.get("p1_injuries", null)):
+			return false
+		if not ZombieInfectionSystem.is_valid_snapshot(data.get("p1_zombie_infection", null)):
+			return false
+		if not TreatmentSystem.is_valid_treatments(data.get("p1_treatments", null)):
+			return false
+		if not TreatmentSystem.is_valid_medical_state(data.get("p1_medical", null)):
+			return false
+		if not _validate_p1_cross_references(data):
+			return false
+	return true
+
+
+func _validate_p1_cross_references(data: Dictionary) -> bool:
+	var injury_ids: Dictionary = {}
+	for injury in data["p1_injuries"]:
+		injury_ids[str(injury["id"])] = true
+
+	var infection: Dictionary = data["p1_zombie_infection"]["infection_case"]
+	var infection_case_id: String = str(infection.get("case_id", "")) if not infection.is_empty() else ""
+	for treatment in data["p1_treatments"]:
+		if str(treatment["status"]) != "active":
+			continue
+		if int(treatment["started_at_usec"]) > int(data["simulation_time_usec"]):
+			return false
+		if str(treatment["target_type"]) == "injury" and not injury_ids.has(str(treatment["target_id"])):
+			return false
+		if str(treatment["target_type"]) == "zombie_infection" and infection_case_id != str(treatment["target_id"]):
 			return false
 	return true
