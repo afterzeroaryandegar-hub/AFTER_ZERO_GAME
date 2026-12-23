@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" path="res://scenes/neighborhood_blockout.tscn" id="6_neighborhood"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="7_pause_menu"]
 [ext_resource type="PackedScene" path="res://scenes/searchable_container.tscn" id="8_container"]
+[ext_resource type="Script" path="res://scripts/world_climate_controller.gd" id="9_climate"]
+[ext_resource type="PackedScene" path="res://scenes/contaminated_water_source.tscn" id="10_contaminated_water"]
+[ext_resource type="PackedScene" path="res://scenes/injury_hazard.tscn" id="11_injury_hazard"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(40, 0.2, 40)
@@ -179,3 +182,41 @@ text = "HEALTH  100 / 100     HUNGER  100     THIRST  100\nWASD: MOVE   SPACE: A
 
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 script = ExtResource("7_pause_menu")
+
+[node name="WorldClimateController" type="Node" parent="."]
+script = ExtResource("9_climate")
+ambient_temperature_c = 20.0
+
+[node name="ContaminatedWaterSourceNorth" parent="." instance=ExtResource("10_contaminated_water")]
+position = Vector3(-8, 0, -8)
+persistent_id = "contaminated_water_north"
+
+[node name="ContaminatedWaterSourceEast" parent="." instance=ExtResource("10_contaminated_water")]
+position = Vector3(10, 0, -7)
+persistent_id = "contaminated_water_east"
+
+[node name="ImpactHazard" parent="." instance=ExtResource("11_injury_hazard")]
+position = Vector3(10, 0, 5)
+persistent_id = "rubble_impact_site"
+injury_family = "impact"
+injury_severity = "minor"
+injury_location = "leg"
+
+[node name="BurnHazard" parent="." instance=ExtResource("11_injury_hazard")]
+position = Vector3(-11, 0, -6)
+persistent_id = "burned_debris_site"
+injury_family = "burn"
+injury_severity = "minor"
+injury_location = "other"
+
+[node name="GeneralMedicineCache" parent="." instance=ExtResource("8_container")]
+position = Vector3(-10, 0, 8)
+persistent_id = "clinic_general_medicine_cache"
+item_id = "general_medicine"
+item_quantity = 1
+
+[node name="AntiInfectionMedicineCache" parent="." instance=ExtResource("8_container")]
+position = Vector3(11, 0, 10)
+persistent_id = "clinic_anti_infection_cache"
+item_id = "zombie_antibiotic"
+item_quantity = 1
