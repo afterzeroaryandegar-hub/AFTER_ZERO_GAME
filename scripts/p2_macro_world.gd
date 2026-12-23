@@ -283,6 +283,12 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		var points: Array = edge.get("points", [])
 		if points.size() < 2 or points[0] != [int(nodes[start_id]["x"]), int(nodes[start_id]["z"])] or points[-1] != [int(nodes[end_id]["x"]), int(nodes[end_id]["z"])]:
 			return _failure("ROAD_GEOMETRY_ENDPOINT_MISMATCH", [edge_id])
+		for point in points:
+			if not (point is Array) or point.size() != 2:
+				return _failure("INVALID_ROAD_GEOMETRY", [edge_id])
+			for coordinate in point:
+				if typeof(coordinate) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(coordinate)):
+					return _failure("INVALID_ROAD_GEOMETRY", [edge_id])
 		var edge_constraints: Array = edge.get("constraint_ids", [])
 		if edge_constraints != _sorted_unique_strings(edge_constraints):
 			return _failure("NONCANONICAL_EDGE_CONSTRAINTS", [edge_id])
