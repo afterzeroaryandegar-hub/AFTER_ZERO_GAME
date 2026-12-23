@@ -61,7 +61,7 @@ func reset_clock() -> void:
 
 
 func restore_clock(time_usec: int, remainder_usec: int) -> bool:
-	if time_usec < 0 or remainder_usec < 0 or remainder_usec >= STEP_USEC:
+	if time_usec < 0 or time_usec % STEP_USEC != 0 or remainder_usec < 0 or remainder_usec >= STEP_USEC:
 		return false
 	simulation_time_usec = time_usec
 	simulation_step_remainder_usec = remainder_usec
