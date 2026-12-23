@@ -195,3 +195,10 @@ DB-12/DB-13 framework contracts are documented in `docs/P2_DISTANT_SIMULATION_CO
 - Product owner approved Option B for the macro authoring/procedural split: authored district/landmark anchors, protected route constraints and macro composition rules, with deterministic seed-driven connecting road graph, secondary streets, parcel structure and local detail.
 - DB-16 is APPROVED; P2-B macro-world implementation is authorized within this boundary.
 - This approval does not set numeric city footprint, district density, chunk dimensions, road widths, block sizes, building counts or final art catalog. DB-17 remains deferred until comparable P2-B/G samples provide traversal, readability, generation and memory evidence.
+
+
+## P2-B macro model design baseline — 2026-12-23
+
+- Added `docs/P2_MACRO_WORLD_MODEL_CONTRACT.md` as the P2-B design baseline under approved DB-16 Option B.
+- It defines authored district/landmark anchors and protected constraints; deterministic global road graph, secondary streets and parcel structure; canonical macro model fields; initial district connectivity/orientation invariants; fail-closed validation; and MAC-001..MAC-016 fixtures.
+- This is a data/validation contract, not a claim that the Godot generator, scene integration or runtime fixtures have been implemented or executed. P2-A remains IN PROGRESS; DB-17 and DB-04 remain open.
