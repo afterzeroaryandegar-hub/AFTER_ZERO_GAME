@@ -1,0 +1,86 @@
+# AFTER ZERO — P2-D Chunk Foundation Contract
+
+**Status:** Engine-independent reference implementation in progress; physical chunk dimensions remain OPEN under DB-04. This contract does not select a production chunk size, load radius, vertical layer policy, save-file partitioning or frame budget.
+
+## 1. Scope and authority
+
+P2-D builds the data/lifecycle foundation on the existing world-global X/Z coordinate and persistence contracts. It depends on:
+- P2_WORLD_DATA_CONTRACT.md for ChunkKey, generated descriptors and sparse deltas;
+- P2_SEED_RNG_AND_COORDINATE_CONTRACT.md for signed coordinates and mathematical floor;
+- P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md for canonical dynamic entity ownership;
+- P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md for canonical record integrity and recovery semantics;
+- P2_RESTORE_COORDINATOR_CONTRACT.md for coordinator-owned snapshots and activation.
+
+Physical dimensions are always explicit inputs to reference functions. Fixture dimensions (e.g. 4×4 or 10×10 abstract test cells) are test parameters only and do not approve DB-04.
+
+## 2. Chunk identity and geometry
+
+ChunkKey is the signed integer pair (x,z). For positive finite width/depth:
+- chunk_x = floor(world_x / width);
+- chunk_z = floor(world_z / depth);
+- bounds are [x*width,(x+1)*width) × [z*depth,(z+1)*depth).
+
+Invalid, non-finite or non-positive dimensions fail closed. No origin is stored per chunk; all chunks use the world-global origin.
+
+## 3. Immutable generated descriptor
+
+A descriptor is a pure-data immutable record for (world identity, ChunkKey, generator version, content catalog version, macro snapshot hash). It contains:
+- stable ChunkKey and provenance;
+- district references (currently only district anchors whose authored point lies in the chunk; this is not a substitute for future authored district-boundary polygons);
+- deterministic clipped road-segment feature records;
+- stable seam connector IDs and boundary positions;
+- navigation metadata limited to road/connector hints, not a claim of Godot Navigation connectivity;
+- a canonical SHA-256 descriptor hash.
+
+Feature IDs derive from source road identity, source segment/piece identity and ChunkKey, not request order or Node identity. A global road segment is partitioned into positive-length parameter intervals; each interval has exactly one owner selected by its midpoint and mathematical-floor ChunkKey. Adjacent intervals share exact reconstructed endpoints and stable connector IDs. The source macro road remains authoritative; chunk clipping never creates or redefines global topology.
+
+## 4. Sparse ChunkDelta
+
+A delta is a versioned data-only record:
+- ChunkKey;
+- explicit delta schema version;
+- monotonically increasing committed revision;
+- canonical mutation records with stable IDs, mutation type, state schema and payload;
+- chunk-local persistent records for non-moving/anchored generated content;
+- tombstones for permanently removed generated features;
+- last committed authoritative simulation timestamp;
+- SHA-256 integrity hash over canonical record bytes.
+
+A delta commit uses compare-and-swap against the expected current revision and rejects simulation-time regression. Applying a delta creates an effective view and never mutates the immutable generated descriptor. Unknown required mutation types/schemas fail closed. The physical storage layout and multi-record atomicity remain DB-09 benchmark decisions.
+
+**Entity ownership reconciliation:** all persistent moving/dynamic entities are canonical in the world-level entity registry (DB-08). Any entity_records retained in a chunk delta are limited to chunk-local anchored records; they must not duplicate the canonical dynamic entity registry. Chunk spatial-index entries are derived references (entity_id,state_revision) and can be rebuilt.
+
+## 5. World entity registry and spatial indexes
+
+The reference registry validates world-scoped stable IDs, entity type/schema, state revision and finite world position. Spatial indexes are derived from canonical registry records and carry the observed state revision. Cross-chunk movement is prepared on a deep copy, validates the expected prior revision, increments the canonical revision once, computes the new owner ChunkKey and rebuilds the derived index. Failure leaves the source registry unchanged. This is a reference transaction; the production coordinator must include it in the same world snapshot boundary as other state.
+
+## 6. Chunk lifecycle state machine
+
+Budgeted main-thread-first lifecycle:
+UNLOADED → QUEUED → GENERATING_DATA → VALIDATING_DATA → INSTANTIATING → APPLYING_PERSISTENT_DELTA → ACTIVE.
+
+Unload:
+ACTIVE → QUIESCING → CAPTURING_DELTA → SAVING → UNLOADED.
+
+Every request carries a monotonically increasing token. Results with stale tokens are rejected. Cancellation is allowed before activation; it is not allowed after activation or while quiescing/capturing/saving. A chunk cannot unload before its delta commit completes. The reference coordinator owns no Nodes and does not perform SceneTree mutation or worker-thread generation.
+
+## 7. Required independent fixtures
+
+- CK-001..CK-008: signed coordinates, floor behavior, bounds, deterministic descriptor, stable IDs, district-anchor references and provenance.
+- CLIP-001..CLIP-008: positive-length interval partition, one owner per interval, endpoint continuity, seam identity, diagonal/corner/tangent/zero-length behavior and request-order independence.
+- CD-001..CD-010: canonical ordering, mutation schema, tombstone uniqueness, integrity, revision CAS, monotonic simulation time, wrong-key rejection, immutable base preservation and delta round-trip.
+- ER-001..ER-008: registry uniqueness, stable world identity, derived-index rebuild, stale revision rejection and atomic cross-chunk movement.
+- LC-001..LC-008: lifecycle transition order, cancellation, stale-token rejection, save/unload ordering and safe failure state.
+
+The current Python test file implements 25 reference methods for the above categories. These are authored/read back but are not claimed executed in this checkpoint.
+
+## 8. Explicitly deferred
+
+- DB-04 physical width/depth and vertical layers;
+- DB-06 worker-thread generation; budgeted orchestration is the baseline until measured proof;
+- DB-09 physical record packing/journal choice and multi-record atomicity;
+- DB-11 numeric memory/frame-time/load budgets;
+- actual Godot scene instantiation, NavigationServer connectivity, rendering seams, resource lifetime and platform save durability;
+- district boundary polygons and production authored local geometry.
+
+No deferred value may be guessed from the abstract fixture.
