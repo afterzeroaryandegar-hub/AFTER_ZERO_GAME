@@ -378,3 +378,9 @@ The detailed coordinator ownership, staged restore, participant commit/rollback,
 ## Seed, PRNG and coordinate baseline — 2026-12-23
 
 `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` selects a 128-bit canonical world seed, SHA-256 domain-separated named streams feeding xoshiro128**, and a world-global X/Z grid with mathematical-floor negative coordinate mapping. DB-01/DB-02/DB-05 are logically specified; GDScript/cross-platform conformance remains a required gate. Chunk dimensions remain undecided under DB-04.
+
+
+## Macro snapshot and chunk scheduling policy — 2026-12-23
+
+- **DB-03:** the canonical macro model is persisted per world with generator/content provenance and integrity hash; restore validates and loads it rather than silently regenerating it under current generator code. Physical format/size remains open.
+- **DB-06:** begin with budgeted main-thread lifecycle orchestration; only pure-data tasks may later run on workers after thread-safety, cancellation, stream isolation and byte-equivalence fixtures pass. SceneTree mutation remains main-thread-only. This is a safety baseline, not a performance result.
