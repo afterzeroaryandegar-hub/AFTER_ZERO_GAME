@@ -16,7 +16,7 @@ func _run() -> void:
 		_finish()
 		return
 
-	get_tree().paused = false
+	root.get_tree().paused = false
 	SimulationClock.reset_clock()
 	SimulationClock._process(0.1)
 	_check(SimulationClock.simulation_time_usec == 1_000_000, "12x active clock advances one fixed in-game second per 0.1 real seconds")
@@ -25,11 +25,11 @@ func _run() -> void:
 	_check(SimulationClock.simulation_time_usec == 2_000_000, "Clock advances deterministically across frames")
 	_check(SimulationClock.simulation_step_remainder_usec == 400_000, "Clock remainder accumulates without rounding loss")
 
-	get_tree().paused = true
+	root.get_tree().paused = true
 	var paused_time: int = SimulationClock.simulation_time_usec
 	SimulationClock._process(0.25)
 	_check(SimulationClock.simulation_time_usec == paused_time, "Paused clock does not advance")
-	get_tree().paused = false
+	root.get_tree().paused = false
 
 	SimulationClock.reset_clock()
 	SimulationClock.set_sleep_rest_mode(true)
@@ -39,9 +39,9 @@ func _run() -> void:
 
 	SimulationClock.reset_clock()
 	SimulationClock._process(0.51)
-	_check(get_tree().paused, "Frame stall over 500ms triggers emergency pause")
+	_check(root.get_tree().paused, "Frame stall over 500ms triggers emergency pause")
 	_check(not SimulationClock.simulation_enabled, "Emergency pause disables simulation advancement")
-	get_tree().paused = false
+	root.get_tree().paused = false
 	SimulationClock.reset_clock()
 
 	HealthAuthority.reset()
