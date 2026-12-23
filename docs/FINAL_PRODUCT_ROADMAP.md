@@ -183,3 +183,8 @@ DB-10 is logically specified as SHA-256 per canonical record plus a canonical ma
 ## P2 distant simulation and recovery safety update — 2026-12-23
 
 DB-12/DB-13 framework contracts are documented in `docs/P2_DISTANT_SIMULATION_CONTRACT.md`: hybrid durable events, domain-owned aggregates and canonical entities; event-driven bounded catch-up. P3/P4 own domain semantics and parity acceptance. DB-20 safety behavior preserves source data, tries only verified backup, and blocks unsafe activation rather than silently resetting. Player-facing recovery UX remains a product decision. No runtime acceptance is implied; P2-A remains IN PROGRESS.
+
+
+## DB-16 decision request prepared — 2026-12-23
+
+`docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` compares fully procedural, hybrid authored-anchor/procedural-graph, and authored-macro/procedural-detail options. The hybrid option is recommended but not approved. DB-16 requires product-owner approval before P2-B implementation. DB-17 numeric scale/density will be decided after comparative macro samples and traversal/readability/performance evidence.
