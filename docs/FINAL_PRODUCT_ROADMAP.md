@@ -223,3 +223,11 @@ P2-B is IN PROGRESS (reference prototype stage). The fixture suite has not yet b
 
 ### DB-04 fixture connectivity check — 2026-12-23
 The three-district benchmark fixture now includes an explicit geometric road-network connectivity check. The expanded suite passes 12/12 locally; Python compile checks pass. This does not certify Navigation connectivity or Godot runtime behavior. DB-04 remains OPEN with no selected chunk dimensions.
+
+
+## DB-04 seam clipping and ownership hardening — 2026-12-23
+
+- Extended the engine-independent chunk geometry runner with deterministic segment-piece records: one chunk owner per positive-length interval, source parameter bounds, reconstructed endpoints, stable seam connector identifiers and deterministic piece ordering.
+- Made the rule explicit: midpoint ownership with mathematical floor; exact grid-line segments belong to the positive-side cell; rectangle ownership remains half-open; zero-length road segments produce no owned piece.
+- Added tests for diagonal corner crossings, tangent/grid-corner contact, zero-length input, endpoint reconstruction, interval continuity, connector agreement and repeatability. These newly committed tests have not yet been executed from the exact committed checkout; no pass count is claimed.
+- This is geometric policy evidence only. Godot mesh clipping, Navigation seams, SceneTree instantiation, memory, frame-time, streaming and save/load behavior remain unverified. DB-04 remains OPEN and no chunk dimensions are approved.
