@@ -192,3 +192,8 @@ These are required future fixtures; none are claimed executed. They supplement D
 ## Distant simulation fixtures — 2026-12-23
 
 `docs/P2_DISTANT_SIMULATION_CONTRACT.md` defines DS-001..DS-010 for hybrid event/aggregate/entity representation, event-driven bounded catch-up, active-vs-distant exclusivity, deterministic reconciliation, durable deferral and P3/P4 parity ownership. These are future required fixtures, not executed evidence. DB-12/DB-13 are closed at framework-contract level only.
+
+
+## P1 prepared restore and GDScript RNG test additions — 2026-12-24
+
+Added nine participant-prepare assertions to tests/p1_foundation_test.gd and a dedicated tests/p2_seed_rng_test.gd with 14 assertions covering SRNG-001, SRNG-003..005, SRNG-009..012. The GDScript suites are authored and read back but have NOT been executed. The independent Python verifier is not a substitute for the GDScript fixtures.
