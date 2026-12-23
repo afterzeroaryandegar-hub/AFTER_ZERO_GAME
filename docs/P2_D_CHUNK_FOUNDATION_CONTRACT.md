@@ -111,3 +111,11 @@ The chunk foundation follows the DB-11 logical policy: demand and release bounda
 The v1-v6 P1 save migration chain remains supported through v7; legacy P1-only data receives an explicit empty P2 snapshot. If a P2 store is already attached, attempting to restore such a legacy save fails closed rather than silently dropping the active world. The physical storage layout remains DB-09 benchmark-open.
 
 **Not yet complete:** no runtime WorldSession startup path currently creates and attaches a production store; scene/chunk activation, runtime entity adapters, event durability participants and end-to-end transaction fixtures remain open. The new GDScript fixtures are authored/read back but NOT RUN; Godot 4.8 parser/import/runtime validation remains NOT RUN.
+
+## WorldSession aggregate ownership checkpoint — 2026-12-24
+
+Added `P2WorldSession`, a validated aggregate owning the macro model and the matching `P2WorldPersistence` store. It can be created only from a macro model passing canonical validation, or restored from a valid integrity-checked world snapshot. The aggregate validates world ID and macro hash agreement and delegates canonical snapshot capture to its persistence store.
+
+`WorldSessionCoordinator` now retains one active WorldSession aggregate, with explicit create/attach/get/clear operations. Snapshot capture remains QUIESCING-only; restore preparation remains PREPARING-only; publication remains COMMITTING-only; rollback restores the exact prior aggregate reference. SaveManager's schema-v7 P2 snapshot path now flows through this aggregate rather than exposing a bare persistence store as the session owner.
+
+The main-scene startup path is not yet connected: no authoritative production world seed/catalog creation source is present, and fixture values are not used as a runtime fallback. GDScript fixtures were updated/read back but NOT RUN; Godot 4.8 parser/import/runtime NOT RUN.
