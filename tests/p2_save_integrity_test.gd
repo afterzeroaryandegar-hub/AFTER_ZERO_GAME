@@ -31,6 +31,11 @@ func _run() -> void:
 	var decoded: Variant = SaveManager._decode_save_artifact(serialized)
 	_check(decoded == payload, "Verified envelope round-trips the exact canonical payload")
 
+	_check(SaveManager._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
+	var extra_field: Dictionary = envelope.duplicate(true)
+	extra_field["unexpected"] = true
+	_check(SaveManager._decode_save_artifact(JSON.stringify(extra_field)) == null, "Unknown envelope fields are rejected")
+
 	var changed_record: Dictionary = envelope.duplicate(true)
 	changed_record["record_bytes"] = str(changed_record["record_bytes"]) + " "
 	_check(SaveManager._decode_save_artifact(JSON.stringify(changed_record)) == null, "Record byte tampering is rejected")
