@@ -14,7 +14,7 @@ func set_health(value: float) -> void:
 	current_health = clampf(value, 0.0, MAX_HEALTH)
 	if not is_equal_approx(previous, current_health):
 		health_changed.emit(current_health, current_health - previous, &"restore")
-	if current_health <= 0.0:
+	if previous > 0.0 and current_health <= 0.0:
 		player_died.emit()
 
 
@@ -56,6 +56,6 @@ func restore(value: float) -> bool:
 	_applied_event_ids.clear()
 	current_health = value
 	health_changed.emit(current_health, 0.0, &"restore")
-	if current_health <= 0.0:
+	if previous > 0.0 and current_health <= 0.0:
 		player_died.emit()
 	return true
