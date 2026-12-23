@@ -596,3 +596,17 @@ Implemented after the previous status snapshot:
 - These are source-level test additions only. The smoke suite has **187 assertions** after this change; the P1 foundation suite remains **109 assertions**. Neither suite has been executed because Godot 4.8 is unavailable in the current environment.
 
 - Follow-up refinement: the smoke persistence fixture now saves an **active** unresolved infection case (two bites) and asserts both its active stage and exact treatment-deadline timestamp after load. Smoke suite count is now **188 assertions**; P1 foundation remains **109**. Both remain NOT RUN.
+
+
+---
+
+## P1-F integration audit update — 2026-12-23
+
+- Re-audited the Save v5 validation/restore path, injury/infection/treatment state ownership, persistence records, and cross-system treatment references.
+- Tightened SaveManager cross-reference validation in both directions: an active injury treatment must reference an existing injury marked `under_treatment`, and every injury marked `under_treatment` must have an active treatment record. Orphan treatment states are rejected before restore.
+- Tightened TreatmentSystem snapshot validation to reject more than one active treatment targeting the same injury or infection case.
+- Added smoke regressions for an injury incorrectly marked `under_treatment` without a treatment record and for duplicate active treatments targeting one injury. The existing orphan active-treatment regression remains intact.
+- Current authored test counts: **190 smoke assertions** and **109 P1 foundation assertions**. These are source-level assertion counts only; both suites remain **NOT RUN**.
+- Read-back verification completed for the three changed source/test files. Current branch head after these source/test commits: `9c548fe5a8bedabdea40fd2c54734efa10784e7d`.
+- No workflow run exists for this head on either `pull_request` or `push`; no workflow-dispatch action is available through the connected GitHub tools. The local execution environment has no `godot` or `godot4` binary.
+- **P1 remains IN PROGRESS / NOT COMPLETE.** Static integration coverage has improved, but Godot 4.8 parser/import, main-scene execution, both test suites, Save/Load runtime, Windows export and performance/stability remain **NOT RUN / NOT VERIFIED**. P0 remains OPEN / ENVIRONMENT-BLOCKED and is not being worked ahead of P1.
