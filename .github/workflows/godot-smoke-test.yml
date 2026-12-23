@@ -9,6 +9,7 @@ on:
       - "scenes/**"
       - "scripts/**"
       - "tests/**"
+      - "docs/P2_A_EXIT_REVIEW.md"
   pull_request:
     branches: [main]
     paths:
