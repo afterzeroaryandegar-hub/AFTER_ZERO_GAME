@@ -191,3 +191,8 @@ The Python macro reference now validates canonical authored-catalog hashes, requ
 ## P2-B GDScript macro generator checkpoint — 2026-12-24
 
 Added a pure-data GDScript macro graph generator and canonical snapshot codec in `scripts/p2_macro_world.gd`, consuming the shared `P2SeedRng` API. Added 16 GDScript assertions in `tests/p2_macro_world_test.gd`. The source-level implementation covers canonical authored-catalog hashing, required district anchors, deterministic road topology, stable edge/constraint identities, hard/soft route handling, adjacency/geometry/provenance validation and strict snapshot restore. The fixture coordinates are abstract only. The new GDScript tests have NOT RUN; GDScript/Python byte parity, secondary street/parcel authoring, landmark catalog, Godot scene/navigation integration and performance remain open. P2-B remains IN PROGRESS.
+
+
+### Extended direct-signal source scan — 2026-12-24
+
+After adding the P2 macro/chunk/persistence GDScript modules, the full scripts/ directory was fetched from the project branch and scanned in two batches: 27 GDScript files, zero direct .emit(...) or emit_signal(...) call sites. The Python guard/test remains authored but not executed.
