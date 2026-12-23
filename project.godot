@@ -18,6 +18,7 @@ SurvivalState="*res://scripts/survival_state.gd"
 InjurySystem="*res://scripts/injury_system.gd"
 EncounterCoordinator="*res://scripts/encounter_coordinator.gd"
 ZombieInfectionSystem="*res://scripts/zombie_infection_system.gd"
+TreatmentSystem="*res://scripts/treatment_system.gd"
 SessionController="*res://scripts/session_controller.gd"
 SaveManager="*res://scripts/save_manager.gd"
 
