@@ -123,6 +123,6 @@ Maximum object references concentrated in a single chunk were 15, 22, 20, 32, 51
 
 ### Automated verification
 
-The 11 committed-fixture unit tests were run in a local Python environment and passed. Coverage includes negative-coordinate floor mapping, exact half-open rectangle ownership, cross-boundary rectangles, segment interval coverage, grid-line ownership, deterministic fixture identity, density-profile isolation, signed-world coverage, candidate sweep stability and invalid-dimension rejection.
+The 12 committed-fixture unit tests were run in a local Python environment and passed. Coverage includes negative-coordinate floor mapping, exact half-open rectangle ownership, cross-boundary rectangles, segment interval coverage, grid-line ownership, deterministic fixture identity, density-profile isolation, signed-world coverage, candidate sweep stability, road-network connectivity and invalid-dimension rejection.
 
 This is engine-independent Python evidence only. It does not certify GDScript parity, actual road-graph topology in Godot, geometric mesh clipping, Navigation seam behavior, threaded execution or runtime performance. DB-04 remains OPEN and no candidate is approved.
