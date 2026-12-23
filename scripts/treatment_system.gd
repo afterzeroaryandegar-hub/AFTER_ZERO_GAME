@@ -172,6 +172,36 @@ func is_valid_snapshot(data: Variant) -> bool:
 	return true
 
 
+func is_valid_treatments(records: Variant) -> bool:
+	return is_valid_snapshot({
+		"facility_level": facility_level,
+		"doctor_present": doctor_present,
+		"treatments": records
+	})
+
+
+func restore_treatments(records: Variant) -> bool:
+	if not is_valid_treatments(records):
+		return false
+	treatments = records.duplicate(true)
+	return true
+
+
+func is_valid_medical_state(data: Variant) -> bool:
+	if not (data is Dictionary):
+		return false
+	var level: Variant = data.get("facility_level", null)
+	return typeof(level) == TYPE_INT and int(level) >= 0 and int(level) <= 2 and typeof(data.get("doctor_present", null)) == TYPE_BOOL
+
+
+func restore_medical_state(data: Variant) -> bool:
+	if not is_valid_medical_state(data):
+		return false
+	facility_level = int(data["facility_level"])
+	doctor_present = bool(data["doctor_present"])
+	return true
+
+
 func reset() -> void:
 	facility_level = 0
 	doctor_present = false
