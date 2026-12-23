@@ -151,6 +151,7 @@ func expose_to_contaminated_water(event_id: String) -> bool:
 func end_contaminated_water_exposure() -> void:
 	if not general_illness.is_empty():
 		general_illness["contamination_active"] = false
+		state_changed.emit()
 
 
 func begin_general_illness_recovery(clean_water_available: bool, resting: bool) -> bool:
@@ -308,6 +309,8 @@ func _on_simulation_step(step_usec: int) -> void:
 		sleep_elapsed_usec = mini(8 * HOUR_USEC, sleep_elapsed_usec + step_usec)
 		var deficit: float = 100.0 - sleep_fatigue_at_start
 		fatigue = minf(100.0, sleep_fatigue_at_start + deficit * float(sleep_elapsed_usec) / float(8 * HOUR_USEC))
+		if sleep_elapsed_usec >= 8 * HOUR_USEC:
+			end_rest()
 	elif is_resting:
 		fatigue = minf(100.0, fatigue + 10.0 * hours)
 	else:
