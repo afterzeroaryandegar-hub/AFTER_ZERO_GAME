@@ -188,3 +188,10 @@ DB-12/DB-13 framework contracts are documented in `docs/P2_DISTANT_SIMULATION_CO
 ## DB-16 decision request prepared — 2026-12-23
 
 `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` compares fully procedural, hybrid authored-anchor/procedural-graph, and authored-macro/procedural-detail options. The hybrid option is recommended but not approved. DB-16 requires product-owner approval before P2-B implementation. DB-17 numeric scale/density will be decided after comparative macro samples and traversal/readability/performance evidence.
+
+
+## DB-16 product approval — 2026-12-23
+
+- Product owner approved Option B for the macro authoring/procedural split: authored district/landmark anchors, protected route constraints and macro composition rules, with deterministic seed-driven connecting road graph, secondary streets, parcel structure and local detail.
+- DB-16 is APPROVED; P2-B macro-world implementation is authorized within this boundary.
+- This approval does not set numeric city footprint, district density, chunk dimensions, road widths, block sizes, building counts or final art catalog. DB-17 remains deferred until comparable P2-B/G samples provide traversal, readability, generation and memory evidence.
