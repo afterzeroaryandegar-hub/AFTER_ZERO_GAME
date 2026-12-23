@@ -345,6 +345,12 @@ func _run_tests() -> void:
 		_check(int(migrated_v1["version"]) == 5 and bool(save_manager.call("_is_compatible_payload", migrated_v1)), "v1 migration reaches a valid v5 payload")
 		_check(int(migrated_v1["simulation_time_usec"]) == 0 and int(migrated_v1["simulation_step_remainder_usec"]) == 0, "Legacy migration resets simulation time and remainder")
 		_check(migrated_v1["inventory"].is_empty() and int(migrated_v1["safehouse_level"]) == 0, "v1 migration adds deterministic defaults without losing legacy fields")
+		var migrated_v2: Dictionary = save_manager.call("_migrate_to_v5", legacy_v2)
+		_check(bool(save_manager.call("_is_compatible_payload", migrated_v2)), "v2 migration produces a valid v5 payload")
+		_check(int(migrated_v2["inventory"]["food"]) == 1 and migrated_v2["searched_containers"].is_empty(), "v2 migration preserves inventory and searched-container state")
+		var migrated_v3: Dictionary = save_manager.call("_migrate_to_v5", legacy_v3)
+		_check(bool(save_manager.call("_is_compatible_payload", migrated_v3)), "v3 migration produces a valid v5 payload")
+		_check(migrated_v3["collected_pickups"].is_empty(), "v3 migration adds collected-pickup defaults without losing earlier data")
 		var migrated_v4: Dictionary = save_manager.call("_migrate_to_v5", valid_v4)
 		_check(bool(save_manager.call("_is_compatible_payload", migrated_v4)), "v4 migration produces a fully valid v5 payload")
 		_check(int(migrated_v4["zombies"]["zombie_01"]["health"]) == 70, "v4 migration preserves existing zombie state")
@@ -352,6 +358,12 @@ func _run_tests() -> void:
 		var invalid_v5: Dictionary = migrated_v4.duplicate(true)
 		invalid_v5["simulation_step_remainder_usec"] = 1_000_000
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v5)), "Save schema v5 rejects out-of-range fixed-step remainder")
+		var invalid_p1_v5: Dictionary = migrated_v4.duplicate(true)
+		invalid_p1_v5["p1_survival"]["fatigue"] = 101.0
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_p1_v5)), "Save schema v5 rejects invalid P1 survival state")
+		var orphan_treatment_v5: Dictionary = migrated_v4.duplicate(true)
+		orphan_treatment_v5["p1_treatments"] = [{"id": "orphan", "target_type": "injury", "target_id": "missing", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}]
+		_check(not bool(save_manager.call("_is_compatible_payload", orphan_treatment_v5)), "Save schema v5 rejects active treatments without a matching injury case")
 		var invalid_v4 := valid_v4.duplicate(true)
 		invalid_v4["zombies"]["zombie_01"]["health"] = 200
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v4)), "Save schema version 4 rejects invalid zombie health")
