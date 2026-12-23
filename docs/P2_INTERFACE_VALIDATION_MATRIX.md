@@ -217,3 +217,8 @@ The engine-independent reference now checks catalog-hash integrity, fail-closed 
 ## P2-B GDScript macro implementation and tests — 2026-12-24
 
 Added `scripts/p2_macro_world.gd` and `tests/p2_macro_world_test.gd` (16 assertions). Source covers seed-stream use, canonical authored catalog hash, directional district anchors, hard/soft route handling, stable graph IDs, symmetric adjacency, endpoint geometry, provenance and macro snapshot codec. Tests cover determinism, seed variation, hard conflict, soft alternate path, insertion-order invariance and snapshot corruption. The test script is authored/read back but NOT RUN. GDScript/Python parity, local streets/parcels, landmarks, Godot Navigation/scene integration and performance remain open.
+
+
+## P2-D world store and dirty-chunk fixtures — 2026-12-24
+
+Added Python WorldPersistenceStore and GDScript P2WorldPersistence for aggregate world snapshots, expected world/macro identity validation, chunk descriptor/delta restore, world-level entity registry inclusion and derived spatial-index rebuild. Dirty chunks now block unload and application snapshot until revision-CAS delta commit. Python chunk/world suite has 33 methods; GDScript test file has 46 assertions. They are authored/read back but NOT RUN.
