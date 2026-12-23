@@ -519,7 +519,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	var inventory_entry := {
 		"record_type": "session_snapshot",
 		"stable_record_key": "active_session",
-		"schema_version": record_schema_version,
+		"schema_version": int(parsed["record_schema_version"]),
 		"byte_length": record_bytes.size(),
 		"revision": 0,
 		"sha256": record_hash
@@ -555,7 +555,7 @@ func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 	var inventory_entry := {
 		"record_type": "session_snapshot",
 		"stable_record_key": "active_session",
-		"schema_version": SAVE_VERSION,
+		"schema_version": record_schema_version,
 		"byte_length": record_bytes.size(),
 		"revision": 0,
 		"sha256": record_hash
