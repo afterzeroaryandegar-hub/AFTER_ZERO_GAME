@@ -162,7 +162,9 @@ func end_contaminated_water_exposure() -> void:
 func begin_general_illness_recovery(clean_water_available: bool, resting: bool) -> bool:
 	if general_illness.is_empty() or bool(general_illness.get("contamination_active", false)):
 		return false
-	if not clean_water_available or not resting:
+	if not clean_water_available or not resting or not is_resting:
+		return false
+	if bool(general_illness.get("recovery_started", false)):
 		return false
 	if str(general_illness.get("severity", "none")) == "recovered":
 		return false
