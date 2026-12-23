@@ -133,7 +133,7 @@ Additional mandatory event fixtures EVT-001 through EVT-014 are defined in the e
 
 ## 7. Decision and benchmark evidence register
 
-Open P2 technical/product choices are tracked in `docs/P2_DECISION_BENCHMARK_REGISTER.md` (DB-01 through DB-20). All remain OPEN. The register specifies alternatives, measurement evidence, ownership and phase gates. No chunk size, seed encoding/RNG, city footprint, persistence layout, load radius, concurrency cap or distant cadence is approved by implication.
+P2 technical/product choices are tracked in `docs/P2_DECISION_BENCHMARK_REGISTER.md` (DB-01 through DB-20). DB-08 and DB-14 are closed at the logical contract level only; their implementation/physical-storage acceptance remains open. Other decisions retain their recorded OPEN status. The register specifies alternatives, measurement evidence, ownership and phase gates. No chunk size, seed encoding/RNG, city footprint, persistence layout, load radius, concurrency cap or distant cadence is approved by implication.
 
 ## 8. P2-A closure checklist update
 
@@ -148,3 +148,8 @@ See `docs/P2_SAVE_RESTORE_BOUNDARY_AUDIT.md` for the source-verified P1 save/res
 ## Restore coordinator fixtures — 2026-12-23
 
 The staged restore and snapshot coordinator contract is detailed in `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`, including RC-001..RC-014. These fixtures complement the SR/VC matrices; they are required future automated tests and are not reported as executed.
+
+
+## Entity ownership and event durability fixtures — 2026-12-23
+
+The selected canonical entity registry, derived chunk spatial indexes, movement commit and producer-outbox/consumer-inbox transaction boundaries are specified in `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`. Required EO-001..EO-016 fixtures supplement the event EVT and restore RC/SR fixture sets. None are claimed executed.
