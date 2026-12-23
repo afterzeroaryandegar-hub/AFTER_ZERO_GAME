@@ -274,3 +274,11 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 - P2-B now includes a hardened Python reference, canonical macro snapshot codec, actual geometric clipping/seam reference fixtures, a pure-data GDScript macro generator and a 16-assertion GDScript test script. Python reference suite now has 19 test methods. Neither updated Python suite nor new GDScript tests were executed in this turn.
 - P2-B remains IN PROGRESS: exact GDScript/Python parity, full secondary-street/parcel templates, landmark catalog, parallel equivalence, Godot scene/navigation and performance remain open.
 - P2-D is the next architecture-sequenced foundation before P2-C expansion. DB-17 city footprint/density and DB-04 physical chunk dimensions remain open; no numeric production choices are inferred from abstract fixture coordinates.
+
+
+## P2-D chunk foundation progress — 2026-12-24
+
+- Added P2_D_CHUNK_FOUNDATION_CONTRACT.md to reconcile chunk descriptors/deltas with world-level dynamic entity ownership and document lifecycle safety.
+- Added Python reference module and 25 test methods for signed chunk keys, clipped deterministic descriptors, seam connectors, sparse deltas, integrity/revision CAS, entity registry/index movement and lifecycle tokens.
+- Added GDScript counterparts scripts/p2_chunk_world.gd and scripts/p2_chunk_lifecycle.gd plus 30 assertion fixtures in tests/p2_chunk_world_test.gd.
+- Source writes/read-backs verified. The new Python and GDScript suites were NOT RUN. Physical chunk dimensions, persistence layout, Navigation/SceneTree integration and performance budgets remain unselected/unverified.
