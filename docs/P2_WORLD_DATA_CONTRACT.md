@@ -123,19 +123,13 @@ Mutation records must be data-only. A record must not serialize a live Node, Res
 
 Unknown required mutation types or unsupported state versions must fail validation or enter an explicit migration. Unknown optional presentation-only fields may be ignored only if the schema explicitly marks them optional.
 
-## 6. Persistent entity identity and chunk ownership
+## 6. Persistent entity identity and ownership
 
-Every persistent entity has:
+Every persistent dynamic entity has one stable world-scoped `entity_id`, type/schema version, monotonic state revision, explicit lifecycle state, origin provenance where applicable, canonical world position and data-only payload. The world-level entity registry is the sole authority for canonical mutable entity state.
 
-- `persistent_id`: stable unique world-scoped ID;
-- `archetype_id`: stable catalog ID;
-- `state_schema_version`: version for its mutable payload;
-- `owner_chunk_key`: exactly one authoritative chunk owner;
-- `origin_key`: deterministic generation origin or spawn event identity;
-- `state_payload`: only mutable consequential state;
-- `last_changed_sim_usec`: authoritative simulation time of last committed change.
+Chunks are spatial partitions only. They may maintain derived spatial index references containing entity ID and observed state revision; they do not own canonical copies of moving entities. Chunk unload cannot delete canonical entities. Crossing a chunk boundary updates the canonical registry record and derived spatial-index generation in one coordinator snapshot transaction. Indexes are rebuilt from the registry and stale revisions are rejected/rebuilt.
 
-An entity crossing a chunk boundary must transfer ownership through one atomic logical operation: capture state, update owner key, remove old ownership, add new ownership, then commit. Never persist duplicate authoritative copies in both chunks. Whether moving entities are stored by origin chunk, current chunk, or a separate entity partition is an implementation choice requiring prototype evidence; the single-owner invariant is mandatory.
+The detailed record schema, movement transaction, spawn/despawn semantics and EO-001..EO-016 fixtures are specified in `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`. This closes DB-08 at the logical architecture level; physical registry placement and performance remain open under DB-09/DB-11.
 
 ## 7. World event record
 
@@ -220,3 +214,8 @@ See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compa
 ## Deterministic generation conformance reference — 2026-12-23
 
 See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
+
+
+## Entity registry ownership reference — 2026-12-23
+
+See `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` for the selected world-level canonical entity registry, chunk-derived spatial indexes, cross-chunk movement transaction, restore requirements and EO-001..EO-016 fixtures. Chunk ownership of dynamic entities is no longer the logical persistence model. Physical storage remains benchmark-dependent.
