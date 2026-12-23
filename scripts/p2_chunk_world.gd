@@ -174,6 +174,8 @@ static func validate_chunk_delta(delta: Dictionary) -> Dictionary:
 		return _failure("INVALID_CHUNK_DELTA_REVISION")
 	if typeof(delta.get("last_simulation_time_usec", null)) != TYPE_INT or int(delta["last_simulation_time_usec"]) < 0:
 		return _failure("INVALID_CHUNK_DELTA_TIME")
+	if not (delta.get("mutations", null) is Array) or not (delta.get("entity_records", null) is Array) or not (delta.get("tombstones", null) is Array):
+		return _failure("INVALID_CHUNK_DELTA_COLLECTIONS")
 	var mutation_ids: Array = []
 	for mutation in delta.get("mutations", []):
 		var mutation_id: String = str(mutation.get("mutation_id", ""))
