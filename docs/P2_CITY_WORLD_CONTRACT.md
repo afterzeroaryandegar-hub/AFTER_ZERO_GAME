@@ -141,3 +141,26 @@ Source edits or static inspection alone do not satisfy runtime acceptance.
 - `docs/P1_STATE_CLOCK_CONTRACT.md`
 - `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`
 - `تصمیم های نهایی.md`: DEC-011, DEC-012, DEC-013
+
+
+## 10. P2-A source audit — 2026-12-23
+
+This is a static repository inspection only. Godot 4.8 import, parser, scene launch, runtime, and performance tests have not been executed; no runtime pass is claimed.
+
+### Existing world representation
+- `scenes/main.tscn` instantiates `scenes/neighborhood_blockout.tscn` and also contains a fixed 40×40 ground plane. The current environment is a bounded authored 3D blockout, not a generated city.
+- `scenes/neighborhood_blockout.tscn` contains static 3D road/sidewalk/building/prop geometry. It has no district data model, seed input, world generator, chunk coordinate system, or chunk lifecycle controller.
+- The current project tree contains no P2 city generator, chunk streamer, world-region persistence registry, or P2-specific automated test suite.
+- The existing blockout is a visual/scene reference for the current 3D project; it is not evidence that the approved three-district P2 sample is complete.
+
+### Time and persistence integration
+- `scripts/simulation_clock.gd` is the current authoritative fixed-step clock source (1-second simulation steps; normal/sleep-rest rates are already represented in source). P2 day/night and event scheduling must consume this clock rather than introduce a second gameplay clock. Runtime behavior remains unverified.
+- `scripts/save_manager.gd` currently writes schema version 5 and captures P1/player/MVP entity state. It has no explicit world seed, generator/content version, chunk manifest, or chunk-state payload. P2 therefore requires a designed world-save extension and explicit migration/compatibility tests; do not assume or silently assign the next schema number before contract review.
+- `scripts/world_climate_controller.gd` samples a fixed scene-exported ambient temperature for the player. It is not a day/night cycle or world weather/event simulation.
+
+### P2-A findings and disposition
+- Current foundation is suitable only as a bounded 3D scene baseline; it does not yet provide the data-driven or streaming architecture required by P2.
+- Keep generated world data independent of scene-node lifetime. A world/chunk data model and stable deterministic identity layer must be designed before implementing streaming.
+- First technical prototype should prove deterministic macro-layout and connectivity on the three-district sample before adding high-volume props, interiors, or large-scale population.
+- Benchmark the minimum target and mainstream target using representative scenes before fixing city footprint, chunk dimensions, load radii, or procedural density.
+- P2-A remains **IN PROGRESS**. These findings are static source observations, not Godot validation results.
