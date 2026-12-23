@@ -133,3 +133,10 @@ Do not bump the save schema or choose a physical world storage layout as part of
 This contract closes the logical ownership and observable snapshot/restore barrier design for DB-18. It narrows DB-09/DB-14 to physical persistence implementation and benchmarks; it does not select those layouts. It also narrows DB-20 failure semantics to preserve-and-block rather than silent reset, while user-facing wording and destructive reset UX remain product decisions.
 
 P2-A remains open until this contract is reconciled with implementation constraints and the required automated fixtures are executable. Godot 4.8 runtime validation is not claimed by this document.
+
+
+## Implementation checkpoint — 2026-12-23
+
+An initial Godot-side lifecycle barrier now exists in `scripts/world_session_coordinator.gd` and is registered as an autoload. It issues monotonic restore generations, gates player physics/input while a restore is active, owns clock pause/resume for the restore attempt, and enforces the declared stage order. `SaveManager.load_game` now validates the normalized candidate before entering the barrier and applies the P1 restore synchronously; the deferred world mutation has been removed. Player startup waits one process frame so sibling world nodes have completed `_ready` and registered their groups before world records are applied.
+
+**Limitations — not yet a transactional restore implementation:** the current participant commits still mutate live authorities sequentially. Although the same validators are run before commit and the path is synchronous, there is no retained prior-state snapshot/reverse rollback if an unexpected commit invariant fails. The coordinator currently restores the prior clock-enabled flag on abort, but it does not yet restore already-mutated participant state. The participant validate/prepare/commit protocol, rollback fault injection, event-dispatch barrier, and coherent save snapshot boundary remain unimplemented. This checkpoint is integration progress only; RC-001..RC-014 are not claimed as executed, and P2-A remains open.
