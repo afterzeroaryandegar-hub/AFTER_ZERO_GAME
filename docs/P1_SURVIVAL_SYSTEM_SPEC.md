@@ -349,3 +349,5 @@ No Godot 4.8 execution has been performed. Parser/import, main scene, automated 
 - Smoke test explicitly checks the approved physical bite default (`minor / other`) on the independent injury records.
 - The v5 persistence round-trip now includes an unresolved suspicious zombie-infection case, not only survival, injury, treatment and medical-support state.
 - Current source counts: P1 foundation 109 assertions; smoke suite 187 assertions. Both remain NOT RUN pending a real Godot 4.8 runtime execution.
+
+- Follow-up refinement: infection persistence coverage now round-trips an active case and verifies its exact active-treatment deadline timestamp. Smoke suite: **188 assertions**; P1 foundation: **109 assertions**; both NOT RUN.
