@@ -337,20 +337,18 @@ func _advance_need_damage(step_usec: int) -> void:
 
 
 func _advance_environment(step_usec: int) -> void:
-	if not has_environment_sample:
-		return
 	var hourly_rate: float = 0.0
-	if ambient_temperature_c >= 1.0 and ambient_temperature_c <= 4.0:
+	if has_environment_sample and ambient_temperature_c >= 1.0 and ambient_temperature_c <= 4.0:
 		hourly_rate = 1.0
-	elif ambient_temperature_c <= 0.0 and ambient_temperature_c >= -10.0:
+	elif has_environment_sample and ambient_temperature_c <= 0.0 and ambient_temperature_c >= -10.0:
 		hourly_rate = 2.0
-	elif ambient_temperature_c < -10.0:
+	elif has_environment_sample and ambient_temperature_c < -10.0:
 		hourly_rate = 3.0
-	elif ambient_temperature_c >= 31.0 and ambient_temperature_c <= 35.0:
+	elif has_environment_sample and ambient_temperature_c >= 31.0 and ambient_temperature_c <= 35.0:
 		hourly_rate = 1.0
-	elif ambient_temperature_c > 35.0 and ambient_temperature_c <= 40.0:
+	elif has_environment_sample and ambient_temperature_c > 35.0 and ambient_temperature_c <= 40.0:
 		hourly_rate = 2.0
-	elif ambient_temperature_c > 40.0:
+	elif has_environment_sample and ambient_temperature_c > 40.0:
 		hourly_rate = 3.0
 
 	if hourly_rate > 0.0:
@@ -367,7 +365,7 @@ func _advance_environment(step_usec: int) -> void:
 		if wetness_exposure:
 			hourly_rate *= 1.25
 		environmental_exposure_index = minf(100.0, environmental_exposure_index + hourly_rate * float(step_usec) / float(HOUR_USEC))
-	elif safe_environment:
+	elif has_environment_sample and safe_environment:
 		var recovery_rate: float = 3.0 if shelter_protection and suitable_shelter_conditions else 2.0
 		environmental_exposure_index = maxf(0.0, environmental_exposure_index - recovery_rate * float(step_usec) / float(HOUR_USEC))
 
