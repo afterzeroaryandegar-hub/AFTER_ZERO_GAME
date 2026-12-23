@@ -130,3 +130,10 @@ Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca
 DB-16 Option B is approved. P2-B is no longer NOT STARTED: its first engine-independent reference implementation has been added in `tools/validation/p2_macro_world.py`, with 16 reference-level unittest cases in `tools/validation/test_p2_macro_world.py` mapped to MAC-001..MAC-016. The prototype covers canonical model records, named RNG initialization, deterministic abstract road connectivity, seed-dependent route geometry, hard-constraint failure and model hashing.
 
 This does not satisfy P2-A exit gates and does not constitute the production Godot generator. Chunk clipping/seam ownership, actual parallel equivalence, scene/navigation integration, secondary streets/parcels and runtime/performance acceptance remain unimplemented or unverified. P2-B: IN PROGRESS (reference prototype stage). P2-A: IN PROGRESS.
+
+
+## Implementation checkpoint — 2026-12-23
+
+Added and registered `WorldSessionCoordinator`; restore now passes through an explicit generation-scoped lifecycle barrier, player physics/input is gated during restore, and P1 world restoration is synchronous rather than deferred. Startup waits for sibling scene nodes to finish readiness before applying world-group state. The normalized save candidate is validated before live mutation.
+
+This is **not** P2-A exit evidence. The current commit phase does not yet retain and reinstate prior participant state on an unexpected mid-commit failure; true prepare/commit rollback, event-dispatch gating, coherent save snapshots, participant fault injection, and Godot 4.8 runtime validation remain open. No runtime tests are claimed. 
