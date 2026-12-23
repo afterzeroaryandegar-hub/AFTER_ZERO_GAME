@@ -1,5 +1,5 @@
 extends Node
-## Versioned offline save with v1-v5 migration, complete P1 snapshots and atomic replacement.
+## Versioned offline save with v1-v5 migration, canonical v6 integrity envelope and atomic replacement.
 
 const SAVE_VERSION: int = 6
 const SAVE_PATH: String = "user://after_zero_save.json"
