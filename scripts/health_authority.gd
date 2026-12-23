@@ -77,6 +77,43 @@ func get_estimated_time_to_zero_hours() -> float:
 	return current_health / rate
 
 
+func snapshot() -> Dictionary:
+	return {
+		"current_health": current_health,
+		"applied_event_ids": _applied_event_ids.duplicate(true),
+		"last_periodic_event_usec": _last_periodic_event_usec.duplicate(true)
+	}
+
+
+func restore_snapshot(data: Variant) -> bool:
+	if not is_valid_snapshot(data):
+		return false
+	current_health = float(data["current_health"])
+	_applied_event_ids = data["applied_event_ids"].duplicate(true)
+	_last_periodic_event_usec = data["last_periodic_event_usec"].duplicate(true)
+	health_changed.emit(current_health, 0.0, &"restore_snapshot")
+	return true
+
+
+func is_valid_snapshot(data: Variant) -> bool:
+	if not (data is Dictionary):
+		return false
+	var health: Variant = data.get("current_health", null)
+	if typeof(health) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(health)) or float(health) < 0.0 or float(health) > MAX_HEALTH:
+		return false
+	for key in ["applied_event_ids", "last_periodic_event_usec"]:
+		if not (data.get(key, null) is Dictionary):
+			return false
+	for event_id in data["applied_event_ids"].keys():
+		if String(event_id).is_empty() or typeof(data["applied_event_ids"][event_id]) != TYPE_BOOL or not bool(data["applied_event_ids"][event_id]):
+			return false
+	for source_id in data["last_periodic_event_usec"].keys():
+		var timestamp: Variant = data["last_periodic_event_usec"][source_id]
+		if String(source_id).is_empty() or typeof(timestamp) != TYPE_INT or int(timestamp) < 0:
+			return false
+	return true
+
+
 func reset() -> void:
 	current_health = MAX_HEALTH
 	_applied_event_ids.clear()
