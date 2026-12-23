@@ -418,8 +418,10 @@ class WorldPersistenceStore:
             raise ChunkValidationError("UNCOMMITTED_CHUNK_MUTATIONS", tuple(self.dirty_chunks))
         for descriptor in self.descriptors.values():
             validate_chunk_descriptor(descriptor)
-        for delta in self.deltas.values():
+        for identity, delta in self.deltas.items():
             validate_chunk_delta(delta)
+            if identity not in self.descriptors or identity != self._identity(ChunkKey(**delta["chunk_key"])):
+                raise ChunkValidationError("ORPHAN_OR_MISMATCHED_CHUNK_DELTA", (identity,))
         validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
         base = {
@@ -459,14 +461,22 @@ class WorldPersistenceStore:
         if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
         store = cls(str(envelope["world_id"]), macro_model)
-        for descriptor in envelope.get("chunk_descriptors", []):
+        descriptor_records = envelope.get("chunk_descriptors", [])
+        delta_records = envelope.get("chunk_deltas", [])
+        if not isinstance(descriptor_records, list) or not isinstance(delta_records, list):
+            raise ChunkValidationError("INVALID_WORLD_CHUNK_COLLECTIONS")
+        descriptor_order = [f"{item['chunk_key']['x']},{item['chunk_key']['z']}" for item in descriptor_records]
+        delta_order = [f"{item['chunk_key']['x']},{item['chunk_key']['z']}" for item in delta_records]
+        if descriptor_order != sorted(set(descriptor_order)) or delta_order != sorted(set(delta_order)):
+            raise ChunkValidationError("NONCANONICAL_WORLD_CHUNK_ORDER")
+        for descriptor in descriptor_records:
             validate_chunk_descriptor(descriptor)
             key = descriptor["chunk_key"]
             identity = f"{key['x']},{key['z']}"
             if identity in store.descriptors or descriptor["macro_model_hash"] != macro_model.canonical_model_hash:
                 raise ChunkValidationError("DUPLICATE_OR_INCOMPATIBLE_CHUNK_DESCRIPTOR", (identity,))
             store.descriptors[identity] = deepcopy(descriptor)
-        for delta in envelope.get("chunk_deltas", []):
+        for delta in delta_records:
             validate_chunk_delta(delta)
             key = delta["chunk_key"]
             identity = f"{key['x']},{key['z']}"
