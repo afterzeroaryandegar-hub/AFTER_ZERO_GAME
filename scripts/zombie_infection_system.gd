@@ -126,19 +126,42 @@ func is_valid_snapshot(data: Variant) -> bool:
 		return false
 	if typeof(current.get("bite_count", null)) != TYPE_INT or int(current["bite_count"]) < 1:
 		return false
-	if str(current.get("stage", "")) not in ["suspicious", "active", "critical"]:
+	var bite_count: int = int(current["bite_count"])
+	var stage: String = str(current.get("stage", ""))
+	if stage not in ["suspicious", "active", "critical"]:
+		return false
+	if bite_count > data["seen_bite_event_ids"].size():
+		return false
+	if (stage == "suspicious" and bite_count != 1) or (stage == "active" and bite_count not in [2, 3, 4]) or (stage == "critical" and bite_count < 5):
 		return false
 	for key in ["active_started_at_usec", "active_deadline_usec", "critical_started_at_usec", "critical_deadline_usec", "last_encounter_id"]:
 		if typeof(current.get(key, null)) != TYPE_INT or int(current[key]) < 0:
 			return false
 	if typeof(current.get("expired", null)) != TYPE_BOOL:
 		return false
+	var active_started: int = int(current["active_started_at_usec"])
+	var active_deadline: int = int(current["active_deadline_usec"])
+	var critical_started: int = int(current["critical_started_at_usec"])
+	var critical_deadline: int = int(current["critical_deadline_usec"])
+	if stage == "suspicious":
+		if active_started != 0 or active_deadline != 0 or critical_started != 0 or critical_deadline != 0 or bool(current["expired"]):
+			return false
+	elif stage == "active":
+		if active_deadline != active_started + ACTIVE_WINDOW_USEC or critical_started != 0 or critical_deadline != 0 or bool(current["expired"]):
+			return false
+	elif stage == "critical":
+		if active_deadline != active_started + ACTIVE_WINDOW_USEC or critical_deadline != critical_started + CRITICAL_WINDOW_USEC:
+			return false
 	var warnings: Variant = current.get("warnings", null)
 	if not (warnings is Dictionary):
 		return false
 	for key in _empty_warning_flags().keys():
 		if typeof(warnings.get(key, null)) != TYPE_BOOL:
 			return false
+	if stage in ["active", "critical"] and not bool(warnings["active_start"]):
+		return false
+	if stage == "critical" and not bool(warnings["critical_start"]):
+		return false
 	return true
 
 
