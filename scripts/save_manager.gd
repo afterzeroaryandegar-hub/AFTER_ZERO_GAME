@@ -217,6 +217,8 @@ func load_game(player: Node3D) -> bool:
 	player.set("thirst", float(data["thirst"]))
 	var position_data: Array = data["player_position"]
 	player.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	if _should_inject_commit_failure(&"player_state"):
+		return _rollback_and_fail(generation, prior, player)
 	if not WorldSessionCoordinator.complete_restore(generation):
 		_rollback_restore(generation, prior, player)
 		return false
@@ -295,10 +297,10 @@ func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> vo
 		var p: Array = prior["player_position"]
 		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
 	ok = SimulationClock.restore_snapshot(prior["clock_snapshot"]) and ok
-	ok = WorldSessionCoordinator.complete_rollback(generation, ok, clock_was_enabled) and ok
 	if _test_force_rollback_failure and OS.is_debug_build():
 		_test_force_rollback_failure = false
 		ok = false
+	ok = WorldSessionCoordinator.complete_rollback(generation, ok, clock_was_enabled) and ok
 	if not ok:
 		push_error("SaveManager: restore rollback failed; world remains inactive and clock stays disabled.")
 
