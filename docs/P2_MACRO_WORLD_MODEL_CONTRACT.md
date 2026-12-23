@@ -1,0 +1,162 @@
+# AFTER ZERO — P2 Macro World Model Contract
+
+**Status:** P2-B design baseline — DB-16 Option B approved 2026-12-23; implementation and runtime conformance not yet claimed.  
+**Authority:** `P2_CITY_WORLD_CONTRACT.md`, `P2_ARCHITECTURE_DESIGN.md`, `P2_WORLD_DATA_CONTRACT.md`, `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`, and approved DB-16 decision.
+
+## 1. Approved authoring split
+
+The macro world uses a hybrid authored/procedural model:
+
+- Authored, versioned data supplies a compact set of district and landmark anchors, protected route constraints, and macro composition rules.
+- The generator deterministically constructs the connecting road graph, secondary streets, parcel/block structure, and local macro detail from the world seed.
+- Authored anchors constrain and guide generation; they do not constitute a complete hand-authored city map.
+- Chunk generation later materializes local content from the validated macro model. Chunk boundaries never define district boundaries or independently invent global roads.
+
+This contract does not approve numeric city footprint, district count/density, chunk dimensions, road widths, block sizes, building counts, or a final landmark/art catalog. DB-17 and relevant engineering benchmarks remain open.
+
+## 2. Data ownership and versioning
+
+The macro model is immutable generated base data for a world identity. It contains no live Godot Nodes, Resources, scene paths as identity, runtime object references, or mutable gameplay state.
+
+Required version axes remain independent:
+- `world_seed`: exactly 16 bytes / 32 lowercase hexadecimal characters.
+- `generator_version`: macro and procedural generation semantics.
+- `content_catalog_version`: stable district/landmark/archetype identifiers and authored catalog meaning.
+- `macro_schema_version`: serialized macro-model structure.
+- `rng_derivation_version`: canonical stream derivation semantics.
+
+The authored anchor/constraint catalog must have a stable catalog version and canonical content hash. A catalog change that affects anchor identity, constraints, topology, or generated placement requires an explicit compatibility/version decision; it must not silently reinterpret an existing world's stored macro snapshot.
+
+## 3. Logical model
+
+### 3.1 MacroWorldModel
+
+Required logical fields:
+- `world_id`, `world_seed`, `generator_version`, `content_catalog_version`;
+- `macro_schema_version`, `authored_catalog_version`, `authored_catalog_hash`;
+- `macro_revision`, `coordinate_frame_id`;
+- `districts[]`, `landmark_anchors[]`, `road_nodes[]`, `road_edges[]`;
+- `expansion_anchors[]`, `protected_constraints[]`;
+- `generation_provenance`, `canonical_model_hash`.
+
+All arrays are serialized in canonical stable-ID order. Maps/dictionaries must be canonicalized before hashing or comparison.
+
+### 3.2 Authored district anchor
+
+Each anchor defines:
+- stable `anchor_id` and `district_id`;
+- district family from the approved catalog;
+- world-global X/Z anchor or bounded anchor region;
+- orientation/extent constraints where needed;
+- allowed and forbidden adjacency tags;
+- landmark references and road-access requirements;
+- optional authored placement/shape constraints, not a fully painted street layout.
+
+Anchor positions use the world-global coordinate frame. They are not snapped to chunk boundaries.
+
+### 3.3 Protected route constraint
+
+A constraint defines:
+- stable `constraint_id`;
+- start/end anchor references or a required corridor region;
+- road class/access semantics;
+- allowed corridor/bounds and forbidden regions;
+- connectivity requirement and stable priority;
+- explicit failure policy.
+
+Constraints are hard or soft, never ambiguously both:
+- **Hard:** generation must satisfy the constraint or fail with a typed diagnostic; no silent omission or fallback that changes city identity.
+- **Soft:** generator may choose a deterministic compliant alternative and must record the resolved result/provenance.
+
+No constraint may rely on dictionary iteration order or nondeterministic floating-point tie-breaking.
+
+### 3.4 Generated road graph
+
+- `RoadNode`: stable ID, canonical world X/Z position, node role/tags, connected edge IDs.
+- `RoadEdge`: stable ID, endpoint IDs, road class, direction/access flags, canonical polyline/control-point data, district/constraint references, expansion/continuation flags.
+- Graph topology is global. Chunk-local road geometry is derived by clipping global edges against chunk bounds using one documented half-open boundary convention.
+- Every edge endpoint must resolve; adjacency must be symmetric; duplicate IDs, zero-length invalid edges, dangling references and unapproved crossings fail validation.
+- Major-road identity and geometry must be independent of chunk request order.
+
+### 3.5 Expansion anchors
+
+Southern expansion anchors reserve deterministic continuation interfaces for future world extension. They are stable macro features, not promises of a particular map size or a loaded neighboring region.
+
+## 4. Initial macro composition invariants
+
+The first P2-B validation macro must satisfy:
+1. Residential district anchor(s) occupy the west-side conceptual region.
+2. Commercial district anchor(s) occupy the east-side conceptual region.
+3. Industrial district anchor(s) occupy the north-side conceptual region.
+4. Southern expansion anchors exist and remain available for future exits/expansion.
+5. Required initial districts are connected through the global road graph.
+6. Each required district has valid road access under its authored access constraints.
+7. At least one meaningful alternate route exists between required district pairs when the authored constraints permit it; exact redundancy thresholds are not fixed here.
+8. District and landmark identities remain stable across chunk load order and unrelated subsystem RNG draw-count changes.
+9. Macro topology is reproducible for identical world seed, generator version, authored catalog version/hash and canonical inputs.
+10. Invalid or contradictory hard constraints fail closed with deterministic diagnostics; the generator must not silently drop a required district or route.
+
+The directional layout is conceptual and does not specify distances, footprint, or proportions.
+
+## 5. Deterministic generation stages
+
+1. Validate world identity, version axes and authored catalog hash.
+2. Canonicalize authored anchors, constraints and stable catalog records.
+3. Derive the independent `district_macro` stream using the approved SHA-256/xoshiro128** stream contract.
+4. Place/resolve district anchors and bounded regions under authored constraints.
+5. Derive the independent `road_topology` stream; generate candidate graph topology and connective corridors.
+6. Resolve hard constraints first, then soft constraints with deterministic priority/tie-break rules.
+7. Generate secondary streets and parcel/block macro structure using separately named streams.
+8. Validate graph connectivity, district access, expansion interfaces, stable IDs, bounds, crossings and canonical ordering.
+9. Canonically serialize/hash the complete model and record generation provenance.
+10. Publish the immutable model only after all validation passes.
+
+No shared mutable global RNG is allowed. Stream keys are stable domain names, not class names, file paths or scene-node paths. Generation output must be byte-equivalent regardless of candidate iteration order, chunk request order, worker scheduling, retries or logging.
+
+## 6. Failure semantics
+
+Generation returns either:
+- a complete validated `MacroWorldModel`; or
+- a typed failure containing stable error code, implicated anchor/constraint IDs and deterministic diagnostic context.
+
+Partial macro models must never be published as valid worlds. A failed regeneration must not overwrite an existing stored macro snapshot. Loading an existing world validates/restores its stored snapshot or follows an explicit versioned migration/incompatibility path; it must not silently regenerate a different city.
+
+## 7. Required independent fixtures
+
+| Fixture | Assertion |
+|---|---|
+| MAC-001 | Identical canonical inputs and seed produce byte-identical macro model and hash. |
+| MAC-002 | Changing only the world seed changes procedural output while preserving required authored anchors/constraints. |
+| MAC-003 | Authored catalog hash/version mismatch is rejected or routed through explicit compatibility handling. |
+| MAC-004 | West residential, east commercial, north industrial and southern expansion invariants hold. |
+| MAC-005 | All required districts are reachable in the global road graph. |
+| MAC-006 | Required district road-access constraints are satisfied. |
+| MAC-007 | Hard-constraint contradiction returns deterministic typed failure; no partial model is published. |
+| MAC-008 | Soft-constraint resolution is deterministic and records the selected alternative. |
+| MAC-009 | Stable IDs are unique, canonical and independent of array/dictionary insertion order. |
+| MAC-010 | Changing road stream draw count does not perturb district anchor stream output. |
+| MAC-011 | Graph endpoints, adjacency references and edge geometry are internally consistent. |
+| MAC-012 | Global road edges clip into adjacent chunk regions without gaps or duplicate boundary ownership. |
+| MAC-013 | Chunk request/load order does not alter macro graph or seam connectors. |
+| MAC-014 | Repeated generation, cancellation/retry and serial/parallel execution yield equivalent output. |
+| MAC-015 | Existing stored macro snapshot is never silently replaced by current-generator output. |
+| MAC-016 | Canonical serialization and SHA-256 hash are stable for the same model. |
+
+These fixtures are specified, not executed. Python/reference structural checks may be added before Godot runtime is available; engine parser, scene integration, runtime generation, navigation and performance acceptance remain unverified.
+
+## 8. P2-B implementation boundary
+
+P2-B may now implement the data-only authored catalog, macro model records, deterministic graph-generation stages, validators and engine-independent golden fixtures under this contract.
+
+P2-B must not:
+- choose DB-17 numeric city footprint/density without comparative evidence;
+- choose DB-04 physical chunk dimensions by assumption;
+- implement P3 zombie ecology or P4 community behavior;
+- let chunk-local generation own global road topology;
+- add a second gameplay clock;
+- publish a partially valid macro model;
+- claim Godot/runtime acceptance without executing the required environment-backed tests.
+
+## 9. Status
+
+DB-16 Option B is APPROVED. This document establishes the P2-B macro data/validation baseline. P2-A remains IN PROGRESS until its separate source-integration and evidence gates are met. P2-B runtime implementation and all MAC fixtures remain NOT RUN / NOT VERIFIED at document creation.
