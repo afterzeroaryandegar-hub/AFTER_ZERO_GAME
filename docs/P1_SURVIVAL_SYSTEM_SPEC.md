@@ -184,3 +184,12 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - Consequences: index 25 triggers a low-noise actionable warning; at 50 or above, movement speed and activity speed are reduced by 10%; at 75 or above, centralized Health receives 1 damage per in-game hour; at 90 or above, Health damage is 2 per in-game hour.
 - All temperature-related damage must pass through the centralized Health authority.
 - Design approval only. P1-B gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
+
+
+## DEC-084 — General illness damage and hunger/thirst consequences (2026-12-23)
+- General illness: mild causes no direct Health damage; serious causes 1 Health damage per 6 in-game hours; critical causes 1 Health damage per in-game hour.
+- All illness damage is routed exclusively through centralized Health. Periodic illness damage stops when recovery begins. In critical stage, medicine alone does not immediately stop damage; illness must be brought under control.
+- Hunger and thirst are independent 0–100 indices (higher is better): 60–100 normal; 40–59 warning; 20–39 activity speed −10%; 1–19 activity speed −20%; at 0, hunger causes 1 Health damage/hour and thirst 2 Health damage/hour.
+- Food/water raises its corresponding index. The corresponding periodic damage stops once that index rises above zero. Hunger and thirst activity penalties stack.
+- Depletion rates and per-item food/water recovery values remain open for separate decisions; no values are assumed here.
+- Design approved only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
