@@ -162,3 +162,10 @@ The existing smoke test was stale after the schema v6 change. It has now been up
 SaveManager exposes these injection seams only in debug builds. Source review confirms all ten sites are placed after the corresponding successful commit, and forced rollback failure is passed to the coordinator before it can reactivate the world. The new smoke tests are authored and read back, not executed. A fresh structural source pass returned 16/16 checks; this is not a GDScript parser or runtime result.
 
 Godot 4.8 stable is available as an official free Linux x86_64 portable build, but the current container cannot resolve github.com and did not retrieve the binary. P2-A remains IN PROGRESS / NOT EXITED.
+
+
+## Prepared restore and deterministic RNG implementation update — 2026-12-24
+
+The previous participant-prepare gap is partially closed in source. The P1 restore authorities now expose participant-scoped prepared snapshot APIs, including separate TreatmentSystem medical/treatment plans. SaveManager prepares and deep-copies all participant candidates, preflights world-node restore adapters and persistent IDs, and captures the prior checkpoint while still in PREPARING. It enters COMMITTING only after these steps succeed. Nine new P1 foundation assertions cover deep-copy isolation and participant ownership. These assertions are authored/read back, not executed.
+
+The GDScript deterministic seed/RNG implementation now exists in scripts/p2_seed_rng.gd, with 14 golden-vector and coordinate assertions in tests/p2_seed_rng_test.gd. This implements the selected DB-01/02/05 logical algorithm at source level; execution and cross-platform conformance remain open. No P2-A exit is claimed. Remaining source-level work includes the complete signal-producer audit/guard, canonical snapshot representation and persisted integrity envelope, plus end-to-end migration/rollback evidence. P2-A remains IN PROGRESS.
