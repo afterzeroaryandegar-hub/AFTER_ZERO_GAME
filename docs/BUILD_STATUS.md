@@ -445,3 +445,12 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Approved one initial general illness caused by contaminated water; repeat exposure worsens an unresolved case; three severity tiers (mild/serious/critical), baseline duration targets 12/24/48 in-game hours; clean water, rest and general medicine support recovery. General medicine and special zombie anti-infection medicine do not cross-treat.
 - Approved one centralized Health authority for all survival/injury/zombie-infection damage and healing requests, with single application, 0–100 bounds and ownership of death transition.
 - Updated domain contract and survival spec. This is approved design/contract work only; P1-B gameplay implementation has not started. Godot runtime remains NOT VERIFIED; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-B — DEC-080 general illness treatment approved (2026-12-23)
+
+- Renewed contaminated-water exposure worsens the same unresolved illness case and pauses recovery; no parallel case is created.
+- Clean water and rest support gradual natural recovery; general medicine accelerates recovery in mild, serious and critical stages.
+- Critical-stage treatment does not suspend ongoing Health damage until the illness is controlled; damage is routed through centralized Health.
+- General medicine remains distinct from zombie anti-infection medicine.
+- Exact recovery rates, medicine-use parameters, effect timing and Health damage magnitudes remain OPEN. DEC-080 is design approval only; P1-B implementation, automated tests, balance validation and Godot runtime verification remain NOT RUN. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
