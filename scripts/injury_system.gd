@@ -138,6 +138,21 @@ func restore_snapshot(data: Variant) -> bool:
 	return true
 
 
+func prepare_restore(data: Variant) -> Dictionary:
+	if not is_valid_snapshot(data):
+		return {}
+	return {"participant": "injury_system", "snapshot": data.duplicate(true)}
+
+
+func commit_prepared_restore(prepared: Variant) -> bool:
+	if not (prepared is Dictionary) or str(prepared.get("participant", "")) != "injury_system":
+		return false
+	var candidate: Variant = prepared.get("snapshot", null)
+	if not is_valid_snapshot(candidate):
+		return false
+	return restore_snapshot(candidate)
+
+
 func is_valid_snapshot(data: Variant) -> bool:
 	if not (data is Array):
 		return false
