@@ -29,12 +29,12 @@ The current source milestone includes a controllable player, one simple zombie t
 **CI status:** GitHub recognizes the Godot smoke-test workflow, but current runs stop before a runner starts (no steps/logs). Project import and runtime validation are therefore still pending; this is not recorded as a passing or code-failing Godot test.
 
 
-The prototype also tracks hunger and thirst. Press **E** near the food or water pickup to collect it and restore the matching stat. The depletion rates are temporary prototype values, not final game balance.
+The prototype tracks hunger, thirst, fatigue, environmental exposure, general illness, physical injuries and zombie infection. Food restores 35 hunger; clean water restores 40 thirst. These survival values follow the approved P1 design decisions, but runtime validation is still pending.
 
 
 ## Safehouse and saving
 
-A small safehouse is present in the prototype. Move close to its open entrance and press **E** to save the player's health, hunger, thirst and position. A compatible save is loaded automatically when the game starts. The current implementation uses one local save slot with a backup file; it is an early prototype and has not yet been runtime-tested.
+A small safehouse is present in the prototype. Move close to the safehouse and press **E** to save the player's Health, needs, simulation clock, injury/infection cases, treatments, inventory and world state. A compatible save is loaded automatically when the game starts. The current implementation uses one local save slot with a backup file; it is an early prototype and has not yet been runtime-tested.
 
 
 ## Survival consequences
@@ -44,3 +44,16 @@ If hunger or thirst reaches zero, the player begins taking periodic damage. At z
 ## Automated smoke tests
 
 The repository includes a headless integration script at `tests/smoke_test.gd`. GitHub Actions is configured to import the project, launch the main scene and run scene/save/survival checks. The test suite is not considered passed until a workflow run actually executes it.
+
+
+## Current P1 controls (source implementation)
+
+- **E** — interact / search / safehouse save
+- **F / G** — consume food / clean water
+- **B** — upgrade the MVP safehouse barricade
+- **J / K** — start two-hour rest / safe eight-hour sleep (at the safehouse)
+- **T** — start eligible medical treatments (at the safehouse)
+- **M / N** — use general medicine / special zombie anti-infection medicine
+- **Escape** — pause; explicit Resume is required after focus loss
+
+These controls and the P1 systems are source-implemented but have not yet been executed in Godot 4.8. See [Build Status](docs/BUILD_STATUS.md) for the exact remaining gaps and validation state.
