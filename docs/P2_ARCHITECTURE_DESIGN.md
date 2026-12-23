@@ -384,3 +384,8 @@ The detailed coordinator ownership, staged restore, participant commit/rollback,
 
 - **DB-03:** the canonical macro model is persisted per world with generator/content provenance and integrity hash; restore validates and loads it rather than silently regenerating it under current generator code. Physical format/size remains open.
 - **DB-06:** begin with budgeted main-thread lifecycle orchestration; only pure-data tasks may later run on workers after thread-safety, cancellation, stream isolation and byte-equivalence fixtures pass. SceneTree mutation remains main-thread-only. This is a safety baseline, not a performance result.
+
+
+## Persistence architecture baseline — 2026-12-23
+
+The logical persistence model is defined in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`: manifest + macro snapshot + sparse chunk deltas + canonical entity registry + durable event records + coordinator/session snapshot + recovery metadata. SHA-256 per canonical record and a canonical manifest inventory root are selected for integrity. Physical layout A/B/C remains benchmark-open; coordinator quiescence and preservation of the last known-good snapshot are mandatory.
