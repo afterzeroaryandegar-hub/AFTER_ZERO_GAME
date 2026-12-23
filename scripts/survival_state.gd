@@ -157,6 +157,10 @@ func expose_to_contaminated_water(event_id: String) -> bool:
 	return true
 
 
+func has_contaminated_water_event(event_id: String) -> bool:
+	return not event_id.is_empty() and _illness_exposure_events.has(event_id)
+
+
 func end_contaminated_water_exposure() -> void:
 	if not general_illness.is_empty():
 		general_illness["contamination_active"] = false
