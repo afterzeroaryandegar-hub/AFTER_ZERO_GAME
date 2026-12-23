@@ -220,7 +220,7 @@ func _run_tests() -> void:
 			player.global_position = food_node.global_position
 			player.set("hunger", 44.5)
 			player.call("_try_interact")
-			_check(is_equal_approx(float(player.get("hunger")), 74.5), "Interaction selects the nearest pickup when multiple resources are in range")
+			_check(is_equal_approx(float(player.get("hunger")), 79.5), "Interaction selects the nearest pickup when multiple resources are in range")
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Food collection provides contextual interaction feedback")
 			await process_frame
 			_check(is_instance_valid(food_pickup) and bool(food_pickup.get("collected")) and not food_pickup.get_node("Visual").visible, "Collected food pickup remains persisted but hidden")
@@ -228,9 +228,9 @@ func _run_tests() -> void:
 
 			water_node.global_position = original_water_position
 			player.global_position = water_node.global_position
-			player.set("thirst", 61.25)
+			player.set("thirst", 50.0)
 			player.call("_try_interact")
-			_check(is_equal_approx(float(player.get("thirst")), 91.25), "E-key interaction collects nearby water and restores thirst")
+			_check(is_equal_approx(float(player.get("thirst")), 90.0), "E-key interaction collects nearby water and restores the approved 40 thirst")
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Water collection provides contextual interaction feedback")
 			await process_frame
 			_check(is_instance_valid(water_pickup) and bool(water_pickup.get("collected")) and not water_pickup.get_node("Visual").visible, "Collected water pickup remains persisted but hidden")
@@ -359,8 +359,8 @@ func _run_tests() -> void:
 		_check(is_equal_approx(float(player.get("hunger")), 45.0), "Food item consumption restores hunger")
 		_check(InventoryManager.get_count(&"food") == 1, "Successful food consumption removes one inventory item")
 		player.set("thirst", 20.0)
-		player.call("_consume_inventory_item", &"water", &"thirst", 35.0)
-		_check(is_equal_approx(float(player.get("thirst")), 55.0), "Water item consumption restores thirst")
+		player.call("_consume_inventory_item", &"water", &"thirst", 40.0)
+		_check(is_equal_approx(float(player.get("thirst")), 60.0), "Water item consumption restores the approved 40 thirst")
 		_check(InventoryManager.get_count(&"water") == 1, "Successful water consumption removes one inventory item")
 		player.set("hunger", 100.0)
 		player.call("_consume_inventory_item", &"food", &"hunger", 35.0)
