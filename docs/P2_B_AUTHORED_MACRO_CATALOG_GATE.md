@@ -39,7 +39,7 @@ Macro schema v2 carries authored landmarks as first-class records. Each record r
 - `archetype_id`: non-empty content-catalog archetype reference.
 - `x` and `z`: finite global world coordinates.
 
-Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, archetype references and finite coordinates. No density, size, orientation, placement rules or production archetype values are inferred by the schema.
+Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, a non-empty archetype ID and finite coordinates. Because the production content catalog asset is not present yet, membership of `archetype_id` in that catalog cannot be resolved at this stage; that lookup remains a production-catalog integration gate. No density, size, orientation, placement rules or production archetype values are inferred by the schema.
 
 `P2ChunkWorld.generate_chunk_descriptor` projects each landmark into exactly one chunk using half-open bounds (`min <= coordinate < max`). Chunk records use a separate `landmark_descriptors` collection rather than mixing landmarks with road feature descriptors. Each projected record preserves the landmark ID, district ID, archetype ID and local-to-world position tuple.
 
