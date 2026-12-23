@@ -163,13 +163,25 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	var canonical_base: String = _canonical_json(base)
 	if digest.is_empty() or canonical_base.is_empty() or _sha256_hex(canonical_base.to_utf8_buffer()) != digest:
 		return _failure("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
+	var raw_macro_envelope: Variant = JSON.parse_string(str(parsed.get("macro_snapshot", "")))
+	if not (raw_macro_envelope is Dictionary):
+		return _failure("INVALID_STORED_MACRO_SNAPSHOT")
+	var legacy_macro_schema_version: int = int(raw_macro_envelope.get("macro_schema_version", -1))
+	var original_macro_model: Variant = raw_macro_envelope.get("model", null)
+	if not (original_macro_model is Dictionary):
+		return _failure("INVALID_STORED_MACRO_SNAPSHOT")
+	var original_macro_hash: String = str(original_macro_model.get("canonical_model_hash", ""))
 	var macro_model: Dictionary = P2MacroWorld.restore_snapshot(str(parsed.get("macro_snapshot", "")))
 	if macro_model.is_empty() or macro_model.has("ok"):
 		return _failure("INVALID_STORED_MACRO_SNAPSHOT")
 	var stored_world_id: String = str(parsed.get("world_id", ""))
 	var stored_macro_hash: String = str(parsed.get("macro_model_hash", ""))
-	if stored_world_id != str(macro_model.get("world_id", "")) or stored_macro_hash != str(macro_model.get("canonical_model_hash", "")):
+	if stored_world_id != str(macro_model.get("world_id", "")) or stored_macro_hash != original_macro_hash:
 		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
+	if legacy_macro_schema_version == P2MacroWorld.MACRO_SCHEMA_VERSION and stored_macro_hash != str(macro_model.get("canonical_model_hash", "")):
+		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
+	if legacy_macro_schema_version != 1 and legacy_macro_schema_version != P2MacroWorld.MACRO_SCHEMA_VERSION:
+		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
 	if not expected_world_id.is_empty() and expected_world_id != stored_world_id:
 		return _failure("WORLD_IDENTITY_MISMATCH")
 	if not expected_macro_hash.is_empty() and expected_macro_hash != stored_macro_hash:
@@ -180,6 +192,8 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	var delta_records: Variant = parsed.get("chunk_deltas", null)
 	if not (descriptor_records is Array) or not (delta_records is Array):
 		return _failure("INVALID_WORLD_CHUNK_COLLECTIONS")
+	descriptor_records = descriptor_records.duplicate(true)
+	delta_records = delta_records.duplicate(true)
 	var descriptor_order: Array = []
 	for descriptor_item in descriptor_records:
 		if not (descriptor_item is Dictionary) or not _valid_key(descriptor_item.get("chunk_key", {})):
@@ -196,6 +210,15 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	for descriptor in descriptor_records:
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
+			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
+		if legacy_macro_schema_version == 1:
+			descriptor["macro_model_hash"] = str(macro_model["canonical_model_hash"])
+			descriptor["landmark_descriptors"] = []
+			descriptor.erase("descriptor_hash")
+			descriptor["descriptor_hash"] = _sha256_hex(_canonical_json(descriptor).to_utf8_buffer())
+			if descriptor["descriptor_hash"].is_empty() or not P2ChunkWorld.validate_chunk_descriptor(descriptor).get("ok", false):
+				return _failure("LEGACY_CHUNK_DESCRIPTOR_MIGRATION_FAILED")
+		elif not descriptor.has("landmark_descriptors"):
 			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
 		var descriptor_identity: String = _key_string(descriptor["chunk_key"])
 		if store.chunk_descriptors.has(descriptor_identity):
