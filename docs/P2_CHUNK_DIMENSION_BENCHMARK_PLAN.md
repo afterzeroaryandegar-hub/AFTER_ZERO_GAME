@@ -97,7 +97,7 @@ The fixture contains residential west, commercial east and industrial north dist
 |---|---|---:|
 | Low | `8f8a9bbcb0774b3a8711d8850ce71569c1ada5c3f26d155b11a0a215044bac14` | 105 |
 | Typical | `c438e64876718f316115277b7784b6ac11be582ec3a3f8fe195fd0302c4c6e63` | 168 |
-| Stress | `727fd4328c5363d85ba68f3af2d837ede9b58ef15d5748d7753470cdbc6a944b` | 285 |
+| Stress | `727fd4328c5363d85ba68f3af2d837ede9b58ef15d5748d7753470cdbc6a944b` | 294 |
 
 ### Typical-density candidate comparison
 
