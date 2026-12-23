@@ -160,17 +160,31 @@ func _run_tests() -> void:
 			safehouse.call("interact", player)
 			_check(str(player.get("interaction_message")).contains("GAME SAVED"), "Safehouse interaction saves player state")
 
-		player.set("health", 73)
+		player.set("health", 73.25)
 		player.set("hunger", 44.5)
 		player.set("thirst", 61.25)
-		_check(save_manager.call("save_game", player) == true, "SaveManager writes a save")
+		SurvivalState.fatigue = 43.5
+		SurvivalState.environmental_exposure_index = 12.25
+		InjurySystem.add_injury("smoke_save_injury", "impact", "minor", "leg")
+		TreatmentSystem.configure_medical_support(1, true)
+		_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
+		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v5 save with P1 state")
 		player.set("health", 10)
 		player.set("hunger", 1.0)
 		player.set("thirst", 2.0)
-		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible save")
-		_check(int(player.get("health")) == 73, "Health value round-trips")
+		SurvivalState.fatigue = 100.0
+		SurvivalState.environmental_exposure_index = 0.0
+		InjurySystem.reset()
+		TreatmentSystem.reset()
+		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v5 save")
+		_check(is_equal_approx(float(player.get("health")), 73.25), "Fractional Health value round-trips")
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
+		_check(is_equal_approx(SurvivalState.fatigue, 43.5), "P1 fatigue state round-trips")
+		_check(is_equal_approx(SurvivalState.environmental_exposure_index, 12.25), "P1 exposure index round-trips")
+		_check(InjurySystem.get_active_injuries().size() == 1, "P1 injury cases round-trip")
+		_check(TreatmentSystem.get_active_treatment_count() == 1, "P1 background treatments round-trip")
+		_check(TreatmentSystem.facility_level == 1 and TreatmentSystem.doctor_present, "P1 medical facility state round-trips")
 
 		if food_pickup != null and water_pickup != null:
 			var food_node := food_pickup as Node3D
@@ -245,7 +259,7 @@ func _run_tests() -> void:
 			corrupt_file.store_string("{ invalid json")
 			corrupt_file.close()
 		_check(save_manager.call("load_game", player) == true, "Corrupt primary save falls back to backup")
-		_check(int(player.get("health")) == 73, "Backup restores previous health value")
+		_check(is_equal_approx(float(player.get("health")), 73.25), "Backup restores previous fractional Health value")
 
 		player.set("health", 0)
 		_check(save_manager.call("save_game", player) == false, "Dead player state cannot be saved")
@@ -326,7 +340,21 @@ func _run_tests() -> void:
 		_check(bool(save_manager.call("_is_compatible_payload", legacy_v3)), "Save schema version 3 migrates without zombie-state fields")
 		var invalid_v3 := {"version": 3, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 100}, "searched_containers": {}, "collected_pickups": {}, "safehouse_level": 0, "objective_completed": false}
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v3)), "Save schema version 3 rejects out-of-range inventory snapshots")
-		var invalid_v4 := {"version": 4, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 1}, "searched_containers": {}, "collected_pickups": {}, "zombies": {"zombie_01": {"health": 200, "is_dead": false}}, "safehouse_level": 0, "objective_completed": false}
+		var valid_v4 := {"version": 4, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 1}, "searched_containers": {}, "collected_pickups": {}, "zombies": {"zombie_01": {"health": 70, "is_dead": false}}, "safehouse_level": 0, "objective_completed": false}
+		_check(bool(save_manager.call("_is_compatible_payload", valid_v4)), "Save schema version 4 remains readable before v5 migration")
+		var migrated_v1: Dictionary = save_manager.call("_migrate_to_v5", legacy_v1)
+		_check(int(migrated_v1["version"]) == 5 and bool(save_manager.call("_is_compatible_payload", migrated_v1)), "v1 migration reaches a valid v5 payload")
+		_check(int(migrated_v1["simulation_time_usec"]) == 0 and int(migrated_v1["simulation_step_remainder_usec"]) == 0, "Legacy migration resets simulation time and remainder")
+		_check(migrated_v1["inventory"].is_empty() and int(migrated_v1["safehouse_level"]) == 0, "v1 migration adds deterministic defaults without losing legacy fields")
+		var migrated_v4: Dictionary = save_manager.call("_migrate_to_v5", valid_v4)
+		_check(bool(save_manager.call("_is_compatible_payload", migrated_v4)), "v4 migration produces a fully valid v5 payload")
+		_check(int(migrated_v4["zombies"]["zombie_01"]["health"]) == 70, "v4 migration preserves existing zombie state")
+		_check(migrated_v4["p1_injuries"].is_empty() and migrated_v4["p1_treatments"].is_empty(), "v4 migration initializes empty P1 cases without fabricating data")
+		var invalid_v5: Dictionary = migrated_v4.duplicate(true)
+		invalid_v5["simulation_step_remainder_usec"] = 1_000_000
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v5)), "Save schema v5 rejects out-of-range fixed-step remainder")
+		var invalid_v4 := valid_v4.duplicate(true)
+		invalid_v4["zombies"]["zombie_01"]["health"] = 200
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v4)), "Save schema version 4 rejects invalid zombie health")
 		_check(InventoryManager.add_item(&"invalid_item", 1) == 0, "Inventory rejects unsupported item identifiers")
 		_check(InventoryManager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
