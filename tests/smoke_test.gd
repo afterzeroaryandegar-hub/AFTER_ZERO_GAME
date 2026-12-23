@@ -169,7 +169,9 @@ func _run_tests() -> void:
 		SimulationClock.simulation_step_remainder_usec = 123_456
 		InjurySystem.add_injury("smoke_save_injury", "impact", "minor", "leg")
 		ZombieInfectionSystem.reset()
-		ZombieInfectionSystem.register_bite("smoke_save_bite")
+		ZombieInfectionSystem.register_bite("smoke_save_bite_1")
+		ZombieInfectionSystem.register_bite("smoke_save_bite_2")
+		var saved_infection_deadline_usec: int = ZombieInfectionSystem.get_active_deadline_usec()
 		TreatmentSystem.configure_medical_support(1, true)
 		_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
 		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v5 save with P1 state")
@@ -194,7 +196,8 @@ func _run_tests() -> void:
 		_check(InjurySystem.get_active_injuries().size() == 1, "P1 injury cases round-trip")
 		_check(TreatmentSystem.get_active_treatment_count() == 1, "P1 background treatments round-trip")
 		_check(TreatmentSystem.facility_level == 1 and TreatmentSystem.doctor_present, "P1 medical facility state round-trips")
-		_check(ZombieInfectionSystem.get_stage() == &"suspicious", "P1 unresolved zombie-infection case round-trips")
+		_check(ZombieInfectionSystem.get_stage() == &"active", "P1 active zombie-infection case round-trips")
+		_check(ZombieInfectionSystem.get_active_deadline_usec() == saved_infection_deadline_usec, "P1 infection treatment deadline round-trips exactly")
 
 		if food_pickup != null and water_pickup != null:
 			var food_node := food_pickup as Node3D
