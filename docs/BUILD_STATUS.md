@@ -489,3 +489,11 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Approved hunger depletion: 1 point/in-game hour; thirst: 2 points/in-game hour. One food restores 35 hunger; one safe drinking water restores 40 thirst.
 - Needs cap at 100; consumption is blocked at 100. Depletion uses the authoritative clock including sleep/rest. Contaminated-water exposure remains separate.
 - DEC-085 is design approval only. Implementation, automated tests, balance and Godot runtime verification remain NOT RUN. P1 incomplete; P0 OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-C — DEC-086 injury case baseline approved (2026-12-23)
+
+- Approved independent, uniquely identified, persistable injury cases with family, severity, source event, lifecycle status and authoritative simulation creation time.
+- Families and three severity tiers remain governed by DEC-020/022. Infection is tracked separately. Health changes route through the centralized authority and damage events are idempotent.
+- Bleeding rates, numeric severity effects, recovery timing/conditions and critical-injury rescue windows remain open for separate decisions.
+- Design approval only. P1-C implementation, automated tests, balance validation and Godot runtime verification have not started/run. P1 remains incomplete; P0 remains OPEN / ENVIRONMENT-BLOCKED.
