@@ -186,3 +186,12 @@ Added companion proposal `docs/P2_WORLD_DATA_CONTRACT.md` defining world identit
 - Source reconciliation corrected the lifecycle assumption: current `SessionController` owns the MVP objective/reset only; it is not a full lifecycle coordinator. P2 requires one exclusive coordinator boundary for world transitions and clock authorization.
 - Source reconciliation confirmed SaveManager schema v5 and identified that current save/restore does not yet provide a complete staged, atomic world snapshot/restore. P2 must preserve P1 v1-v5 migrations and design the combined envelope/world schema explicitly before implementation.
 - P2-A remains IN PROGRESS; the matrix is a proposal/test plan, not implementation or executed test evidence.
+
+
+## 12. Event envelope and benchmark register — 2026-12-23
+
+- Added `docs/P2_WORLD_EVENT_ENVELOPE.md` defining a generic versioned, data-only persistent event envelope; authoritative SimulationClock timestamps; stable ordering; at-least-once delivery with durable idempotent consumer receipts; quarantine and recovery semantics; staged save/restore; and explicit P3/P4 adapter ownership.
+- Added `docs/P2_DECISION_BENCHMARK_REGISTER.md` with 20 open decision records covering seed/RNG, macro persistence, chunk geometry/origin, threading, instantiation budgets, entity ownership, persistence/integrity layout, streaming policy, distant simulation/cadence, event transport, day/night presentation, city scale, snapshot boundaries, compatibility and recovery UX.
+- No P3/P4 gameplay event rules were invented. Their type catalogs, payload schemas and consequences remain owned by P3/P4.
+- All DB-01 through DB-20 remain OPEN; no numeric scale/size/radius/cadence or storage layout was approved.
+- P2-A remains IN PROGRESS; no implementation or benchmark run is claimed.
