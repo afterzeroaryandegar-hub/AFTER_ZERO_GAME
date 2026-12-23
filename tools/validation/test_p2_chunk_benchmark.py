@@ -1,5 +1,5 @@
 import unittest
-from p2_chunk_benchmark import build_fixture, chunk_key, default_sweep, evaluate, rect_cells, split_segment, road_network_components, Rect
+from p2_chunk_benchmark import build_fixture, chunk_key, default_sweep, evaluate, rect_cells, split_segment, split_segment_geometry, road_network_components, Rect
 
 class ChunkBenchmarkFixtures(unittest.TestCase):
     def test_negative_coordinates_use_mathematical_floor(self):
@@ -27,6 +27,36 @@ class ChunkBenchmarkFixtures(unittest.TestCase):
     def test_segment_on_grid_line_has_single_deterministic_owner(self):
         pieces=split_segment((0,-30),(0,30),20,20)
         self.assertEqual({p[:2] for p in pieces}, {(0,-2),(0,-1),(0,0),(0,1)})
+
+
+    def test_diagonal_corner_crossing_has_no_zero_length_piece(self):
+        pieces=split_segment((0,0),(40,40),20,20)
+        self.assertEqual(len(pieces),2)
+        self.assertTrue(all(p[3]>p[2] for p in pieces))
+        self.assertEqual([p[:2] for p in pieces],[(0,0),(1,1)])
+
+    def test_tangent_touch_does_not_create_extra_cell_piece(self):
+        pieces=split_segment((-10,10),(10,-10),20,20)
+        self.assertEqual(len(pieces),2)
+        self.assertTrue(all(p[3]>p[2] for p in pieces))
+
+    def test_zero_length_segment_has_no_owned_piece(self):
+        self.assertEqual(split_segment((20,20),(20,20),20,20),[])
+
+    def test_clipped_geometry_reconstructs_source_and_has_stable_seams(self):
+        a=(-30.0,-10.0); b=(30.0,10.0)
+        pieces=split_segment_geometry("road_A",3,a,b,20,20)
+        self.assertGreater(len(pieces),1)
+        self.assertEqual(pieces[0]["start"],a)
+        self.assertEqual(pieces[-1]["end"],b)
+        for left,right in zip(pieces,pieces[1:]):
+            self.assertAlmostEqual(left["t1"],right["t0"])
+            self.assertEqual(left["end"],right["start"])
+            self.assertTrue(left["end_connectors"])
+            self.assertEqual(left["end_connectors"],right["start_connectors"])
+        again=split_segment_geometry("road_A",3,a,b,20,20)
+        self.assertEqual(pieces,again)
+        self.assertEqual(len({p["piece_index"] for p in pieces}),len(pieces))
 
     def test_fixture_is_byte_reproducible(self):
         self.assertEqual(build_fixture().canonical_hash,"c438e64876718f316115277b7784b6ac11be582ec3a3f8fe195fd0302c4c6e63")
