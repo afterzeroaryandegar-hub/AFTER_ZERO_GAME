@@ -50,7 +50,7 @@ Gameplay domains must not directly mutate each other's internal state. Cross-dom
 ### 3.3 Lifecycle and pause
 - SessionController is the only authority that advances or resets the clock.
 - A paused/non-running session must not advance needs, injuries, infection, treatment, AI timers or warnings.
-- Window focus loss, minimize/restore and OS suspension follow DEC-069. Long-stall handling follows DEC-070. Exact short-hitch fixed-step quantum/catch-up budget and pause availability during combat remain implementation/design items.
+- Window focus loss, minimize/restore and OS suspension follow DEC-069. Long-stall handling follows DEC-070. The fixed-step quantum and short-hitch catch-up cap are defined by DEC-072 (§14). Pause availability during combat remains an implementation/design item.
 - No gameplay domain may independently read engine monotonic ticks or local system time to progress gameplay; all advancement is mediated by the central clock.
 
 ## 4. P1 save schema v5 contract
@@ -121,7 +121,7 @@ Treatment timers are independent and may run concurrently. New injury does not c
 - v1→v2→v3→v4 legacy semantics remain intact, then v4→v5 adds deterministic P1 defaults.
 - Legacy health, hunger, thirst, position, inventory, container, pickup, zombie, safehouse and objective state must be preserved exactly within existing validation/clamping rules.
 - New-run defaults for fatigue, temperature, general illness, injuries, infection, treatments and medical state must be explicit, valid, and free of stale IDs/deadlines. Exact gameplay defaults that affect balance must be approved before implementation.
-- A v4 save begins its P1 clock at a defined migration baseline. Whether migration sets zero or a new-run-relative baseline must be fixed in implementation; do not derive it from real-world file age.
+- Under DEC-071/072, a v4 save begins with `simulation_time_usec = 0` and `simulation_step_remainder_usec = 0`; never derive either from real-world file age.
 - Add tests for every source version, malformed payloads, duplicate IDs, invalid references, primary corruption with valid backup, invalid primary and backup, round-trip, restart reset and migration idempotence.
 
 ## 6. Required invariants
@@ -140,7 +140,7 @@ Treatment timers are independent and may run concurrently. New injury does not c
 ## 7. P1-A exit criteria
 
 P1-A design contract is ready for implementation when:
-- clock scale, pause/focus-loss and catch-up policy are explicitly resolved or the implementation boundary is limited to clock accumulation without gameplay-hour conversion;
+- clock scale, pause/focus-loss, fixed-step quantum and bounded catch-up policy are explicitly resolved;
 - v5 field definitions and per-domain validators are finalized alongside the domain state contracts;
 - v1–v4 migration defaults are documented;
 - restore atomicity and test cases are specified.
@@ -301,7 +301,7 @@ The user approved the following global simulation-time policy:
 
 This decision does **not** resolve:
 - window focus loss or OS suspension behavior;
-- long-stall/frame-hitch catch-up and maximum-step policy;
+- sleep/rest time-advancement mechanics/rate;
 - deterministic simulation_time_usec baseline for v4→v5 migration;
 - the implementation mechanics/rate of sleep/rest time advancement.
 
@@ -321,7 +321,7 @@ The user approved the following lifecycle behavior:
 
 **Implementation notes:** This is a design contract, not an implementation claim. The runtime must reliably detect focus loss, window minimization, and resume after OS suspension; avoid double-pausing or accidental auto-resume; and route all transitions through the authoritative session/pause lifecycle. Add automated regression coverage for focus loss, minimize/restore, suspend/resume, and proof that simulation time and domain deadlines remain unchanged while paused. Godot runtime verification remains NOT RUN.
 
-**Still unresolved elsewhere in P1-A:** long-stall/frame-hitch catch-up and maximum-step policy; deterministic simulation_time_usec baseline for v4→v5 migration; and the implementation mechanics/rate of sleep/rest time advancement. DEC-069 does not resolve these items.
+**Still unresolved elsewhere in P1-A:** implementation mechanics/rate of sleep/rest time advancement and pause availability during combat. DEC-069 does not resolve these items; DEC-070, DEC-071 and DEC-072 resolve the frame-stall, migration-baseline and fixed-step policies respectively.
 
 
 ## 12. Approved short-hitch and long-stall policy — DEC-070 (2026-12-23)
@@ -333,7 +333,7 @@ The user approved the following frame-hitch policy:
 - Discard the elapsed interval associated with that long stall. The authoritative simulation clock remains at its last valid state; do not catch up the discarded interval.
 - Do not auto-resume after the emergency pause. The player must explicitly resume from the Pause menu.
 - Needs, environmental exposure, illness, injury, zombie infection, treatment and all deadlines advance only through the authoritative central simulation clock.
-- The exact fixed-step quantum and the catch-up step/time budget for short hitches remain OPEN for implementation design; DEC-070 does not invent those numeric values.
+- DEC-072 subsequently fixed the quantum at one in-game second and the per-frame cap at six steps; see §14.
 
 **Implementation and QA requirements:** distinguish short hitches from a frame exceeding 0.5 seconds; ensure the discarded interval cannot leak into a later delta; preserve deterministic clock accumulation; trigger emergency Pause exactly once; require explicit resume; and add automated tests for below/equal/above-threshold behavior, repeated hitches, bounded catch-up, clock monotonicity, and no deadline advancement during the discarded interval. This is a design contract only. Code implementation, automated execution and Godot runtime verification remain NOT RUN.
 
