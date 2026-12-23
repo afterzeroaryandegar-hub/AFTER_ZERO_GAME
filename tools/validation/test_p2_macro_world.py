@@ -99,7 +99,7 @@ class MacroFixtures(unittest.TestCase):
         resolved = next(item for item in model.protected_constraints
                         if item["constraint_id"] == "soft_alternative")
         self.assertEqual(resolved["resolution"], "alternate_path")
-        self.assertTrue(resolved["resolved_edge_ids"])
+        self.assertGreaterEqual(len(resolved["resolved_edge_ids"]), 2)
         self.assertEqual(
             model.canonical_model_hash,
             generate_macro_world(
@@ -143,7 +143,7 @@ class MacroFixtures(unittest.TestCase):
                 for left, right in zip(pieces, pieces[1:]):
                     self.assertAlmostEqual(left["t1"], right["t0"])
                     self.assertEqual(left["end"], right["start"])
-                    self.assertEqual(left["chunk"], left["chunk"])
+                self.assertEqual([piece["piece_index"] for piece in pieces], list(range(len(pieces))))
                 self.assertEqual(
                     len({(piece["piece_index"], piece["chunk"]) for piece in pieces}),
                     len(pieces),
