@@ -610,3 +610,10 @@ Implemented after the previous status snapshot:
 - Read-back verification completed for the three changed source/test files. Current branch head after these source/test commits: `9c548fe5a8bedabdea40fd2c54734efa10784e7d`.
 - No workflow run exists for this head on either `pull_request` or `push`; no workflow-dispatch action is available through the connected GitHub tools. The local execution environment has no `godot` or `godot4` binary.
 - **P1 remains IN PROGRESS / NOT COMPLETE.** Static integration coverage has improved, but Godot 4.8 parser/import, main-scene execution, both test suites, Save/Load runtime, Windows export and performance/stability remain **NOT RUN / NOT VERIFIED**. P0 remains OPEN / ENVIRONMENT-BLOCKED and is not being worked ahead of P1.
+
+
+### P1-F infection-state validation refinement — 2026-12-23
+- Zombie-infection snapshot validation now rejects impossible stage/bite-count combinations, insufficient bite-event ledgers, inconsistent active/critical deadline arithmetic, and missing stage-entry warning flags.
+- Added regression checks for valid active snapshots, tampered active deadlines, and impossible active bite counts.
+- Current authored test counts: **190 smoke assertions** and **112 P1 foundation assertions**. Both suites remain **NOT RUN**.
+- This remains source-level validation; Godot 4.8 runtime is still unavailable and no runtime pass is claimed.
