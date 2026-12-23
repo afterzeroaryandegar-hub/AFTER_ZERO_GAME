@@ -64,6 +64,19 @@ func apply_healing(event_id: String, amount: float, source: StringName = &"unkno
 	return applied
 
 
+func get_total_periodic_damage_rate_per_hour() -> float:
+	return SurvivalState.get_periodic_health_damage_rate_per_hour() + InjurySystem.get_total_health_damage_rate_per_hour()
+
+
+func get_estimated_time_to_zero_hours() -> float:
+	if current_health <= 0.0:
+		return 0.0
+	var rate: float = get_total_periodic_damage_rate_per_hour()
+	if rate <= 0.0:
+		return -1.0
+	return current_health / rate
+
+
 func reset() -> void:
 	current_health = MAX_HEALTH
 	_applied_event_ids.clear()
