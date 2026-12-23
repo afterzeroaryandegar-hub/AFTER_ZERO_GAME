@@ -42,8 +42,8 @@ func register_bite(event_id: String, encounter_id: int = 0) -> bool:
 	var count: int = int(infection_case["bite_count"])
 	if count == 1 and str(infection_case["stage"]) == "clear":
 		infection_case["stage"] = "suspicious"
-		infection_warning.emit(&"suspicious", "Zombie bite recorded: infection risk is unresolved.")
-		infection_stage_changed.emit(&"suspicious")
+		WorldSessionCoordinator.dispatch_signal(self, &"infection_warning", [&"suspicious", "Zombie bite recorded: infection risk is unresolved."])
+		WorldSessionCoordinator.dispatch_signal(self, &"infection_stage_changed", [&"suspicious"])
 	elif count >= 5 and str(infection_case["stage"]) != "critical":
 		_enter_critical(now)
 	elif count >= 2 and str(infection_case["stage"]) == "suspicious":
@@ -207,8 +207,8 @@ func _enter_active(now: int) -> void:
 	infection_case["active_started_at_usec"] = now
 	infection_case["active_deadline_usec"] = now + ACTIVE_WINDOW_USEC
 	infection_case["warnings"]["active_start"] = true
-	infection_warning.emit(&"active_start", "Zombie infection is active. You have 24 in-game hours to treat it.")
-	infection_stage_changed.emit(&"active")
+	WorldSessionCoordinator.dispatch_signal(self, &"infection_warning", [&"active_start", "Zombie infection is active. You have 24 in-game hours to treat it."])
+	WorldSessionCoordinator.dispatch_signal(self, &"infection_stage_changed", [&"active"])
 
 
 func _enter_critical(now: int) -> void:
@@ -219,8 +219,8 @@ func _enter_critical(now: int) -> void:
 	infection_case["critical_started_at_usec"] = now
 	infection_case["critical_deadline_usec"] = now + CRITICAL_WINDOW_USEC
 	infection_case["warnings"]["critical_start"] = true
-	infection_warning.emit(&"critical_start", "Critical zombie infection. Only special anti-infection medicine can save you; 48 in-game hours remain.")
-	infection_stage_changed.emit(&"critical")
+	WorldSessionCoordinator.dispatch_signal(self, &"infection_warning", [&"critical_start", "Critical zombie infection. Only special anti-infection medicine can save you; 48 in-game hours remain."])
+	WorldSessionCoordinator.dispatch_signal(self, &"infection_stage_changed", [&"critical"])
 
 
 func _clear_case(except_treatment_id: String = "") -> void:
@@ -228,14 +228,14 @@ func _clear_case(except_treatment_id: String = "") -> void:
 	if not cleared_case_id.is_empty():
 		TreatmentSystem.cancel_treatments_for_target("zombie_infection", cleared_case_id, except_treatment_id)
 	infection_case.clear()
-	infection_cleared.emit()
-	infection_stage_changed.emit(&"clear")
+	WorldSessionCoordinator.dispatch_signal(self, &"infection_cleared", [])
+	WorldSessionCoordinator.dispatch_signal(self, &"infection_stage_changed", [&"clear"])
 
 
 func _emit_countdown_warning(flag: String, remaining: int, threshold: int, code: StringName, message: String) -> void:
 	if remaining <= threshold and remaining > threshold - 1_000_000 and not bool(infection_case["warnings"].get(flag, false)):
 		infection_case["warnings"][flag] = true
-		infection_warning.emit(code, message)
+		WorldSessionCoordinator.dispatch_signal(self, &"infection_warning", [code, message])
 
 
 func _empty_warning_flags() -> Dictionary:
