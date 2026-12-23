@@ -37,7 +37,7 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-15 | Day/night presentation curve | authored curve/resource vs deterministic formula sampled from clock | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/product review; before P2-F |
 | DB-16 | Macro layout authoring/procedural split | authored anchors + procedural graph/detail vs fully procedural constrained graph | sample readability, route alternatives, seed variation, authoring cost | P2 product/design; before P2-B |
 | DB-17 | District/landmark density and city scale | several controlled sample footprints and density profiles | route traversal, landmark readability, generation cost, memory, content workload | Product approval informed by P2-B/G measurements |
-| DB-18 | Save snapshot boundary | pause-and-snapshot vs fixed-step boundary snapshot with coordinator barrier | consistency under mutation, pause latency, capture time, no partial snapshot | P1/P2 technical; before P2-D |
+| DB-18 | Save snapshot boundary | CLOSED (logical contract): coordinator-quiesced fixed-step boundary snapshot; mutation/event dispatch remain frozen through capture and durable commit | Defined in P2_RESTORE_COORDINATOR_CONTRACT.md; implementation fault-injection and latency measurements remain required | P1/P2 technical; implementation gate before P2-D |
 | DB-19 | Generator/content compatibility policy | retain old generator/catalog readers vs canonical bake/migration vs explicit unsupported-world block | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
 | DB-20 | Recovery UX for incompatible/corrupt world | preserve-and-offer backup vs quarantine affected chunk vs explicit world recovery screen | no-overwrite tests, backup recovery, clarity of failure diagnostics | Product approval; before P2-D |
 
@@ -96,8 +96,10 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 
 ## 5. Current disposition
 
-- All DB-01 through DB-20 remain OPEN.
-- No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or serialization layout is approved by this register.
+- DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
+- DB-01 through DB-17 and DB-19 through DB-20 remain OPEN.
+- DB-20 technical fail-closed behavior is narrowed by the version/restore contracts: preserve source data and block unsafe activation; user-facing recovery wording and any destructive-reset UX remain open.
+- No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or physical serialization layout is approved by this register.
 - Godot 4.8 runtime benchmarking and minimum-target profiling have not been executed in this environment.
 - P2-A remains IN PROGRESS; this register is a decision/measurement plan, not implementation or benchmark evidence.
 
@@ -120,3 +122,14 @@ See `docs/P2_A_EXIT_REVIEW.md` for the consolidated source-backed exit review. D
 ## Restore coordinator decision reference — 2026-12-23
 
 `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` defines the logical all-or-nothing activation guarantee, coordinator ownership, participant preparation/commit semantics and fault-injection fixtures RC-001..RC-014. This closes the logical design question in DB-18, but does not choose the physical storage/journal layout in DB-09/DB-14 or claim implementation.
+
+
+## Decision closure — DB-18 logical snapshot boundary — 2026-12-23
+
+**Chosen contract:** coordinator-quiesced fixed-step boundary snapshot. The coordinator stops new mutations and event dispatch at a defined authoritative SimulationClock step boundary, captures every participant at one shared simulation timestamp and manifest revision, verifies the candidate save, and only then resumes the session. A save failure leaves the live world unchanged. This is the logical boundary, not a physical storage-layout choice.
+
+**Rationale:** this preserves one authoritative clock, avoids snapshots assembled from different simulation instants, and gives save/restore a symmetric coordinator barrier. The choice is a correctness/consistency invariant, not a benchmark-derived performance claim.
+
+**Evidence:** P2_RESTORE_COORDINATOR_CONTRACT.md sections 6–7 and RC-009/RC-010; P2_SAVE_RESTORE_BOUNDARY_AUDIT.md; current scripts/simulation_clock.gd fixed-step clock.
+
+**Remaining gate:** implement coordinator integration and pass RC-001..RC-014 plus SR-001..SR-010. Until then DB-18 implementation acceptance is OPEN and P2-A remains IN PROGRESS.
