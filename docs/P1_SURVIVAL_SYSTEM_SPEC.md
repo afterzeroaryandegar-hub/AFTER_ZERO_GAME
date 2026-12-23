@@ -372,3 +372,12 @@ The previously documented P1-A through P1-E source implementations and world pro
 - Zombie-infection snapshot validation now enforces stage/bite-count consistency (suspicious=1, active=2–4, critical=5+), event-ledger sufficiency, exact 24-hour active and 48-hour critical deadline arithmetic, and required stage-entry warning flags.
 - Added three P1 foundation regression assertions for a valid active-case snapshot, a tampered active deadline, and an active stage with an invalid bite count.
 - Authored suite counts after this refinement: smoke **190**; P1 foundation **112**. Both remain **NOT RUN**.
+
+
+## P1-F additional non-Godot validation — 2026-12-23
+
+- Zombie infection event-ledger validation now rejects false ledger entries and ensures the current case bite count is supported by distinct recorded bite events. Historical entries from previously cleared cases may remain in the global ledger, so the current case count is constrained not to exceed, rather than equal, the total ledger size.
+- Save v5 cross-reference validation now rejects injury timestamps later than the authoritative simulation time, active infection saves at/after the active deadline, and critical infection saves at/after the fatal deadline or with an expired flag.
+- Regression coverage added: false bite-ledger entry, insufficient distinct bite-event history, and stale active-infection deadline in save cross-references.
+- Authored test counts: Smoke **190**, P1 Foundation **115**. Both **NOT RUN**.
+- Latest source head: `5f5306deae778b48a86b14d19daa3c3ebbe17454`. Runtime status remains NOT RUN / NOT VERIFIED; these source-level checks do not close P1.
