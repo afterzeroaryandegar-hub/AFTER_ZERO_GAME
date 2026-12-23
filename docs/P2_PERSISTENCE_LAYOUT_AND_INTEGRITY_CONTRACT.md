@@ -1,0 +1,116 @@
+# AFTER ZERO — Persistence Layout and Integrity Contract
+
+**Status:** P2-A technical proposal. DB-10 integrity algorithm is selected at logical level; DB-09 record decomposition is selected, while physical container/grouping and journal strategy remain benchmark-open. No runtime implementation is claimed.
+
+## 1. Goals and invariants
+
+The persistence layer must preserve a coherent world snapshot, support sparse world mutation, isolate corruption, retain a last-known-good recovery path, and avoid regenerating an existing world when stored data is missing or incompatible.
+
+Mandatory invariants:
+
+- One coordinator snapshot boundary and one authoritative simulation timestamp per committed world snapshot.
+- The world manifest identifies all required records and their schema/version/hash.
+- Generated immutable base data and player/world mutations remain distinct.
+- A missing or corrupt required record blocks activation; it is never silently replaced by regenerated content or defaults.
+- A failed save or migration leaves the previous committed snapshot recoverable.
+- Chunk unload does not delete canonical world-level entity state.
+- Outbox, inbox receipts and pending event envelopes are included in the same consistency boundary as their domain state.
+
+## 2. Logical record decomposition — DB-09
+
+Select the following logical record classes, independent of their eventual physical packing:
+
+1. **World manifest:** world identity, seed, generator/content provenance, world/save schema versions, macro snapshot reference, committed revision, authoritative simulation timestamp, and an ordered inventory of required records.
+2. **Macro snapshot:** canonical immutable districts/regions, global road topology, landmark/portal references and expansion metadata. Persist once per macro revision; never silently regenerate on load.
+3. **Chunk delta records:** sparse persistent mutations keyed by signed ChunkKey and record revision. Generated base geometry/data remains reproducible from seed + generator/catalog versions and is not copied into every save unless a later compatibility policy explicitly requires a canonical bake.
+4. **World entity registry records:** canonical persistent dynamic entity state and revisions, independent of chunk load state. Chunk spatial indexes are derived and rebuildable.
+5. **Event durability records:** producer outbox, pending envelopes, consumer inbox receipts and terminal resolution metadata.
+6. **Coordinator/session snapshot:** P1 state, authoritative clock timestamp/remainder, and other globally owned state captured at the same barrier.
+7. **Recovery metadata:** previous committed manifest reference and the information needed to identify the selected primary/backup candidate.
+
+This decomposition is the logical baseline for DB-09. It does **not** select one file per record, one file per chunk, a monolithic container, a journal, or a specific binary/JSON encoding. Those physical alternatives must be benchmarked against the same fixtures.
+
+### 2.1 Physical layout candidates retained for benchmark
+
+- **A — monolithic world container:** one snapshot container with an internal index.
+- **B — manifest plus partitioned records:** manifest, macro snapshot, chunk/entity/event partitions.
+- **C — hybrid snapshot plus append journal:** periodic committed snapshots plus ordered mutation/event journal, with bounded compaction.
+
+Candidate C is the initial benchmark reference because it can reduce repeated rewriting of sparse mutations while preserving snapshot recovery semantics. It is not approved as the final physical layout until write amplification, compaction, crash recovery, file-count and save/load latency are measured. Candidate B remains the simpler fallback if journal complexity or recovery cost outweighs write savings. Candidate A remains a baseline for small-world comparison.
+
+## 3. Integrity algorithm — DB-10
+
+Select SHA-256 over canonical serialized record bytes as the logical integrity primitive.
+
+For every required record:
+
+- Serialize using the record type's canonical encoding and explicit schema version.
+- Compute record_hash = SHA256(canonical_record_bytes).
+- Store record type, stable record key, schema version, byte length, revision and hash in the manifest inventory.
+- Sort inventory entries by (record_type, stable_record_key) using ordinal bytewise ordering before computing the manifest root.
+- Compute manifest_root = SHA256(canonical_manifest_header || canonical_sorted_inventory). The root excludes its own root field and any non-deterministic presentation metadata.
+- Verify byte length, per-record hash, required-record presence and cross-record revision constraints before activation.
+- Hash the exact persisted canonical bytes, not a parsed-and-reserialized approximation of potentially unknown data.
+
+SHA-256 is for integrity and corruption detection, not authenticity, confidentiality or anti-cheat. No secret key or HMAC is introduced. Transport/storage permissions remain outside this contract.
+
+A record may be independently verified and quarantined for diagnosis, but a required record cannot be omitted from activation merely because other records are valid. Optionality must be declared by the owning schema and preserved according to compatibility policy.
+
+## 4. Commit and recovery protocol
+
+The logical protocol is independent of the physical layout:
+
+1. Coordinator quiesces at the authoritative fixed-step boundary.
+2. Capture all participant snapshots at the same simulation timestamp and manifest revision.
+3. Produce a new candidate snapshot/journal segment without modifying the current committed snapshot.
+4. Flush and close all candidate data.
+5. Reopen candidate data and verify framing, byte lengths, record hashes, manifest root, required references and revision consistency.
+6. Publish a new commit marker/manifest pointer using the selected backend's recoverable atomic-commit primitive.
+7. Retain the prior committed snapshot until the new commit has been reopened and verified.
+8. Resume simulation only after commit success; on failure, preserve the previous committed world and resume the unchanged live session.
+
+A temporary file rename alone is not sufficient evidence for multi-record atomicity. The selected backend must demonstrate its commit semantics on supported target platforms. Directory flush/durability behavior and power-loss guarantees require platform-specific tests.
+
+Recovery selects the newest fully verified committed candidate. It never combines arbitrary records from different revisions unless a future format explicitly defines a transactionally consistent shared revision set.
+
+## 5. Journal rules if candidate C is selected
+
+- Journal entries have monotonically increasing sequence numbers within a world revision.
+- Every entry carries a stable transaction ID, record key/type, base revision, resulting revision, payload length and integrity hash.
+- A transaction's domain mutations, outbox append and required inbox receipt updates are committed as one logical unit.
+- Replay is deterministic and idempotent by transaction ID and resulting revision.
+- A torn or incomplete trailing transaction is ignored only if the commit framing proves it was never committed; committed-entry corruption blocks activation/recovery past that point.
+- Compaction writes and verifies a new snapshot before retiring journal segments covered by that snapshot.
+- Journal growth limits, compaction thresholds and retention are benchmark decisions, not fixed numeric constants in this contract.
+
+## 6. Required fixtures
+
+| Fixture | Assertion |
+|---|---|
+| PS-001 | Manifest inventory ordering is canonical regardless of source dictionary iteration order. |
+| PS-002 | A one-byte record mutation is detected by the per-record SHA-256. |
+| PS-003 | Missing or corrupt required records block activation without regeneration. |
+| PS-004 | Manifest root changes when any required inventory entry changes. |
+| PS-005 | Unknown optional records are preserved according to their schema policy. |
+| PS-006 | A candidate with mismatched record/manifest revisions is rejected. |
+| PS-007 | Failed candidate verification leaves the previous committed snapshot unchanged. |
+| PS-008 | Crash before commit marker selects the previous committed snapshot. |
+| PS-009 | Crash after commit marker selects the new snapshot only if full verification passes. |
+| PS-010 | Recovery never mixes records from unrelated committed revisions. |
+| PS-011 | Journal replay is deterministic and idempotent for a committed transaction ID. |
+| PS-012 | Torn trailing uncommitted journal transaction is safely ignored; committed corruption is not. |
+| PS-013 | Compaction preserves entity registry, chunk deltas, outbox, inbox and event scheduler state. |
+| PS-014 | Physical candidates A/B/C are compared using identical seeded fixtures and raw latency, write-amplification, file-count, memory and recovery measurements. |
+
+These are required future fixtures; none are claimed executed.
+
+## 7. Decision register impact
+
+- **DB-09:** logical record decomposition is selected. Physical packing, journal choice, compaction and exact file layout remain OPEN pending benchmark evidence.
+- **DB-10:** CLOSED at logical algorithm level: SHA-256 per canonical record plus a canonical manifest inventory root. Runtime cost, incremental verification strategy and platform behavior remain acceptance gates.
+- **DB-14:** the previously selected outbox/inbox logical transaction boundary is mapped into this record model; no physical journal implementation is implied.
+- **DB-18:** coordinator snapshot/commit barrier remains mandatory and is the transaction boundary for every candidate layout.
+
+## 8. Non-goals
+
+This document does not select a final physical container, compression algorithm, encryption, cloud synchronization, anti-cheat mechanism, chunk dimensions, journal compaction threshold, or Godot API implementation. It does not claim runtime or power-loss testing.
