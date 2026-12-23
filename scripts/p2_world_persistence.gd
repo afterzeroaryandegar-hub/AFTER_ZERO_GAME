@@ -1,0 +1,258 @@
+class_name P2WorldPersistence
+extends RefCounted
+## In-memory world snapshot reference. Physical record packing remains DB-09 benchmark-open.
+
+const SNAPSHOT_SCHEMA_VERSION: int = 1
+
+var world_id: String = ""
+var macro_model: Dictionary = {}
+var chunk_descriptors: Dictionary = {}
+var chunk_deltas: Dictionary = {}
+var entity_registry: Dictionary = {}
+var entity_spatial_index: Dictionary = {}
+var loaded_chunks: Dictionary = {}
+var snapshot_revision: int = 0
+
+
+func _init(initial_world_id: String = "", initial_macro_model: Dictionary = {}) -> void:
+	world_id = initial_world_id
+	macro_model = initial_macro_model.duplicate(true)
+
+
+func load_chunk(key: Dictionary, width: float, depth: float) -> Dictionary:
+	if not _valid_key(key) or world_id.is_empty() or macro_model.is_empty():
+		return _failure("INVALID_WORLD_OR_CHUNK_KEY")
+	var identity: String = _key_string(key)
+	var descriptor: Dictionary = {}
+	if chunk_descriptors.has(identity):
+		descriptor = chunk_descriptors[identity]
+		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
+		if not validation.get("ok", false):
+			return validation
+		if float(descriptor.get("chunk_width", -1.0)) != width or float(descriptor.get("chunk_depth", -1.0)) != depth:
+			return _failure("CHUNK_DIMENSION_MISMATCH", [identity])
+	else:
+		descriptor = P2ChunkWorld.generate_chunk_descriptor(macro_model, key, width, depth)
+		if not descriptor.get("descriptor_hash", ""):
+			return descriptor
+		chunk_descriptors[identity] = descriptor
+	if not chunk_deltas.has(identity):
+		chunk_deltas[identity] = P2ChunkWorld.empty_chunk_delta(key)
+	var effective: Dictionary = P2ChunkWorld.apply_chunk_delta(descriptor, chunk_deltas[identity])
+	if effective.get("ok", false) == false and effective.has("error"):
+		return effective
+	loaded_chunks[identity] = true
+	return effective
+
+
+func commit_delta(key: Dictionary, candidate: Dictionary, expected_revision: int) -> Dictionary:
+	if not _valid_key(key):
+		return _failure("INVALID_CHUNK_KEY")
+	var identity: String = _key_string(key)
+	if not chunk_descriptors.has(identity):
+		return _failure("CHUNK_DESCRIPTOR_NOT_REGISTERED")
+	var current: Dictionary = chunk_deltas.get(identity, P2ChunkWorld.empty_chunk_delta(key))
+	var committed: Dictionary = P2ChunkWorld.commit_chunk_delta(current, candidate, expected_revision)
+	if committed.has("ok") and not committed["ok"]:
+		return committed
+	chunk_deltas[identity] = committed
+	snapshot_revision += 1
+	return committed
+
+
+func unload_chunk(key: Dictionary) -> bool:
+	if not _valid_key(key):
+		return false
+	var identity: String = _key_string(key)
+	if not loaded_chunks.has(identity):
+		return false
+	loaded_chunks.erase(identity)
+	return true
+
+
+func register_entity(record: Dictionary, width: float, depth: float) -> Dictionary:
+	var entity_id: String = str(record.get("entity_id", ""))
+	if entity_id.is_empty() or entity_registry.has(entity_id):
+		return _failure("DUPLICATE_ENTITY_ID", [entity_id])
+	var candidate: Dictionary = entity_registry.duplicate(true)
+	candidate[entity_id] = record.duplicate(true)
+	var index: Dictionary = P2ChunkWorld.build_entity_spatial_index(candidate, world_id, width, depth)
+	if index.has("ok") and not index["ok"]:
+		return index
+	entity_registry = candidate
+	entity_spatial_index = index
+	snapshot_revision += 1
+	return {"ok": true, "entity_id": entity_id}
+
+
+func move_entity(entity_id: String, expected_revision: int, new_position: Array, width: float, depth: float) -> Dictionary:
+	var prepared: Dictionary = P2ChunkWorld.prepare_entity_move(entity_registry, world_id, entity_id, expected_revision, new_position, width, depth)
+	if not prepared.get("ok", false):
+		return prepared
+	entity_registry = prepared["records"]
+	entity_spatial_index = prepared["spatial_index"]
+	snapshot_revision += 1
+	return {"ok": true, "state_revision": int(entity_registry[entity_id]["state_revision"])}
+
+
+func rebuild_entity_index(width: float, depth: float) -> Dictionary:
+	var index: Dictionary = P2ChunkWorld.build_entity_spatial_index(entity_registry, world_id, width, depth)
+	if index.has("ok") and not index["ok"]:
+		return index
+	entity_spatial_index = index
+	return index
+
+
+func snapshot() -> String:
+	if world_id.is_empty() or macro_model.is_empty() or not P2MacroWorld.validate_model(macro_model).get("ok", false):
+		return ""
+	var descriptor_records: Array = _dictionary_values_sorted(chunk_descriptors)
+	var delta_records: Array = _dictionary_values_sorted(chunk_deltas)
+	for descriptor in descriptor_records:
+		if not P2ChunkWorld.validate_chunk_descriptor(descriptor).get("ok", false):
+			return ""
+	for delta in delta_records:
+		if not P2ChunkWorld.validate_chunk_delta(delta).get("ok", false):
+			return ""
+	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(entity_registry, world_id)
+	if not registry_validation.get("ok", false):
+		return ""
+	var base := {
+		"snapshot_schema_version": SNAPSHOT_SCHEMA_VERSION,
+		"world_id": world_id,
+		"macro_model_hash": str(macro_model["canonical_model_hash"]),
+		"macro_snapshot": P2MacroWorld.serialize_snapshot(macro_model),
+		"snapshot_revision": snapshot_revision,
+		"chunk_descriptors": descriptor_records,
+		"chunk_deltas": delta_records,
+		"entity_registry": _dictionary_sorted(entity_registry)
+	}
+	var canonical_base: String = _canonical_json(base)
+	if canonical_base.is_empty():
+		return ""
+	var envelope: Dictionary = base.duplicate(true)
+	envelope["integrity_hash"] = _sha256_hex(canonical_base.to_utf8_buffer())
+	return _canonical_json(envelope)
+
+
+static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary) or str(parsed.get("snapshot_schema_version", "")) != str(SNAPSHOT_SCHEMA_VERSION):
+		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
+	if _canonical_json(parsed) != raw_text:
+		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
+	var base: Dictionary = parsed.duplicate(true)
+	var digest: String = str(base.get("integrity_hash", ""))
+	base.erase("integrity_hash")
+	var canonical_base: String = _canonical_json(base)
+	if digest.is_empty() or canonical_base.is_empty() or _sha256_hex(canonical_base.to_utf8_buffer()) != digest:
+		return _failure("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
+	var macro_model: Dictionary = P2MacroWorld.restore_snapshot(str(parsed.get("macro_snapshot", "")))
+	if macro_model.is_empty() or macro_model.has("ok"):
+		return _failure("INVALID_STORED_MACRO_SNAPSHOT")
+	var stored_world_id: String = str(parsed.get("world_id", ""))
+	var stored_macro_hash: String = str(parsed.get("macro_model_hash", ""))
+	if stored_world_id != str(macro_model.get("world_id", "")) or stored_macro_hash != str(macro_model.get("canonical_model_hash", "")):
+		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
+	if not expected_world_id.is_empty() and expected_world_id != stored_world_id:
+		return _failure("WORLD_IDENTITY_MISMATCH")
+	if not expected_macro_hash.is_empty() and expected_macro_hash != stored_macro_hash:
+		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
+	if typeof(parsed.get("snapshot_revision", null)) != TYPE_INT or int(parsed["snapshot_revision"]) < 0:
+		return _failure("INVALID_WORLD_SNAPSHOT_REVISION")
+	var store := P2WorldPersistence.new(stored_world_id, macro_model)
+	for descriptor in parsed.get("chunk_descriptors", []):
+		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
+		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
+			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
+		var identity: String = _key_string(descriptor["chunk_key"])
+		if store.chunk_descriptors.has(identity):
+			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [identity])
+		store.chunk_descriptors[identity] = descriptor.duplicate(true)
+	for delta in parsed.get("chunk_deltas", []):
+		var validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
+		if not validation.get("ok", false):
+			return _failure("INVALID_STORED_CHUNK_DELTA")
+		var identity: String = _key_string(delta["chunk_key"])
+		if store.chunk_deltas.has(identity) or not store.chunk_descriptors.has(identity):
+			return _failure("ORPHAN_OR_DUPLICATE_CHUNK_DELTA", [identity])
+		store.chunk_deltas[identity] = delta.duplicate(true)
+	var registry: Variant = parsed.get("entity_registry", null)
+	if not (registry is Dictionary):
+		return _failure("INVALID_ENTITY_REGISTRY")
+	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(registry, stored_world_id)
+	if not registry_validation.get("ok", false):
+		return registry_validation
+	store.entity_registry = registry.duplicate(true)
+	store.snapshot_revision = int(parsed["snapshot_revision"])
+	# Loaded chunks and spatial indexes are derived runtime state; rebuild on demand.
+	return {"ok": true, "store": store}
+
+
+func _valid_key(key: Dictionary) -> bool:
+	return key.size() == 2 and typeof(key.get("x", null)) == TYPE_INT and typeof(key.get("z", null)) == TYPE_INT
+
+
+func _key_string(key: Dictionary) -> String:
+	return "%d,%d" % [int(key["x"]), int(key["z"])]
+
+
+func _dictionary_values_sorted(source: Dictionary) -> Array:
+	var keys: Array = source.keys()
+	keys.sort()
+	var values: Array = []
+	for key in keys:
+		values.append(source[key])
+	return values
+
+
+func _dictionary_sorted(source: Dictionary) -> Dictionary:
+	var keys: Array = source.keys()
+	keys.sort()
+	var result: Dictionary = {}
+	for key in keys:
+		result[key] = source[key]
+	return result
+
+
+func _canonical_json(value: Variant) -> String:
+	match typeof(value):
+		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
+			return JSON.stringify(value)
+		TYPE_FLOAT:
+			return JSON.stringify(value) if is_finite(float(value)) else ""
+		TYPE_ARRAY:
+			var parts: PackedStringArray = PackedStringArray()
+			for item in value:
+				var encoded: String = _canonical_json(item)
+				if encoded.is_empty():
+					return ""
+				parts.append(encoded)
+			return "[" + ",".join(parts) + "]"
+		TYPE_DICTIONARY:
+			var keys: Array = value.keys()
+			for key in keys:
+				if typeof(key) != TYPE_STRING:
+					return ""
+			keys.sort()
+			var members: PackedStringArray = PackedStringArray()
+			for key in keys:
+				var encoded: String = _canonical_json(value[key])
+				if encoded.is_empty():
+					return ""
+				members.append(JSON.stringify(str(key)) + ":" + encoded)
+			return "{" + ",".join(members) + "}"
+		_:
+			return ""
+
+
+func _sha256_hex(bytes: PackedByteArray) -> String:
+	var hasher := HashingContext.new()
+	if hasher.start(HashingContext.HASH_SHA256) != OK or hasher.update(bytes) != OK:
+		return ""
+	var digest: PackedByteArray = hasher.finish()
+	return digest.hex_encode() if digest.size() == 32 else ""
+
+
+func _failure(code: String, refs: Array = []) -> Dictionary:
+	return {"ok": false, "error": code, "refs": refs}
