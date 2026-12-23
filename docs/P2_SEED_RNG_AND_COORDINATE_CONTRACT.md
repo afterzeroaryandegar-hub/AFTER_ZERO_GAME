@@ -136,3 +136,10 @@ The implementation must reproduce the digest, initial state and output sequence 
 ## 10. Non-goals
 
 This document does not implement a generator, select chunk dimensions, approve city footprint/district density, define a floating-origin runtime, or claim Godot 4.8 or cross-platform execution.
+
+
+## GDScript implementation checkpoint — 2026-12-24
+
+Added scripts/p2_seed_rng.gd with canonical lowercase 128-bit seed parsing, length-prefixed domain-separated SHA-256 stream derivation, xoshiro128** state/output transitions, unbiased rejection-sampled bounded integers, canonical weighted choice, and mathematical-floor world-grid coordinate mapping. The implementation uses explicit 32-bit masking and rejects invalid/all-zero stream states. The normative golden digest, initial state and first eight outputs are encoded in tests/p2_seed_rng_test.gd alongside seed validation, bounded sampling, insertion-order stability and negative/exact-boundary coordinate fixtures.
+
+The GDScript test contains 14 assertions and is authored/read back only; it has NOT been executed. The existing independent Python reference verifier remains a separate reference check and does not establish GDScript parity. DB-01/DB-02/DB-05 remain logically specified; their implementation conformance gate remains open until the test is executed and runtime/cross-platform behavior is verified.
