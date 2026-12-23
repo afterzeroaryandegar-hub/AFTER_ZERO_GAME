@@ -91,7 +91,8 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 	var base: Dictionary = descriptor.duplicate(true)
 	var digest: String = str(base.get("descriptor_hash", ""))
 	base.erase("descriptor_hash")
-	if digest.is_empty() or _sha256_hex(_canonical_json(base).to_utf8_buffer()) != digest:
+	var canonical_base: String = _canonical_json(base)
+	if digest.is_empty() or canonical_base.is_empty() or _sha256_hex(canonical_base.to_utf8_buffer()) != digest:
 		return _failure("CHUNK_DESCRIPTOR_HASH_MISMATCH")
 	if not _valid_key(descriptor.get("chunk_key", {})):
 		return _failure("INVALID_CHUNK_KEY")
@@ -155,7 +156,10 @@ static func seal_chunk_delta(delta: Dictionary) -> Dictionary:
 		return str(a.get("entity_id", "")) < str(b.get("entity_id", ""))
 	)
 	candidate["tombstones"] = _sorted_unique_strings(candidate.get("tombstones", []))
-	candidate["integrity_hash"] = _sha256_hex(_canonical_json(candidate).to_utf8_buffer())
+	var canonical_candidate: String = _canonical_json(candidate)
+	if canonical_candidate.is_empty():
+		return _failure("NONCANONICAL_CHUNK_DELTA")
+	candidate["integrity_hash"] = _sha256_hex(canonical_candidate.to_utf8_buffer())
 	var validation: Dictionary = validate_chunk_delta(candidate)
 	return candidate if validation.get("ok", false) else validation
 
@@ -164,7 +168,8 @@ static func validate_chunk_delta(delta: Dictionary) -> Dictionary:
 	var base: Dictionary = delta.duplicate(true)
 	var digest: String = str(base.get("integrity_hash", ""))
 	base.erase("integrity_hash")
-	if digest.is_empty() or _sha256_hex(_canonical_json(base).to_utf8_buffer()) != digest:
+	var canonical_base: String = _canonical_json(base)
+	if digest.is_empty() or canonical_base.is_empty() or _sha256_hex(canonical_base.to_utf8_buffer()) != digest:
 		return _failure("CHUNK_DELTA_INTEGRITY_MISMATCH")
 	if not _valid_key(delta.get("chunk_key", {})):
 		return _failure("INVALID_CHUNK_KEY")
