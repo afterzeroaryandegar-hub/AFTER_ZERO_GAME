@@ -209,6 +209,27 @@ func get_activity_multiplier() -> float:
 	return multiplier
 
 
+func get_periodic_health_damage_rate_per_hour() -> float:
+	var rate: float = 0.0
+	if hunger <= 0.0:
+		rate += 1.0
+	if thirst <= 0.0:
+		rate += 2.0
+	if environmental_exposure_index >= 90.0:
+		rate += 2.0
+	elif environmental_exposure_index >= 75.0:
+		rate += 1.0
+	if not general_illness.is_empty() and not bool(general_illness.get("recovery_started", false)):
+		var severity: String = str(general_illness.get("severity", "none"))
+		if severity == "serious":
+			rate += 1.0 / 6.0
+		elif severity == "critical":
+			var elapsed: int = SimulationClock.simulation_time_usec - int(general_illness.get("critical_started_at_usec", SimulationClock.simulation_time_usec))
+			if elapsed >= 48 * HOUR_USEC:
+				rate += 1.0
+	return rate
+
+
 func snapshot() -> Dictionary:
 	return {
 		"fatigue": fatigue,
