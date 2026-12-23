@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 		right * input_vector.x + forward * -input_vector.y
 	).normalized()
 
-	var activity_multiplier: float = SurvivalState.get_activity_multiplier()
+	var activity_multiplier: float = SurvivalState.get_activity_multiplier() * InjurySystem.get_movement_multiplier()
 	velocity.x = move_direction.x * MOVE_SPEED * activity_multiplier
 	velocity.z = move_direction.z * MOVE_SPEED * activity_multiplier
 
@@ -179,7 +179,7 @@ func _try_attack() -> void:
 		nearest_distance = distance
 		nearest_zombie = zombie
 
-	attack_cooldown = ATTACK_INTERVAL
+	attack_cooldown = ATTACK_INTERVAL / maxf(0.1, InjurySystem.get_weapon_use_multiplier())
 	if is_instance_valid(nearest_zombie):
 		nearest_zombie.call("take_damage", ATTACK_DAMAGE)
 		interaction_message = "HIT CONFIRMED"
