@@ -72,7 +72,7 @@ Every request carries a monotonically increasing token. Results with stale token
 - ER-001..ER-008: registry uniqueness, stable world identity, derived-index rebuild, stale revision rejection and atomic cross-chunk movement.
 - LC-001..LC-008: lifecycle transition order, cancellation, stale-token rejection, save/unload ordering and safe failure state.
 
-The current Python test file implements 25 reference methods for the above categories. These are authored/read back but are not claimed executed in this checkpoint.
+The current Python test file implements 33 reference methods for the above categories. These are authored/read back but are not claimed executed in this checkpoint.
 
 ## 8. Explicitly deferred
 
@@ -88,9 +88,9 @@ No deferred value may be guessed from the abstract fixture.
 
 ## Reference implementation checkpoint — 2026-12-24
 
-Added tools/validation/p2_chunk_world.py with explicit-dimension signed ChunkKey mapping, half-open bounds, immutable clipped-road descriptors, stable feature/seam IDs, canonical descriptor hashes, versioned sparse ChunkDelta sealing/validation, revision compare-and-swap, monotonic timestamp checks, immutable-base delta application, world-level entity registry validation, derived spatial-index construction, isolated cross-chunk movement preparation and a tokenized lifecycle state machine. Added 25 Python reference test methods in tools/validation/test_p2_chunk_world.py.
+Added tools/validation/p2_chunk_world.py with explicit-dimension signed ChunkKey mapping, half-open bounds, immutable clipped-road descriptors, stable feature/seam IDs, canonical descriptor hashes, versioned sparse ChunkDelta sealing/validation, revision compare-and-swap, monotonic timestamp checks, immutable-base delta application, world-level entity registry validation, derived spatial-index construction, isolated cross-chunk movement preparation and a tokenized lifecycle state machine. Added 33 Python reference test methods in tools/validation/test_p2_chunk_world.py.
 
-Added scripts/p2_chunk_world.gd and scripts/p2_chunk_lifecycle.gd as the GDScript counterparts, plus tests/p2_chunk_world_test.gd with 30 assertions. The GDScript code keeps dimensions explicit and does not perform SceneTree mutation or worker-thread work. All new source/test files are committed and read back. Python and GDScript test suites have NOT RUN; GDScript/Python byte parity and Godot runtime/navigation are not claimed.
+Added scripts/p2_chunk_world.gd and scripts/p2_chunk_lifecycle.gd as the GDScript counterparts, plus tests/p2_chunk_world_test.gd with 46 assertions. The GDScript code keeps dimensions explicit and does not perform SceneTree mutation or worker-thread work. All new source/test files are committed and read back. Python and GDScript test suites have NOT RUN; GDScript/Python byte parity and Godot runtime/navigation are not claimed.
 
 
 ## World persistence and unload barrier — 2026-12-24
