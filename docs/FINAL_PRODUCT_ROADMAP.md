@@ -113,3 +113,15 @@ The approved experience target describes a meaningful long-horizon play experien
 - City footprint, chunk dimensions, generation parameters, distant-simulation policy, day length, and event parameters remain open pending architecture and benchmark evidence. No unapproved numerical scale is introduced.
 - Advanced zombie ecology remains P3 scope. P2 must provide interfaces without absorbing P3 behavior.
 - The first personal user playtest remains deferred until the complete final game and release QA are ready.
+
+
+## P2 architecture design — 2026-12-23
+
+- Added `docs/P2_ARCHITECTURE_DESIGN.md` on branch `production/p2-persistent-city` (architecture proposal; not implementation).
+- Proposed a deterministic data-first world pipeline: global macro model -> chunk data descriptors -> validation -> scene instantiation -> persistent mutation overlay.
+- Proposed stable world identity metadata (world ID, seed, generator version, content catalog version, world-data schema), named deterministic random streams, stable entity IDs, and order-independent chunk generation.
+- Proposed explicit chunk lifecycle, main-thread scene instantiation, worker threads only for proven thread-safe pure data work, and save-before-unload guarantees.
+- Proposed generated immutable base + sparse per-chunk deltas, versioned world persistence separate from P1 domain schema, and compatibility/migration strategy.
+- Proposed active/near/distant simulation tiers; distant outcomes use idempotent scheduled events/aggregate state. P3 retains advanced zombie ecology; P4 retains community simulation rules.
+- Day/night derives from the existing P1 SimulationClock and must not introduce another gameplay clock. Numerical day/night and streaming parameters remain open.
+- P2-A remains IN PROGRESS pending architecture review and approvals. Godot 4.8 runtime and performance validation remain NOT RUN.
