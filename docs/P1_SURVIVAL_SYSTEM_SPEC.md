@@ -381,3 +381,12 @@ The previously documented P1-A through P1-E source implementations and world pro
 - Regression coverage added: false bite-ledger entry, insufficient distinct bite-event history, and stale active-infection deadline in save cross-references.
 - Authored test counts: Smoke **190**, P1 Foundation **115**. Both **NOT RUN**.
 - Latest source head: `5f5306deae778b48a86b14d19daa3c3ebbe17454`. Runtime status remains NOT RUN / NOT VERIFIED; these source-level checks do not close P1.
+
+
+## Survival snapshot and time-reference validation — 2026-12-23
+
+- All persisted fractional Health-damage remainders (hunger, thirst, environment, illness) must be finite and in [0, 1), preventing corrupted saves from creating unbounded catch-up damage loops.
+- General-illness recovery remaining time cannot exceed its current severity's approved maximum (mild 12h, serious 24h, critical 48h); a recovered illness must have a completed recovery state.
+- SaveManager verifies general-illness stage and critical-start timestamps do not lie in the future relative to the authoritative simulation clock.
+- Six smoke assertions added for these boundaries. Current authored source counts: Smoke **196**, P1 Foundation **115**; both **NOT RUN**.
+- Latest game head: `e70bafa114a5fe5f1b84b575e24cb10687cfc18d`. Runtime acceptance remains NOT RUN / NOT VERIFIED.
