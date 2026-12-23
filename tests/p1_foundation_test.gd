@@ -4,6 +4,7 @@ extends SceneTree
 var failures: int = 0
 var checks: int = 0
 var death_events: int = 0
+var barrier_events: int = 0
 
 
 func _initialize() -> void:
@@ -12,6 +13,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check(root.get_node_or_null("SimulationClock") != null, "SimulationClock autoload exists")
+	_check(root.get_node_or_null("WorldSessionCoordinator") != null, "WorldSessionCoordinator autoload exists")
 	_check(root.get_node_or_null("HealthAuthority") != null, "HealthAuthority autoload exists")
 	_check(root.get_node_or_null("InjurySystem") != null, "InjurySystem autoload exists")
 	_check(root.get_node_or_null("EncounterCoordinator") != null, "EncounterCoordinator autoload exists")
@@ -21,6 +23,51 @@ func _run() -> void:
 	_check(load("res://scenes/doctor.tscn") is PackedScene, "Shelter doctor scene loads")
 	_check(load("res://scenes/contaminated_water_source.tscn") is PackedScene, "Contaminated water source scene loads")
 	_check(load("res://scenes/injury_hazard.tscn") is PackedScene, "Impact/burn hazard scene loads")
+
+	# Coordinator notification barrier: candidate events stay private until activation.
+	HealthAuthority.health_changed.connect(_on_barrier_health_changed)
+	var barrier_generation: int = WorldSessionCoordinator.begin_restore()
+	_check(barrier_generation > 0, "Coordinator begins a generation-scoped restore")
+	_check(WorldSessionCoordinator.advance_restore(barrier_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING), "Coordinator advances to normalization")
+	_check(WorldSessionCoordinator.advance_restore(barrier_generation, WorldSessionCoordinator.Lifecycle.VALIDATING), "Coordinator advances to validation")
+	_check(WorldSessionCoordinator.advance_restore(barrier_generation, WorldSessionCoordinator.Lifecycle.PREPARING), "Coordinator advances to preparation")
+	_check(WorldSessionCoordinator.advance_restore(barrier_generation, WorldSessionCoordinator.Lifecycle.COMMITTING), "Coordinator advances to commit")
+	HealthAuthority.set_health(90.0)
+	_check(barrier_events == 0, "Domain notifications remain buffered during restore commit")
+	_check(WorldSessionCoordinator.complete_restore(barrier_generation), "Coordinator activates a committed restore")
+	_check(barrier_events == 1, "Buffered candidate notification flushes after activation")
+	_check(not WorldSessionCoordinator.advance_restore(barrier_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING), "Completed generation cannot advance again")
+
+	# A rollback publishes only the restored state, never the abandoned candidate state.
+	var rollback_generation: int = WorldSessionCoordinator.begin_restore()
+	WorldSessionCoordinator.advance_restore(rollback_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING)
+	WorldSessionCoordinator.advance_restore(rollback_generation, WorldSessionCoordinator.Lifecycle.VALIDATING)
+	WorldSessionCoordinator.advance_restore(rollback_generation, WorldSessionCoordinator.Lifecycle.PREPARING)
+	WorldSessionCoordinator.advance_restore(rollback_generation, WorldSessionCoordinator.Lifecycle.COMMITTING)
+	HealthAuthority.set_health(80.0)
+	WorldSessionCoordinator.discard_pending_notifications()
+	HealthAuthority.set_health(100.0)
+	_check(WorldSessionCoordinator.complete_rollback(rollback_generation, true, true), "Coordinator completes a successful rollback")
+	_check(barrier_events == 2, "Successful rollback publishes restored-state notification only")
+
+	var failed_rollback_generation: int = WorldSessionCoordinator.begin_restore()
+	WorldSessionCoordinator.advance_restore(failed_rollback_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING)
+	WorldSessionCoordinator.advance_restore(failed_rollback_generation, WorldSessionCoordinator.Lifecycle.VALIDATING)
+	WorldSessionCoordinator.advance_restore(failed_rollback_generation, WorldSessionCoordinator.Lifecycle.PREPARING)
+	WorldSessionCoordinator.advance_restore(failed_rollback_generation, WorldSessionCoordinator.Lifecycle.COMMITTING)
+	HealthAuthority.set_health(70.0)
+	_check(not WorldSessionCoordinator.complete_rollback(failed_rollback_generation, false, true), "Coordinator rejects a failed rollback")
+	_check(WorldSessionCoordinator.lifecycle == WorldSessionCoordinator.Lifecycle.NO_ACTIVE_WORLD and not SimulationClock.simulation_enabled, "Failed rollback leaves world inactive and clock disabled")
+	_check(barrier_events == 2, "Failed rollback discards all untrusted candidate notifications")
+	WorldSessionCoordinator.invalidate_pending_restore()
+	HealthAuthority.health_changed.disconnect(_on_barrier_health_changed)
+	HealthAuthority.reset()
+
+	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent save snapshot boundary")
+	_check(not SimulationClock.simulation_enabled and not WorldSessionCoordinator.is_active(), "Snapshot boundary pauses simulation and closes world activation")
+	_check(WorldSessionCoordinator.begin_restore() < 0, "Restore cannot overlap a save snapshot boundary")
+	WorldSessionCoordinator.end_snapshot()
+	_check(WorldSessionCoordinator.is_active(), "Snapshot boundary returns coordinator to active state")
 	if root.get_node_or_null("SimulationClock") == null or root.get_node_or_null("HealthAuthority") == null:
 		_finish()
 		return
@@ -366,6 +413,10 @@ func _run() -> void:
 
 	_finish()
 
+
+
+func _on_barrier_health_changed(_current: float, _delta: float, _source: StringName) -> void:
+	barrier_events += 1
 
 
 func _on_test_player_died() -> void:
