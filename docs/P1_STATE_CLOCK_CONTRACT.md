@@ -296,16 +296,14 @@ The user approved the following global simulation-time policy:
 
 - Normal active-play conversion: **2 real hours = 24 in-game hours**, equivalent to a 12× simulation rate (12 in-game seconds per real second) while the session is actively running.
 - The survival simulation clock advances only during active gameplay. A game pause or closing/exiting the game freezes survival time; no offline wall-clock progression is applied.
-- Sleep and rest must advance in-game time. A direct threat interrupts sleep/rest. Their dedicated fast-forward/acceleration behavior is not specified by this decision and must be designed separately; do not silently introduce a second multiplier.
+- Sleep and rest advance the same authoritative in-game clock in an explicit 60× activity mode under DEC-073. Normal active gameplay remains 12×. This is a temporary rate on the single central clock, not a second clock.
 - All P1 needs, environmental exposure, illness, injury, zombie-infection deadlines and treatment durations must consume the same authoritative simulation clock and express durations in in-game time.
 
 This decision does **not** resolve:
 - window focus loss or OS suspension behavior;
-- sleep/rest time-advancement mechanics/rate;
 - deterministic simulation_time_usec baseline for v4→v5 migration;
-- the implementation mechanics/rate of sleep/rest time advancement.
 
-**Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. The open items above remain explicit blockers for their respective implementation details.
+**Disposition:** design policy approved; clock implementation and runtime verification remain NOT RUN. Combat pause availability remains a separate open item.
 
 
 ## 11. Approved focus-loss and OS-suspension policy — DEC-069 (2026-12-23)
@@ -321,7 +319,7 @@ The user approved the following lifecycle behavior:
 
 **Implementation notes:** This is a design contract, not an implementation claim. The runtime must reliably detect focus loss, window minimization, and resume after OS suspension; avoid double-pausing or accidental auto-resume; and route all transitions through the authoritative session/pause lifecycle. Add automated regression coverage for focus loss, minimize/restore, suspend/resume, and proof that simulation time and domain deadlines remain unchanged while paused. Godot runtime verification remains NOT RUN.
 
-**Still unresolved elsewhere in P1-A:** implementation mechanics/rate of sleep/rest time advancement and pause availability during combat. DEC-069 does not resolve these items; DEC-070, DEC-071 and DEC-072 resolve the frame-stall, migration-baseline and fixed-step policies respectively.
+**Still unresolved elsewhere in P1-A:** pause availability during combat and the technical safe-duration criterion for ending a zombie encounter. DEC-073 resolves the sleep/rest rate and fatigue-recovery policy; DEC-070, DEC-071 and DEC-072 resolve frame stalls, migration baseline and fixed-step behavior.
 
 
 ## 12. Approved short-hitch and long-stall policy — DEC-070 (2026-12-23)
@@ -363,3 +361,16 @@ For every schema-v4 Save migrated to schema v5:
 - **Required v5 validation:** `simulation_step_remainder_usec` must exist, be an exact integer, and be within `0..999999`; reject malformed values rather than clamp or repair them. The v4→v5 migration default is exactly zero.
 - **Required automated coverage:** below/equal/above 0.5-second frame boundaries; 1-second quantum boundaries; six-step maximum; repeated fractional deltas summing to a step; save/load preservation of remainder; deterministic v4 migration to zero; discarded-stall remainder isolation; and proof that Godot physics/movement rates are unchanged.
 - Design approval only. Implementation, automated execution and Godot runtime verification remain **NOT RUN**.
+
+
+## 15. DEC-073 — sleep/rest acceleration and fatigue recovery (approved)
+
+- Normal active gameplay uses DEC-068's 12× rate. During an active sleep or rest action, the same authoritative simulation clock temporarily uses a 60× rate. No separate sleep clock is permitted.
+- At 60×, 2 in-game hours of rest take approximately 2 real minutes; 8 in-game hours of sleep take approximately 8 real minutes.
+- Every time-dependent survival domain and deadline consumes this same clock at the current mode's rate during sleep/rest: needs, environmental exposure, illness, injury, zombie infection, treatment and threat timers. No domain may introduce its own clock or multiplier.
+- The fixed one-second in-game quantum, six-step per-frame cap, persisted integer remainder, and DEC-070 stall handling remain unchanged. Pause, focus loss, minimization and OS suspension stop time under DEC-068/069. A direct threat immediately interrupts sleep/rest and returns the clock to 12× normal active-play mode.
+- Rest restores 10 fatigue points per in-game hour, capped at 100 (20 points over 2 in-game hours).
+- Sleep recovery is proportional to the fatigue deficit at sleep start: (100 - fatigue_at_sleep_start) * elapsed_sleep_usec / (8 in-game hours in usec), capped at 100. Completing 8 in-game hours of safe sleep reaches 100; interruption grants only the proportional recovery earned before interruption.
+- Sleep cannot begin in an unsafe location. Interruption uses the authoritative direct-threat event; this decision does not define a new threat predicate.
+- Required automated coverage: normal 12× vs sleep/rest 60×; 2h-rest/8h-sleep elapsed real-time equivalents; every clock consumer advances from the same clock; interruption and return to 12×; unsafe-start rejection; proportional interrupted-sleep recovery; rest recovery rate/cap; fixed-step cap and stall behavior remain invariant under 60×; pause/focus/OS-suspend freeze.
+- Design approval only. Implementation, automated execution and Godot runtime verification remain NOT RUN.
