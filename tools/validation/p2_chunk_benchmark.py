@@ -131,6 +131,43 @@ def split_segment(a: tuple[float,float], b: tuple[float,float], width: float, de
         pieces.append((*chunk_key(x,z,width,depth),t0,t1))
     return pieces
 
+
+def _segments_intersect(a, b, c, d) -> bool:
+    def cross(p, q, r):
+        return (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
+    def on_segment(p, q, r):
+        return (min(p[0],r[0])-1e-9 <= q[0] <= max(p[0],r[0])+1e-9
+            and min(p[1],r[1])-1e-9 <= q[1] <= max(p[1],r[1])+1e-9)
+    o1,o2,o3,o4=cross(a,b,c),cross(a,b,d),cross(c,d,a),cross(c,d,b)
+    if ((o1 > 0 and o2 < 0 or o1 < 0 and o2 > 0)
+        and (o3 > 0 and o4 < 0 or o3 < 0 and o4 > 0)):
+        return True
+    return ((abs(o1)<1e-9 and on_segment(a,c,b))
+        or (abs(o2)<1e-9 and on_segment(a,d,b))
+        or (abs(o3)<1e-9 and on_segment(c,a,d))
+        or (abs(o4)<1e-9 and on_segment(c,b,d)))
+
+def road_network_components(roads: tuple[Road, ...]) -> int:
+    if not roads:
+        return 0
+    adjacency={r.road_id:set() for r in roads}
+    for i,left in enumerate(roads):
+        left_segments=list(zip(left.points,left.points[1:]))
+        for right in roads[i+1:]:
+            right_segments=list(zip(right.points,right.points[1:]))
+            if any(_segments_intersect(a,b,c,d)
+                for a,b in left_segments for c,d in right_segments):
+                adjacency[left.road_id].add(right.road_id)
+                adjacency[right.road_id].add(left.road_id)
+    unseen=set(adjacency); components=0
+    while unseen:
+        components+=1; stack=[unseen.pop()]
+        while stack:
+            node=stack.pop()
+            for neighbor in adjacency[node] & unseen:
+                unseen.remove(neighbor); stack.append(neighbor)
+    return components
+
 def evaluate(fixture: Fixture, width: float, depth: float) -> dict:
     occupied: set[tuple[int,int]] = set()
     refs = Counter()
@@ -154,7 +191,7 @@ def evaluate(fixture: Fixture, width: float, depth: float) -> dict:
         "object_chunk_references":sum(refs.values()),
         "objects_spanning_chunks":multi,
         "road_segment_pieces":road_pieces,
-        "road_seam_crossings":seam_crossings,
+        "road_seam_crossings":seam_crossings,\n        "road_network_components":road_network_components(fixture.roads),
         "max_object_refs_in_chunk":max(refs.values(),default=0),
         "objects_by_kind":dict(sorted(Counter(
             cell for obj in fixture.rects for cell in [obj.kind]
