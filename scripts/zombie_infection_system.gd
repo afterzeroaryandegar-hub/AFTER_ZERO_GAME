@@ -115,7 +115,7 @@ func is_valid_snapshot(data: Variant) -> bool:
 		if not (events is Dictionary):
 			return false
 		for event_id in events.keys():
-			if String(event_id).is_empty() or typeof(events[event_id]) != TYPE_BOOL:
+			if String(event_id).is_empty() or typeof(events[event_id]) != TYPE_BOOL or not bool(events[event_id]):
 				return false
 	var current: Variant = data.get("infection_case", null)
 	if not (current is Dictionary):
@@ -130,7 +130,11 @@ func is_valid_snapshot(data: Variant) -> bool:
 	var stage: String = str(current.get("stage", ""))
 	if stage not in ["suspicious", "active", "critical"]:
 		return false
-	if bite_count > data["seen_bite_event_ids"].size():
+	var recorded_bite_count: int = 0
+	for recorded_event_id in data["seen_bite_event_ids"].keys():
+		if bool(data["seen_bite_event_ids"][recorded_event_id]):
+			recorded_bite_count += 1
+	if bite_count > recorded_bite_count:
 		return false
 	if (stage == "suspicious" and bite_count != 1) or (stage == "active" and bite_count not in [2, 3, 4]) or (stage == "critical" and bite_count < 5):
 		return false
