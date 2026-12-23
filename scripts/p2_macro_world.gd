@@ -2,7 +2,7 @@ class_name P2MacroWorld
 extends RefCounted
 ## Pure-data macro graph reference. Fixture coordinates are abstract units, not production scale.
 
-const MACRO_SCHEMA_VERSION: int = 1
+const MACRO_SCHEMA_VERSION: int = 2
 const COORDINATE_FRAME_ID: String = "world_xz_origin_v1"
 const GENERATION_ALGORITHM_VERSION: int = 1
 
@@ -34,7 +34,8 @@ static func generate(
 	authored_catalog_version: String,
 	authored_anchors: Array,
 	authored_constraints: Array,
-	expected_catalog_hash: String = ""
+	expected_catalog_hash: String = "",
+	authored_landmarks: Array = []
 ) -> Dictionary:
 	if world_id.is_empty() or generator_version.is_empty() or content_catalog_version.is_empty() or authored_catalog_version.is_empty():
 		return _failure("INVALID_WORLD_PROVENANCE")
@@ -42,19 +43,26 @@ static func generate(
 		return _failure("INVALID_WORLD_SEED")
 	var anchors: Array = authored_anchors.duplicate(true)
 	var constraints: Array = authored_constraints.duplicate(true)
+	var landmarks: Array = authored_landmarks.duplicate(true)
 	for anchor in anchors:
 		if not (anchor is Dictionary):
 			return _failure("INVALID_ANCHOR_RECORD")
 	for constraint in constraints:
 		if not (constraint is Dictionary):
 			return _failure("INVALID_CONSTRAINT_RECORD")
+	for landmark in landmarks:
+		if not (landmark is Dictionary):
+			return _failure("INVALID_LANDMARK_RECORD")
 	anchors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("anchor_id", "")) < str(b.get("anchor_id", ""))
 	)
 	constraints.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("constraint_id", "")) < str(b.get("constraint_id", ""))
 	)
-	var catalog_payload := {"anchors": anchors, "constraints": constraints}
+	landmarks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("landmark_id", "")) < str(b.get("landmark_id", ""))
+	)
+	var catalog_payload := {"anchors": anchors, "constraints": constraints, "landmarks": landmarks}
 	var catalog_hash: String = _sha256_hex(_canonical_json(catalog_payload).to_utf8_buffer())
 	if catalog_hash.is_empty() or (not expected_catalog_hash.is_empty() and expected_catalog_hash != catalog_hash):
 		return _failure("AUTHORED_CATALOG_HASH_MISMATCH")
@@ -211,7 +219,7 @@ static func generate(
 		"macro_revision": 1,
 		"coordinate_frame_id": COORDINATE_FRAME_ID,
 		"districts": districts,
-		"landmark_anchors": [],
+		"landmark_anchors": landmarks,
 		"road_nodes": _dictionary_values_sorted(nodes),
 		"road_edges": _dictionary_values_sorted(edges),
 		"expansion_anchors": [{"anchor_id": str(expansion["anchor_id"]), "x": int(expansion["x"]), "z": int(expansion["z"]), "continuation": true}],
@@ -306,6 +314,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 			return _failure("ASYMMETRIC_ADJACENCY", [node_id])
 	var district_ids: Array = []
 	var district_anchor_ids: Dictionary = {}
+	var known_districts: Dictionary = {}
 	var required_sides := {"residential": "west", "commercial": "east", "industrial": "north"}
 	for district in model.get("districts", []):
 		var district_id: String = str(district.get("district_id", ""))
@@ -313,6 +322,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		if district_id.is_empty() or district_anchor_ids.has(anchor_id):
 			return _failure("DUPLICATE_DISTRICT_ID", [district_id])
 		district_ids.append(district_id)
+		known_districts[district_id] = true
 		district_anchor_ids[anchor_id] = true
 		if required_sides.has(str(district.get("family", ""))) and str(district.get("conceptual_side", "")) != str(required_sides[str(district["family"])]):
 			return _failure("REQUIRED_DISTRICT_LAYOUT_INVALID", [district_id])
@@ -320,6 +330,20 @@ static func validate_model(model: Dictionary) -> Dictionary:
 			return _failure("DISTRICT_ANCHOR_MISMATCH", [str(district.get("district_id", ""))])
 	if district_ids != _sorted_unique_strings(district_ids):
 		return _failure("NONCANONICAL_DISTRICT_ORDER")
+	var landmark_ids: Array = []
+	for landmark in model.get("landmark_anchors", []):
+		var landmark_id: String = str(landmark.get("landmark_id", ""))
+		var district_id: String = str(landmark.get("district_id", ""))
+		var archetype_id: String = str(landmark.get("archetype_id", ""))
+		if landmark_id.is_empty() or landmark_ids.has(landmark_id) or not known_districts.has(district_id) or archetype_id.is_empty():
+			return _failure("INVALID_LANDMARK_REFERENCE", [landmark_id, district_id, archetype_id])
+		for coordinate_name in ["x", "z"]:
+			var coordinate: Variant = landmark.get(coordinate_name, null)
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return _failure("INVALID_LANDMARK_COORDINATE", [landmark_id, coordinate_name])
+		landmark_ids.append(landmark_id)
+	if landmark_ids != _sorted_unique_strings(landmark_ids):
+		return _failure("NONCANONICAL_LANDMARK_ORDER")
 	for family in required_sides:
 		var family_count: int = 0
 		for district in model.get("districts", []):
@@ -396,6 +420,21 @@ static func restore_snapshot(raw_text: String) -> Dictionary:
 	var model: Variant = parsed.get("model", null)
 	if not (model is Dictionary):
 		return _failure("INVALID_MACRO_MODEL_RECORD")
+	var schema_version: int = int(parsed.get("macro_schema_version", -1))
+	if schema_version == 1:
+		if int(model.get("macro_schema_version", -1)) != 1 or not (model.get("landmark_anchors", null) is Array) or not model["landmark_anchors"].is_empty():
+			return _failure("UNSUPPORTED_LEGACY_MACRO_MODEL")
+		var legacy_base: Dictionary = model.duplicate(true)
+		var legacy_digest: String = str(legacy_base.get("canonical_model_hash", ""))
+		legacy_base.erase("canonical_model_hash")
+		if legacy_digest.is_empty() or _sha256_hex(_canonical_json(legacy_base).to_utf8_buffer()) != legacy_digest:
+			return _failure("MACRO_HASH_MISMATCH")
+		model["macro_schema_version"] = MACRO_SCHEMA_VERSION
+		model["landmark_anchors"] = []
+		model.erase("canonical_model_hash")
+		model["canonical_model_hash"] = _sha256_hex(_canonical_json(model).to_utf8_buffer())
+	elif schema_version != MACRO_SCHEMA_VERSION:
+		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
 	var validation: Dictionary = validate_model(model)
 	return model if bool(validation.get("ok", false)) else validation
 
