@@ -111,6 +111,13 @@ func get_health_damage_rate(injury: Dictionary) -> float:
 	return 0.0
 
 
+func get_total_health_damage_rate_per_hour() -> float:
+	var total: float = 0.0
+	for injury in injuries:
+		total += get_health_damage_rate(injury)
+	return total
+
+
 func snapshot() -> Array[Dictionary]:
 	return injuries.duplicate(true)
 
