@@ -42,6 +42,12 @@ static func generate(
 		return _failure("INVALID_WORLD_SEED")
 	var anchors: Array = authored_anchors.duplicate(true)
 	var constraints: Array = authored_constraints.duplicate(true)
+	for anchor in anchors:
+		if not (anchor is Dictionary):
+			return _failure("INVALID_ANCHOR_RECORD")
+	for constraint in constraints:
+		if not (constraint is Dictionary):
+			return _failure("INVALID_CONSTRAINT_RECORD")
 	anchors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("anchor_id", "")) < str(b.get("anchor_id", ""))
 	)
@@ -223,6 +229,13 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		return _failure("MACRO_HASH_MISMATCH")
 	if str(model.get("coordinate_frame_id", "")) != COORDINATE_FRAME_ID or int(model.get("macro_schema_version", -1)) != MACRO_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_MACRO_VERSION")
+	if str(model.get("world_id", "")).is_empty() or str(model.get("generator_version", "")).is_empty() or str(model.get("content_catalog_version", "")).is_empty() or str(model.get("authored_catalog_version", "")).is_empty():
+		return _failure("INVALID_WORLD_PROVENANCE")
+	if P2SeedRng.parse_seed(str(model.get("world_seed", ""))).size() != 16:
+		return _failure("INVALID_WORLD_SEED")
+	var provenance: Dictionary = model.get("generation_provenance", {})
+	if str(provenance.get("generator", "")) != str(model["generator_version"]) or str(provenance.get("catalog_version", "")) != str(model["authored_catalog_version"]) or str(provenance.get("catalog_hash", "")) != str(model["authored_catalog_hash"]):
+		return _failure("GENERATION_PROVENANCE_MISMATCH")
 	var nodes: Dictionary = {}
 	var edges: Dictionary = {}
 	for node in model.get("road_nodes", []):
@@ -238,6 +251,16 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	var expected: Dictionary = {}
 	for node_id in nodes:
 		expected[node_id] = []
+	var known_constraints: Dictionary = {}
+	var constraint_ids: Array = []
+	for constraint in model.get("protected_constraints", []):
+		var constraint_id: String = str(constraint.get("constraint_id", ""))
+		if constraint_id.is_empty() or known_constraints.has(constraint_id):
+			return _failure("DUPLICATE_CONSTRAINT_ID", [constraint_id])
+		known_constraints[constraint_id] = constraint
+		constraint_ids.append(constraint_id)
+	if constraint_ids != _sorted_unique_strings(constraint_ids):
+		return _failure("NONCANONICAL_CONSTRAINT_ORDER")
 	for edge_id in edges:
 		var edge: Dictionary = edges[edge_id]
 		var start_id: String = str(edge.get("start_node_id", ""))
@@ -249,18 +272,43 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		var points: Array = edge.get("points", [])
 		if points.size() < 2 or points[0] != [int(nodes[start_id]["x"]), int(nodes[start_id]["z"])] or points[-1] != [int(nodes[end_id]["x"]), int(nodes[end_id]["z"])]:
 			return _failure("ROAD_GEOMETRY_ENDPOINT_MISMATCH", [edge_id])
-		if edge.get("constraint_ids", []) != edge.get("constraint_ids", []).duplicate() or edge.get("constraint_ids", []) != _sorted_unique_strings(edge.get("constraint_ids", [])):
+		var edge_constraints: Array = edge.get("constraint_ids", [])
+		if edge_constraints != _sorted_unique_strings(edge_constraints):
 			return _failure("NONCANONICAL_EDGE_CONSTRAINTS", [edge_id])
+		for constraint_id in edge_constraints:
+			if not known_constraints.has(str(constraint_id)) or not bool(known_constraints[str(constraint_id)].get("allowed", true)):
+				return _failure("UNKNOWN_EDGE_CONSTRAINT", [edge_id, str(constraint_id)])
+		if any(points[index] == points[index + 1] for index in range(points.size() - 1)):
+			return _failure("ZERO_LENGTH_ROAD_SEGMENT", [edge_id])
 		expected[start_id].append(edge_id)
 		expected[end_id].append(edge_id)
 	for node_id in nodes:
 		expected[node_id].sort()
 		if nodes[node_id].get("connected_edge_ids", []) != expected[node_id]:
 			return _failure("ASYMMETRIC_ADJACENCY", [node_id])
+	var district_ids: Array = []
+	var district_anchor_ids: Dictionary = {}
+	var required_sides := {"residential": "west", "commercial": "east", "industrial": "north"}
 	for district in model.get("districts", []):
+		var district_id: String = str(district.get("district_id", ""))
 		var anchor_id: String = str(district.get("anchor_id", ""))
+		if district_id.is_empty() or district_anchor_ids.has(anchor_id):
+			return _failure("DUPLICATE_DISTRICT_ID", [district_id])
+		district_ids.append(district_id)
+		district_anchor_ids[anchor_id] = true
+		if required_sides.has(str(district.get("family", ""))) and str(district.get("conceptual_side", "")) != str(required_sides[str(district["family"])]):
+			return _failure("REQUIRED_DISTRICT_LAYOUT_INVALID", [district_id])
 		if not nodes.has(anchor_id) or int(nodes[anchor_id]["x"]) != int(district["x"]) or int(nodes[anchor_id]["z"]) != int(district["z"]):
 			return _failure("DISTRICT_ANCHOR_MISMATCH", [str(district.get("district_id", ""))])
+	if district_ids != _sorted_unique_strings(district_ids):
+		return _failure("NONCANONICAL_DISTRICT_ORDER")
+	for family in required_sides:
+		var family_count: int = 0
+		for district in model.get("districts", []):
+			if str(district.get("family", "")) == str(family):
+				family_count += 1
+		if family_count != 1:
+			return _failure("REQUIRED_DISTRICT_ANCHOR_MISSING", [str(family)])
 	for constraint in model.get("protected_constraints", []):
 		var start_id: String = str(constraint.get("start_anchor_id", ""))
 		var end_id: String = str(constraint.get("end_anchor_id", ""))
@@ -277,6 +325,24 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	var expansion: Array = model.get("expansion_anchors", [])
 	if expansion.size() != 1 or not nodes.has(str(expansion[0].get("anchor_id", ""))) or nodes[str(expansion[0]["anchor_id"])].get("connected_edge_ids", []).is_empty():
 		return _failure("EXPANSION_ANCHOR_UNCONNECTED")
+	var core_node_ids: Array = district_anchor_ids.keys()
+	if core_node_ids.size() != 3:
+		return _failure("REQUIRED_DISTRICT_LAYOUT_INVALID")
+	var visited: Dictionary = {str(core_node_ids[0]): true}
+	var queue: Array = [str(core_node_ids[0])]
+	var cursor: int = 0
+	while cursor < queue.size():
+		var current: String = str(queue[cursor])
+		cursor += 1
+		for edge_id in nodes[current]["connected_edge_ids"]:
+			var edge: Dictionary = edges[str(edge_id)]
+			var other: String = str(edge["end_node_id"]) if str(edge["start_node_id"]) == current else str(edge["start_node_id"])
+			if not visited.has(other):
+				visited[other] = true
+				queue.append(other)
+	for core_id in core_node_ids:
+		if not visited.has(str(core_id)):
+			return _failure("ROAD_GRAPH_DISCONNECTED")
 	return {"ok": true, "error": "", "refs": []}
 
 
