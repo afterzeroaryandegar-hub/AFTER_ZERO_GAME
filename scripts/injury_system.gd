@@ -111,28 +111,24 @@ func get_health_damage_rate(injury: Dictionary) -> float:
 	return 0.0
 
 
-func snapshot() -> Dictionary:
-	return {
-		"injuries": injuries.duplicate(true),
-		"seen_event_ids": _seen_event_ids.duplicate(true)
-	}
+func snapshot() -> Array[Dictionary]:
+	return injuries.duplicate(true)
 
 
 func restore_snapshot(data: Variant) -> bool:
 	if not is_valid_snapshot(data):
 		return false
-	injuries = data["injuries"].duplicate(true)
-	_seen_event_ids = data["seen_event_ids"].duplicate(true)
+	injuries = data.duplicate(true)
+	_seen_event_ids.clear()
+	for injury in injuries:
+		_seen_event_ids[str(injury["source_event_id"])] = true
 	return true
 
 
 func is_valid_snapshot(data: Variant) -> bool:
-	if not (data is Dictionary):
+	if not (data is Array):
 		return false
-	var records: Variant = data.get("injuries", null)
-	var seen: Variant = data.get("seen_event_ids", null)
-	if not (records is Array) or not (seen is Dictionary):
-		return false
+	var records: Array = data
 	var ids: Dictionary = {}
 	for record in records:
 		if not (record is Dictionary):
@@ -149,9 +145,6 @@ func is_valid_snapshot(data: Variant) -> bool:
 		if ids.has(str(record["id"])):
 			return false
 		ids[str(record["id"])] = true
-	for event_id in seen.keys():
-		if String(event_id).is_empty() or typeof(seen[event_id]) != TYPE_BOOL:
-			return false
 	return true
 
 
