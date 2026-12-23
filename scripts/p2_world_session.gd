@@ -1,0 +1,52 @@
+class_name P2WorldSession
+extends RefCounted
+## Owns one validated macro world and its authoritative persistence store.
+
+var world_id: String = ""
+var macro_model: Dictionary = {}
+var persistence: P2WorldPersistence = null
+
+
+func _init(model: Dictionary = {}, store: P2WorldPersistence = null) -> void:
+	macro_model = model.duplicate(true)
+	world_id = str(macro_model.get("world_id", ""))
+	persistence = store
+
+
+static func create_from_macro_model(model: Dictionary) -> Dictionary:
+	var validation: Dictionary = P2MacroWorld.validate_model(model)
+	if not validation.get("ok", false):
+		return {"ok": false, "error": str(validation.get("error", "INVALID_MACRO_MODEL"))}
+	var world_id: String = str(model.get("world_id", ""))
+	if world_id.is_empty():
+		return {"ok": false, "error": "WORLD_ID_REQUIRED"}
+	var store := P2WorldPersistence.new(world_id, model)
+	var session := P2WorldSession.new(model, store)
+	if not session.is_valid():
+		return {"ok": false, "error": "WORLD_SESSION_CONSTRUCTION_FAILED"}
+	return {"ok": true, "session": session}
+
+
+static func restore_snapshot(raw_snapshot: String) -> Dictionary:
+	var restored: Dictionary = P2WorldPersistence.restore_snapshot(raw_snapshot)
+	if not restored.get("ok", false) or not (restored.get("store") is P2WorldPersistence):
+		return {"ok": false, "error": str(restored.get("error", "INVALID_WORLD_SNAPSHOT"))}
+	var store: P2WorldPersistence = restored["store"]
+	var session := P2WorldSession.new(store.macro_model, store)
+	if not session.is_valid():
+		return {"ok": false, "error": "RESTORED_WORLD_SESSION_INVALID"}
+	return {"ok": true, "session": session}
+
+
+func is_valid() -> bool:
+	if world_id.is_empty() or persistence == null:
+		return false
+	if str(macro_model.get("world_id", "")) != world_id or persistence.world_id != world_id:
+		return false
+	if not P2MacroWorld.validate_model(macro_model).get("ok", false):
+		return false
+	return str(persistence.macro_model.get("canonical_model_hash", "")) == str(macro_model.get("canonical_model_hash", ""))
+
+
+func snapshot() -> String:
+	return persistence.snapshot() if is_valid() else ""
