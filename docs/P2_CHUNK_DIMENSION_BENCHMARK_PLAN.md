@@ -173,3 +173,19 @@ These values establish internal relative proportions and can support a later tra
 4. Candidate chunk widths/depths are compared for geometry/seam correctness and per-chunk object concentration; Godot 4.8 runtime then measures instantiation, Navigation, memory, frame-time, streaming and save/load on the same fixture.
 
 **DB-04 disposition unchanged:** no metre conversion, physical city scale or chunk dimensions are approved. Relative gameplay anchors are source-observed only; runtime calibration and engine measurements remain NOT RUN.
+
+
+## Reference-scale compatibility audit — 2026-12-23
+
+The existing authored MVP scenes were cross-checked for dimensions that could serve as a provisional human-scale reference. Findings:
+- Main player collision capsule: 1.8 units high, radius 0.35; movement speed 4.5 units/s; interaction ranges 2.0–3.5 units.
+- The player visual mesh is not a reliable calibration object: its torso capsule is only 1.05 units high and the assembled stylized mesh hierarchy does not align cleanly with the 1.8-unit collision capsule. Do not infer human height from this mesh.
+- Independent authored humanoid references are closer to human scale: doctor body capsule 1.75 units with head centered at 1.85; zombie collision capsule 1.8 units.
+- Built environment references are broadly compatible with metre-like units: door visual 1.0×1.9 units, road 5.0 units wide, sidewalk 1.1 units wide, streetlamp 3.8 units high, abandoned car body 2.0×4.0 units, safehouse footprint about 5.0×4.0 units, neighborhood buildings 7.0×4.0×6.0 units.
+- These are authored proxy/blockout dimensions, not measured real-world objects or approved production dimensions. The small 5-unit road and 7×6-unit buildings may be stylized/prototype proportions and need an art/design pass before they are treated as final scale truth.
+- Godot does not force a universal real-world metre mapping; 1 unit = 1 metre is a project convention. The source dimensions are compatible with that convention, but they do not prove that the original author intended it.
+
+### Technical recommendation (not yet approved)
+Adopt **1 Godot world unit = 1 metre** as the project coordinate convention, because the independent door, humanoid, vehicle, road and lamp proxies are mutually plausible under that mapping and it gives the team a clear, interoperable reference. Treat current blockout dimensions as provisional content, not immutable scale authority. Before promoting this convention to an approved product/architecture decision, run a focused authored-scene calibration pass: align player visual/collision proportions, check door/vehicle/building clearances and road cross-section, then verify camera framing and traversal feel in Godot 4.8. No chunk dimension should be selected from this recommendation alone.
+
+**Disposition:** the 1 unit = 1 metre convention is now the recommended baseline, not an approved decision. DB-04 remains OPEN; all benchmark candidate dimensions remain experimental world-unit inputs. Godot 4.8 visual/runtime calibration remains NOT RUN.
