@@ -16,9 +16,9 @@ func set_health(value: float) -> void:
 	var previous: float = current_health
 	current_health = clampf(value, 0.0, MAX_HEALTH)
 	if not is_equal_approx(previous, current_health):
-		health_changed.emit(current_health, current_health - previous, &"restore")
+		WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, current_health - previous, &"restore"])
 	if previous > 0.0 and current_health <= 0.0:
-		player_died.emit()
+		WorldSessionCoordinator.dispatch_signal(self, &"player_died", [])
 
 
 func apply_damage(event_id: String, amount: float, source: StringName = &"unknown") -> float:
@@ -29,9 +29,9 @@ func apply_damage(event_id: String, amount: float, source: StringName = &"unknow
 	current_health = maxf(0.0, current_health - amount)
 	var applied: float = previous - current_health
 	if applied > 0.0:
-		health_changed.emit(current_health, -applied, source)
+		WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, -applied, source])
 	if current_health <= 0.0:
-		player_died.emit()
+		WorldSessionCoordinator.dispatch_signal(self, &"player_died", [])
 	return applied
 
 
@@ -46,9 +46,9 @@ func apply_periodic_damage(source_id: String, timestamp_usec: int, amount: float
 	current_health = maxf(0.0, current_health - amount)
 	var applied: float = previous - current_health
 	if applied > 0.0:
-		health_changed.emit(current_health, -applied, source)
+		WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, -applied, source])
 	if previous > 0.0 and current_health <= 0.0:
-		player_died.emit()
+		WorldSessionCoordinator.dispatch_signal(self, &"player_died", [])
 	return applied
 
 
@@ -60,7 +60,7 @@ func apply_healing(event_id: String, amount: float, source: StringName = &"unkno
 	current_health = minf(MAX_HEALTH, current_health + amount)
 	var applied: float = current_health - previous
 	if applied > 0.0:
-		health_changed.emit(current_health, applied, source)
+		WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, applied, source])
 	return applied
 
 
@@ -91,7 +91,7 @@ func restore_snapshot(data: Variant) -> bool:
 	current_health = float(data["current_health"])
 	_applied_event_ids = data["applied_event_ids"].duplicate(true)
 	_last_periodic_event_usec = data["last_periodic_event_usec"].duplicate(true)
-	health_changed.emit(current_health, 0.0, &"restore_snapshot")
+	WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, 0.0, &"restore_snapshot"])
 	return true
 
 
@@ -118,7 +118,7 @@ func reset() -> void:
 	current_health = MAX_HEALTH
 	_applied_event_ids.clear()
 	_last_periodic_event_usec.clear()
-	health_changed.emit(current_health, 0.0, &"reset")
+	WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, 0.0, &"reset"])
 
 
 func restore(value: float) -> bool:
@@ -128,7 +128,7 @@ func restore(value: float) -> bool:
 	_applied_event_ids.clear()
 	_last_periodic_event_usec.clear()
 	current_health = value
-	health_changed.emit(current_health, 0.0, &"restore")
+	WorldSessionCoordinator.dispatch_signal(self, &"health_changed", [current_health, 0.0, &"restore"])
 	if previous > 0.0 and current_health <= 0.0:
-		player_died.emit()
+		WorldSessionCoordinator.dispatch_signal(self, &"player_died", [])
 	return true
