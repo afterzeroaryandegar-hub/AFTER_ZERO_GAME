@@ -160,3 +160,14 @@ P2-B must not:
 ## 9. Status
 
 DB-16 Option B is APPROVED. This document establishes the P2-B macro data/validation baseline. P2-A remains IN PROGRESS until its separate source-integration and evidence gates are met. P2-B runtime implementation and all MAC fixtures remain NOT RUN / NOT VERIFIED at document creation.
+
+
+## 10. Engine-independent reference prototype — 2026-12-23
+
+Added `tools/validation/p2_macro_world.py` and `tools/validation/test_p2_macro_world.py`.
+
+The reference prototype implements typed anchor/constraint records, canonical JSON and stable IDs, the approved SHA-256/xoshiro128** named-stream initialization, deterministic abstract road-graph construction, seed-dependent route geometry, stable adjacency, hard-constraint fail-closed behavior, canonical model hashing and validation. Its included authored catalog uses abstract layout units solely for conformance fixtures; it does not approve production city dimensions or density.
+
+The 16 unittest cases map to MAC-001..MAC-016 at reference-contract level. Important limits: MAC-012/013 currently prove that the macro model is independent of a simulated chunk-request ordering; actual geometric clipping/seam ownership is not implemented. MAC-014 currently proves deterministic retry equivalence, not parallel execution. Soft-constraint recording is covered, but a full alternative-corridor optimizer is not implemented. Landmark catalog, secondary-street hierarchy, parcels/blocks and Godot scene/navigation integration remain future implementation work.
+
+**Evidence status:** source-level Python prototype and fixture implementation added. The exact committed files must be run in the target checkout before their results are treated as verified. No Godot 4.8 parser/import, GDScript parity, runtime, navigation or performance acceptance is claimed. P2-B is IN PROGRESS; P2-A remains IN PROGRESS.
