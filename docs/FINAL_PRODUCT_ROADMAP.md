@@ -241,3 +241,8 @@ The product owner requested faster end-to-end P2 completion through the Godot 4.
 The current committed `test_p2_chunk_benchmark.py` contains 17 test methods. Earlier 12/12 PASS references describe a prior revision only; the current exact committed suite has not been executed from a checkout. Independent reconstructed Python screening covered 100,000 segment partition cases and 5,000 adjacent-polyline seam-continuity cases, without claiming the committed unittest suite passed.
 
 The current blockout dimensions are Godot spatial units but are not calibrated to intended real-world city scale. The abstract benchmark fixture cannot approve physical chunk dimensions. Godot 4.8 runtime, Navigation, scene-instantiation, memory, frame-time, streaming and save/load validation remain NOT RUN. DB-04 remains OPEN; no chunk dimensions are approved.
+
+
+## DB-04 source-scale calibration update — 2026-12-23
+
+A broader static audit identified gameplay-relative anchors in the current MVP source (player collision height 1.8 units, movement speed 4.5 units/s, interaction ranges 2.0–3.5 units, orthogonal camera size 18.0, ground plane 40×40 units). These values do not establish a real-world metre conversion or final city scale. No P2 macro generator, production city scene, or chunk streamer exists in the source tree yet. Keep DB-04 candidates in abstract/world units; do not infer 1 unit = 1 metre. A representative authored 3D district sample, explicit traversal/readability calibration, seam correctness, and Godot 4.8 runtime measurements are still required before selecting chunk dimensions. DB-04 remains OPEN; no candidate approved.
