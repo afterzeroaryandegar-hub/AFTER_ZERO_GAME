@@ -5,6 +5,7 @@ extends RefCounted
 const RNG_DERIVATION_VERSION: int = 1
 const U32_MASK: int = 0xFFFFFFFF
 const U32_RANGE: int = 4_294_967_296
+const INVALID_COORDINATE: int = 0x7FFFFFFFFFFFFFFF
 
 
 static func parse_seed(seed_hex: String) -> PackedByteArray:
@@ -105,6 +106,8 @@ static func weighted_choice(stream: Dictionary, candidates: Array) -> String:
 		if total_weight > 0x7FFFFFFFFFFFFFFF - weight_value:
 			return ""
 		total_weight += weight_value
+	if total_weight > U32_RANGE:
+		return ""
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["id"]) < str(b["id"])
 	)
@@ -121,7 +124,7 @@ static func weighted_choice(stream: Dictionary, candidates: Array) -> String:
 
 static func chunk_coordinate(value: float, chunk_size: float, origin: float = 0.0) -> int:
 	if not is_finite(value) or not is_finite(chunk_size) or not is_finite(origin) or chunk_size <= 0.0:
-		return 0x7FFFFFFFFFFFFFFF
+		return INVALID_COORDINATE
 	return floori((value - origin) / chunk_size)
 
 
