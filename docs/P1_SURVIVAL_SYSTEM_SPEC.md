@@ -291,12 +291,12 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 
 ### Implemented in source (runtime status remains unverified)
 
-- SimulationClock autoload uses integer microseconds, fixed one-in-game-second steps, 12x normal and 60x rest/sleep progression, a six-step per-frame cap, explicit pause/resume, focus-loss auto-pause without auto-resume, and emergency pause/discard on frame delta greater than 500ms.
+- SimulationClock autoload uses integer microseconds, fixed one-in-game-second steps, 12x normal and 60x rest/sleep progression, a six-step per-frame cap that discards overflow while keeping the persisted remainder below one second, explicit pause/resume, focus-loss auto-pause without auto-resume, and emergency pause/discard on frame delta greater than 500ms.
 - HealthAuthority owns the canonical 0–100 Health value, accepts fractional damage/healing, rejects duplicate event IDs, deduplicates periodic damage by source/timestamp, and emits death only on the transition to zero.
 - SurvivalState owns hunger/thirst, fatigue, environmental exposure and general illness. Player movement and HUD consume derived penalties/statuses; rest and sleep use the authoritative clock and encounter-start interruption.
 - InjurySystem stores independent injury records and routes periodic damage through HealthAuthority. Physical bite-wound treatment stops that wound's bleeding; infection remains a separate case.
-- EncounterCoordinator tracks only contributing zombies/direct threats and closes an encounter after ten continuous safe in-game seconds.
-- ZombieInfectionSystem stores one unresolved case, cumulative bite events across encounters, deterministic stage thresholds, active/critical deadlines and one-time warning flags. Critical expiry applies fatal damage through HealthAuthority.
+- EncounterCoordinator tracks only contributing zombies/direct threats and closes an encounter after ten continuous safe in-game seconds. New direct pursuit during the open safe-exit window emits a new threat signal and interrupts rest/sleep again.
+- ZombieInfectionSystem stores one unresolved case, cumulative bite events across encounters, deterministic stage thresholds, active/critical deadlines and one-time warning flags. Critical expiry applies fatal damage through HealthAuthority; doctor treatment is cancelled immediately on critical transition.
 - TreatmentSystem stores independent background treatment records, applies the approved base durations and multiplicative facility/doctor reductions, and keeps general medicine separate from zombie anti-infection medicine.
 - SaveManager writes schema v5 and migrates v1–v4 deterministically. Legacy simulation time and fractional remainder are reset to zero. v5 validation includes all P1 domains and active-treatment cross-references before live restore.
 
