@@ -96,6 +96,38 @@ func _run() -> void:
 	_check(lifecycle.cancel_load({"x": 1, "z": 0}, cancel_token), "Pre-activation load may be cancelled")
 	_check(not lifecycle.transition({"x": 1, "z": 0}, cancel_token, "GENERATING_DATA"), "Stale generation token cannot publish after cancellation")
 
+	var store := P2WorldPersistence.new("fixture-world", macro)
+	var loaded: Dictionary = store.load_chunk(key, 4.0, 4.0)
+	_check(loaded.has("descriptor_hash"), "World persistence store generates and registers an immutable chunk descriptor")
+	var persistent_delta: Dictionary = P2ChunkWorld.empty_chunk_delta(key)
+	persistent_delta["revision"] = 1
+	persistent_delta["mutations"] = [{"mutation_id": "container_01", "mutation_type_id": "container", "state_schema_version": 1, "payload": {"opened": true}}]
+	persistent_delta = P2ChunkWorld.seal_chunk_delta(persistent_delta)
+	_check(store.commit_delta(key, persistent_delta, 0).get("revision", -1) == 1, "World store commits chunk delta with expected revision")
+	_check(store.unload_chunk(key), "Loaded chunk can unload after its delta has been committed")
+	var reloaded: Dictionary = store.load_chunk(key, 4.0, 4.0)
+	_check(reloaded["mutations_by_id"]["container_01"]["payload"]["opened"], "Chunk reload reapplies committed sparse delta")
+	_check(not store.load_chunk(key, 8.0, 8.0).get("ok", true), "Stored descriptor rejects a changed chunk dimension policy")
+	var world_snapshot: String = store.snapshot()
+	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
+	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
+	var restored_store: P2WorldPersistence = restored_result["store"]
+	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
+	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
+	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
+	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":1', '"snapshot_revision":2')
+	_check(not P2WorldPersistence.restore_snapshot(tampered_snapshot).get("ok", true), "World snapshot integrity rejects payload tampering")
+
+	var entity_record := {"world_id": "fixture-world", "entity_id": "persistent_zombie", "entity_type_id": "zombie", "entity_schema_version": 1, "state_revision": 0, "position": [-0.1, 0.0, 0.0]}
+	_check(store.register_entity(entity_record, 10.0, 10.0).get("ok", false), "World-level persistent entity registers with derived spatial index")
+	_check(store.move_entity("persistent_zombie", 0, [10.1, 0.0, 0.0], 10.0, 10.0).get("state_revision", -1) == 1, "Cross-chunk entity move commits a single canonical revision")
+	var entity_snapshot: String = store.snapshot()
+	var entity_restore_result: Dictionary = P2WorldPersistence.restore_snapshot(entity_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
+	var entity_restored: P2WorldPersistence = entity_restore_result["store"]
+	_check(entity_restored.entity_spatial_index.is_empty(), "Derived spatial index is not persisted as canonical state")
+	var rebuilt_index: Dictionary = entity_restored.rebuild_entity_index(10.0, 10.0)
+	_check(rebuilt_index.has("10,0") or rebuilt_index.has("1,0"), "Spatial index rebuilds from canonical entity registry after restore")
+
 	_finish()
 
 
