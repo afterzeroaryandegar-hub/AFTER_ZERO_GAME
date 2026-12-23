@@ -1,60 +1,222 @@
-import dataclasses, unittest
-from p2_macro_world import MacroGenerationError,generate_macro_world,sample_authored_catalog,validate_model,canonical_json,stream_state,RouteConstraint
-SEED="00000000000000000000000000000001"
+import dataclasses
+import json
+import unittest
+
+from p2_chunk_benchmark import split_segment_geometry
+from p2_macro_world import (
+    MacroGenerationError,
+    RouteConstraint,
+    canonical_json,
+    generate_macro_world,
+    restore_macro_snapshot,
+    sample_authored_catalog,
+    serialize_macro_snapshot,
+    stream_state,
+    validate_model,
+)
+
+SEED = "00000000000000000000000000000001"
+
 
 class MacroFixtures(unittest.TestCase):
- def test_MAC001_reproducible_bytes(self):
-  a=generate_macro_world("w",SEED); b=generate_macro_world("w",SEED)
-  self.assertEqual(canonical_json(dataclasses.asdict(a)),canonical_json(dataclasses.asdict(b)))
- def test_MAC002_seed_changes_procedural_roads_not_authored_anchors(self):
-  a=generate_macro_world("w",SEED); b=generate_macro_world("w","00000000000000000000000000000002")
-  self.assertNotEqual(a.road_edges,b.road_edges)
-  self.assertEqual([(n["node_id"],n["x"],n["z"]) for n in a.road_nodes],[(n["node_id"],n["x"],n["z"]) for n in b.road_nodes])
- def test_MAC003_catalog_version_provenance(self):
-  a=generate_macro_world("w",SEED); b=generate_macro_world("w",SEED,authored_catalog_version="future")
-  self.assertNotEqual(a.canonical_model_hash,b.canonical_model_hash)
- def test_MAC004_directional_districts_and_south_exit(self):
-  m=generate_macro_world("w",SEED); self.assertEqual({d["family"]:d["conceptual_side"] for d in m.districts},{"residential":"west","commercial":"east","industrial":"north"})
-  self.assertEqual(len(m.expansion_anchors),1)
- def test_MAC005_required_district_connectivity(self):
-  m=generate_macro_world("w",SEED); g={n["node_id"]:set() for n in m.road_nodes}
-  for e in m.road_edges: g[e["start_node_id"]].add(e["end_node_id"]); g[e["end_node_id"]].add(e["start_node_id"])
-  seen=set(); todo=[m.districts[0]["anchor_id"]]
-  while todo:
-   n=todo.pop()
-   if n not in seen: seen.add(n); todo.extend(g[n]-seen)
-  self.assertTrue(all(d["anchor_id"] in seen for d in m.districts))
- def test_MAC006_road_access(self):
-  self.assertTrue(all(n["connected_edge_ids"] for n in generate_macro_world("w",SEED).road_nodes))
- def test_MAC007_hard_conflict_fails_closed(self):
-  a,_,v,h=sample_authored_catalog()
-  with self.assertRaises(MacroGenerationError) as e: generate_macro_world("w",SEED,anchors=a,constraints=(RouteConstraint("blocked","anchor_residential_west","anchor_commercial_east",True,False),),authored_catalog_version=v,authored_catalog_hash=h)
-  self.assertEqual(e.exception.code,"HARD_ROUTE_CONSTRAINT_CONFLICT")
- def test_MAC008_soft_constraint_is_deterministic_and_recorded(self):
-  a,_,v,h=sample_authored_catalog(); c=RouteConstraint("soft","anchor_commercial_east","anchor_industrial_north",False,True,2)
-  x=generate_macro_world("w",SEED,anchors=a,constraints=(c,),authored_catalog_version=v,authored_catalog_hash=h)
-  y=generate_macro_world("w",SEED,anchors=a,constraints=(c,),authored_catalog_version=v,authored_catalog_hash=h)
-  self.assertEqual(x.canonical_model_hash,y.canonical_model_hash); self.assertIn(b"soft",canonical_json(dataclasses.asdict(x)))
- def test_MAC009_catalog_insertion_order_independent(self):
-  a,c,v,h=sample_authored_catalog()
-  x=generate_macro_world("w",SEED,anchors=a,constraints=c,authored_catalog_version=v,authored_catalog_hash=h)
-  y=generate_macro_world("w",SEED,anchors=tuple(reversed(a)),constraints=tuple(reversed(c)),authored_catalog_version=v,authored_catalog_hash=h)
-  self.assertEqual(x.canonical_model_hash,y.canonical_model_hash)
- def test_MAC010_named_streams_isolated(self):
-  x=stream_state(SEED,"g","c","district_macro"); stream_state(SEED,"g","c","road_topology")
-  self.assertEqual(x,stream_state(SEED,"g","c","district_macro"))
- def test_MAC011_graph_hash_and_endpoints(self): validate_model(generate_macro_world("w",SEED))
- def test_MAC012_MAC013_global_model_not_chunk_ordered(self):
-  a=generate_macro_world("w",SEED); _=list(reversed(["1,0","0,0","-1,2"])); b=generate_macro_world("w",SEED)
-  self.assertEqual(a.canonical_model_hash,b.canonical_model_hash)
- def test_MAC014_retry_equivalence(self):
-  self.assertEqual(generate_macro_world("w",SEED).canonical_model_hash,generate_macro_world("w",SEED).canonical_model_hash)
- def test_MAC015_generation_does_not_mutate_stored_snapshot(self):
-  old=generate_macro_world("w",SEED); digest=old.canonical_model_hash
-  generate_macro_world("w","00000000000000000000000000000002"); self.assertEqual(old.canonical_model_hash,digest)
- def test_MAC016_canonical_hash_detects_mutation(self):
-  m=generate_macro_world("w",SEED)
-  with self.assertRaises(MacroGenerationError): validate_model(dataclasses.replace(m,world_id="tampered"))
- def test_invalid_seed_rejected(self):
-  with self.assertRaises(MacroGenerationError): generate_macro_world("w","bad")
-if __name__=="__main__": unittest.main(verbosity=2)
+    def test_MAC001_reproducible_bytes(self):
+        a = generate_macro_world("w", SEED)
+        b = generate_macro_world("w", SEED)
+        self.assertEqual(canonical_json(dataclasses.asdict(a)), canonical_json(dataclasses.asdict(b)))
+
+    def test_MAC002_seed_changes_procedural_roads_not_authored_anchors(self):
+        a = generate_macro_world("w", SEED)
+        b = generate_macro_world("w", "00000000000000000000000000000002")
+        self.assertNotEqual(a.road_edges, b.road_edges)
+        self.assertEqual(
+            [(n["node_id"], n["x"], n["z"]) for n in a.road_nodes],
+            [(n["node_id"], n["x"], n["z"]) for n in b.road_nodes],
+        )
+
+    def test_MAC003_catalog_version_provenance_and_hash_mismatch(self):
+        a = generate_macro_world("w", SEED)
+        b = generate_macro_world("w", SEED, authored_catalog_version="future")
+        self.assertNotEqual(a.canonical_model_hash, b.canonical_model_hash)
+        with self.assertRaises(MacroGenerationError) as error:
+            generate_macro_world("w", SEED, authored_catalog_hash="0" * 64)
+        self.assertEqual(error.exception.code, "AUTHORED_CATALOG_HASH_MISMATCH")
+
+    def test_MAC004_directional_districts_and_south_exit(self):
+        model = generate_macro_world("w", SEED)
+        self.assertEqual(
+            {(d["family"], d["conceptual_side"]) for d in model.districts},
+            {("residential", "west"), ("commercial", "east"), ("industrial", "north")},
+        )
+        self.assertEqual(len(model.expansion_anchors), 1)
+        self.assertTrue(model.expansion_anchors[0]["continuation"])
+
+    def test_MAC005_required_district_connectivity_and_alternate_route(self):
+        model = generate_macro_world("w", SEED)
+        graph = {node["node_id"]: set() for node in model.road_nodes}
+        for edge in model.road_edges:
+            graph[edge["start_node_id"]].add(edge["end_node_id"])
+            graph[edge["end_node_id"]].add(edge["start_node_id"])
+        seen = set()
+        todo = [model.districts[0]["anchor_id"]]
+        while todo:
+            node = todo.pop()
+            if node not in seen:
+                seen.add(node)
+                todo.extend(graph[node] - seen)
+        self.assertTrue(all(district["anchor_id"] in seen for district in model.districts))
+        core = {district["anchor_id"] for district in model.districts}
+        core_edges = [edge for edge in model.road_edges
+                      if edge["start_node_id"] in core and edge["end_node_id"] in core]
+        self.assertGreaterEqual(len(core_edges), len(core))
+
+    def test_MAC006_road_access(self):
+        model = generate_macro_world("w", SEED)
+        self.assertTrue(all(node["connected_edge_ids"] for node in model.road_nodes))
+
+    def test_MAC007_hard_conflict_fails_closed(self):
+        anchors, _, version, catalog_hash = sample_authored_catalog()
+        blocked = RouteConstraint(
+            "blocked", "anchor_residential_west", "anchor_commercial_east", True, False
+        )
+        with self.assertRaises(MacroGenerationError) as error:
+            generate_macro_world(
+                "w", SEED, anchors=anchors, constraints=(blocked,),
+                authored_catalog_version=version,
+                authored_catalog_hash=None,
+            )
+        self.assertEqual(error.exception.code, "HARD_ROUTE_CONSTRAINT_CONFLICT")
+
+    def test_MAC008_soft_constraint_alternative_is_deterministic_and_recorded(self):
+        anchors, constraints, version, _ = sample_authored_catalog()
+        soft = RouteConstraint(
+            "soft_alternative", "anchor_commercial_east", "anchor_industrial_north",
+            hard=False, allowed=False, priority=2,
+        )
+        model = generate_macro_world(
+            "w", SEED, anchors=anchors, constraints=constraints + (soft,),
+            authored_catalog_version=version,
+        )
+        resolved = next(item for item in model.protected_constraints
+                        if item["constraint_id"] == "soft_alternative")
+        self.assertEqual(resolved["resolution"], "alternate_path")
+        self.assertTrue(resolved["resolved_edge_ids"])
+        self.assertEqual(
+            model.canonical_model_hash,
+            generate_macro_world(
+                "w", SEED, anchors=anchors, constraints=constraints + (soft,),
+                authored_catalog_version=version,
+            ).canonical_model_hash,
+        )
+
+    def test_MAC009_catalog_insertion_order_independent(self):
+        anchors, constraints, version, catalog_hash = sample_authored_catalog()
+        a = generate_macro_world(
+            "w", SEED, anchors=anchors, constraints=constraints,
+            authored_catalog_version=version, authored_catalog_hash=catalog_hash,
+        )
+        b = generate_macro_world(
+            "w", SEED, anchors=tuple(reversed(anchors)),
+            constraints=tuple(reversed(constraints)),
+            authored_catalog_version=version, authored_catalog_hash=catalog_hash,
+        )
+        self.assertEqual(a.canonical_model_hash, b.canonical_model_hash)
+
+    def test_MAC010_named_streams_are_isolated(self):
+        district = stream_state(SEED, "g", "c", "district_macro")
+        _ = stream_state(SEED, "g", "c", "road_topology")
+        self.assertEqual(district, stream_state(SEED, "g", "c", "district_macro"))
+
+    def test_MAC011_graph_hash_endpoints_and_adjacency(self):
+        validate_model(generate_macro_world("w", SEED))
+
+    def test_MAC012_global_roads_clip_without_gaps_or_duplicate_ownership(self):
+        model = generate_macro_world("w", SEED)
+        for edge in model.road_edges:
+            for segment_index, (start, end) in enumerate(zip(edge["points"], edge["points"][1:])):
+                pieces = split_segment_geometry(
+                    edge["edge_id"], segment_index, tuple(start), tuple(end), 4, 4
+                )
+                self.assertTrue(pieces)
+                self.assertAlmostEqual(pieces[0]["t0"], 0.0)
+                self.assertAlmostEqual(pieces[-1]["t1"], 1.0)
+                self.assertTrue(all(piece["t1"] > piece["t0"] for piece in pieces))
+                for left, right in zip(pieces, pieces[1:]):
+                    self.assertAlmostEqual(left["t1"], right["t0"])
+                    self.assertEqual(left["end"], right["start"])
+                    self.assertEqual(left["chunk"], left["chunk"])
+                self.assertEqual(
+                    len({(piece["piece_index"], piece["chunk"]) for piece in pieces}),
+                    len(pieces),
+                )
+
+    def test_MAC013_chunk_request_order_preserves_seam_connectors(self):
+        model = generate_macro_world("w", SEED)
+
+        def clipped(edges):
+            output = []
+            for edge in edges:
+                for segment_index, (start, end) in enumerate(zip(edge["points"], edge["points"][1:])):
+                    output.extend(split_segment_geometry(
+                        edge["edge_id"], segment_index, tuple(start), tuple(end), 4, 4
+                    ))
+            return sorted(output, key=lambda p: (
+                p["road_id"], p["segment_index"], p["piece_index"]
+            ))
+
+        forward = clipped(model.road_edges)
+        reverse = clipped(tuple(reversed(model.road_edges)))
+        self.assertEqual(canonical_json(forward), canonical_json(reverse))
+        by_road_segment = {}
+        for piece in forward:
+            by_road_segment.setdefault((piece["road_id"], piece["segment_index"]), []).append(piece)
+        for edge in model.road_edges:
+            for index in range(len(edge["points"]) - 2):
+                left = by_road_segment[(edge["edge_id"], index)][-1]
+                right = by_road_segment[(edge["edge_id"], index + 1)][0]
+                self.assertEqual(left["end"], right["start"])
+                self.assertTrue(left["end_connectors"])
+                self.assertEqual(left["end_connectors"], right["start_connectors"])
+
+    def test_MAC014_retry_equivalence(self):
+        self.assertEqual(
+            generate_macro_world("w", SEED).canonical_model_hash,
+            generate_macro_world("w", SEED).canonical_model_hash,
+        )
+
+    def test_MAC015_stored_macro_snapshot_is_not_mutated_by_regeneration(self):
+        original = generate_macro_world("w", SEED)
+        stored_bytes = serialize_macro_snapshot(original)
+        stored_digest = original.canonical_model_hash
+        generate_macro_world("w", "00000000000000000000000000000002")
+        restored = restore_macro_snapshot(stored_bytes)
+        self.assertEqual(restored.canonical_model_hash, stored_digest)
+        self.assertEqual(serialize_macro_snapshot(restored), stored_bytes)
+
+    def test_MAC016_canonical_hash_detects_model_mutation(self):
+        model = generate_macro_world("w", SEED)
+        with self.assertRaises(MacroGenerationError) as error:
+            validate_model(dataclasses.replace(model, world_id="tampered"))
+        self.assertEqual(error.exception.code, "MACRO_HASH_MISMATCH")
+
+    def test_macro_snapshot_rejects_noncanonical_and_corrupt_records(self):
+        record = serialize_macro_snapshot(generate_macro_world("w", SEED))
+        with self.assertRaises(MacroGenerationError):
+            restore_macro_snapshot(record + b"\n")
+        envelope = json.loads(record)
+        envelope["model"]["world_id"] = "tampered"
+        with self.assertRaises(MacroGenerationError):
+            restore_macro_snapshot(canonical_json(envelope))
+
+    def test_macro_snapshot_rejects_unsupported_schema(self):
+        envelope = {"macro_schema_version": 99, "model": {}}
+        with self.assertRaises(MacroGenerationError) as error:
+            restore_macro_snapshot(canonical_json(envelope))
+        self.assertEqual(error.exception.code, "UNSUPPORTED_MACRO_SCHEMA")
+
+    def test_invalid_seed_rejected(self):
+        with self.assertRaises(MacroGenerationError):
+            generate_macro_world("w", "bad")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
