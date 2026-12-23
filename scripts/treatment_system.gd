@@ -193,6 +193,21 @@ func is_valid_snapshot(data: Variant) -> bool:
 	return true
 
 
+func prepare_treatments_restore(data: Variant) -> Dictionary:
+	if not is_valid_treatments(data):
+		return {}
+	return {"participant": "treatments", "snapshot": data.duplicate(true)}
+
+
+func commit_prepared_treatments_restore(prepared: Variant) -> bool:
+	if not (prepared is Dictionary) or str(prepared.get("participant", "")) != "treatments":
+		return false
+	var candidate: Variant = prepared.get("snapshot", null)
+	if not is_valid_treatments(candidate):
+		return false
+	return restore_treatments(candidate)
+
+
 func is_valid_treatments(records: Variant) -> bool:
 	return is_valid_snapshot({
 		"facility_level": facility_level,
@@ -208,6 +223,21 @@ func restore_treatments(records: Variant) -> bool:
 	for record in records:
 		treatments.append(record.duplicate(true))
 	return true
+
+
+func prepare_medical_restore(data: Variant) -> Dictionary:
+	if not is_valid_medical_state(data):
+		return {}
+	return {"participant": "treatment_medical", "snapshot": data.duplicate(true)}
+
+
+func commit_prepared_medical_restore(prepared: Variant) -> bool:
+	if not (prepared is Dictionary) or str(prepared.get("participant", "")) != "treatment_medical":
+		return false
+	var candidate: Variant = prepared.get("snapshot", null)
+	if not is_valid_medical_state(candidate):
+		return false
+	return restore_medical_state(candidate)
 
 
 func is_valid_medical_state(data: Variant) -> bool:
