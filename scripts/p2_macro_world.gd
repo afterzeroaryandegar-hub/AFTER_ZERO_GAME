@@ -413,7 +413,7 @@ static func serialize_snapshot(model: Dictionary) -> String:
 
 static func restore_snapshot(raw_text: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or parsed.size() != 2 or int(parsed.get("macro_schema_version", -1)) != MACRO_SCHEMA_VERSION:
+	if not (parsed is Dictionary) or parsed.size() != 2 or not [1, MACRO_SCHEMA_VERSION].has(int(parsed.get("macro_schema_version", -1)):
 		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
 	if _canonical_json(parsed) != raw_text:
 		return _failure("NONCANONICAL_MACRO_SNAPSHOT")
