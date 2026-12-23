@@ -235,6 +235,14 @@ func _run() -> void:
 	_check(ZombieInfectionSystem.register_bite("p1_bite_2"), "Second distinct bite is recorded")
 	_check(ZombieInfectionSystem.get_stage() == &"active", "Two unresolved bites enter active infection stage")
 	_check(ZombieInfectionSystem.get_active_deadline_usec() == SimulationClock.simulation_time_usec + 24 * 3_600_000_000, "Active infection receives the approved 24-hour treatment window")
+	var valid_active_infection_snapshot: Dictionary = ZombieInfectionSystem.snapshot()
+	_check(ZombieInfectionSystem.is_valid_snapshot(valid_active_infection_snapshot), "Active infection snapshot passes lifecycle and deadline validation")
+	var invalid_infection_deadline_snapshot: Dictionary = valid_active_infection_snapshot.duplicate(true)
+	invalid_infection_deadline_snapshot["infection_case"]["active_deadline_usec"] += 1
+	_check(not ZombieInfectionSystem.is_valid_snapshot(invalid_infection_deadline_snapshot), "Infection snapshot rejects a deadline inconsistent with the approved 24-hour window")
+	var invalid_infection_bite_count_snapshot: Dictionary = valid_active_infection_snapshot.duplicate(true)
+	invalid_infection_bite_count_snapshot["infection_case"]["bite_count"] = 1
+	_check(not ZombieInfectionSystem.is_valid_snapshot(invalid_infection_bite_count_snapshot), "Infection snapshot rejects an active stage with fewer than two bites")
 	ZombieInfectionSystem.register_bite("p1_bite_3")
 	ZombieInfectionSystem.register_bite("p1_bite_4")
 	ZombieInfectionSystem.register_bite("p1_bite_5")
