@@ -153,3 +153,8 @@ Contaminated-water exposure starts one mild general-illness case. If untreated, 
 ## DEC-078 — Ambient temperature exposure and protection principles
 
 Use deterministic ambient/world temperature in °C (not core-body temperature), preserving the approved <5°C cold-danger and >30°C heat-danger thresholds. Exposure accumulates gradually with duration; brief exposure followed by prompt exit must not cause severe or immediate damage. Suitable clothing, shelter, shade and appropriate heat/cooling sources reduce exposure; wind, rain and wetness intensify it. Safe suitable conditions gradually reduce accumulated exposure. Consequences escalate from actionable low-noise warnings, to performance effects under sustained/severe exposure, and only then to advanced-stage Health damage through centralized Health. Exact accumulation/recovery rates, coefficients, thresholds, warning cadence and effect magnitudes remain open; no numerical values may be guessed. Design principles approved only; implementation and tests NOT RUN.
+
+## DEC-079 — Environmental exposure index (approved)
+
+The temperature model uses a hidden accumulated-exposure index from 0–100, not a separate HUD meter. A value of 25 triggers a low-noise actionable warning; 50 begins performance consequences; 75 permits Health damage only through the centralized Health authority. Suitable clothing, shelter, shade and appropriate heating/cooling reduce accumulation; wind, rain and wetness intensify it; a safe suitable environment gradually reduces accumulated exposure. This index is not body temperature; ambient world temperature remains in °C with danger thresholds below 5°C and above 30°C. Exact rates, coefficients, performance effects and damage magnitudes remain OPEN and must not be guessed.
+
