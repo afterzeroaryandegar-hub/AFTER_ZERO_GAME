@@ -13,6 +13,8 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 [autoload]
 InventoryManager="*res://scripts/inventory_manager.gd"
 SessionController="*res://scripts/session_controller.gd"
+HealthAuthority="*res://scripts/health_authority.gd"
+SimulationClock="*res://scripts/simulation_clock.gd"
 SaveManager="*res://scripts/save_manager.gd"
 
 [display]
