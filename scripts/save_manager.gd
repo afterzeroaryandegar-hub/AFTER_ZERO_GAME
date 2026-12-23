@@ -326,19 +326,23 @@ func _is_compatible_payload(payload: Variant) -> bool:
 
 
 func _validate_p1_cross_references(data: Dictionary) -> bool:
-	var injury_ids: Dictionary = {}
+	var injury_status_by_id: Dictionary = {}
 	for injury in data["p1_injuries"]:
-		injury_ids[str(injury["id"])] = true
+		injury_status_by_id[str(injury["id"])] = str(injury["status"])
 
 	var infection: Dictionary = data["p1_zombie_infection"]["infection_case"]
 	var infection_case_id: String = str(infection.get("case_id", "")) if not infection.is_empty() else ""
+	var infection_stage: String = str(infection.get("stage", "clear")) if not infection.is_empty() else "clear"
 	for treatment in data["p1_treatments"]:
 		if str(treatment["status"]) != "active":
 			continue
 		if int(treatment["started_at_usec"]) > int(data["simulation_time_usec"]):
 			return false
-		if str(treatment["target_type"]) == "injury" and not injury_ids.has(str(treatment["target_id"])):
-			return false
-		if str(treatment["target_type"]) == "zombie_infection" and infection_case_id != str(treatment["target_id"]):
-			return false
+		if str(treatment["target_type"]) == "injury":
+			var injury_id: String = str(treatment["target_id"])
+			if not injury_status_by_id.has(injury_id) or str(injury_status_by_id[injury_id]) != "under_treatment":
+				return false
+		if str(treatment["target_type"]) == "zombie_infection":
+			if infection_case_id != str(treatment["target_id"]) or infection_stage != "active":
+				return false
 	return true
