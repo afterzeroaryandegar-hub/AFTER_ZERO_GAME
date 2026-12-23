@@ -282,3 +282,11 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 - Added Python reference module and 25 test methods for signed chunk keys, clipped deterministic descriptors, seam connectors, sparse deltas, integrity/revision CAS, entity registry/index movement and lifecycle tokens.
 - Added GDScript counterparts scripts/p2_chunk_world.gd and scripts/p2_chunk_lifecycle.gd plus 30 assertion fixtures in tests/p2_chunk_world_test.gd.
 - Source writes/read-backs verified. The new Python and GDScript suites were NOT RUN. Physical chunk dimensions, persistence layout, Navigation/SceneTree integration and performance budgets remain unselected/unverified.
+
+
+## P2-D world persistence and unload barrier — 2026-12-24
+
+- Added Python WorldPersistenceStore and GDScript P2WorldPersistence to aggregate macro snapshot, immutable chunk descriptors, chunk deltas and world-level dynamic entity registry into canonical integrity-checked world snapshots.
+- Added strict expected world/macro identity restore, canonical chunk ordering, dimension-policy consistency, and derived spatial-index rebuild on demand.
+- Dirty chunks block unload and application snapshots until the delta is committed with expected revision; runtime loaded state and spatial indexes are not persisted.
+- Python chunk/world suite now has 33 test methods; GDScript chunk/world suite has 46 assertions. Neither suite was executed in this turn. DB-04/DB-09/DB-11 remain open; no production chunk size or physical storage format has been selected.
