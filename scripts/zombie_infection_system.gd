@@ -185,6 +185,9 @@ func _enter_active(now: int) -> void:
 
 
 func _enter_critical(now: int) -> void:
+	var active_case_id: String = str(infection_case.get("case_id", ""))
+	if not active_case_id.is_empty():
+		TreatmentSystem.cancel_treatments_for_target("zombie_infection", active_case_id)
 	infection_case["stage"] = "critical"
 	infection_case["critical_started_at_usec"] = now
 	infection_case["critical_deadline_usec"] = now + CRITICAL_WINDOW_USEC
