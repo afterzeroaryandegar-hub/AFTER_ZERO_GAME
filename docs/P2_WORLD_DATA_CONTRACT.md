@@ -224,3 +224,8 @@ See `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` for the selected
 ## Seed, RNG and coordinate contract reference — 2026-12-23
 
 See `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` for the selected 128-bit seed representation, canonical stream derivation, xoshiro128** transition, golden vector, independent subsystem streams, world-global coordinate origin and negative-coordinate mapping. DB-01/DB-02/DB-05 are closed at logical-contract level only; chunk dimensions remain DB-04 OPEN and no runtime conformance is claimed.
+
+
+## Canonical macro snapshot policy — 2026-12-23
+
+The generated macro world is stored as authoritative immutable per-world data after world creation: district/region anchors, global road topology, landmark and portal references, expansion corridors and stable macro IDs. The snapshot records generator/content provenance and a canonical integrity hash. Loading restores and validates the stored macro model; it does not silently regenerate it under a newer generator. Changes require an explicit versioned migration or a fail-closed incompatibility result. This closes DB-03 at logical-contract level; physical serialization size, integrity granularity and recovery remain under DB-09/DB-10.
