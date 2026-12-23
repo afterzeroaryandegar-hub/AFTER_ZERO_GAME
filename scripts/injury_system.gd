@@ -44,6 +44,10 @@ func add_injury(event_id: String, family: String, severity: String, location: St
 	return injury_id
 
 
+func has_source_event(event_id: String) -> bool:
+	return not event_id.is_empty() and _seen_event_ids.has(event_id)
+
+
 func mark_treatment_started(injury_id: String) -> bool:
 	var index: int = _find_index(injury_id)
 	if index < 0 or str(injuries[index]["status"]) != "active":
