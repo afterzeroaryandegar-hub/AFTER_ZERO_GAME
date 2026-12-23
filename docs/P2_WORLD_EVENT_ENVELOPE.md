@@ -148,3 +148,8 @@ These fixtures are requirements only; they have not been implemented or executed
 ## Version compatibility policy reference — 2026-12-23
 
 See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compatibility matrix, independent version axes, staged migration ordering, generator/catalog compatibility rules, downgrade/backup safeguards and VC-001..VC-012 required fixtures. This is a technical proposal; version retention, old-generator support, quarantine UX and destructive recovery behavior remain open. No runtime validation is claimed.
+
+
+## Durable producer/consumer transaction reference — 2026-12-23
+
+`docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` closes the logical DB-14 boundary: producer mutation plus outbox record commit together; consumer domain effect plus durable inbox receipt commit atomically. Delivery remains at-least-once and effects are idempotent by `(consumer_id, event_id)`. Physical snapshot/journal/hybrid layout, retention/compaction and write-amplification remain open. EO-009..EO-016 supplement EVT-001..EVT-014.
