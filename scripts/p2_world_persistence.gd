@@ -176,8 +176,20 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
 	if typeof(parsed.get("snapshot_revision", null)) != TYPE_INT or int(parsed["snapshot_revision"]) < 0:
 		return _failure("INVALID_WORLD_SNAPSHOT_REVISION")
+	var descriptor_records: Variant = parsed.get("chunk_descriptors", null)
+	var delta_records: Variant = parsed.get("chunk_deltas", null)
+	if not (descriptor_records is Array) or not (delta_records is Array):
+		return _failure("INVALID_WORLD_CHUNK_COLLECTIONS")
+	var descriptor_order: Array = []
+	for descriptor_item in descriptor_records:
+		descriptor_order.append(_key_string(descriptor_item.get("chunk_key", {})))
+	var delta_order: Array = []
+	for delta_item in delta_records:
+		delta_order.append(_key_string(delta_item.get("chunk_key", {})))
+	if descriptor_order != descriptor_order.duplicate() or descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
+		return _failure("NONCANONICAL_WORLD_CHUNK_ORDER")
 	var store := P2WorldPersistence.new(stored_world_id, macro_model)
-	for descriptor in parsed.get("chunk_descriptors", []):
+	for descriptor in descriptor_records:
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
 			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
@@ -185,7 +197,7 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		if store.chunk_descriptors.has(descriptor_identity):
 			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [descriptor_identity])
 		store.chunk_descriptors[descriptor_identity] = descriptor.duplicate(true)
-	for delta in parsed.get("chunk_deltas", []):
+	for delta in delta_records:
 		var delta_validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
 		if not delta_validation.get("ok", false):
 			return _failure("INVALID_STORED_CHUNK_DELTA")
@@ -220,6 +232,16 @@ static func _dictionary_values_sorted(source: Dictionary) -> Array:
 	for key in keys:
 		values.append(source[key])
 	return values
+
+
+static func _sorted_unique_strings(values: Array) -> Array:
+	var sorted_values: Array = values.duplicate()
+	sorted_values.sort()
+	var result: Array = []
+	for value in sorted_values:
+		if result.is_empty() or result[-1] != value:
+			result.append(value)
+	return result
 
 
 static func _dictionary_sorted(source: Dictionary) -> Dictionary:
