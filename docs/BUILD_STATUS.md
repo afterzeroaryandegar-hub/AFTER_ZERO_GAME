@@ -568,13 +568,13 @@ P1 is **NOT COMPLETE**. The above records source implementation, not runtime acc
 Implemented after the previous status snapshot:
 
 - Added `WorldClimateController` to the main scene. It publishes configurable deterministic ambient temperature and weather/protection flags to SurvivalState; the current neutral blockout sample is 20°C. Safehouse proximity applies shelter and safe-environment flags. Dynamic weather/time-of-day simulation is not part of this producer yet.
-- Added two one-shot contaminated drinking-water sources. Drinking restores 40 thirst and creates a general-illness exposure. Source consumption is derived from the persisted SurvivalState exposure-event ledger, so save/load does not require a separate source-save field.
+- Added two one-shot contaminated drinking-water sources. Drinking restores 40 thirst and creates a one-shot general-illness exposure that ends immediately after the sip. Source consumption is derived from the persisted SurvivalState exposure-event ledger, so save/load does not require a separate source-save field.
 - Added a doctor NPC inside the safehouse. Live doctor presence is discovered from the world and passed to TreatmentSystem.
 - Expanded safehouse treatment facility progression to levels 0/1/2. Each upgrade uses the existing 3-scrap upgrade cost. Level 1/2 apply the already-approved 25%/50% duration reductions; doctor benefit remains multiplicative. Level 2 facility state is saved/restored and validated.
 - Searchable loot now supports general medicine and zombie anti-infection medicine; one cache of each is present in the current blockout.
 - Added one-shot impact and burn hazard producers. Their current scene instances create conservative minor injuries; severity/location remain configurable and no new damage rates or severity thresholds were invented.
 - Repaired two malformed duplicate function-signature fragments in `player_controller.gd` that would have prevented parsing.
-- P1 foundation suite now has **108 assertions** (previously 98); smoke suite remains **185 assertions**. Scene-load, event-idempotency and doctor/facility integration assertions were added. Both suites remain **NOT RUN**.
+- P1 foundation suite now has **109 assertions** (previously 98); smoke suite remains **185 assertions**. Scene-load, event-idempotency and doctor/facility integration assertions were added. Both suites remain **NOT RUN**.
 
 ### Remaining P1 approval / validation
 - Zombie-bite physical injury default remains **PROVISIONAL: minor / other**. It is not marked approved because no existing decision explicitly fixes the physical bite severity/location. Await user approval before changing this gameplay default.
