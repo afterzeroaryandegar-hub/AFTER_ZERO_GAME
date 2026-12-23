@@ -436,3 +436,12 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - Source audit confirmed current health/hunger/thirst ranges and that current hunger/thirst decay and depletion-damage constants are MVP implementation values, not approved final balance.
 - Fatigue rates/thresholds/rest interruption, temperature/environment model, general-illness catalog/progression/treatment, and cross-domain health-effect rules remain OPEN. DEC-015 is PROPOSED, not approved.
 - This is documentation/contract work only. P1-B gameplay implementation NOT STARTED; Godot runtime NOT VERIFIED; P0 remains OPEN / ENVIRONMENT-BLOCKED.
+
+
+## P1-B domain decisions approved — 2026-12-23
+
+- User approved the P1-B fatigue/sleep baseline: fatigue 0–100 (100 fully rested, 0 exhausted); 24 in-game hours awake depletes the range; 2 hours rest restores 20; 8 hours safe sleep fully restores; unsafe sleep is prohibited; direct threat interrupts sleep; status bands 60–100 normal, 30–59 tired, 10–29 very tired with performance/stamina reduction, 0–9 exhausted.
+- Corrected the temperature model to ambient/environmental Celsius, not core body temperature: below 5°C is cold danger; above 30°C is heatstroke danger; 5–30°C is the non-extreme ambient band. Environmental coefficients and exact consequences remain to be designed; no 35–38°C body-temperature thresholds are used.
+- Approved one initial general illness caused by contaminated water; repeat exposure worsens an unresolved case; three severity tiers (mild/serious/critical), baseline duration targets 12/24/48 in-game hours; clean water, rest and general medicine support recovery. General medicine and special zombie anti-infection medicine do not cross-treat.
+- Approved one centralized Health authority for all survival/injury/zombie-infection damage and healing requests, with single application, 0–100 bounds and ownership of death transition.
+- Updated domain contract and survival spec. This is approved design/contract work only; P1-B gameplay implementation has not started. Godot runtime remains NOT VERIFIED; P0 remains OPEN / ENVIRONMENT-BLOCKED.
