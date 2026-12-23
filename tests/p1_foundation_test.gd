@@ -119,7 +119,6 @@ func _run() -> void:
 	var bite_injury: String = InjurySystem.add_injury("p1_treatment_bite", "wound_bite", "serious", "other")
 	TreatmentSystem.configure_medical_support(0, false)
 	_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Treatment station starts eligible injuries and excludes bite wounds without a doctor")
-	_check(InjurySystem.get_health_damage_rate(InjurySystem.get_active_injuries()[1]) == 0.0, "Valid bite-wound treatment stops that wound's bleeding")
 	TreatmentSystem.configure_medical_support(1, true)
 	_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Doctor enables separate bite-wound treatment")
 	var bite_treatment: Dictionary = {}
@@ -129,10 +128,24 @@ func _run() -> void:
 	_check(not bite_treatment.is_empty(), "Bite-wound treatment has its own persistent treatment record")
 	_check(int(bite_treatment.get("duration_usec", 0)) == roundi(6.0 * 3_600_000_000.0 * 0.75 * 0.75), "Facility level one and doctor apply multiplicative treatment reductions")
 	_check(TreatmentSystem.get_active_treatment_count() == 2, "Independent injury treatments run concurrently")
+	var active_records: Array[Dictionary] = InjurySystem.get_active_injuries()
+	var bite_record: Dictionary = {}
+	for injury in active_records:
+		if str(injury["id"]) == bite_injury:
+			bite_record = injury
+	_check(not bite_record.is_empty() and InjurySystem.get_health_damage_rate(bite_record) == 0.0, "Valid bite-wound treatment stops that wound's bleeding")
+	var minor_treatment: Dictionary = {}
+	for treatment in TreatmentSystem.treatments:
+		if str(treatment["target_id"]) == minor_injury:
+			minor_treatment = treatment
+	var minor_due: int = int(minor_treatment.get("due_at_usec", 0))
 	var bite_due: int = int(bite_treatment.get("due_at_usec", 0))
+	SimulationClock.simulation_time_usec = minor_due
+	TreatmentSystem._on_simulation_step(1_000_000)
+	_check(InjurySystem.get_active_injuries().size() == 1, "Completing the first treatment leaves the independent bite-wound case active")
 	SimulationClock.simulation_time_usec = bite_due
 	TreatmentSystem._on_simulation_step(1_000_000)
-	_check(InjurySystem.get_active_injuries().size() == 1, "Completing one treatment does not complete another injury")
+	_check(InjurySystem.get_active_injuries().is_empty(), "Each independent injury completes on its own due time")
 	_check(TreatmentSystem.is_valid_snapshot(TreatmentSystem.snapshot()), "Treatment snapshot passes structural validation")
 
 	ZombieInfectionSystem.reset()
