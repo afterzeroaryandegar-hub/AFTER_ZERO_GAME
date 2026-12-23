@@ -41,6 +41,10 @@ func _run() -> void:
 	SimulationClock._process(0.1)
 	_check(SimulationClock.simulation_time_usec == 6_000_000, "60x sleep/rest clock advances six in-game seconds per 0.1 real seconds")
 	SimulationClock.set_sleep_rest_mode(false)
+	var aligned_clock_time: int = SimulationClock.simulation_time_usec
+	_check(not SimulationClock.restore_clock(1, 0) and SimulationClock.simulation_time_usec == aligned_clock_time, "Clock rejects off-quantum restore without mutating live time")
+	_check(SimulationClock.restore_clock(2_000_000, 999_999), "Clock restores aligned time with a valid fractional remainder")
+	SimulationClock.reset_clock()
 
 	SurvivalState.reset()
 	SurvivalState.fatigue = 50.0
