@@ -209,7 +209,7 @@ See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compa
 
 ## Deterministic generation conformance reference — 2026-12-23
 
-See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
+See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This defines the semantic determinism requirements. The selected seed representation, PRNG and coordinate mapping are now specified separately in `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; no generator implementation or cross-platform runtime test is claimed.
 
 
 ## P2-A exit review reference — 2026-12-23
@@ -220,3 +220,11 @@ The current architecture/evidence disposition is consolidated in `docs/P2_A_EXIT
 ## Restore lifecycle contract reference — 2026-12-23
 
 See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifecycle, staged candidate restore, activation barrier, save snapshot protocol and failure semantics. The contract is designed; integration into current P1 authorities remains outstanding.
+
+
+## P2 logical decision contracts — 2026-12-23
+
+- `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`: DB-01 128-bit seed, DB-02 SHA-256 named streams + xoshiro128**, DB-05 world-global coordinate origin and negative floor mapping; logical contracts closed, GDScript conformance open.
+- `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`: DB-08 canonical world entity registry and DB-14 atomic producer outbox/consumer inbox boundaries; logical contracts closed, physical storage/implementation open.
+- `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`: DB-18 coordinator-quiesced snapshot/restore barrier; logical contract closed, implementation/fault injection open.
+- DB-03 macro snapshot persistence and DB-06 conservative main-thread-first scheduling policies are also logically specified in the decision register. P2-A remains IN PROGRESS; P2-B has not started.
