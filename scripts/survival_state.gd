@@ -236,7 +236,20 @@ func get_periodic_health_damage_rate_per_hour() -> float:
 
 func snapshot() -> Dictionary:
 	return {
+		"hunger": hunger,
+		"thirst": thirst,
 		"fatigue": fatigue,
+		"ambient_temperature_c": ambient_temperature_c,
+		"has_environment_sample": has_environment_sample,
+		"clothing_protection": clothing_protection,
+		"shelter_protection": shelter_protection,
+		"heat_cooling_source": heat_cooling_source,
+		"wind_exposure": wind_exposure,
+		"rain_exposure": rain_exposure,
+		"wetness_exposure": wetness_exposure,
+		"safe_environment": safe_environment,
+		"suitable_shelter_conditions": suitable_shelter_conditions,
+		"last_warning_stage": _last_warning_stage,
 		"environmental_exposure_index": environmental_exposure_index,
 		"general_illness": general_illness.duplicate(true),
 		"is_resting": is_resting,
@@ -256,7 +269,20 @@ func snapshot() -> Dictionary:
 func restore_snapshot(data: Variant) -> bool:
 	if not is_valid_snapshot(data):
 		return false
+	hunger = float(data["hunger"])
+	thirst = float(data["thirst"])
 	fatigue = float(data["fatigue"])
+	ambient_temperature_c = float(data["ambient_temperature_c"])
+	has_environment_sample = bool(data["has_environment_sample"])
+	clothing_protection = bool(data["clothing_protection"])
+	shelter_protection = bool(data["shelter_protection"])
+	heat_cooling_source = bool(data["heat_cooling_source"])
+	wind_exposure = bool(data["wind_exposure"])
+	rain_exposure = bool(data["rain_exposure"])
+	wetness_exposure = bool(data["wetness_exposure"])
+	safe_environment = bool(data["safe_environment"])
+	suitable_shelter_conditions = bool(data["suitable_shelter_conditions"])
+	_last_warning_stage = str(data["last_warning_stage"])
 	environmental_exposure_index = float(data["environmental_exposure_index"])
 	general_illness = data["general_illness"].duplicate(true)
 	is_resting = bool(data["is_resting"])
@@ -278,7 +304,7 @@ func restore_snapshot(data: Variant) -> bool:
 func is_valid_snapshot(data: Variant) -> bool:
 	if not (data is Dictionary):
 		return false
-	for key in ["fatigue", "environmental_exposure_index", "sleep_fatigue_at_start",
+	for key in ["hunger", "thirst", "fatigue", "environmental_exposure_index", "sleep_fatigue_at_start",
 		"hunger_damage_remainder", "thirst_damage_remainder", "exposure_damage_remainder",
 		"illness_damage_remainder"]:
 		var value: Variant = data.get(key, null)
@@ -286,7 +312,7 @@ func is_valid_snapshot(data: Variant) -> bool:
 			return false
 		if key.ends_with("remainder") and float(value) >= 1.0:
 			return false
-	if float(data["fatigue"]) > 100.0 or float(data["environmental_exposure_index"]) > 100.0:
+	if float(data["hunger"]) > 100.0 or float(data["thirst"]) > 100.0 or float(data["fatigue"]) > 100.0 or float(data["environmental_exposure_index"]) > 100.0:
 		return false
 	if float(data["sleep_fatigue_at_start"]) > 100.0:
 		return false
@@ -294,9 +320,14 @@ func is_valid_snapshot(data: Variant) -> bool:
 		return false
 	if typeof(data.get("rest_elapsed_usec", null)) != TYPE_INT or int(data["rest_elapsed_usec"]) < 0 or int(data["rest_elapsed_usec"]) > 2 * HOUR_USEC:
 		return false
-	for key in ["is_resting", "is_sleeping", "exposure_warning_emitted"]:
+	for key in ["has_environment_sample", "clothing_protection", "shelter_protection", "heat_cooling_source", "wind_exposure", "rain_exposure", "wetness_exposure", "safe_environment", "suitable_shelter_conditions", "is_resting", "is_sleeping", "exposure_warning_emitted"]:
 		if typeof(data.get(key, null)) != TYPE_BOOL:
 			return false
+	var temperature: Variant = data.get("ambient_temperature_c", null)
+	if typeof(temperature) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(temperature)):
+		return false
+	if typeof(data.get("last_warning_stage", null)) != TYPE_STRING:
+		return false
 	if bool(data["is_sleeping"]) and not bool(data["is_resting"]):
 		return false
 	if not (data.get("general_illness", null) is Dictionary):
