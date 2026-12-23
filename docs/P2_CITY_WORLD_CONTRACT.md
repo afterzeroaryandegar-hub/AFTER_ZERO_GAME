@@ -195,3 +195,8 @@ Added companion proposal `docs/P2_WORLD_DATA_CONTRACT.md` defining world identit
 - No P3/P4 gameplay event rules were invented. Their type catalogs, payload schemas and consequences remain owned by P3/P4.
 - All DB-01 through DB-20 remain OPEN; no numeric scale/size/radius/cadence or storage layout was approved.
 - P2-A remains IN PROGRESS; no implementation or benchmark run is claimed.
+
+
+## Save/restore source-audit reference — 2026-12-23
+
+See `docs/P2_SAVE_RESTORE_BOUNDARY_AUDIT.md` for the source-verified P1 save/restore sequence, the non-atomic in-memory restore limitation, coordinator-owned activation barrier, clock ownership constraints, and SR-001..SR-010 required fixtures. This evidence note is static review only; it does not represent implementation, runtime validation, or closure of P2-A.
