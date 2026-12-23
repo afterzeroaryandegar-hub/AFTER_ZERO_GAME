@@ -151,3 +151,8 @@ All records belong to one coordinator snapshot boundary. A snapshot with mismatc
 ## 11. Non-goals
 
 This contract does not define P3 zombie/ecology behavior, P4 community simulation, entity AI, combat, encounter selection, authored entity catalogs, final chunk dimensions, physical persistence files, or a Godot runtime implementation.
+
+
+## Entity registry reference implementation checkpoint — 2026-12-24
+
+The P2-D Python reference now validates world-scoped canonical entity records, derives chunk spatial indexes with observed state revisions, and prepares cross-chunk movement on an isolated candidate copy with expected-revision checking and one revision increment. The GDScript counterpart exists in scripts/p2_chunk_world.gd. These are source/reference implementations only; coordinator integration, durable physical registry storage, crash-point behavior and runtime execution remain open. No entity-registry test suite was executed in this checkpoint.
