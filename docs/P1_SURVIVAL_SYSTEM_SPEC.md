@@ -148,3 +148,8 @@ Fatigue is 0–100 (100 fully rested, 0 exhausted). At 30–59, show tired statu
 ## DEC-077 — General illness stage timing (approved)
 
 Contaminated-water exposure starts one mild general-illness case. If untreated, 12 in-game hours in mild advances it to serious; 24 in-game hours in serious advances it to critical. Critical has a 48 in-game-hour baseline response window. Expiry does not cause instant death; untreated illness then causes ongoing damage through centralized Health. Damage magnitude and treatment effects remain separate, undecided design details and must not be guessed. Repeat exposure worsens the same unresolved case rather than creating another. General-illness treatment remains separate from zombie-infection treatment. Design approval only; implementation and tests NOT RUN.
+
+
+## DEC-078 — Ambient temperature exposure and protection principles
+
+Use deterministic ambient/world temperature in °C (not core-body temperature), preserving the approved <5°C cold-danger and >30°C heat-danger thresholds. Exposure accumulates gradually with duration; brief exposure followed by prompt exit must not cause severe or immediate damage. Suitable clothing, shelter, shade and appropriate heat/cooling sources reduce exposure; wind, rain and wetness intensify it. Safe suitable conditions gradually reduce accumulated exposure. Consequences escalate from actionable low-noise warnings, to performance effects under sustained/severe exposure, and only then to advanced-stage Health damage through centralized Health. Exact accumulation/recovery rates, coefficients, thresholds, warning cadence and effect magnitudes remain open; no numerical values may be guessed. Design principles approved only; implementation and tests NOT RUN.
