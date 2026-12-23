@@ -1,6 +1,6 @@
 # P1-A — State, Persistence and Simulation Clock Contract
 
-**Status:** DESIGN CONTRACT — source implementation pending  
+**Status:** DESIGN CONTRACT — FOUNDATION IMPLEMENTATION STARTED; full P1-A implementation remains incomplete  
 **Date:** 2026-12-23  
 **Applies to:** P1 survival needs, injuries, zombie infection, treatment and save/load  
 **Authority:** P1 system specification; Technical Architecture Plan §§29–30; approved DEC-016–020, DEC-022, DEC-024, DEC-027–030, DEC-037–055. Later decisions supersede conflicting earlier decisions.
@@ -392,3 +392,12 @@ For every schema-v4 Save migrated to schema v5:
 - Encounter closure never clears an unresolved infection case. New bites continue to accumulate under DEC-037.
 - Required automated coverage: multi-zombie aggregation; one zombie idle while another pursues; no timer start while any member attacks/pursues; exact 10-second boundary; reset on renewed pursuit/attack/direct threat; close only after uninterrupted duration; new encounter after closure; unresolved infection case persistence and continued bite accumulation.
 - Design approval only. Implementation, automated execution, balance validation and Godot runtime verification remain NOT RUN.
+
+
+## 15. Implementation progress — first source milestone (2026-12-23)
+
+- Added the fixed-step SimulationClock autoload with approved 12x/60x rates, one-second simulation quantum, six-step frame cap, pause freeze, focus-loss auto-pause/no-auto-resume and >500ms emergency pause behavior.
+- Added HealthAuthority as the centralized bounded Health owner with fractional damage/healing and event-ID idempotency. Player combat damage and need-depletion damage now route through it.
+- Player hunger/thirst progression now consumes authoritative one-second simulation steps and uses approved DEC-085 drain rates plus DEC-084 zero-need Health damage. Safe water restores 40 points.
+- Added automated source-level runtime checks for clock rates/remainder/pause/stall and Health idempotency/fractional values; Godot execution remains NOT RUN until the configured CI workflow executes successfully.
+- Still outstanding: complete SimulationClock/session lifecycle integration, focus/minimize edge validation, full v1–v4→v5 migration and atomic restore, SurvivalState, injury, infection/encounter, treatment, and P1-wide integration/regression suite.
