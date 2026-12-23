@@ -389,3 +389,8 @@ The detailed coordinator ownership, staged restore, participant commit/rollback,
 ## Persistence architecture baseline — 2026-12-23
 
 The logical persistence model is defined in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md`: manifest + macro snapshot + sparse chunk deltas + canonical entity registry + durable event records + coordinator/session snapshot + recovery metadata. SHA-256 per canonical record and a canonical manifest inventory root are selected for integrity. Physical layout A/B/C remains benchmark-open; coordinator quiescence and preservation of the last known-good snapshot are mandatory.
+
+
+## Distant simulation baseline — 2026-12-23
+
+The P2 distant-simulation framework is defined in `docs/P2_DISTANT_SIMULATION_CONTRACT.md`: durable discrete events + domain-owned region aggregates + canonical unique entities; event-driven wakeups with deterministic bounded catch-up. Active and distant authority may never advance the same state simultaneously. P3/P4 own domain semantics, parity and any approximation approval. Numeric cadence and budgets remain open.
