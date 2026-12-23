@@ -243,6 +243,12 @@ func _run() -> void:
 	var invalid_infection_bite_count_snapshot: Dictionary = valid_active_infection_snapshot.duplicate(true)
 	invalid_infection_bite_count_snapshot["infection_case"]["bite_count"] = 1
 	_check(not ZombieInfectionSystem.is_valid_snapshot(invalid_infection_bite_count_snapshot), "Infection snapshot rejects an active stage with fewer than two bites")
+	var invalid_false_bite_ledger: Dictionary = valid_active_infection_snapshot.duplicate(true)
+	invalid_false_bite_ledger["seen_bite_event_ids"]["p1_bite_1"] = false
+	_check(not ZombieInfectionSystem.is_valid_snapshot(invalid_false_bite_ledger), "Infection snapshot rejects false entries in the persistent bite-event ledger")
+	var invalid_missing_bite_ledger: Dictionary = valid_active_infection_snapshot.duplicate(true)
+	invalid_missing_bite_ledger["seen_bite_event_ids"].erase("p1_bite_1")
+	_check(not ZombieInfectionSystem.is_valid_snapshot(invalid_missing_bite_ledger), "Infection snapshot rejects a bite count unsupported by distinct recorded bite events")
 	ZombieInfectionSystem.register_bite("p1_bite_3")
 	ZombieInfectionSystem.register_bite("p1_bite_4")
 	ZombieInfectionSystem.register_bite("p1_bite_5")
