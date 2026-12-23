@@ -207,3 +207,8 @@ Added tools/validation/check_signal_dispatch.py and tools/validation/test_signal
 ## Canonical P1 save envelope fixtures — 2026-12-24
 
 Added `tests/p2_save_integrity_test.gd` with 14 engine-side assertions for canonical key ordering/encoding, invalid numeric rejection, envelope round-trip, per-record SHA-256, manifest root, strict framing/field set, record tampering, byte-length/schema mismatch, and backward compatibility for unwrapped legacy payloads. These fixtures are authored/read back but NOT RUN. They cover the transitional single-record P1 envelope only; multi-record DB-09/DB-10 P2 persistence fixtures remain outstanding.
+
+
+## P2-B reference model and snapshot codec additions — 2026-12-24
+
+The engine-independent reference now checks catalog-hash integrity, fail-closed hard constraints, deterministic soft alternate paths, alternate district routing, edge/constraint identity binding, graph adjacency/provenance, and canonical macro snapshot serialization/restoration. MAC-012/013 tests now invoke the shared geometric clipping helper for per-segment ownership, continuity, seam identity and reversed road request order. The committed suite contains 19 methods and is NOT RUN in this turn. GDScript parity, parallel scheduling, Godot Navigation and runtime/performance acceptance remain open.
