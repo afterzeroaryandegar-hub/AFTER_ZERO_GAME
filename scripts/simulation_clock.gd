@@ -22,6 +22,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not WorldSessionCoordinator.is_active():
+		return
 	if not simulation_enabled or get_tree().paused or delta <= 0.0:
 		return
 	if delta > MAX_FRAME_DELTA_SEC:
