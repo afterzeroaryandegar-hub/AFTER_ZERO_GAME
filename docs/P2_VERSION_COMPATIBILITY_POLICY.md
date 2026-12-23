@@ -115,3 +115,9 @@ This policy narrows unsafe behavior but does not close DB compatibility decision
 ## Deterministic generation conformance reference — 2026-12-23
 
 See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
+
+## Save schema v7 migration checkpoint — 2026-12-24
+
+The implementation now uses SaveManager payload schema v7 to add the P2 world snapshot field. The migration graph in code is explicit: v1-v5 continue through the existing v1→v6 normalization path, then v6→v7 adds an empty `p2_world_snapshot` for legacy P1-only saves. Current v7 saves require that field to be a string. The canonical single-record envelope reader accepts existing v6 and current v7 record schemas and verifies that the embedded payload version exactly matches the envelope record schema before migration.
+
+This is a save/session schema migration only; it does not select or migrate the independent world schema, generator version, content catalog version, chunk delta schema or event payload schemas. A legacy P1-only save is rejected when a P2 store is already attached, preventing silent loss of active world data. Migration fixtures were added but are authored/read back only; they have NOT been executed. Godot 4.8 runtime validation remains NOT RUN.
