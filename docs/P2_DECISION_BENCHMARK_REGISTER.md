@@ -20,11 +20,11 @@ This register prevents provisional prototype settings from becoming accidental p
 
 | ID | Open decision | Candidate alternatives (not approvals) | Evidence / benchmark required | Decision owner / gate |
 |---|---|---|---|---|
-| DB-01 | Seed width, signedness and canonical encoding | fixed-width unsigned vs fixed-width signed; canonical byte encoding | golden vectors, cross-platform serialization, invalid-range tests, deterministic replay | P2 technical; before P2-B generator |
-| DB-02 | PRNG algorithm and stream derivation | project-owned small PRNG vs vetted engine-independent algorithm | golden vectors, throughput, stream isolation, version migration fixture | P2 technical; before P2-B |
+| DB-01 | Seed width, signedness and canonical encoding | CLOSED (logical contract): 128-bit seed as 16 bytes / 32 lowercase hex chars; canonical length-prefixed encoding | `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; GDScript serialization and golden-vector fixtures remain required | P2 technical; before P2-B generator |
+| DB-02 | PRNG algorithm and stream derivation | CLOSED (logical contract): xoshiro128** with SHA-256 domain-separated named streams | `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; GDScript implementation, golden vectors and cross-platform fixtures remain required | P2 technical; before P2-B |
 | DB-03 | Macro graph persistence | store canonical macro snapshot vs reconstruct exact version + hash | serialized size, generation time, compatibility lifetime, corruption/recovery | P2 technical; before P2-D save contract |
 | DB-04 | Chunk physical dimensions | multiple candidate widths/depths on a common sample | seam complexity, nav connectivity, generation/instantiation time, memory, save locality, streaming churn | P2 technical + product impact; before P2-D |
-| DB-05 | Chunk coordinate/origin policy | world-origin grid vs authored macro anchor origin | negative-coordinate correctness, precision, stable IDs, district-boundary fixtures | P2 technical; before P2-B |
+| DB-05 | Chunk coordinate/origin policy | CLOSED (logical contract): world-global X/Z grid anchored at (0,0), signed integer chunk coordinates and mathematical floor | `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`; precision/navigation integration remains required; chunk size stays DB-04 | P2 technical; before P2-B |
 | DB-06 | Chunk lifecycle scheduling | synchronous budgeted main-thread vs async pure-data workers | frame-time spikes, cancellation safety, thread-safety, determinism, memory pressure | P2 technical; before P2-D |
 | DB-07 | Scene instantiation budget | bounded per-frame object creation vs packed batches/sector scenes | frame-time p95/p99, first-visible latency, navigation registration cost | P2 technical; before P2-G |
 | DB-08 | Persistent entity ownership | CLOSED (logical contract): world-level authoritative entity registry; chunks hold derived spatial indexes only | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; implementation/performance acceptance remains required | P2 technical; before P2-D |
@@ -97,7 +97,8 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 ## 5. Current disposition
 
 - DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
-- DB-01 through DB-17 and DB-19 through DB-20 remain OPEN.
+- DB-01, DB-02, DB-05, DB-08, DB-14 and DB-18 are CLOSED at logical-contract level only; implementation/conformance gates remain open.
+- DB-03, DB-04, DB-06, DB-07, DB-09 through DB-13, and DB-15 through DB-17, DB-19 and DB-20 remain OPEN.
 - DB-20 technical fail-closed behavior is narrowed by the version/restore contracts: preserve source data and block unsafe activation; user-facing recovery wording and any destructive-reset UX remain open.
 - No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or physical serialization layout is approved by this register.
 - Godot 4.8 runtime benchmarking and minimum-target profiling have not been executed in this environment.
@@ -144,3 +145,14 @@ See `docs/P2_A_EXIT_REVIEW.md` for the consolidated source-backed exit review. D
 **Evidence:** `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`, fixtures EO-001..EO-016; `docs/P2_WORLD_DATA_CONTRACT.md`; `docs/P2_WORLD_EVENT_ENVELOPE.md`; `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`.
 
 **Acceptance gate:** implement registry/index reconciliation and durable outbox/inbox integration; pass EO-001..EO-016, EVT-001..EVT-014, RC-001..RC-014 and crash-point fault injection. Logical decisions do not claim implementation or runtime acceptance.
+
+
+## Seed, PRNG and coordinate decisions — 2026-12-23
+
+**DB-01:** 128-bit world seed, stored as 16 bytes and rendered as exactly 32 lowercase hex characters. Save/load must preserve exact bytes.
+
+**DB-02:** xoshiro128** with SHA-256 domain-separated stream derivation. Every subsystem receives an independent stream derived from canonical length-prefixed fields (world seed, RNG derivation version, generator version, content catalog version, subsystem key, stable region key). The normative digest/state/eight-output golden vector and SRNG-001..SRNG-014 are in `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`.
+
+**DB-05:** world-global X/Z grid anchored at (0,0), signed integer chunk coordinates and mathematical floor for negative positions. Physical chunk dimensions remain DB-04 OPEN.
+
+These are logical technical decisions; they do not claim a GDScript implementation or cross-platform execution. Golden-vector and engine integration fixtures are mandatory before generator use.
