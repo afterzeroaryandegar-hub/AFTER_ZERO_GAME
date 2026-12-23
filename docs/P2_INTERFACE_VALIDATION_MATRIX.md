@@ -158,3 +158,8 @@ The selected canonical entity registry, derived chunk spatial indexes, movement 
 ## Seed/RNG/coordinate conformance fixtures — 2026-12-23
 
 `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` defines SRNG-001..SRNG-014, including canonical SHA-256 derivation, xoshiro128** golden outputs, subsystem isolation, bounded integer sampling and negative-coordinate floor mapping. These fixtures are required; none are claimed executed. DB-01/DB-02/DB-05 are closed at logical-contract level only.
+
+
+## Independent reference verifier — 2026-12-23
+
+`tools/validation/verify_p2_rng_vectors.py` provides a no-dependency reference check for SRNG-003..SRNG-005 and negative-coordinate floor examples. Its equivalent reference logic was executed locally and matched the normative vector. This is not a substitute for executing the GDScript implementation or SRNG-001..SRNG-014 in Godot 4.8.
