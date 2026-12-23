@@ -97,6 +97,21 @@ class ChunkBenchmarkFixtures(unittest.TestCase):
         for w,d in default_sweep():
             self.assertEqual(evaluate(f,w,d),evaluate(f,w,d))
 
+    def test_candidate_metrics_separate_content_from_hierarchy_metadata(self):
+        fixture=build_fixture("typical")
+        result=evaluate(fixture,40,40)
+        self.assertEqual(
+            result["content_object_chunk_references"],
+            result["chunk_references_by_kind"]["building"] + result["chunk_references_by_kind"]["prop"])
+        self.assertEqual(
+            result["metadata_chunk_references"],
+            result["chunk_references_by_kind"]["district"] + result["chunk_references_by_kind"]["parcel"])
+        self.assertLessEqual(result["content_object_chunk_references"], result["object_chunk_references"])
+        self.assertLessEqual(result["content_objects_spanning_chunks"], result["objects_spanning_chunks"])
+        self.assertEqual(
+            result["objects_spanning_chunks_by_kind"]["district"] + result["objects_spanning_chunks_by_kind"]["parcel"],
+            result["metadata_objects_spanning_chunks"])
+
     def test_invalid_dimensions_fail_closed(self):
         with self.assertRaises(ValueError): chunk_key(1,1,0,20)
         with self.assertRaises(ValueError): split_segment((0,0),(1,1),20,0)
