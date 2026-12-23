@@ -183,3 +183,7 @@ Required additional fixtures for the DB-03/DB-06 decisions:
 | TH-005 | Worker scheduling does not alter named RNG stream output or stable IDs. |
 
 These are required future fixtures; none are claimed executed. They supplement DG, RC, SR, VC, EVT, EO and SRNG fixtures.
+
+## Persistence layout and integrity fixtures — 2026-12-23
+
+`docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` defines PS-001..PS-014. They cover canonical inventory/root construction, per-record corruption, required/optional record behavior, revision consistency, crash-point commit selection, journal replay/compaction and same-fixture comparison of physical layouts A/B/C. These are required specifications, not executed tests. DB-10 is logically selected as SHA-256 per canonical record plus a sorted manifest root. DB-09 logical record classes are selected; physical packing remains open.
