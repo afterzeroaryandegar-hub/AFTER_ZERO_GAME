@@ -35,7 +35,7 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-13 | Distant update cadence | CLOSED (framework contract): event-driven wakeups plus deterministic bounded catch-up/reconciliation | `P2_DISTANT_SIMULATION_CONTRACT.md`; numeric cadence/budget and domain parity remain open | P2 with P3/P4 owners; before P2-E |
 | DB-14 | World event durable transport | CLOSED (logical contract): producer mutation+outbox commit together; consumer effect+inbox receipt commit atomically; at-least-once transport | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; physical snapshot/journal/hybrid layout, compaction and performance remain OPEN | P2 with P3/P4; before P2-F |
 | DB-15 | Day/night presentation curve | authored curve/resource vs deterministic formula sampled from clock | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/product review; before P2-F |
-| DB-16 | Macro layout authoring/procedural split | authored anchors + procedural graph/detail vs fully procedural constrained graph | sample readability, route alternatives, seed variation, authoring cost | P2 product/design; before P2-B |
+| DB-16 | Macro layout authoring/procedural split | PRODUCT APPROVAL OPEN; proposal compares A fully procedural, B authored anchors + procedural graph/detail (recommended), C authored macro map + procedural detail | sample readability, route alternatives, seed variation, authoring cost | P2 product/design; before P2-B |
 | DB-17 | District/landmark density and city scale | several controlled sample footprints and density profiles | route traversal, landmark readability, generation cost, memory, content workload | Product approval informed by P2-B/G measurements |
 | DB-18 | Save snapshot boundary | CLOSED (logical contract): coordinator-quiesced fixed-step boundary snapshot; mutation/event dispatch remain frozen through capture and durable commit | Defined in P2_RESTORE_COORDINATOR_CONTRACT.md; implementation fault-injection and latency measurements remain required | P1/P2 technical; implementation gate before P2-D |
 | DB-19 | Generator/content compatibility policy | retain old generator/catalog readers vs canonical bake/migration vs explicit unsupported-world block | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
@@ -191,3 +191,8 @@ Required PS-001..PS-014 fixtures are in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRIT
 **DB-20 safety behavior:** preserve the source world, attempt only a fully verified backup, and otherwise block activation with data intact. Never auto-reset, silently regenerate or overwrite the only recoverable source. Player-facing recovery presentation and any explicitly confirmed destructive reset flow remain product decisions.
 
 Contracts and fixtures: `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (DS-001..DS-010) and `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` (PS-001..PS-014). These fixtures are specified, not executed.
+
+
+## DB-16 product decision packet — 2026-12-23
+
+Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca7c8d65ec122bb576e2fc0e`). Option B (authored macro anchors/constraints + deterministic procedural road graph and detail) is recommended, but not approved. Option A is fully procedural constrained graph; Option C is authored macro map with procedural local detail. DB-17 numeric city scale/density is intentionally deferred until comparable P2-B/G samples provide traversal, readability, generation and memory evidence.
