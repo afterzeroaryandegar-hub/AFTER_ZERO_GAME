@@ -1,5 +1,5 @@
 extends Node
-## Versioned offline save with v1-v4 migration, v5 P1 state and atomic replacement.
+## Versioned offline save with v1-v5 migration, complete P1 snapshots and atomic replacement.
 
 const SAVE_VERSION: int = 6
 const SAVE_PATH: String = "user://after_zero_save.json"
@@ -69,7 +69,7 @@ func save_game(player: Node3D) -> bool:
 	}
 
 	if not _is_compatible_payload(payload):
-		push_error("SaveManager: generated save payload failed v5 validation.")
+		push_error("SaveManager: generated save payload failed v6 validation.")
 		return false
 
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
@@ -246,11 +246,15 @@ func _restore_world_state(data: Dictionary) -> bool:
 
 	var searched: Dictionary = data["searched_containers"]
 	for container in get_tree().get_nodes_in_group("searchable_containers"):
+		if not is_instance_valid(container) or not container.has_method("restore_searched"):
+			return false
 		var identity: String = str(container.get("persistent_id"))
 		container.call("restore_searched", bool(searched.get(identity, false)))
 
 	var collected_pickups: Dictionary = data["collected_pickups"]
 	for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
+		if not is_instance_valid(pickup) or not pickup.has_method("restore_collected"):
+			return false
 		var pickup_id: String = str(pickup.get("persistent_id"))
 		pickup.call("restore_collected", bool(collected_pickups.get(pickup_id, false)))
 
@@ -262,6 +266,8 @@ func _restore_world_state(data: Dictionary) -> bool:
 
 	var zombie_states: Dictionary = data["zombies"]
 	for zombie in get_tree().get_nodes_in_group("zombies"):
+		if not is_instance_valid(zombie) or not zombie.has_method("restore_state"):
+			return false
 		var zombie_id: String = str(zombie.get("persistent_id"))
 		if zombie_states.has(zombie_id):
 			var state: Dictionary = zombie_states[zombie_id]
@@ -269,6 +275,8 @@ func _restore_world_state(data: Dictionary) -> bool:
 
 	var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
 	if not safehouses.is_empty():
+		if not is_instance_valid(safehouses[0]) or not safehouses[0].has_method("restore_progress"):
+			return false
 		safehouses[0].call("restore_progress", int(data["safehouse_level"]))
 	return true
 
@@ -299,11 +307,11 @@ func _read_normalized_payload(path: String) -> Variant:
 	var source_version: Variant = payload.get("version", null)
 	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, SAVE_VERSION]:
 		return null
-	var normalized: Dictionary = _migrate_to_v5(payload)
+	var normalized: Dictionary = _migrate_to_v6(payload)
 	return normalized if _is_compatible_payload(normalized) else null
 
 
-func _migrate_to_v5(payload: Dictionary) -> Dictionary:
+func _migrate_to_v6(payload: Dictionary) -> Dictionary:
 	var data: Dictionary = payload.duplicate(true)
 	var version: int = int(data["version"])
 
