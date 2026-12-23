@@ -113,3 +113,8 @@ Created `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` (blob `5251d2f549
 ## Distant simulation and recovery safety update — 2026-12-23
 
 Created `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (blob `69895da40159408cfe98bb7175410682b2619c77`). DB-12 framework policy is hybrid events + domain aggregates + canonical unique entities; DB-13 is event-driven bounded catch-up. P3/P4 domain behavior and numeric budgets remain open. DB-20 safety behavior is preserve source, attempt verified backup, otherwise block activation; no silent reset/regeneration/overwrite. DS-001..DS-010 are required but not executed. P2-A remains IN PROGRESS.
+
+
+## Consolidated logical decision disposition — 2026-12-23
+
+Logical/framework decisions specified: DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-10, DB-12, DB-13, DB-14 and DB-18. DB-20 safety behavior is also specified (preserve source, try verified backup, then block activation). DB-09 logical record decomposition is PARTIAL; physical layout remains benchmark-open. Product/design decisions DB-16/DB-17, compatibility policy DB-19 and recovery UX remain open; DB-04, DB-07, DB-11, DB-15 also require measurement or design approval. None of these logical contracts imply implementation acceptance. P2-A remains IN PROGRESS; P2-B..P2-G remain NOT STARTED.
