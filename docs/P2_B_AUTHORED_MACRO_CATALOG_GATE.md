@@ -79,7 +79,7 @@ At this checkpoint:
 - The generated model stores seed and generation provenance and validates its canonical model hash.
 - The only supplied catalog helper is explicitly named `sample_fixture_catalog`; its values are abstract fixture coordinates.
 - Macro schema v2 accepts and validates authored landmark records; chunk descriptors project them with half-open single-chunk ownership.
-- Macro schema v1 snapshots with empty landmark arrays have an explicit hash-preserving migration path; enclosing world and chunk descriptor hashes are rebuilt only after their original integrity is verified.
+- Macro schema v1 snapshots with empty landmark arrays have an explicit integrity-verified migration path; enclosing world and chunk descriptor hashes are rebuilt only after their original integrity is verified.
 - `scenes/main.tscn` remains the current MVP scene and does not create/attach a production P2 WorldSession.
 
 Therefore production startup wiring is intentionally blocked until the authored catalog and landmark-capable, versioned macro input are implemented. This is a source/contract finding, not a Godot runtime test.
