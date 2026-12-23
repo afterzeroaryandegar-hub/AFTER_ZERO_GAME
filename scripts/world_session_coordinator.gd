@@ -67,9 +67,11 @@ func complete_rollback(generation: int, rollback_succeeded: bool, restored_clock
 	if not rollback_succeeded:
 		lifecycle = Lifecycle.NO_ACTIVE_WORLD
 		SimulationClock.set_simulation_enabled(false)
+		_discard_notifications()
 		return false
 	lifecycle = Lifecycle.ACTIVE
 	SimulationClock.set_simulation_enabled(restored_clock_enabled)
+	_flush_notifications()
 	return true
 
 
@@ -78,3 +80,4 @@ func invalidate_pending_restore() -> void:
 	if lifecycle != Lifecycle.ACTIVE:
 		lifecycle = Lifecycle.ACTIVE
 		SimulationClock.set_simulation_enabled(_clock_was_enabled)
+		_flush_notifications()
