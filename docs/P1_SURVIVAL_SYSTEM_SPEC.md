@@ -283,3 +283,43 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - معیار خروج P1-F: تمام موارد بالا در سطح سورس/تست خودکار قابل بررسی باشند، نتایج تست‌ها ثبت شوند و محدودیت‌های محیط/runtime شفاف بمانند. تأیید این معیارها به‌معنای انجام پیاده‌سازی یا Pass شدن تست‌ها نیست.
 - وضعیت: DESIGN/QA GATE CONFIRMED؛ اجرای پیاده‌سازی و تست‌ها هنوز باید انجام شود.
 
+
+
+---
+
+## Source implementation tracking — 2026-12-23
+
+### Implemented in source (runtime status remains unverified)
+
+- SimulationClock autoload uses integer microseconds, fixed one-in-game-second steps, 12x normal and 60x rest/sleep progression, a six-step per-frame cap, explicit pause/resume, focus-loss auto-pause without auto-resume, and emergency pause/discard on frame delta greater than 500ms.
+- HealthAuthority owns the canonical 0–100 Health value, accepts fractional damage/healing, rejects duplicate event IDs, deduplicates periodic damage by source/timestamp, and emits death only on the transition to zero.
+- SurvivalState owns hunger/thirst, fatigue, environmental exposure and general illness. Player movement and HUD consume derived penalties/statuses; rest and sleep use the authoritative clock and encounter-start interruption.
+- InjurySystem stores independent injury records and routes periodic damage through HealthAuthority. Physical bite-wound treatment stops that wound's bleeding; infection remains a separate case.
+- EncounterCoordinator tracks only contributing zombies/direct threats and closes an encounter after ten continuous safe in-game seconds.
+- ZombieInfectionSystem stores one unresolved case, cumulative bite events across encounters, deterministic stage thresholds, active/critical deadlines and one-time warning flags. Critical expiry applies fatal damage through HealthAuthority.
+- TreatmentSystem stores independent background treatment records, applies the approved base durations and multiplicative facility/doctor reductions, and keeps general medicine separate from zombie anti-infection medicine.
+- SaveManager writes schema v5 and migrates v1–v4 deterministically. Legacy simulation time and fractional remainder are reset to zero. v5 validation includes all P1 domains and active-treatment cross-references before live restore.
+
+### P1-F test coverage added (not executed)
+
+- Fixed-step clock, 12x/60x progression, fractional remainder, pause freeze and emergency stall.
+- Central Health bounds, fractional values, idempotency, periodic timestamp deduplication and one-time death transition.
+- Need drain/damage, fatigue, rest/sleep duration, unsafe sleep rejection and threat interruption.
+- Environmental exposure rates, protection/aggravation multipliers, safe recovery and Health damage thresholds.
+- General-illness stage progression, recovery durations, medicine acceleration and contamination pause/re-exposure behavior.
+- Injury event identity, location-specific penalties, damage-rate aggregation and rescue ETA.
+- Encounter safe-exit reset/closure, infection thresholds/deadlines, medicine clearing and treatment independence.
+- Injury/doctor treatment eligibility, independent completion times and facility/doctor duration multipliers.
+- Save v1–v4 migration, v5 validation, P1 round-trip persistence, fractional Health, backup recovery and cross-system bite-wound/infection behavior.
+
+### Remaining source integration
+
+- World climate/weather must provide deterministic ambient temperature and exposure modifiers to SurvivalState.
+- Contaminated-water gameplay sources must call the illness exposure API.
+- Doctor NPC/rescue and medical facility upgrade progression need world/gameplay producers.
+- Medicine items need loot/pickup sources.
+- Blunt-trauma and burn gameplay events need to create the corresponding InjurySystem cases.
+- Bite severity/location is currently a conservative prototype default (minor / other) and remains a balance/design assumption pending explicit approval.
+- The current bite event is emitted from the existing zombie close-range attack. A bite creates an independent physical wound and increments the unresolved infection case; neither case clears the other.
+
+**Acceptance status:** design decisions are approved; source implementation is in progress; Godot runtime tests and full QA are **NOT RUN**. This section does not declare P1 complete.
