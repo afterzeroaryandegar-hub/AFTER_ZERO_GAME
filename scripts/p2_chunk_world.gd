@@ -70,6 +70,8 @@ static func generate_chunk_descriptor(macro_model: Dictionary, key: Dictionary, 
 	district_refs.sort()
 	var base := {
 		"chunk_key": key.duplicate(true),
+		"chunk_width": width,
+		"chunk_depth": depth,
 		"generator_version": str(macro_model["generator_version"]),
 		"content_catalog_version": str(macro_model["content_catalog_version"]),
 		"macro_model_hash": str(macro_model["canonical_model_hash"]),
@@ -99,6 +101,8 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 	for field in ["generator_version", "content_catalog_version", "macro_model_hash"]:
 		if str(descriptor.get(field, "")).is_empty():
 			return _failure("MISSING_CHUNK_PROVENANCE", [field])
+	if not is_finite(float(descriptor.get("chunk_width", 0.0))) or not is_finite(float(descriptor.get("chunk_depth", 0.0))) or float(descriptor["chunk_width"]) <= 0.0 or float(descriptor["chunk_depth"]) <= 0.0:
+		return _failure("INVALID_CHUNK_DIMENSIONS")
 	var feature_ids: Array = []
 	for feature in descriptor.get("feature_descriptors", []):
 		var feature_id: String = str(feature.get("feature_id", ""))
