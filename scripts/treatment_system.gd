@@ -81,7 +81,8 @@ func start_doctor_infection_treatment(at_shelter: bool) -> bool:
 func use_special_anti_infection_medicine() -> bool:
 	if InventoryManager.get_count(&"zombie_antibiotic") <= 0:
 		return false
-	var event_id: String = "special_medicine_%d" % SimulationClock.simulation_time_usec
+	var case_id: String = str(ZombieInfectionSystem.infection_case.get("case_id", ""))
+	var event_id: String = "special_medicine_" + case_id
 	if not ZombieInfectionSystem.apply_special_medicine(event_id):
 		return false
 	return InventoryManager.remove_item(&"zombie_antibiotic", 1)
@@ -97,6 +98,18 @@ func use_general_medicine() -> bool:
 
 func begin_general_illness_recovery(clean_water_available: bool, resting: bool) -> bool:
 	return SurvivalState.begin_general_illness_recovery(clean_water_available, resting)
+
+
+func cancel_treatments_for_target(target_type: String, target_id: String, except_treatment_id: String = "") -> void:
+	for treatment in treatments:
+		if str(treatment["status"]) != "active":
+			continue
+		if str(treatment["target_type"]) != target_type or str(treatment["target_id"]) != target_id:
+			continue
+		if str(treatment["id"]) == except_treatment_id:
+			continue
+		treatment["status"] = "failed"
+		treatment_failed.emit(str(treatment["id"]), StringName(target_type))
 
 
 func get_active_treatment_count() -> int:
