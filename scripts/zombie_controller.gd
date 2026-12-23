@@ -106,7 +106,11 @@ func _physics_process(delta: float) -> void:
 		state = &"attack"
 		_stop_horizontal_motion()
 		if attack_cooldown <= 0.0 and target.has_method("take_damage"):
+			EncounterCoordinator.report_zombie_state(persistent_id, &"attack")
+			var bite_event_id: String = "bite_%s_%d" % [persistent_id, SimulationClock.simulation_time_usec]
 			target.call("take_damage", attack_damage)
+			if target.has_method("receive_zombie_bite"):
+				target.call("receive_zombie_bite", bite_event_id)
 			attack_cooldown = attack_interval
 	elif distance <= detection_range:
 		state = &"pursue"
