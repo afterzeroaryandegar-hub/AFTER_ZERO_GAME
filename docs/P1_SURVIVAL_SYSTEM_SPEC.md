@@ -39,10 +39,10 @@ P0 remains a separate mandatory runtime-validation gate. P1 source work may proc
 
 ### 3.1 Survival needs
 - Hunger and thirst: retain existing MVP values and item restoration as transitional implementation; existing depletion rates are explicitly provisional and must not be treated as approved final balance.
-- Sleep/fatigue: implement background accumulation, safe-location rest/sleep, recovery, interruption, and gradual performance effects. Numeric rates, thresholds, sleep duration, and interruption rules remain OPEN unless separately approved.
-- Body temperature: implement a background condition influenced by approved world/environment context only after the relevant environment/time/weather inputs are defined. Exposure bands, clothing/heat sources, thresholds, rates, and health consequences remain OPEN.
-- Illness/infection: provide a general illness state distinct from deterministic zombie-bite infection. Contaminated water is an approved possible illness source. Illness types, incubation, treatment, medicine, rates, and consequences remain OPEN unless a specific approved decision resolves them.
-- Health: unify health and injury consequences without removing the current overall health readout. Avoid double-counting damage between needs and injury effects.
+- Sleep/fatigue: fatigue is 0–100 (100 rested, 0 exhausted); 24 in-game hours awake depletes the range, 2 hours rest restores 20, and 8 hours of safe sleep restores 100. Unsafe sleep is prohibited; direct threats interrupt sleep. Status bands: 60–100 normal, 30–59 tired, 10–29 very tired with performance/stamina reduction, 0–9 exhausted. These are approved baseline values subject to balance validation.
+- Environmental temperature uses ambient °C, not core body temperature: below 5°C is cold danger; above 30°C is heatstroke danger; 5–30°C is the non-extreme band. World/environment inputs must be deterministic. Clothing, shelter, shade, wind, rain, wetness and heat sources can modify exposure; coefficients, rates and exact consequences remain implementation design work. Do not use 35–38°C body-temperature thresholds.
+- General illness: initial catalog is one contaminated-water disease. Drinking contaminated water creates a case; repeat exposure while unresolved worsens it. Severity tiers are mild/serious/critical with baseline duration targets of 12/24/48 in-game hours. Clean water, rest and general medicine support recovery. General medicine and special zombie anti-infection medicine are mutually non-interchangeable. Detailed transition/effect magnitudes remain to be specified.
+- Health: one centralized Health authority receives all typed damage/healing requests from survival, injury and zombie-infection domains; it applies each event once, owns 0–100 bounds and death transition, and prevents duplicate damage application.
 
 ### 3.2 Physical injuries
 Represent injuries as persistent records with a stable identifier, family, severity, treatment category/state, and only the minimum fields needed for deterministic simulation and save migration. Do not expose per-body-part medical detail.
@@ -91,9 +91,9 @@ Keep a dedicated unresolved-infection case with accumulated unresolved bites, st
 
 ## 7. Explicit open design/balance items — do not guess
 
-- Sleep/fatigue accumulation and recovery rates, severe thresholds, performance effects, and exact safe-rest interaction.
-- Temperature model inputs, exposure bands, protective equipment/clothing, thresholds, and consequences.
-- General illness catalog, sources beyond approved contaminated-water risk, incubation/progression, treatment and medicine.
+- Fatigue balance tuning and detailed performance/stamina effect magnitudes; approved baseline thresholds and rest/sleep durations are specified above.
+- Environmental temperature input schema, exposure/protection coefficients and exact health/performance consequences; ambient danger thresholds (<5°C cold, >30°C heatstroke) are approved.
+- Detailed contaminated-water illness transition semantics, symptoms/effect magnitudes and treatment tuning; the one-disease catalog, three severity tiers and 12/24/48-hour baseline durations are approved.
 - Exact mapping from injury family/severity to effects; bleeding model; critical rescue conditions and opportunity.
 - Exact encounter boundary implementation where not already specified by DEC-029; reconcile any conflicting legacy wording before coding.
 - Special medicine spawn algorithm and distribution guarantee details; preserve at least one real opportunity per generated city as required by DEC-033.
@@ -118,4 +118,4 @@ The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK
 
 ## P1-B needs contract
 
-The domain boundary for hunger, thirst, sleep/fatigue, health, body temperature and general illness is recorded in `docs/P1_NEEDS_CONTRACT.md`. It preserves the v4 health/hunger/thirst compatibility boundary, treats current hunger/thirst rates and depletion damage as provisional MVP values, and assigns sole need-state ownership to SurvivalState. Fatigue, temperature and general-illness mechanics remain blocked on explicit domain decisions; DEC-015's four-level status model remains PROPOSED and is not treated as approved. P1-B remains contract-draft / implementation not started.
+The domain contract is recorded in `docs/P1_NEEDS_CONTRACT.md`. It preserves v4 health/hunger/thirst compatibility and assigns need-state ownership to SurvivalState. User-approved P1-B baselines now cover fatigue/sleep, ambient temperature (<5°C cold; >30°C heatstroke), one contaminated-water illness with three severity tiers, and a centralized Health authority. Detailed environment coefficients and balance tuning remain open. DEC-015's universal four-level model remains PROPOSED. P1-B implementation has not started.
