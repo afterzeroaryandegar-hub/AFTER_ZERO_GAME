@@ -93,3 +93,8 @@ Created `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` (blob `21613
 ## Seed/RNG/coordinate design update — 2026-12-23
 
 Created `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` (blob `56c6ee04fdd3ca53d5eaf1a904ba736db080b581`). DB-01 is logically set to a 128-bit seed encoded as 16 bytes/32 lowercase hex characters; DB-02 to SHA-256 domain-separated subsystem streams with xoshiro128**; DB-05 to a world-global X/Z origin with signed chunk coordinates and mathematical floor. The normative golden vector and SRNG-001..SRNG-014 are defined. These decisions are not implemented or runtime-tested. DB-04 chunk dimensions remain open. P2-A remains IN PROGRESS.
+
+
+## Local reference conformance check — 2026-12-23
+
+Added `tools/validation/verify_p2_rng_vectors.py` (blob `b8e50a4120426b8764120edf07e54086c8708ec5`). The equivalent standard-library reference calculation was executed locally and matched the canonical SHA-256 digest, initial xoshiro128** state, first eight outputs and negative-coordinate floor fixtures. This is independent reference validation only; the Godot/GDScript implementation and Godot 4.8 runtime remain untested. P2-A remains IN PROGRESS.
