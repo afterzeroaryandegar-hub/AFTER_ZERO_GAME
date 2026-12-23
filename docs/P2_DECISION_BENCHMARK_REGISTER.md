@@ -110,3 +110,8 @@ See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compa
 ## Deterministic generation conformance reference — 2026-12-23
 
 See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
+
+
+## Source and environment evidence update — 2026-12-23
+
+See `docs/P2_A_EXIT_REVIEW.md` for the consolidated source-backed exit review. Direct inspection confirms the current SaveManager v5 restore path is sequential and defers world restoration after returning success; SessionController is not yet a lifecycle coordinator; SimulationClock mutation authority is not exclusive. Godot 4.8 is not installed in the current execution container. No Actions run exists for the P2 head, and the historical failed run stopped before runner/job execution. Consequently DB-01..DB-20 remain open; no numeric tuning or benchmark-dependent choice is approved by this evidence update.
