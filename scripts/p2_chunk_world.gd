@@ -244,15 +244,14 @@ static func apply_chunk_delta(descriptor: Dictionary, delta: Dictionary) -> Dict
 	}
 
 
-static func build_entity_spatial_index(records: Dictionary, world_id: String, width: float, depth: float) -> Dictionary:
+static func validate_entity_registry(records: Dictionary, world_id: String) -> Dictionary:
 	if world_id.is_empty():
 		return _failure("INVALID_WORLD_ID")
-	var index: Dictionary = {}
 	for entity_id in records:
 		var record: Dictionary = records[entity_id]
 		if str(record.get("entity_id", "")) != str(entity_id) or str(record.get("world_id", "")) != world_id:
 			return _failure("ENTITY_REGISTRY_IDENTITY_MISMATCH", [str(entity_id)])
-		if str(record.get("entity_type_id", "")).is_empty() or int(record.get("entity_schema_version", 0)) < 1 or int(record.get("state_revision", -1)) < 0:
+		if str(record.get("entity_type_id", "")).is_empty() or typeof(record.get("entity_schema_version", null)) != TYPE_INT or int(record["entity_schema_version"]) < 1 or typeof(record.get("state_revision", null)) != TYPE_INT or int(record["state_revision"]) < 0:
 			return _failure("INVALID_ENTITY_RECORD", [str(entity_id)])
 		var position: Array = record.get("position", [])
 		if position.size() != 3:
@@ -260,6 +259,17 @@ static func build_entity_spatial_index(records: Dictionary, world_id: String, wi
 		for coordinate in position:
 			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 				return _failure("INVALID_ENTITY_POSITION", [str(entity_id)])
+	return {"ok": true, "error": "", "refs": []}
+
+
+static func build_entity_spatial_index(records: Dictionary, world_id: String, width: float, depth: float) -> Dictionary:
+	var registry_validation: Dictionary = validate_entity_registry(records, world_id)
+	if not registry_validation.get("ok", false):
+		return registry_validation
+	var index: Dictionary = {}
+	for entity_id in records:
+		var record: Dictionary = records[entity_id]
+		var position: Array = record.get("position", [])
 		var key_result: Dictionary = chunk_key_for_position(float(position[0]), float(position[2]), width, depth)
 		if not key_result.get("ok", false):
 			return key_result
