@@ -11,7 +11,10 @@ var _active_world_persistence: P2WorldPersistence = null
 
 
 func set_active_world_persistence(store: P2WorldPersistence) -> bool:
-	if lifecycle != Lifecycle.ACTIVE or store == null:
+	if lifecycle != Lifecycle.ACTIVE or store == null or store.world_id.is_empty():
+		return false
+	var macro_validation: Dictionary = P2MacroWorld.validate_model(store.macro_model)
+	if not macro_validation.get("ok", false) or str(store.macro_model.get("world_id", "")) != store.world_id:
 		return false
 	_active_world_persistence = store
 	return true
