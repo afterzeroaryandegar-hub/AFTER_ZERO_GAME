@@ -61,6 +61,18 @@ func abort_restore(generation: int) -> bool:
 	return true
 
 
+func complete_rollback(generation: int, rollback_succeeded: bool, restored_clock_enabled: bool) -> bool:
+	if generation != restore_generation_id or lifecycle != Lifecycle.COMMITTING:
+		return false
+	if not rollback_succeeded:
+		lifecycle = Lifecycle.NO_ACTIVE_WORLD
+		SimulationClock.set_simulation_enabled(false)
+		return false
+	lifecycle = Lifecycle.ACTIVE
+	SimulationClock.set_simulation_enabled(restored_clock_enabled)
+	return true
+
+
 func invalidate_pending_restore() -> void:
 	restore_generation_id += 1
 	if lifecycle != Lifecycle.ACTIVE:
