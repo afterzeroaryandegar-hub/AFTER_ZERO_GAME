@@ -594,3 +594,5 @@ Implemented after the previous status snapshot:
 - Smoke-test source now verifies that a basic zombie bite creates the approved physical injury default (`minor / other`) for each bite, independently from infection progression.
 - The v5 save/load fixture now persists an unresolved suspicious zombie-infection case, resets the live infection system, reloads the save, and asserts that the case stage is restored.
 - These are source-level test additions only. The smoke suite has **187 assertions** after this change; the P1 foundation suite remains **109 assertions**. Neither suite has been executed because Godot 4.8 is unavailable in the current environment.
+
+- Follow-up refinement: the smoke persistence fixture now saves an **active** unresolved infection case (two bites) and asserts both its active stage and exact treatment-deadline timestamp after load. Smoke suite count is now **188 assertions**; P1 foundation remains **109**. Both remain NOT RUN.
