@@ -3,12 +3,7 @@ extends CharacterBody3D
 
 const MOVE_SPEED: float = 4.5
 const MAX_HEALTH: int = 100
-const MAX_SURVIVAL_STAT: float = 100.0
-const HUNGER_DECAY_PER_SECOND: float = 0.04
-const THIRST_DECAY_PER_SECOND: float = 0.06
-const STARVATION_DAMAGE_INTERVAL: float = 5.0
-const STARVATION_DAMAGE: int = 5
-const SCAVENGE_RANGE: float = 2.25
+const const SCAVENGE_RANGE: float = 2.25
 const SAFEHOUSE_RANGE: float = 3.5
 const ATTACK_RANGE: float = 2.0
 const ATTACK_DAMAGE: int = 35
@@ -25,8 +20,16 @@ var health: float:
 		return HealthAuthority.current_health
 	set(value):
 		HealthAuthority.set_health(value)
-var hunger: float = MAX_SURVIVAL_STAT
-var thirst: float = MAX_SURVIVAL_STAT
+var hunger: float:
+	get:
+		return SurvivalState.hunger
+	set(value):
+		SurvivalState.set_hunger(value)
+var thirst: float:
+	get:
+		return SurvivalState.thirst
+	set(value):
+		SurvivalState.set_thirst(value)
 var interaction_message: String = ""
 var is_dead: bool = false
 var is_blocking: bool = false
@@ -41,7 +44,6 @@ func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	spawn_position = global_position
 	HealthAuthority.player_died.connect(_die)
-	SimulationClock.step_advanced.connect(_on_simulation_step)
 	_configure_input()
 	camera.look_at(global_position + Vector3(0.0, 0.65, 0.0), Vector3.UP)
 	if SaveManager.load_game(self):
@@ -137,26 +139,6 @@ func restore_stat(stat_name: StringName, amount: float) -> bool:
 			thirst = restored_thirst
 			return true
 	return false
-
-
-func _on_simulation_step(step_usec: int) -> void:
-	if is_dead or step_usec <= 0:
-		return
-	var game_hours: float = float(step_usec) / 3_600_000_000.0
-	hunger = maxf(0.0, hunger - game_hours)
-	thirst = maxf(0.0, thirst - 2.0 * game_hours)
-	if hunger <= 0.0:
-		hunger_damage_remainder += game_hours
-		while hunger_damage_remainder >= 1.0:
-			hunger_damage_remainder -= 1.0
-			_damage_event_sequence += 1
-			HealthAuthority.apply_damage("hunger_%d" % _damage_event_sequence, 1.0, &"hunger")
-	if thirst <= 0.0:
-		thirst_damage_remainder += 2.0 * game_hours
-		while thirst_damage_remainder >= 1.0:
-			thirst_damage_remainder -= 1.0
-			_damage_event_sequence += 1
-			HealthAuthority.apply_damage("thirst_%d" % _damage_event_sequence, 1.0, &"thirst")
 
 
 func _die() -> void:
