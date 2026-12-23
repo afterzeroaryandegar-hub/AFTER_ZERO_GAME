@@ -480,7 +480,11 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return parsed
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
-	if int(parsed.get("envelope_version", -1)) != 1:
+	if typeof(parsed.get("envelope_version", null)) != TYPE_INT or int(parsed["envelope_version"]) != 1:
+		return null
+	if parsed.size() != 10 or _canonical_json(parsed) != raw_text:
+		return null
+	if typeof(parsed.get("record_schema_version", null)) != TYPE_INT or typeof(parsed.get("record_revision", null)) != TYPE_INT:
 		return null
 	if parsed.size() != 10:
 		return null
@@ -516,6 +520,8 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	var payload: Variant = JSON.parse_string(str(record_bytes_text))
 	if not (payload is Dictionary) or int(payload.get("version", -1)) != SAVE_VERSION:
+		return null
+	if _canonical_json(payload) != str(record_bytes_text):
 		return null
 	return payload
 
