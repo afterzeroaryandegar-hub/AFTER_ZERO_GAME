@@ -12,6 +12,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	player = get_node_or_null(player_path) as Node3D
 	_build_menu()
+	SimulationClock.emergency_paused.connect(_on_emergency_pause)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -79,6 +80,12 @@ func _add_button(parent: VBoxContainer, caption: String, callback: Callable) -> 
 	parent.add_child(button)
 
 
+func _on_emergency_pause(reason: String) -> void:
+	overlay.visible = true
+	status_label.text = "PAUSED  •  " + reason
+	get_tree().paused = true
+
+
 func _set_paused(value: bool) -> void:
 	overlay.visible = value
 	get_tree().paused = value
@@ -99,6 +106,8 @@ func _save_game() -> void:
 
 func _restart() -> void:
 	_set_paused(false)
+	HealthAuthority.reset()
+	SimulationClock.reset_clock()
 	SaveManager.clear_save_data()
 	SessionController.reset_run()
 	get_tree().reload_current_scene()
