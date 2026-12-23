@@ -338,3 +338,13 @@ This addendum distinguishes target architecture from capabilities actually prese
 ### 13.4 Required integration gates
 
 Before P2-A closure, the interface/validation matrix in `docs/P2_INTERFACE_VALIDATION_MATRIX.md` must be reviewed alongside this proposal. It records producer/consumer ownership, current source status, failure behavior, and mandatory automated evidence for the P1 clock/save boundary and P3/P4 extension points.
+
+
+## 15. Event transport and unresolved-decision references
+
+- The generic event envelope, durable inbox/outbox handshake, replay protection, failure semantics and P3/P4 adapter contract are specified in `docs/P2_WORLD_EVENT_ENVELOPE.md`.
+- The decision/benchmark evidence plan is specified in `docs/P2_DECISION_BENCHMARK_REGISTER.md` (DB-01 through DB-20).
+- P2 dispatches generic versioned envelopes only. P3 and P4 retain exclusive ownership of their event type catalogs, payload schemas, eligibility, conflict resolution and gameplay consequences.
+- Event transport is at-least-once; domain effects must be idempotent through durable consumer receipts. No exactly-once delivery claim is made.
+- Unknown required event schemas/adapters are preserved in quarantine; P2 must not silently discard or emulate P3/P4 behavior.
+- All DB decisions remain OPEN until benchmark evidence and required product approval exist.
