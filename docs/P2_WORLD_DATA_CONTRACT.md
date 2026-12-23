@@ -219,3 +219,8 @@ See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform det
 ## Entity registry ownership reference — 2026-12-23
 
 See `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` for the selected world-level canonical entity registry, chunk-derived spatial indexes, cross-chunk movement transaction, restore requirements and EO-001..EO-016 fixtures. Chunk ownership of dynamic entities is no longer the logical persistence model. Physical storage remains benchmark-dependent.
+
+
+## Seed, RNG and coordinate contract reference — 2026-12-23
+
+See `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` for the selected 128-bit seed representation, canonical stream derivation, xoshiro128** transition, golden vector, independent subsystem streams, world-global coordinate origin and negative-coordinate mapping. DB-01/DB-02/DB-05 are closed at logical-contract level only; chunk dimensions remain DB-04 OPEN and no runtime conformance is claimed.
