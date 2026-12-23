@@ -191,7 +191,8 @@ def evaluate(fixture: Fixture, width: float, depth: float) -> dict:
         "object_chunk_references":sum(refs.values()),
         "objects_spanning_chunks":multi,
         "road_segment_pieces":road_pieces,
-        "road_seam_crossings":seam_crossings,\n        "road_network_components":road_network_components(fixture.roads),
+        "road_seam_crossings":seam_crossings,
+        "road_network_components":road_network_components(fixture.roads),
         "max_object_refs_in_chunk":max(refs.values(),default=0),
         "objects_by_kind":dict(sorted(Counter(
             cell for obj in fixture.rects for cell in [obj.kind]
