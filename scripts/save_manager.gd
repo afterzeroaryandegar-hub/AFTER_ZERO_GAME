@@ -306,7 +306,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if version == 5:
 		var simulation_time: Variant = data.get("simulation_time_usec", null)
 		var remainder: Variant = data.get("simulation_step_remainder_usec", null)
-		if typeof(simulation_time) != TYPE_INT or int(simulation_time) < 0:
+		if typeof(simulation_time) != TYPE_INT or int(simulation_time) < 0 or int(simulation_time) % 1_000_000 != 0:
 			return false
 		if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= 1_000_000:
 			return false
