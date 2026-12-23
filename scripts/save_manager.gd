@@ -178,43 +178,43 @@ func load_game(player: Node3D) -> bool:
 
 	data = prepared["payload"]
 	# Candidate validators have passed. Commit synchronously while gameplay is gated.
-	if not SimulationClock.restore_clock(int(data["simulation_time_usec"]), int(data["simulation_step_remainder_usec"])):
+	if not SimulationClock.commit_prepared_restore(prepared["participants"]["simulation_clock"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	SimulationClock.set_simulation_enabled(false)
 	if _should_inject_commit_failure(&"simulation_clock"):
 		return _rollback_and_fail(generation, prior, player)
-	if not HealthAuthority.restore_snapshot(data["p1_health_authority"]):
+	if not HealthAuthority.commit_prepared_restore(prepared["participants"]["health_authority"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"health_authority"):
 		return _rollback_and_fail(generation, prior, player)
-	if not SurvivalState.restore_snapshot(data["p1_survival"]):
+	if not SurvivalState.commit_prepared_restore(prepared["participants"]["survival_state"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"survival_state"):
 		return _rollback_and_fail(generation, prior, player)
-	if not InjurySystem.restore_snapshot(data["p1_injuries"]):
+	if not InjurySystem.commit_prepared_restore(prepared["participants"]["injury_system"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"injury_system"):
 		return _rollback_and_fail(generation, prior, player)
-	if not ZombieInfectionSystem.restore_snapshot(data["p1_zombie_infection"]):
+	if not ZombieInfectionSystem.commit_prepared_restore(prepared["participants"]["zombie_infection_system"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"zombie_infection_system"):
 		return _rollback_and_fail(generation, prior, player)
-	if not TreatmentSystem.restore_medical_state(data["p1_medical"]):
+	if not TreatmentSystem.commit_prepared_medical_restore(prepared["participants"]["treatment_medical"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"treatment_medical"):
 		return _rollback_and_fail(generation, prior, player)
-	if not TreatmentSystem.restore_treatments(data["p1_treatments"]):
+	if not TreatmentSystem.commit_prepared_treatments_restore(prepared["participants"]["treatments"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"treatments"):
 		return _rollback_and_fail(generation, prior, player)
-	if not InventoryManager.restore_snapshot(data["inventory"]):
+	if not InventoryManager.commit_prepared_restore(prepared["participants"]["inventory_manager"]):
 		_rollback_restore(generation, prior, player)
 		return false
 	if _should_inject_commit_failure(&"inventory"):
@@ -321,6 +321,25 @@ func _prepare_restore_plan(data: Dictionary) -> Dictionary:
 	if not _is_compatible_payload(data):
 		return {}
 	var payload: Dictionary = data.duplicate(true)
+	var clock_candidate: Dictionary = SimulationClock.snapshot()
+	clock_candidate["simulation_time_usec"] = int(payload["simulation_time_usec"])
+	clock_candidate["simulation_step_remainder_usec"] = int(payload["simulation_step_remainder_usec"])
+	clock_candidate["sleep_rest_mode"] = false
+	clock_candidate["simulation_enabled"] = false
+	clock_candidate["emergency_pause_active"] = false
+	var participants := {
+		"simulation_clock": SimulationClock.prepare_restore(clock_candidate),
+		"health_authority": HealthAuthority.prepare_restore(payload["p1_health_authority"]),
+		"survival_state": SurvivalState.prepare_restore(payload["p1_survival"]),
+		"injury_system": InjurySystem.prepare_restore(payload["p1_injuries"]),
+		"zombie_infection_system": ZombieInfectionSystem.prepare_restore(payload["p1_zombie_infection"]),
+		"treatment_medical": TreatmentSystem.prepare_medical_restore(payload["p1_medical"]),
+		"treatments": TreatmentSystem.prepare_treatments_restore(payload["p1_treatments"]),
+		"inventory_manager": InventoryManager.prepare_restore(payload["inventory"])
+	}
+	for participant in participants.values():
+		if not (participant is Dictionary) or participant.is_empty():
+			return {}
 	var world_nodes := {
 		"searchable_containers": [],
 		"scavenge_pickups": [],
@@ -347,7 +366,7 @@ func _prepare_restore_plan(data: Dictionary) -> Dictionary:
 			world_nodes[group_name].append({"node": node, "id": identity})
 	if world_nodes["safehouses"].size() > 1:
 		return {}
-	return {"payload": payload, "world_nodes": world_nodes}
+	return {"payload": payload, "participants": participants, "world_nodes": world_nodes}
 
 
 func _commit_prepared_world_state(world_nodes: Dictionary, data: Dictionary) -> bool:
