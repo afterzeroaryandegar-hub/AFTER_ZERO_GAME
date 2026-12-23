@@ -20,13 +20,19 @@ const BLOCK_DAMAGE_MULTIPLIER: float = 0.5
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 
 var gravity: float = 9.8
-var health: int = MAX_HEALTH
+var health: float:
+	get:
+		return HealthAuthority.current_health
+	set(value):
+		HealthAuthority.set_health(value)
 var hunger: float = MAX_SURVIVAL_STAT
 var thirst: float = MAX_SURVIVAL_STAT
 var interaction_message: String = ""
 var is_dead: bool = false
 var is_blocking: bool = false
-var survival_damage_timer: float = STARVATION_DAMAGE_INTERVAL
+var hunger_damage_remainder: float = 0.0
+var thirst_damage_remainder: float = 0.0
+var _damage_event_sequence: int = 0
 var attack_cooldown: float = 0.0
 var spawn_position: Vector3
 
@@ -34,6 +40,8 @@ var spawn_position: Vector3
 func _ready() -> void:
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	spawn_position = global_position
+	HealthAuthority.player_died.connect(_die)
+	SimulationClock.step_advanced.connect(_on_simulation_step)
 	_configure_input()
 	camera.look_at(global_position + Vector3(0.0, 0.65, 0.0), Vector3.UP)
 	if SaveManager.load_game(self):
@@ -51,7 +59,6 @@ func _physics_process(delta: float) -> void:
 
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	is_blocking = Input.is_action_pressed("block")
-	_update_survival(delta)
 
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
@@ -60,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("consume_food"):
 		_consume_inventory_item(&"food", &"hunger", 35.0)
 	if Input.is_action_just_pressed("consume_water"):
-		_consume_inventory_item(&"water", &"thirst", 35.0)
+		_consume_inventory_item(&"water", &"thirst", 40.0)
 	if Input.is_action_just_pressed("upgrade_shelter"):
 		_try_upgrade_shelter()
 
@@ -98,23 +105,18 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int, blockable: bool = true) -> void:
-	if is_dead:
+	if is_dead or amount <= 0:
 		return
-	health = clampi(health, 0, MAX_HEALTH)
-	if health <= 0:
-		_die()
-		return
-	var incoming_damage: int = maxi(0, amount)
-	if is_blocking and blockable and incoming_damage > 0:
-		incoming_damage = maxi(1, floori(float(incoming_damage) * BLOCK_DAMAGE_MULTIPLIER))
-	var applied_damage: int = mini(health, incoming_damage)
-	health -= applied_damage
-	if is_blocking and blockable and incoming_damage > 0:
-		interaction_message = "BLOCKED: %d" % applied_damage
-	elif applied_damage > 0:
-		interaction_message = "DAMAGE TAKEN: %d" % applied_damage
-	if health <= 0:
-		_die()
+	var incoming_damage: float = float(amount)
+	if is_blocking and blockable:
+		incoming_damage = maxf(1.0, floorf(incoming_damage * BLOCK_DAMAGE_MULTIPLIER))
+	_damage_event_sequence += 1
+	var source: StringName = &"combat" if blockable else &"environment"
+	var applied_damage: float = HealthAuthority.apply_damage("player_hit_%d" % _damage_event_sequence, incoming_damage, source)
+	if is_blocking and blockable and applied_damage > 0.0:
+		interaction_message = "BLOCKED: %d" % roundi(applied_damage)
+	elif applied_damage > 0.0:
+		interaction_message = "DAMAGE TAKEN: %d" % roundi(applied_damage)
 
 
 func restore_stat(stat_name: StringName, amount: float) -> bool:
@@ -137,19 +139,24 @@ func restore_stat(stat_name: StringName, amount: float) -> bool:
 	return false
 
 
-func _update_survival(delta: float) -> void:
-	if is_dead or delta <= 0.0:
+func _on_simulation_step(step_usec: int) -> void:
+	if is_dead or step_usec <= 0:
 		return
-	hunger = maxf(0.0, hunger - HUNGER_DECAY_PER_SECOND * delta)
-	thirst = maxf(0.0, thirst - THIRST_DECAY_PER_SECOND * delta)
-
-	if hunger <= 0.0 or thirst <= 0.0:
-		survival_damage_timer -= delta
-		if survival_damage_timer <= 0.0:
-			take_damage(STARVATION_DAMAGE, false)
-			survival_damage_timer = STARVATION_DAMAGE_INTERVAL
-	else:
-		survival_damage_timer = STARVATION_DAMAGE_INTERVAL
+	var game_hours: float = float(step_usec) / 3_600_000_000.0
+	hunger = maxf(0.0, hunger - game_hours)
+	thirst = maxf(0.0, thirst - 2.0 * game_hours)
+	if hunger <= 0.0:
+		hunger_damage_remainder += game_hours
+		while hunger_damage_remainder >= 1.0:
+			hunger_damage_remainder -= 1.0
+			_damage_event_sequence += 1
+			HealthAuthority.apply_damage("hunger_%d" % _damage_event_sequence, 1.0, &"hunger")
+	if thirst <= 0.0:
+		thirst_damage_remainder += 2.0 * game_hours
+		while thirst_damage_remainder >= 1.0:
+			thirst_damage_remainder -= 1.0
+			_damage_event_sequence += 1
+			HealthAuthority.apply_damage("thirst_%d" % _damage_event_sequence, 1.0, &"thirst")
 
 
 func _die() -> void:
@@ -289,6 +296,8 @@ func _try_upgrade_shelter() -> void:
 
 func _restart_run() -> void:
 	get_tree().paused = false
+	HealthAuthority.reset()
+	SimulationClock.reset_clock()
 	SaveManager.clear_save_data()
 	SessionController.reset_run()
 	get_tree().reload_current_scene()
