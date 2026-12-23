@@ -244,3 +244,23 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 
 ### DB-04 scale convention approval — 2026-12-23
 **APPROVED by product owner:** 1 Godot world-space unit = 1 metre. This is the project's coordinate-scale convention. Existing authored primitive dimensions remain provisional proxy content and are not certified production measurements. Godot 4.8 runtime calibration has NOT RUN; player visual/collision alignment and physical clearances still require calibration. This approval does not select a Chunk dimension: candidate Chunk sizes remain experimental and must be benchmarked before selection. DB-04 remains OPEN only for the physical Chunk-dimension decision/benchmark; the reference-scale convention itself is APPROVED.
+
+
+## Decision closure — DB-04, DB-09 benchmark policy and DB-11 logical streaming policy — 2026-12-24
+
+The product owner delegated selection of the safest technically justified course ("best you know") without supplying additional product-scale or numeric performance preferences. The following logical/experimental policies are therefore selected; benchmark-dependent physical/numeric decisions remain explicitly open.
+
+### DB-04 — physical Chunk dimensions
+**Disposition: OPEN — benchmark gate retained; no dimensions selected.**
+Keep width and depth as explicit world-unit inputs throughout descriptors, generators, lifecycle and fixtures. Do not introduce a production default or infer dimensions from abstract geometry counts. The approved project scale convention remains 1 Godot world-space unit = 1 metre; current proxy content remains provisional. Select dimensions only after a representative authored fixture demonstrates seam/Navigation correctness and Godot 4.8 measurements compare generation, instantiation, memory, streaming churn and save locality on target hardware. This is the lowest-risk decision because chunk size changes city partitioning and user-visible streaming behavior, while current evidence cannot establish a winner.
+
+### DB-09 — physical persistence layout
+**Disposition: PARTIAL — candidate C selected as the benchmark reference, not as the production format.**
+Use hybrid snapshot plus append journal (C) as the primary experiment because sparse mutations and event durability are expected to benefit from append-oriented writes. Retain partitioned manifest/records (B) as the simpler fallback and monolithic container (A) as the baseline. Compare all three against identical fixtures for write amplification, save/load latency, file count, corruption isolation, compaction, interrupted commit and recovery. No production backend, atomic primitive, compaction threshold or file layout is approved by this selection. The logical record decomposition, canonical hashes and coordinator transaction boundary remain mandatory for every candidate.
+
+### DB-11 — streaming load/unload policy
+**Disposition: CLOSED at logical policy level; numeric tuning remains OPEN.**
+Adopt asymmetric hysteresis: a chunk enters the desired/retained set at an inner demand boundary and leaves only after it is outside a strictly larger release boundary. The release decision must also pass safety gates: no dirty/uncommitted delta, no active authoritative ownership requiring residency, no in-flight save/capture, and no stale lifecycle token. Prioritize requests deterministically by immediate player occupancy/safety, movement direction and predicted route relevance, then stable distance and ChunkKey tie-breakers. Cancellation may discard only work that has not crossed an irreversible commit/activation boundary. SceneTree mutation remains main-thread-only under the existing DB-06 policy. Radii, memory/frame budgets, concurrency and scheduling quotas remain unassigned until representative Godot 4.8 profiling; never derive them from arbitrary defaults.
+
+### Approval scope and evidence boundary
+This delegated decision closes only the logical policies stated above. It does not claim benchmark execution, runtime conformance, product approval of new city scale, or closure of numeric/physical choices. Required benchmark fixtures and existing acceptance targets remain in force.
