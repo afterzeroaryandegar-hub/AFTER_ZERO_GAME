@@ -22,7 +22,7 @@ func save_game(player: Node3D) -> bool:
 	var safehouse_level: int = 0
 	var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
 	if not safehouses.is_empty():
-		safehouse_level = clampi(int(safehouses[0].get("progress_level")), 0, 1)
+		safehouse_level = clampi(int(safehouses[0].get("progress_level")), 0, 2)
 
 	var collected_pickups: Dictionary = {}
 	for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
@@ -151,6 +151,12 @@ func _restore_world_state(data: Dictionary) -> void:
 	for pickup in get_tree().get_nodes_in_group("scavenge_pickups"):
 		var pickup_id: String = str(pickup.get("persistent_id"))
 		pickup.call("restore_collected", bool(collected_pickups.get(pickup_id, false)))
+
+	for source in get_tree().get_nodes_in_group("contaminated_water_sources"):
+		if not is_instance_valid(source):
+			continue
+		var source_id: String = str(source.get("persistent_id"))
+		source.call("restore_consumed", SurvivalState.has_contaminated_water_event(source_id))
 
 	var zombie_states: Dictionary = data["zombies"]
 	for zombie in get_tree().get_nodes_in_group("zombies"):
@@ -298,7 +304,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 				if typeof(zombie_state.get("is_dead", null)) != TYPE_BOOL:
 					return false
 		var level: Variant = data.get("safehouse_level", null)
-		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 1:
+		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 2:
 			return false
 		if typeof(data.get("objective_completed", null)) != TYPE_BOOL:
 			return false
