@@ -6,10 +6,33 @@ enum Lifecycle { ACTIVE, QUIESCING, READING, NORMALIZING, VALIDATING, PREPARING,
 var lifecycle: Lifecycle = Lifecycle.ACTIVE
 var restore_generation_id: int = 0
 var _clock_was_enabled: bool = true
+var _deferred_notifications: Array[Dictionary] = []
 
 
 func is_active() -> bool:
 	return lifecycle == Lifecycle.ACTIVE
+
+
+func dispatch_signal(source: Object, signal_name: StringName, args: Array = []) -> void:
+	if not is_instance_valid(source):
+		return
+	if lifecycle == Lifecycle.ACTIVE:
+		Callable(source, "emit_signal").callv([signal_name] + args)
+		return
+	_deferred_notifications.append({"source": source, "signal_name": signal_name, "args": args.duplicate(true)})
+
+
+func _flush_notifications() -> void:
+	var pending: Array[Dictionary] = _deferred_notifications
+	_deferred_notifications = []
+	for notification in pending:
+		var source: Object = notification.get("source")
+		if is_instance_valid(source):
+			Callable(source, "emit_signal").callv([notification["signal_name"]] + notification["args"])
+
+
+func _discard_notifications() -> void:
+	_deferred_notifications.clear()
 
 
 func begin_restore() -> int:
@@ -43,6 +66,7 @@ func complete_restore(generation: int) -> bool:
 		return false
 	lifecycle = Lifecycle.ACTIVE
 	SimulationClock.set_simulation_enabled(_clock_was_enabled)
+	_flush_notifications()
 	return true
 
 
@@ -58,6 +82,8 @@ func abort_restore(generation: int) -> bool:
 	else:
 		lifecycle = Lifecycle.ACTIVE
 		SimulationClock.set_simulation_enabled(_clock_was_enabled)
+		_flush_notifications()
+		_flush_notifications()
 	return true
 
 
