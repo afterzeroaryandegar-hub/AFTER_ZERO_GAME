@@ -65,7 +65,9 @@ def sample_authored_catalog():
       Anchor("anchor_expansion_south","expansion_south","expansion",0,-8,"south",False))
     constraints=(RouteConstraint("route_residential_commercial","anchor_residential_west","anchor_commercial_east"),
       RouteConstraint("route_residential_industrial","anchor_residential_west","anchor_industrial_north"))
-    payload={"anchors":[asdict(x) for x in anchors],"constraints":[asdict(x) for x in constraints]}
+    canonical_anchors=tuple(sorted(anchors,key=lambda x:x.anchor_id))
+    canonical_constraints=tuple(sorted(constraints,key=lambda x:(x.priority,x.constraint_id)))
+    payload={"anchors":[asdict(x) for x in canonical_anchors],"constraints":[asdict(x) for x in canonical_constraints]}
     return anchors,constraints,"macro_catalog_fixture_v1",hashlib.sha256(canonical_json(payload)).hexdigest()
 
 def _shortest_edge_path(start: str, end: str, adjacency: dict[str, list[str]], edges: dict[str, dict[str, Any]]) -> list[str]:
@@ -208,10 +210,10 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
         resolved_constraints.append({**asdict(constraint),"resolution":resolution,"resolved_edge_ids":resolved})
     base={"world_id":world_id,"world_seed":seed_hex,"generator_version":generator_version,"content_catalog_version":content_catalog_version,
       "macro_schema_version":1,"authored_catalog_version":catalog_version,"authored_catalog_hash":catalog_hash,"macro_revision":1,"coordinate_frame_id":"world_xz_origin_v1",
-      "districts":[{"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in required],
-      "landmark_anchors":[],"road_nodes":[nodes[k] for k in sorted(nodes)],"road_edges":[edges[k] for k in sorted(edges)],
-      "expansion_anchors":[{"anchor_id":expansion.anchor_id,"x":expansion.x,"z":expansion.z,"continuation":True}],
-      "protected_constraints":resolved_constraints,
+      "districts":tuple({"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in sorted(required,key=lambda x:x.district_id)),
+      "landmark_anchors":tuple(),"road_nodes":tuple(nodes[k] for k in sorted(nodes)),"road_edges":tuple(edges[k] for k in sorted(edges)),
+      "expansion_anchors":({"anchor_id":expansion.anchor_id,"x":expansion.x,"z":expansion.z,"continuation":True},),
+      "protected_constraints":tuple(sorted(resolved_constraints,key=lambda x:x["constraint_id"])),
       "generation_provenance":{"generator":generator_version,"catalog_version":catalog_version,"catalog_hash":catalog_hash,"streams":["district_macro","road_topology"],"algorithm_version":2}}
     digest=hashlib.sha256(canonical_json(base)).hexdigest()
     model=MacroWorldModel(**base,canonical_model_hash=digest)
