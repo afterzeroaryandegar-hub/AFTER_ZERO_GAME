@@ -143,3 +143,8 @@ These fixtures are requirements only; they have not been implemented or executed
 - Storage cost and dispatch cadence under measured world scale.
 
 **Status:** transport envelope and safety semantics proposed; P3/P4 type catalogs and domain rules intentionally remain unowned by P2 and pending their respective contracts.
+
+
+## Version compatibility policy reference — 2026-12-23
+
+See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compatibility matrix, independent version axes, staged migration ordering, generator/catalog compatibility rules, downgrade/backup safeguards and VC-001..VC-012 required fixtures. This is a technical proposal; version retention, old-generator support, quarantine UX and destructive recovery behavior remain open. No runtime validation is claimed.
