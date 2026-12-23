@@ -7,32 +7,45 @@ var lifecycle: Lifecycle = Lifecycle.ACTIVE
 var restore_generation_id: int = 0
 var _clock_was_enabled: bool = true
 var _deferred_notifications: Array[Dictionary] = []
-var _active_world_persistence: P2WorldPersistence = null
+var _active_world_session: P2WorldSession = null
 
 
-func set_active_world_persistence(store: P2WorldPersistence) -> bool:
-	if lifecycle != Lifecycle.ACTIVE or store == null or store.world_id.is_empty():
+func set_active_world_session(session: P2WorldSession) -> bool:
+	if lifecycle != Lifecycle.ACTIVE or session == null or not session.is_valid():
 		return false
-	var macro_validation: Dictionary = P2MacroWorld.validate_model(store.macro_model)
-	if not macro_validation.get("ok", false) or str(store.macro_model.get("world_id", "")) != store.world_id:
-		return false
-	_active_world_persistence = store
+	_active_world_session = session
 	return true
 
 
-func clear_active_world_persistence() -> bool:
+func create_and_attach_world_session(macro_model: Dictionary) -> Dictionary:
+	if lifecycle != Lifecycle.ACTIVE:
+		return {"ok": false, "error": "WORLD_SESSION_ATTACH_REQUIRES_ACTIVE"}
+	var created: Dictionary = P2WorldSession.create_from_macro_model(macro_model)
+	if not created.get("ok", false):
+		return created
+	var session: P2WorldSession = created["session"]
+	if not set_active_world_session(session):
+		return {"ok": false, "error": "WORLD_SESSION_ATTACH_FAILED"}
+	return {"ok": true, "session": session}
+
+
+func get_active_world_session() -> P2WorldSession:
+	return _active_world_session
+
+
+func clear_active_world_session() -> bool:
 	if lifecycle != Lifecycle.ACTIVE:
 		return false
-	_active_world_persistence = null
+	_active_world_session = null
 	return true
 
 
 func capture_world_persistence_snapshot() -> Dictionary:
 	if lifecycle != Lifecycle.QUIESCING:
 		return {"ok": false, "error": "WORLD_SNAPSHOT_REQUIRES_QUIESCENCE"}
-	if _active_world_persistence == null:
+	if _active_world_session == null:
 		return {"ok": true, "present": false, "snapshot": ""}
-	var raw_snapshot: String = _active_world_persistence.snapshot()
+	var raw_snapshot: String = _active_world_session.snapshot()
 	if raw_snapshot.is_empty():
 		return {"ok": false, "error": "WORLD_SNAPSHOT_NOT_COMMIT_READY"}
 	return {"ok": true, "present": true, "snapshot": raw_snapshot}
@@ -43,22 +56,22 @@ func prepare_world_persistence_restore(raw_snapshot: String) -> Dictionary:
 		return {"ok": false, "error": "WORLD_RESTORE_REQUIRES_PREPARING"}
 	if raw_snapshot.is_empty():
 		# A P1-only legacy save must never silently erase an already active P2 world.
-		if _active_world_persistence != null:
+		if _active_world_session != null:
 			return {"ok": false, "error": "SAVE_MISSING_ACTIVE_WORLD_SNAPSHOT"}
 		return {
 			"ok": true,
 			"present": false,
-			"candidate_store": null,
-			"previous_store": _active_world_persistence
+			"candidate_session": null,
+			"previous_session": _active_world_session
 		}
-	var restored: Dictionary = P2WorldPersistence.restore_snapshot(raw_snapshot)
-	if not restored.get("ok", false) or not (restored.get("store") is P2WorldPersistence):
+	var restored: Dictionary = P2WorldSession.restore_snapshot(raw_snapshot)
+	if not restored.get("ok", false) or not (restored.get("session") is P2WorldSession):
 		return {"ok": false, "error": str(restored.get("error", "INVALID_WORLD_SNAPSHOT"))}
 	return {
 		"ok": true,
 		"present": true,
-		"candidate_store": restored["store"],
-		"previous_store": _active_world_persistence
+		"candidate_session": restored["session"],
+		"previous_session": _active_world_session
 	}
 
 
@@ -66,27 +79,27 @@ func commit_world_persistence_restore(prepared: Dictionary) -> bool:
 	if lifecycle != Lifecycle.COMMITTING or not prepared.get("ok", false):
 		return false
 	if bool(prepared.get("present", false)):
-		if not (prepared.get("candidate_store") is P2WorldPersistence):
+		if not (prepared.get("candidate_session") is P2WorldSession) or not prepared["candidate_session"].is_valid():
 			return false
-		_active_world_persistence = prepared["candidate_store"]
+		_active_world_session = prepared["candidate_session"]
 	else:
-		_active_world_persistence = null
+		_active_world_session = null
 	return true
 
 
 func capture_world_persistence_checkpoint() -> Dictionary:
 	if lifecycle != Lifecycle.PREPARING:
 		return {}
-	return {"active_store": _active_world_persistence}
+	return {"active_session": _active_world_session}
 
 
 func restore_world_persistence_checkpoint(checkpoint: Dictionary) -> bool:
-	if lifecycle != Lifecycle.COMMITTING or not checkpoint.has("active_store"):
+	if lifecycle != Lifecycle.COMMITTING or not checkpoint.has("active_session"):
 		return false
-	var prior: Variant = checkpoint["active_store"]
-	if prior != null and not (prior is P2WorldPersistence):
+	var prior: Variant = checkpoint["active_session"]
+	if prior != null and (not (prior is P2WorldSession) or not prior.is_valid()):
 		return false
-	_active_world_persistence = prior
+	_active_world_session = prior
 	return true
 
 
