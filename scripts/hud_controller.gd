@@ -19,7 +19,7 @@ func _process(_delta: float) -> void:
 func _refresh_status() -> void:
 	if not is_instance_valid(player):
 		return
-	var current_health: int = int(player.get("health"))
+	var current_health: int = roundi(float(player.get("health")))
 	var current_hunger: int = roundi(float(player.get("hunger")))
 	var current_thirst: int = roundi(float(player.get("thirst")))
 	var message: String = str(player.get("interaction_message"))
@@ -32,16 +32,19 @@ func _refresh_status() -> void:
 		message,
 		_threat_status_line(),
 		_survival_status_line(),
+		_medical_status_line(),
 		_inventory_status_line(),
 		SessionController.get_objective_text()
 	]
 
 
 func _inventory_status_line() -> String:
-	return "INVENTORY  FOOD %d  WATER %d  SCRAP %d" % [
+	return "INVENTORY  FOOD %d  WATER %d  SCRAP %d  MED %d  ANTI %d" % [
 		InventoryManager.get_count(&"food"),
 		InventoryManager.get_count(&"water"),
-		InventoryManager.get_count(&"scrap")
+		InventoryManager.get_count(&"scrap"),
+		InventoryManager.get_count(&"general_medicine"),
+		InventoryManager.get_count(&"zombie_antibiotic")
 	]
 
 
@@ -52,12 +55,60 @@ func _survival_status_line() -> String:
 	if hunger_value <= 0.0:
 		warnings.append("STARVING")
 	elif hunger_value < 20.0:
+		warnings.append("VERY HUNGRY")
+	elif hunger_value < 40.0:
 		warnings.append("HUNGRY")
+	elif hunger_value < 60.0:
+		warnings.append("HUNGER LOW")
 	if thirst_value <= 0.0:
 		warnings.append("DEHYDRATED")
 	elif thirst_value < 20.0:
+		warnings.append("VERY THIRSTY")
+	elif thirst_value < 40.0:
 		warnings.append("THIRSTY")
+	elif thirst_value < 60.0:
+		warnings.append("THIRST LOW")
+
+	if SurvivalState.fatigue < 10.0:
+		warnings.append("EXHAUSTED")
+	elif SurvivalState.fatigue < 30.0:
+		warnings.append("VERY TIRED")
+	elif SurvivalState.fatigue < 60.0:
+		warnings.append("TIRED")
+
+	if SurvivalState.environmental_exposure_index >= 75.0:
+		warnings.append("EXPOSURE CRITICAL")
+	elif SurvivalState.environmental_exposure_index >= 50.0:
+		warnings.append("EXPOSURE HIGH")
+	elif SurvivalState.environmental_exposure_index >= 25.0:
+		warnings.append("EXPOSURE RISK")
+
+	var illness_stage: String = str(SurvivalState.general_illness.get("severity", "none"))
+	if illness_stage in ["serious", "critical"]:
+		warnings.append("ILLNESS " + illness_stage.to_upper())
+	var infection_stage: String = str(ZombieInfectionSystem.get_stage())
+	if infection_stage in ["suspicious", "active", "critical"]:
+		warnings.append("INFECTION " + infection_stage.to_upper())
+	var critical_injuries: int = 0
+	var active_injuries: int = 0
+	for injury in InjurySystem.get_active_injuries():
+		active_injuries += 1
+		if str(injury["severity"]) == "critical":
+			critical_injuries += 1
+	if critical_injuries > 0:
+		warnings.append("CRITICAL INJURY")
+	elif active_injuries > 0:
+		warnings.append("INJURED x%d" % active_injuries)
 	return "SURVIVAL  STABLE" if warnings.is_empty() else "SURVIVAL  " + "  •  ".join(warnings)
+
+
+func _medical_status_line() -> String:
+	var active_count: int = TreatmentSystem.get_active_treatment_count()
+	if active_count <= 0:
+		return "MEDICAL  CLEAR"
+	var remaining_usec: int = TreatmentSystem.get_nearest_completion_remaining_usec()
+	var remaining_hours: int = ceili(float(maxi(0, remaining_usec)) / 3_600_000_000.0)
+	return "MEDICAL  %d TREATMENTS ACTIVE  •  NEXT %dh" % [active_count, remaining_hours]
 
 
 func _threat_status_line() -> String:
