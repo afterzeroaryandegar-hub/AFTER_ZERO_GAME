@@ -70,7 +70,7 @@ func clear_with_doctor(event_id: String) -> bool:
 	if SimulationClock.simulation_time_usec >= int(infection_case.get("active_deadline_usec", 0)):
 		return false
 	_seen_treatment_event_ids[event_id] = true
-	_clear_case()
+	_clear_case(event_id)
 	return true
 
 
@@ -193,7 +193,10 @@ func _enter_critical(now: int) -> void:
 	infection_stage_changed.emit(&"critical")
 
 
-func _clear_case() -> void:
+func _clear_case(except_treatment_id: String = "") -> void:
+	var cleared_case_id: String = str(infection_case.get("case_id", ""))
+	if not cleared_case_id.is_empty():
+		TreatmentSystem.cancel_treatments_for_target("zombie_infection", cleared_case_id, except_treatment_id)
 	infection_case.clear()
 	infection_cleared.emit()
 	infection_stage_changed.emit(&"clear")
