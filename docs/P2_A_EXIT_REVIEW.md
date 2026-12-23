@@ -123,3 +123,10 @@ Logical/framework decisions specified: DB-01, DB-02, DB-03, DB-05, DB-06, DB-08,
 ## DB-16 product approval packet — 2026-12-23
 
 Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca7c8d65ec122bb576e2fc0e`). Three macro authoring splits are compared; Option B (authored anchors/constraints plus procedural graph/detail) is recommended but remains unapproved pending product-owner decision. DB-17 final city footprint/density is deferred until comparable P2-B/G measurements.
+
+
+## P2-B start authorization and reference prototype — 2026-12-23
+
+DB-16 Option B is approved. P2-B is no longer NOT STARTED: its first engine-independent reference implementation has been added in `tools/validation/p2_macro_world.py`, with 16 reference-level unittest cases in `tools/validation/test_p2_macro_world.py` mapped to MAC-001..MAC-016. The prototype covers canonical model records, named RNG initialization, deterministic abstract road connectivity, seed-dependent route geometry, hard-constraint failure and model hashing.
+
+This does not satisfy P2-A exit gates and does not constitute the production Godot generator. Chunk clipping/seam ownership, actual parallel equivalence, scene/navigation integration, secondary streets/parcels and runtime/performance acceptance remain unimplemented or unverified. P2-B: IN PROGRESS (reference prototype stage). P2-A: IN PROGRESS.
