@@ -524,3 +524,15 @@ Added `docs/P1_STATE_CLOCK_CONTRACT.md`. Source inspection confirmed save schema
 - DEC-093 معیارهای یکپارچه‌سازی و QA را برای Save v5، مهاجرت ۱ تا ۴، validation، backup/atomic restore، idempotency، تست‌های جامع P1، حفظ regression و منع تست دستی کاربر تصویب کرد.
 - با تأیید این بسته، موارد طراحی باز C1، C2، C3، E1 و معیار F بسته شدند؛ D1 تصمیم تکراری DEC-033 بود و DEC جدید نمی‌گیرد.
 - P1 هنوز از نظر پیاده‌سازی و تست کامل نیست؛ این‌ها تأیید طراحی/معیار خروج‌اند. P0 همچنان OPEN / ENVIRONMENT-BLOCKED و تا تکمیل P1 خارج از مسیر فعال است.
+
+
+## P1 implementation execution — first source milestone (2026-12-23)
+
+- Live production branch audited before changes: no P1-specific runtime systems existed; SaveManager remained schema v4; PlayerController owned Health and hunger/thirst frame-delta progression; there was no shared authoritative simulation clock.
+- Added `scripts/simulation_clock.gd`: authoritative integer microsecond clock, one-second fixed simulation quantum, 12x normal and 60x sleep/rest rates, six-step per-frame cap, pause freeze, focus-loss auto-pause without auto-resume, and >500ms emergency pause/discard.
+- Added `scripts/health_authority.gd`: centralized bounded 0–100 Health, fractional damage/healing, idempotent event IDs and centralized death signal.
+- Registered both as autoloads. Player combat and hunger/thirst damage now route through HealthAuthority; hunger/thirst progression now subscribes to fixed simulation steps and uses DEC-085 drain rates and DEC-084 zero-need damage rates. Safe drinking water restoration changed to the approved 40 points.
+- Pause-menu explicit Resume re-enables the simulation clock. Restart resets Health and simulation clock.
+- Added `tests/p1_foundation_test.gd` for fixed-step/remainder, 12x/60x rates, pause freeze, emergency stall, fractional Health and idempotency; added it to the Godot 4.8 workflow ahead of the existing smoke suite.
+- This is a partial P1 implementation milestone, not P1 completion. SurvivalState (fatigue/environment/general illness), injury, zombie infection/encounter, treatment, schema v5 migration/atomic restore, cross-system integration and full QA remain outstanding.
+- Godot runtime tests have **NOT RUN** in this environment. The new workflow is configured but its result is not yet available. P1 remains OPEN; P0 remains OPEN / ENVIRONMENT-BLOCKED and is intentionally not being worked in this phase.
