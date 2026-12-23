@@ -284,6 +284,8 @@ func is_valid_snapshot(data: Variant) -> bool:
 		var value: Variant = data.get(key, null)
 		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)) or float(value) < 0.0:
 			return false
+		if key.ends_with("remainder") and float(value) >= 1.0:
+			return false
 	if float(data["fatigue"]) > 100.0 or float(data["environmental_exposure_index"]) > 100.0:
 		return false
 	if float(data["sleep_fatigue_at_start"]) > 100.0:
@@ -316,6 +318,20 @@ func is_valid_snapshot(data: Variant) -> bool:
 		for key in ["recovery_started", "medicine_active", "contamination_active"]:
 			if typeof(illness.get(key, null)) != TYPE_BOOL:
 				return false
+		var max_recovery_usec: int = 0
+		match str(illness["severity"]):
+			"mild":
+				max_recovery_usec = 12 * HOUR_USEC
+			"serious":
+				max_recovery_usec = 24 * HOUR_USEC
+			"critical":
+				max_recovery_usec = 48 * HOUR_USEC
+			"recovered":
+				max_recovery_usec = 0
+		if int(illness["recovery_remaining_usec"]) > max_recovery_usec:
+			return false
+		if str(illness["severity"]) == "recovered" and not bool(illness["recovery_started"]):
+			return false
 	return true
 
 
