@@ -288,6 +288,21 @@ func _run() -> void:
 	_check(deadline_treatment_failed, "Doctor treatment is cancelled when infection becomes critical")
 
 	ZombieInfectionSystem.reset()
+	HealthAuthority.reset()
+	ZombieInfectionSystem.register_bite("p1_fatal_bite_1")
+	ZombieInfectionSystem.register_bite("p1_fatal_bite_2")
+	ZombieInfectionSystem.register_bite("p1_fatal_bite_3")
+	ZombieInfectionSystem.register_bite("p1_fatal_bite_4")
+	ZombieInfectionSystem.register_bite("p1_fatal_bite_5")
+	var critical_infection_deadline: int = ZombieInfectionSystem.get_critical_deadline_usec()
+	SimulationClock.simulation_time_usec = critical_infection_deadline
+	ZombieInfectionSystem._on_simulation_step(1_000_000)
+	_check(HealthAuthority.current_health == 0.0, "Expired untreated critical zombie infection kills only through central Health")
+	_check(bool(ZombieInfectionSystem.infection_case["expired"]), "Critical infection records its one-time expired state")
+	ZombieInfectionSystem.reset()
+	HealthAuthority.reset()
+
+	ZombieInfectionSystem.reset()
 	TreatmentSystem.reset()
 	ZombieInfectionSystem.register_bite("p1_medicine_bite_1")
 	ZombieInfectionSystem.register_bite("p1_medicine_bite_2")
