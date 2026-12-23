@@ -139,3 +139,10 @@ The approved experience target describes a meaningful long-horizon play experien
 - Added `docs/P2_INTERFACE_VALIDATION_MATRIX.md`, mapping world identity, macro/chunk data, lifecycle, persistence, clock, event, presentation, and P3/P4 adapter interfaces to source status and 20 mandatory automated fixtures.
 - Corrected the architecture integration statement against source: current SessionController is MVP objective/reset logic, not a complete lifecycle coordinator; SaveManager v5 does not yet implement whole-world snapshot/restore.
 - P2-A remains IN PROGRESS. The new matrix is design/test planning only; no P2 implementation or Godot runtime validation is claimed.
+
+
+## P2-A event transport and evidence register — 2026-12-23
+
+- Added `docs/P2_WORLD_EVENT_ENVELOPE.md` for generic versioned world-event transport and P3/P4 adapter boundaries.
+- Added `docs/P2_DECISION_BENCHMARK_REGISTER.md` with 20 open technical/product decisions and the evidence required before closure.
+- Updated P2 interface matrix and architecture references. P2-A remains IN PROGRESS; DB-01..DB-20 remain OPEN. No P2 implementation, Godot runtime test or performance benchmark is claimed.
