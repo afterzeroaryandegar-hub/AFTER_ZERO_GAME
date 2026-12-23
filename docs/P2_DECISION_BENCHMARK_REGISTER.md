@@ -1,0 +1,102 @@
+# AFTER ZERO — P2 Decision and Benchmark Evidence Register
+
+**Status:** P2-A proposal; no parameter below is numerically approved unless explicitly identified as an existing product target  
+**Date:** 2026-12-23  
+**Authority:** P2 City World Contract, P2 Architecture Design, P2 World Data Contract, P1 State/Clock Contract, Technical Architecture Plan and approved product decisions.
+
+## 1. Decision policy
+
+This register prevents provisional prototype settings from becoming accidental production decisions.
+
+- Separate product choices (user-visible scale/behavior) from engineering choices (data structures/algorithms) and measured implementation budgets.
+- Use deterministic synthetic fixtures and representative authored 3D sample content; do not use paid tools, services, assets, APIs or hosted compute.
+- Record engine version, hardware, OS, renderer, build configuration, scene/fixture hash, seed, generator/content version, warm/cold cache state, run count, raw results and commit SHA for every benchmark.
+- Compare alternatives under identical fixtures. Report median, p95/p99 where meaningful, peak memory, worst-case behavior and correctness failures; do not select from a single best run.
+- A performance result never overrides determinism, persistence integrity, no-data-loss, stable-ID, or P1 clock invariants.
+- If the required Godot 4.8 runtime or minimum target hardware is unavailable, mark the benchmark NOT RUN / ENVIRONMENT-BLOCKED. Static estimates are not benchmark evidence.
+- Existing approved platform target remains 40 FPS floor / 50 FPS preferred on the known minimum target; this is an acceptance target, not a measured result. Do not lower it silently.
+
+## 2. Decision register
+
+| ID | Open decision | Candidate alternatives (not approvals) | Evidence / benchmark required | Decision owner / gate |
+|---|---|---|---|---|
+| DB-01 | Seed width, signedness and canonical encoding | fixed-width unsigned vs fixed-width signed; canonical byte encoding | golden vectors, cross-platform serialization, invalid-range tests, deterministic replay | P2 technical; before P2-B generator |
+| DB-02 | PRNG algorithm and stream derivation | project-owned small PRNG vs vetted engine-independent algorithm | golden vectors, throughput, stream isolation, version migration fixture | P2 technical; before P2-B |
+| DB-03 | Macro graph persistence | store canonical macro snapshot vs reconstruct exact version + hash | serialized size, generation time, compatibility lifetime, corruption/recovery | P2 technical; before P2-D save contract |
+| DB-04 | Chunk physical dimensions | multiple candidate widths/depths on a common sample | seam complexity, nav connectivity, generation/instantiation time, memory, save locality, streaming churn | P2 technical + product impact; before P2-D |
+| DB-05 | Chunk coordinate/origin policy | world-origin grid vs authored macro anchor origin | negative-coordinate correctness, precision, stable IDs, district-boundary fixtures | P2 technical; before P2-B |
+| DB-06 | Chunk lifecycle scheduling | synchronous budgeted main-thread vs async pure-data workers | frame-time spikes, cancellation safety, thread-safety, determinism, memory pressure | P2 technical; before P2-D |
+| DB-07 | Scene instantiation budget | bounded per-frame object creation vs packed batches/sector scenes | frame-time p95/p99, first-visible latency, navigation registration cost | P2 technical; before P2-G |
+| DB-08 | Persistent entity ownership | current chunk vs origin chunk vs separate entity partition | boundary crossing cost, atomic transfer complexity, save size, reload locality, no duplicate/loss tests | P2 technical; before P2-D |
+| DB-09 | Persistence layout | single world container vs manifest + per-chunk records vs hybrid journal | save/load latency, write amplification, corruption isolation, atomic commit/backup, file count | P2 technical; before P2-D |
+| DB-10 | Integrity protection | per-record hash vs per-chunk hash + manifest root vs checksums plus hashes | corruption detection, incremental verification cost, recovery granularity | P2 technical; before P2-D |
+| DB-11 | Streaming load/unload hysteresis | configurable radius bands and route-aware priorities | boundary thrash, traversal speed, memory peak, visible gaps, cancellation and stutter | P2 technical + product impact; before P2-G |
+| DB-12 | Distant simulation representation | scheduled events vs region aggregates + events vs hybrid | consequence parity against active simulation, replay determinism, CPU cost, persistence size | P2 with P3/P4 owners; before P2-E |
+| DB-13 | Distant update cadence | event-driven vs fixed coarse cadence vs hybrid | worst-case overdue event latency, CPU cost, result equivalence, catch-up after reload | P2 with P3/P4 owners; before P2-E |
+| DB-14 | World event durable transport | main snapshot queue vs append-only journal vs hybrid inbox/outbox | crash-point injection, duplicate delivery, write amplification, recovery and compaction | P2 with P3/P4; before P2-F |
+| DB-15 | Day/night presentation curve | authored curve/resource vs deterministic formula sampled from clock | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/product review; before P2-F |
+| DB-16 | Macro layout authoring/procedural split | authored anchors + procedural graph/detail vs fully procedural constrained graph | sample readability, route alternatives, seed variation, authoring cost | P2 product/design; before P2-B |
+| DB-17 | District/landmark density and city scale | several controlled sample footprints and density profiles | route traversal, landmark readability, generation cost, memory, content workload | Product approval informed by P2-B/G measurements |
+| DB-18 | Save snapshot boundary | pause-and-snapshot vs fixed-step boundary snapshot with coordinator barrier | consistency under mutation, pause latency, capture time, no partial snapshot | P1/P2 technical; before P2-D |
+| DB-19 | Generator/content compatibility policy | retain old generator/catalog readers vs canonical bake/migration vs explicit unsupported-world block | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
+| DB-20 | Recovery UX for incompatible/corrupt world | preserve-and-offer backup vs quarantine affected chunk vs explicit world recovery screen | no-overwrite tests, backup recovery, clarity of failure diagnostics | Product approval; before P2-D |
+
+## 3. Benchmark protocol
+
+### 3.1 Common fixture set
+
+Create deterministic fixtures for:
+- smallest connected residential/commercial/industrial sample with authored macro anchors;
+- representative road intersections, district boundaries and cross-chunk seams;
+- low/medium/high detail density variants using the same macro topology;
+- persistent mutations, dynamic entities crossing chunk boundaries, and event queue load;
+- distant regions with known consequential outcomes and a reference active-simulation result;
+- save snapshots with small, typical and stress-case mutation/event counts.
+
+Every fixture has a stable content hash and explicit world seed/generator/catalog versions.
+
+### 3.2 Measurements
+
+Capture as applicable:
+- generation CPU time and allocations;
+- scene instantiation and navigation registration time;
+- frame-time distribution (median, p95, p99, worst observed) and dropped-frame count;
+- peak resident memory and per-active/near/distant chunk memory;
+- save capture, serialization, flush, verification, load, migration and recovery latency;
+- bytes written per mutation and write amplification;
+- number of active scene objects and navigation elements;
+- event backlog size, dispatch latency in simulation time, replay/receipt storage;
+- determinism hashes, seam/connectivity results, persistent-ID conflicts, state loss/duplication;
+- distant simulation outcome parity against reference fixtures.
+
+### 3.3 Execution discipline
+
+1. Pin Godot 4.8 version, renderer and export/build mode.
+2. Run on the declared minimum target and one representative mainstream configuration when available.
+3. Separate cold-start/import from warm runtime measurements.
+4. Use fixed seeds and at least enough repeated runs to characterize variance; record actual run count rather than inventing a universal count.
+5. Include stress and failure injection: cancellation during generation, save interruption, corrupt chunk/event record, entity boundary transfer, and reload at event deadline.
+6. Archive raw output and summarize median/tail latency; attach commit and fixture hashes.
+7. Repeat after any architecture change that affects measured subsystem boundaries.
+
+## 4. Decision evidence record template
+
+For every closed DB item, record:
+- decision ID and exact question;
+- chosen alternative and rejected alternatives;
+- product impact and compatibility consequences;
+- fixture/content hash and seed/version tuple;
+- Godot/renderer/hardware/build configuration;
+- raw result location and summary statistics;
+- correctness and failure-injection results;
+- commit SHA and reviewer/approval;
+- rollback/compatibility policy.
+
+A decision is not closed by a prototype screenshot, a single timing, static reasoning alone, or a convenient default. User approval is required where the decision changes visible city scale, travel distances, district experience, recovery behavior or cost.
+
+## 5. Current disposition
+
+- All DB-01 through DB-20 remain OPEN.
+- No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or serialization layout is approved by this register.
+- Godot 4.8 runtime benchmarking and minimum-target profiling have not been executed in this environment.
+- P2-A remains IN PROGRESS; this register is a decision/measurement plan, not implementation or benchmark evidence.
