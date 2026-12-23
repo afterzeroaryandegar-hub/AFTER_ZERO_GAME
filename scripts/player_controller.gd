@@ -46,6 +46,8 @@ func _ready() -> void:
 	HealthAuthority.player_died.connect(_die)
 	_configure_input()
 	camera.look_at(global_position + Vector3(0.0, 0.65, 0.0), Vector3.UP)
+	# Wait until sibling world nodes have entered their groups before restoring them.
+	await get_tree().process_frame
 	if SaveManager.load_game(self):
 		interaction_message = "SAVE LOADED"
 	if health <= 0:
