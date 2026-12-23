@@ -113,6 +113,52 @@ func _run() -> void:
 	_check(ZombieInfectionSystem.is_valid_snapshot(ZombieInfectionSystem.snapshot()), "Zombie infection snapshot passes structural validation")
 	ZombieInfectionSystem.reset()
 
+	InjurySystem.reset()
+	TreatmentSystem.reset()
+	var minor_injury: String = InjurySystem.add_injury("p1_treatment_minor", "impact", "minor", "leg")
+	var bite_injury: String = InjurySystem.add_injury("p1_treatment_bite", "wound_bite", "serious", "other")
+	TreatmentSystem.configure_medical_support(0, false)
+	_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Treatment station starts eligible injuries and excludes bite wounds without a doctor")
+	_check(InjurySystem.get_health_damage_rate(InjurySystem.get_active_injuries()[1]) == 0.0, "Valid bite-wound treatment stops that wound's bleeding")
+	TreatmentSystem.configure_medical_support(1, true)
+	_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Doctor enables separate bite-wound treatment")
+	var bite_treatment: Dictionary = {}
+	for treatment in TreatmentSystem.treatments:
+		if str(treatment["target_id"]) == bite_injury:
+			bite_treatment = treatment
+	_check(not bite_treatment.is_empty(), "Bite-wound treatment has its own persistent treatment record")
+	_check(int(bite_treatment.get("duration_usec", 0)) == roundi(6.0 * 3_600_000_000.0 * 0.75 * 0.75), "Facility level one and doctor apply multiplicative treatment reductions")
+	_check(TreatmentSystem.get_active_treatment_count() == 2, "Independent injury treatments run concurrently")
+	var bite_due: int = int(bite_treatment.get("due_at_usec", 0))
+	SimulationClock.simulation_time_usec = bite_due
+	TreatmentSystem._on_simulation_step(1_000_000)
+	_check(InjurySystem.get_active_injuries().size() == 1, "Completing one treatment does not complete another injury")
+	_check(TreatmentSystem.is_valid_snapshot(TreatmentSystem.snapshot()), "Treatment snapshot passes structural validation")
+
+	ZombieInfectionSystem.reset()
+	ZombieInfectionSystem.register_bite("p1_doctor_bite_1")
+	ZombieInfectionSystem.register_bite("p1_doctor_bite_2")
+	TreatmentSystem.configure_medical_support(2, true)
+	_check(TreatmentSystem.start_doctor_infection_treatment(true), "Doctor can start the active-infection treatment at the shelter")
+	var infection_treatment: Dictionary = TreatmentSystem.treatments.back()
+	_check(int(infection_treatment["duration_usec"]) == roundi(12.0 * 3_600_000_000.0 * 0.5 * 0.75), "Doctor infection treatment applies approved facility and doctor multipliers")
+	SimulationClock.simulation_time_usec = int(infection_treatment["due_at_usec"])
+	TreatmentSystem._on_simulation_step(1_000_000)
+	_check(ZombieInfectionSystem.get_stage() == &"clear", "Doctor treatment clears active infection when completed before its deadline")
+
+	ZombieInfectionSystem.reset()
+	ZombieInfectionSystem.register_bite("p1_medicine_bite_1")
+	ZombieInfectionSystem.register_bite("p1_medicine_bite_2")
+	InventoryManager.add_item(&"zombie_antibiotic", 1)
+	_check(TreatmentSystem.use_special_anti_infection_medicine(), "Special anti-infection medicine is usable outside the shelter")
+	_check(ZombieInfectionSystem.get_stage() == &"clear", "Special anti-infection medicine clears active infection immediately")
+	_check(InventoryManager.get_count(&"zombie_antibiotic") == 0, "Successful special medicine use consumes one dose")
+
+	InjurySystem.reset()
+	TreatmentSystem.reset()
+	ZombieInfectionSystem.reset()
+	InventoryManager.clear()
+
 	_finish()
 
 
