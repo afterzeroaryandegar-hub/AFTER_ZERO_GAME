@@ -118,3 +118,8 @@ Created `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (blob `69895da40159408cfe98bb71
 ## Consolidated logical decision disposition — 2026-12-23
 
 Logical/framework decisions specified: DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-10, DB-12, DB-13, DB-14 and DB-18. DB-20 safety behavior is also specified (preserve source, try verified backup, then block activation). DB-09 logical record decomposition is PARTIAL; physical layout remains benchmark-open. Product/design decisions DB-16/DB-17, compatibility policy DB-19 and recovery UX remain open; DB-04, DB-07, DB-11, DB-15 also require measurement or design approval. None of these logical contracts imply implementation acceptance. P2-A remains IN PROGRESS; P2-B..P2-G remain NOT STARTED.
+
+
+## DB-16 product approval packet — 2026-12-23
+
+Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca7c8d65ec122bb576e2fc0e`). Three macro authoring splits are compared; Option B (authored anchors/constraints plus procedural graph/detail) is recommended but remains unapproved pending product-owner decision. DB-17 final city footprint/density is deferred until comparable P2-B/G measurements.
