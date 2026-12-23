@@ -113,7 +113,7 @@ Any open item that materially changes gameplay must be resolved from existing ap
 
 ## P1-A state and clock contract
 
-The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK_CONTRACT.md`. It defines the current v4 source baseline, proposed v5 schema extension, isolated migration/validation, atomic restore, a single monotonic simulation clock, absolute deadlines, pause/offline invariants, and the precedence of DEC-041 over the older active-infection window in DEC-031/039. Clock scale, in-game day length, focus-loss and catch-up policies remain OPEN; no conversion constant has been invented. P1-A remains design-only until these dependencies and domain validators are closed.
+The authoritative state/persistence contract is recorded in `docs/P1_STATE_CLOCK_CONTRACT.md`. It defines the current v4 source baseline, proposed v5 schema extension, isolated migration/validation, atomic restore, a single monotonic simulation clock, absolute deadlines, pause/offline invariants, and the precedence of DEC-041 over the older active-infection window in DEC-031/039. The global clock scale is approved by DEC-068 (2 real hours = 24 in-game hours); focus-loss/OS-suspension policy is approved by DEC-069; short-hitch/long-stall behavior is approved by DEC-070. Exact fixed-step quantum and short-hitch catch-up budget, migration clock baseline, sleep/rest acceleration mechanics, and domain validators remain open. P1-A remains design-only until its remaining dependencies are closed.
 
 
 ## P1-B needs contract
@@ -124,3 +124,8 @@ The domain contract is recorded in `docs/P1_NEEDS_CONTRACT.md`. It preserves v4 
 ## Approved global simulation-time policy — DEC-068
 
 Normal active-play time conversion is 2 real hours = 24 in-game hours (12×). Survival simulation advances only while the game session is actively running; Pause and closing/exiting the game freeze survival time, with no offline progression. Sleep/rest must advance in-game time and a direct threat interrupts it; any dedicated sleep/rest acceleration rate remains to be designed separately. All P1 needs, exposure, illness, injuries, infection deadlines and treatment durations must use the authoritative simulation clock and in-game durations. Focus-loss/OS-suspension, long-stall catch-up and the v4→v5 clock baseline remain OPEN. This is a design approval only, not implementation or runtime verification.
+
+
+## Approved frame-hitch and long-stall policy — DEC-070
+
+Short frame hitches preserve elapsed time and are caught up through small fixed simulation steps; do not inject one large delta. A single frame taking more than 0.5 real seconds triggers emergency Pause. Discard the interval associated with that long stall and keep the authoritative clock at its last valid state; do not catch it up later. Never auto-resume; explicit player action from the Pause menu is required. All survival domains and deadlines advance only through the central simulation clock. The exact fixed-step quantum and short-hitch catch-up budget remain OPEN. This is design approval only; implementation and runtime verification remain NOT RUN.
