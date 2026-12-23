@@ -131,7 +131,15 @@ func take_damage(amount: int, blockable: bool = true) -> void:
 		interaction_message = "DAMAGE TAKEN: %d" % roundi(applied_damage)
 
 
-func restore_stat(stat_name: StringName, amount: float) -> bool:
+func receive_zombie_bite(event_id: String) -> void:
+	if is_dead or event_id.is_empty():
+		return
+	InjurySystem.add_injury(event_id, "wound_bite", "minor", "other")
+	ZombieInfectionSystem.register_bite(event_id, EncounterCoordinator.get_current_encounter_id())
+	interaction_message = "ZOMBIE BITE  •  INFECTION RISK"
+
+
+func restore_stat(stat_name: StringName, amount: float) -> bool: StringName, amount: float) -> bool:
 	if is_dead or amount <= 0.0:
 		return false
 
