@@ -122,8 +122,10 @@ func _run() -> void:
 	# under the same restore barrier and recoverable by restoring the prior store reference.
 	var prior_world_store := P2WorldPersistence.new("fixture-world", macro)
 	_check(WorldSessionCoordinator.set_active_world_persistence(prior_world_store), "Coordinator accepts an active P2 world store only while ACTIVE")
+	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
 	var captured_world: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
-	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_store.snapshot(), "Coordinator captures the registered world snapshot")
+	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_store.snapshot(), "Coordinator captures the registered world snapshot only while quiesced")
+	WorldSessionCoordinator.end_snapshot()
 	var prior_clock_enabled: bool = SimulationClock.simulation_enabled
 	var world_restore_generation: int = WorldSessionCoordinator.begin_restore()
 	_check(world_restore_generation > 0, "Coordinator opens a generation for world restore")
