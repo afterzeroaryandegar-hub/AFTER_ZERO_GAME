@@ -71,6 +71,16 @@ func _physics_process(delta: float) -> void:
 		_consume_inventory_item(&"water", &"thirst", 40.0)
 	if Input.is_action_just_pressed("upgrade_shelter"):
 		_try_upgrade_shelter()
+	if Input.is_action_just_pressed("start_rest"):
+		_try_safehouse_action("start_rest")
+	if Input.is_action_just_pressed("start_sleep"):
+		_try_safehouse_action("start_sleep")
+	if Input.is_action_just_pressed("start_treatment"):
+		_try_safehouse_action("start_medical_treatment")
+	if Input.is_action_just_pressed("use_general_medicine"):
+		interaction_message = "GENERAL MEDICINE ACTIVATED" if TreatmentSystem.use_general_medicine() else "NO USABLE GENERAL MEDICINE"
+	if Input.is_action_just_pressed("use_zombie_antibiotic"):
+		interaction_message = "ZOMBIE INFECTION TREATED" if TreatmentSystem.use_special_anti_infection_medicine() else "NO EFFECTIVE ANTI-INFECTION DOSE"
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -250,7 +260,24 @@ func _try_interact() -> void:
 		interaction_message = "NOTHING IN REACH"
 
 
-func _consume_inventory_item(item_id: StringName, stat_name: StringName, restore_amount: float) -> void:
+func _try_safehouse_action(method_name: String) -> void:
+	var nearest_safehouse: Node3D
+	var nearest_distance: float = SAFEHOUSE_RANGE
+	for candidate in get_tree().get_nodes_in_group("safehouses"):
+		if not (candidate is Node3D):
+			continue
+		var safehouse := candidate as Node3D
+		var distance: float = global_position.distance_to(safehouse.global_position)
+		if distance <= nearest_distance:
+			nearest_distance = distance
+			nearest_safehouse = safehouse
+	if is_instance_valid(nearest_safehouse) and nearest_safehouse.has_method(method_name):
+		nearest_safehouse.call(method_name, self)
+	else:
+		interaction_message = "SAFEHOUSE TREATMENT AREA REQUIRED"
+
+
+func _consume_inventory_item(item_id: StringName, stat_name: StringName, restore_amount: float) -> void: StringName, stat_name: StringName, restore_amount: float) -> void:
 	if is_dead or InventoryManager.get_count(item_id) <= 0:
 		interaction_message = "NO %s IN INVENTORY" % String(item_id).to_upper()
 		return
@@ -290,6 +317,11 @@ func _configure_input() -> void:
 	_bind_key("consume_food", KEY_F)
 	_bind_key("consume_water", KEY_G)
 	_bind_key("upgrade_shelter", KEY_B)
+	_bind_key("start_rest", KEY_J)
+	_bind_key("start_sleep", KEY_K)
+	_bind_key("start_treatment", KEY_T)
+	_bind_key("use_general_medicine", KEY_M)
+	_bind_key("use_zombie_antibiotic", KEY_N)
 	_bind_key("move_forward", KEY_W)
 	_bind_key("move_forward", KEY_UP)
 	_bind_key("move_back", KEY_S)
