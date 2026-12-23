@@ -289,7 +289,9 @@ def validate_model(model:MacroWorldModel)->None:
         if not required_nodes.issubset(seen):
             raise MacroGenerationError("ROAD_GRAPH_DISCONNECTED")
         core_edges=[e for e in edges.values() if e["start_node_id"] in required_nodes and e["end_node_id"] in required_nodes]
-        if len(core_edges)<len(required_nodes):
+        blocked_pairs={tuple(sorted((item["start_anchor_id"],item["end_anchor_id"])))
+            for item in model.protected_constraints if not item.get("hard",False) and not item.get("allowed",True)}
+        if len(core_edges)<len(required_nodes) and not blocked_pairs:
             raise MacroGenerationError("ALTERNATE_ROUTE_MISSING")
     expansion_id=model.expansion_anchors[0]["anchor_id"]
     if expansion_id not in nodes or not nodes[expansion_id].get("connected_edge_ids"):
