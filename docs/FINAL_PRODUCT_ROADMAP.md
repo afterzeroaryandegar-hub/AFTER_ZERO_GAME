@@ -266,3 +266,11 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 - Added participant-scoped prepared restore plans for the P1 authorities, preflighted world restore nodes, and moved checkpoint capture before the COMMITTING transition. Preparation failure now aborts before any live mutation.
 - Added source assertions for participant plan deep-copy isolation/ownership and a GDScript P2SeedRng implementation with normative SHA-256/xoshiro128** vector, bounded sampling, weighted selection and world-global floor-coordinate fixtures.
 - Source writes were read back from GitHub. The new Godot test scripts have not been executed; no parser/runtime/conformance pass is claimed. P2-A remains IN PROGRESS; P2-B remains reference-prototype stage, and later P2 workstreams remain unimplemented.
+
+
+## P2 implementation progress — 2026-12-24
+
+- P2-A source progress: participant-specific prepared restore, pre-commit world-node preflight, canonical v6 single-record save integrity envelope and signal-emission source guard are implemented. P2-A remains IN PROGRESS pending remaining integration/compatibility work and final engine validation.
+- P2-B now includes a hardened Python reference, canonical macro snapshot codec, actual geometric clipping/seam reference fixtures, a pure-data GDScript macro generator and a 16-assertion GDScript test script. Python reference suite now has 19 test methods. Neither updated Python suite nor new GDScript tests were executed in this turn.
+- P2-B remains IN PROGRESS: exact GDScript/Python parity, full secondary-street/parcel templates, landmark catalog, parallel equivalence, Godot scene/navigation and performance remain open.
+- P2-D is the next architecture-sequenced foundation before P2-C expansion. DB-17 city footprint/density and DB-04 physical chunk dimensions remain open; no numeric production choices are inferred from abstract fixture coordinates.
