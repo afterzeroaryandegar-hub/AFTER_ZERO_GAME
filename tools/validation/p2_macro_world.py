@@ -177,7 +177,8 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
     nearest=min(required,key=lambda a:(abs(a.x-expansion.x)+abs(a.z-expansion.z),a.anchor_id))
     pair=tuple(sorted((nearest.anchor_id,expansion.anchor_id))); edge_id=stable_id("road",*pair)
     start=by[pair[0]]; finish=by[pair[1]]
-    points=[[start.x,start.z],[finish.x,start.z],[finish.x,finish.z]] if tie&1 else [[start.x,start.z],[start.x,finish.z],[finish.x,finish.z]]
+    bend=(tie ^ int(hashlib.sha256((pair[0]+pair[1]).encode()).hexdigest()[:8],16))&1
+    points=[[start.x,start.z],[finish.x,start.z],[finish.x,finish.z]] if bend else [[start.x,start.z],[start.x,finish.z],[finish.x,finish.z]]
     points=[point for index,point in enumerate(points) if index==0 or point!=points[index-1]]
     edges[edge_id]={"edge_id":edge_id,"start_node_id":pair[0],"end_node_id":pair[1],"road_class":"expansion_connector","points":points,"constraint_ids":[]}
     adjacency[pair[0]].append(edge_id); adjacency[pair[1]].append(edge_id)
