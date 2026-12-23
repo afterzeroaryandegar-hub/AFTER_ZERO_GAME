@@ -1,6 +1,14 @@
 name: Godot 4.8 Headless Smoke Test
 
 on:
+  push:
+    branches: [production/p2-persistent-city]
+    paths:
+      - ".github/workflows/godot-smoke-test.yml"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "tests/**"
   pull_request:
     branches: [main]
     paths:
