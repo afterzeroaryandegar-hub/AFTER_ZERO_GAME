@@ -234,6 +234,7 @@ func _default_p1_survival() -> Dictionary:
 		"is_sleeping": false,
 		"sleep_fatigue_at_start": 100.0,
 		"sleep_elapsed_usec": 0,
+		"rest_elapsed_usec": 0,
 		"hunger_damage_remainder": 0.0,
 		"thirst_damage_remainder": 0.0,
 		"exposure_damage_remainder": 0.0,
