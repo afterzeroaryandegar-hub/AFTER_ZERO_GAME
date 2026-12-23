@@ -84,9 +84,26 @@ func _save_game_quiesced(player: Node3D) -> bool:
 	if file == null:
 		push_error("SaveManager: unable to open temporary save file.")
 		return false
-	file.store_string(JSON.stringify(payload))
+	var serialized_payload: String = JSON.stringify(payload)
+	file.store_string(serialized_payload)
 	file.flush()
 	file.close()
+
+	# Reopen the temporary artifact and verify exact bytes plus parse/schema validity
+	# before rotating the last-known-good save.
+	var verify_file := FileAccess.open(TEMP_PATH, FileAccess.READ)
+	if verify_file == null:
+		push_error("SaveManager: unable to reopen temporary save for verification.")
+		return false
+	var verified_text: String = verify_file.get_as_text()
+	verify_file.close()
+	if verified_text != serialized_payload:
+		push_error("SaveManager: temporary save read-back differs from serialized snapshot.")
+		return false
+	var verified_payload: Variant = JSON.parse_string(verified_text)
+	if not _is_compatible_payload(verified_payload):
+		push_error("SaveManager: reopened temporary save failed schema validation.")
+		return false
 
 	var save_absolute := ProjectSettings.globalize_path(SAVE_PATH)
 	var temp_absolute := ProjectSettings.globalize_path(TEMP_PATH)
