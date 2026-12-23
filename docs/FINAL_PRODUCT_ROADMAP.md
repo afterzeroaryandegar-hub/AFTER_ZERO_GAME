@@ -246,3 +246,8 @@ The current blockout dimensions are Godot spatial units but are not calibrated t
 ## DB-04 source-scale calibration update — 2026-12-23
 
 A broader static audit identified gameplay-relative anchors in the current MVP source (player collision height 1.8 units, movement speed 4.5 units/s, interaction ranges 2.0–3.5 units, orthogonal camera size 18.0, ground plane 40×40 units). These values do not establish a real-world metre conversion or final city scale. No P2 macro generator, production city scene, or chunk streamer exists in the source tree yet. Keep DB-04 candidates in abstract/world units; do not infer 1 unit = 1 metre. A representative authored 3D district sample, explicit traversal/readability calibration, seam correctness, and Godot 4.8 runtime measurements are still required before selecting chunk dimensions. DB-04 remains OPEN; no candidate approved.
+
+
+## Reference-scale compatibility review — 2026-12-23
+
+Static source review found authored proxies compatible with a metre-like convention (1.75–1.8-unit humanoid bodies, 1.0×1.9 door, 5-unit road, 1.1-unit sidewalk, 3.8-unit lamp, 2.0×4.0 vehicle body, and 7×4×6 buildings). The player visual mesh conflicts with its 1.8-unit collision capsule, and all geometry remains prototype/blockout content rather than measured production scale. Recommendation pending product-owner approval: define 1 Godot world unit = 1 metre as the coordinate convention, then calibrate humanoid visual/collision, clearances, road section, camera and traversal in Godot 4.8. Do not treat this convention as approved or use it alone to select chunk dimensions. DB-04 remains OPEN; no candidate approved; runtime calibration NOT RUN.
