@@ -235,6 +235,21 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertTrue(coordinator.transition(key, token, "UNLOADED"))
 
 
+    def test_dirty_chunk_cannot_unload_or_snapshot_before_delta_commit(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        key = ChunkKey(0, 0)
+        store.load_chunk(key, 4, 4)
+        store.mark_chunk_dirty(key)
+        self.assertFalse(store.unload_chunk(key))
+        with self.assertRaises(ChunkValidationError):
+            store.snapshot()
+        candidate = empty_chunk_delta(key)
+        candidate["revision"] = 1
+        candidate = seal_chunk_delta(candidate)
+        store.commit_delta(key, candidate, 0)
+        self.assertTrue(store.unload_chunk(key))
+        self.assertTrue(store.snapshot())
+
     def test_chunk_unload_reload_preserves_committed_delta(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         key = ChunkKey(0, 0)
