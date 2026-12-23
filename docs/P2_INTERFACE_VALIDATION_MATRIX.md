@@ -153,3 +153,8 @@ The staged restore and snapshot coordinator contract is detailed in `docs/P2_RES
 ## Entity ownership and event durability fixtures — 2026-12-23
 
 The selected canonical entity registry, derived chunk spatial indexes, movement commit and producer-outbox/consumer-inbox transaction boundaries are specified in `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`. Required EO-001..EO-016 fixtures supplement the event EVT and restore RC/SR fixture sets. None are claimed executed.
+
+
+## Seed/RNG/coordinate conformance fixtures — 2026-12-23
+
+`docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` defines SRNG-001..SRNG-014, including canonical SHA-256 derivation, xoshiro128** golden outputs, subsystem isolation, bounded integer sampling and negative-coordinate floor mapping. These fixtures are required; none are claimed executed. DB-01/DB-02/DB-05 are closed at logical-contract level only.
