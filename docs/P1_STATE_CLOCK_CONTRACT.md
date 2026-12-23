@@ -336,3 +336,15 @@ The user approved the following frame-hitch policy:
 - The exact fixed-step quantum and the catch-up step/time budget for short hitches remain OPEN for implementation design; DEC-070 does not invent those numeric values.
 
 **Implementation and QA requirements:** distinguish short hitches from a frame exceeding 0.5 seconds; ensure the discarded interval cannot leak into a later delta; preserve deterministic clock accumulation; trigger emergency Pause exactly once; require explicit resume; and add automated tests for below/equal/above-threshold behavior, repeated hitches, bounded catch-up, clock monotonicity, and no deadline advancement during the discarded interval. This is a design contract only. Code implementation, automated execution and Godot runtime verification remain NOT RUN.
+
+
+## 13. DEC-071 — v4→v5 simulation clock migration baseline (approved)
+
+For every schema-v4 Save migrated to schema v5:
+- Set `simulation_time_usec` to exactly `0`.
+- Do not derive elapsed time from file modification time, system time, offline duration, or any wall-clock source.
+- Preserve existing legacy player and world data, apart from explicit schema transformations required by the migration.
+- Initialize new P1 domain containers with valid, explicit defaults. Do not fabricate deadlines, treatment records, infection cases, or synthetic identifiers.
+- After migration, advance the authoritative simulation clock only according to DEC-068, DEC-069, and DEC-070.
+
+**Required implementation/QA coverage:** migrate representative v4 saves with varied file timestamps and prove the resulting clock is always zero; prove old player/world fields are preserved; validate all new P1 defaults; prove no synthetic deadline, treatment, infection, or ID is introduced; and prove migration output is deterministic and independent of OS time. This is a design contract only. Code implementation, automated execution, and Godot runtime verification remain NOT RUN.
