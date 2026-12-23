@@ -30,24 +30,47 @@ A production authored catalog is versioned, immutable input data. It supplies:
 
 No city footprint, district dimensions, landmark density, street spacing, chunk dimensions or content quantities are implied by this contract. Those remain governed by approved product decisions and benchmark evidence.
 
-## 3. Generator integration requirements
+## 3. Macro schema v2 and landmark contract
+
+Macro schema v2 carries authored landmarks as first-class records. Each record requires:
+
+- `landmark_id`: stable, unique ID.
+- `district_id`: reference to an authored district in the macro model.
+- `archetype_id`: non-empty content-catalog archetype reference.
+- `x` and `z`: finite global world coordinates.
+
+Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, archetype references and finite coordinates. No density, size, orientation, placement rules or production archetype values are inferred by the schema.
+
+`P2ChunkWorld.generate_chunk_descriptor` projects each landmark into exactly one chunk using half-open bounds (`min <= coordinate < max`). Chunk records use a separate `landmark_descriptors` collection rather than mixing landmarks with road feature descriptors. Each projected record preserves the landmark ID, district ID, archetype ID and local-to-world position tuple.
+
+## 4. v1-to-v2 snapshot migration
+
+The approved compatibility policy is backward-compatible migration:
+
+1. A v1 macro snapshot is accepted only if its original canonical hash is valid and its reserved `landmark_anchors` array is empty.
+2. The model is upgraded to schema v2 with an empty landmark collection and a newly calculated canonical model hash.
+3. The enclosing P2 world snapshot must still pass its original integrity hash and its stored world/macro identity must match the original v1 macro record.
+4. Each legacy chunk descriptor is validated against its original descriptor hash and original macro hash. Migration then updates its macro hash, adds an empty `landmark_descriptors` collection and recalculates the descriptor hash.
+5. The restored store serializes as the current v2 representation on its next snapshot. No legacy bytes are rewritten in place.
+
+Unknown schema versions, non-empty/ambiguous v1 landmark arrays, invalid original hashes, or inconsistent world/descriptor identities fail closed. Migration does not regenerate the world or substitute current catalog content.
+
+## 5. Generator integration requirements
 
 Before production startup can consume an authored catalog:
 
-1. Extend the macro input/model contract to carry authored landmark anchors as first-class data; the current generator emits an empty `landmark_anchors` array and accepts no landmark input.
-2. Version any change to the persisted macro model schema and provide explicit compatibility behavior; do not silently reinterpret existing snapshots.
-3. Validate catalog identity, required district families/orientation, unique stable IDs, valid district/content references, road-graph connectivity, protected constraints, expansion connectivity and canonical hash before publishing a model.
-4. Ensure the canonical macro snapshot contains the seed, generator/content/catalog versions, catalog hash, landmarks and generation provenance.
-5. Keep generation pure-data and deterministic; no SceneTree mutation or implicit filesystem enumeration may affect results.
-6. Add fixtures for malformed/missing provenance, catalog-hash mismatch, duplicate IDs, dangling landmark references, disconnected required districts, alternate routes, same-seed reproducibility and different-seed structural validity.
+1. Validate catalog identity, required district families/orientation, unique stable IDs, valid district/content references, road-graph connectivity, protected constraints, expansion connectivity and canonical hash before publishing a model.
+2. Ensure the canonical macro snapshot contains the seed, generator/content/catalog versions, catalog hash, landmarks and generation provenance.
+3. Keep generation pure-data and deterministic; no SceneTree mutation or implicit filesystem enumeration may affect results.
+4. Keep GDScript and the engine-independent Python reference implementation schema, migration and fixture behavior aligned.
 
-## 4. Startup and restore gate
+## 6. Startup and restore gate
 
 The main scene may attach a new `P2WorldSession` only after a real production catalog and explicit world-creation request have passed the validation above. The startup path must not invent a seed, catalog version, world scale or fixture fallback.
 
 A restored world must be reconstructed from its validated persisted macro snapshot and matching persistence snapshot. It must not depend on the current authored catalog being byte-identical unless a documented compatibility/migration rule explicitly requires it.
 
-## 5. Current source evidence
+## 7. Current source evidence
 
 At this checkpoint:
 
@@ -55,12 +78,13 @@ At this checkpoint:
 - `P2MacroWorld.generate` accepts explicit world ID, seed, generator version, content-catalog version, authored-catalog version, anchors, constraints and optional expected catalog hash.
 - The generated model stores seed and generation provenance and validates its canonical model hash.
 - The only supplied catalog helper is explicitly named `sample_fixture_catalog`; its values are abstract fixture coordinates.
-- The generator currently emits `landmark_anchors: []` and has no authored-landmark input.
+- Macro schema v2 accepts and validates authored landmark records; chunk descriptors project them with half-open single-chunk ownership.
+- Macro schema v1 snapshots with empty landmark arrays have an explicit hash-preserving migration path; enclosing world and chunk descriptor hashes are rebuilt only after their original integrity is verified.
 - `scenes/main.tscn` remains the current MVP scene and does not create/attach a production P2 WorldSession.
 
 Therefore production startup wiring is intentionally blocked until the authored catalog and landmark-capable, versioned macro input are implemented. This is a source/contract finding, not a Godot runtime test.
 
-## 6. P2-B completion evidence
+## 8. P2-B completion evidence
 
 P2-B cannot be marked complete until all are true:
 
