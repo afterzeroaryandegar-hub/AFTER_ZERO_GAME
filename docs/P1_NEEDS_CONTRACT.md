@@ -147,3 +147,15 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 ## DEC-082 — General illness stage recovery durations (approved, 2026-12-23)
 
 Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hours, critical 48 in-game hours. General medicine doubles recovery speed, so effective durations while its effect is active are 6, 12 and 24 in-game hours respectively. Renewed contaminated-water exposure pauses recovery progress; after exposure stops, recovery resumes from the remaining duration. Same-case worsening and preservation/pausing of active medicine effect remain governed by DEC-080/081. Design approval only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
+
+
+## DEC-083 — Approved ambient-temperature exposure rates and consequences (2026-12-23)
+
+- Keep the hidden accumulated environmental-exposure index in 0–100. Input remains ambient/world temperature in °C, not core-body temperature; 5–30°C remains non-extreme.
+- Accumulation per in-game hour: 1–4°C = +1; 0 to −10°C = +2; below −10°C = +3; 31–35°C = +1; 36–40°C = +2; above 40°C = +3. No accumulation band is added for 5–30°C.
+- Suitable clothing reduces exposure accumulation by 30%; suitable shelter by 50%; an appropriate heating/cooling source by 75%.
+- Each of wind, rain and wetness increases the exposure rate by 25%. Protection and aggravation modifiers are applied together; the resulting rate must never be negative. Exact technical composition of simultaneous modifiers is an implementation detail and must not be guessed inconsistently.
+- Recovery: safe, suitable environment reduces the index by 2 per in-game hour; suitable shelter with suitable conditions reduces it by 3 per in-game hour. Recovery is gradual.
+- Consequences: index 25 triggers a low-noise actionable warning; at 50 or above, movement speed and activity speed are reduced by 10%; at 75 or above, centralized Health receives 1 damage per in-game hour; at 90 or above, Health damage is 2 per in-game hour.
+- All temperature-related damage must pass through the centralized Health authority.
+- Design approval only. P1-B gameplay implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
