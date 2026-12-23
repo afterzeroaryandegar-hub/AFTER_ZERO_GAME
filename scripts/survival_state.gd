@@ -19,6 +19,7 @@ var is_resting: bool = false
 var is_sleeping: bool = false
 var sleep_fatigue_at_start: float = 100.0
 var sleep_elapsed_usec: int = 0
+var rest_elapsed_usec: int = 0
 
 var clothing_protection: bool = false
 var shelter_protection: bool = false
@@ -42,6 +43,7 @@ var _last_warning_stage: String = ""
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SimulationClock.step_advanced.connect(_on_simulation_step)
+	EncounterCoordinator.encounter_started.connect(interrupt_rest_on_threat)
 
 
 func set_hunger(value: float) -> void:
@@ -90,6 +92,7 @@ func start_rest() -> bool:
 		return false
 	is_resting = true
 	is_sleeping = false
+	rest_elapsed_usec = 0
 	SimulationClock.set_sleep_rest_mode(true)
 	return true
 
@@ -99,6 +102,7 @@ func start_sleep(safe_location: bool) -> bool:
 		return false
 	is_resting = true
 	is_sleeping = true
+	rest_elapsed_usec = 0
 	sleep_fatigue_at_start = fatigue
 	sleep_elapsed_usec = 0
 	SimulationClock.set_sleep_rest_mode(true)
@@ -208,6 +212,7 @@ func snapshot() -> Dictionary:
 		"is_sleeping": is_sleeping,
 		"sleep_fatigue_at_start": sleep_fatigue_at_start,
 		"sleep_elapsed_usec": sleep_elapsed_usec,
+		"rest_elapsed_usec": rest_elapsed_usec,
 		"hunger_damage_remainder": hunger_damage_remainder,
 		"thirst_damage_remainder": thirst_damage_remainder,
 		"exposure_damage_remainder": exposure_damage_remainder,
@@ -227,6 +232,7 @@ func restore_snapshot(data: Variant) -> bool:
 	is_sleeping = bool(data["is_sleeping"])
 	sleep_fatigue_at_start = float(data["sleep_fatigue_at_start"])
 	sleep_elapsed_usec = int(data["sleep_elapsed_usec"])
+	rest_elapsed_usec = int(data["rest_elapsed_usec"])
 	hunger_damage_remainder = float(data["hunger_damage_remainder"])
 	thirst_damage_remainder = float(data["thirst_damage_remainder"])
 	exposure_damage_remainder = float(data["exposure_damage_remainder"])
@@ -251,7 +257,9 @@ func is_valid_snapshot(data: Variant) -> bool:
 		return false
 	if float(data["sleep_fatigue_at_start"]) > 100.0:
 		return false
-	if typeof(data.get("sleep_elapsed_usec", null)) != TYPE_INT or int(data["sleep_elapsed_usec"]) < 0:
+	if typeof(data.get("sleep_elapsed_usec", null)) != TYPE_INT or int(data["sleep_elapsed_usec"]) < 0 or int(data["sleep_elapsed_usec"]) > 8 * HOUR_USEC:
+		return false
+	if typeof(data.get("rest_elapsed_usec", null)) != TYPE_INT or int(data["rest_elapsed_usec"]) < 0 or int(data["rest_elapsed_usec"]) > 2 * HOUR_USEC:
 		return false
 	for key in ["is_resting", "is_sleeping", "exposure_warning_emitted"]:
 		if typeof(data.get(key, null)) != TYPE_BOOL:
@@ -290,6 +298,7 @@ func reset() -> void:
 	end_rest()
 	sleep_fatigue_at_start = 100.0
 	sleep_elapsed_usec = 0
+	rest_elapsed_usec = 0
 	hunger_damage_remainder = 0.0
 	thirst_damage_remainder = 0.0
 	exposure_damage_remainder = 0.0
@@ -315,7 +324,10 @@ func _on_simulation_step(step_usec: int) -> void:
 		if sleep_elapsed_usec >= 8 * HOUR_USEC:
 			end_rest()
 	elif is_resting:
+		rest_elapsed_usec = mini(2 * HOUR_USEC, rest_elapsed_usec + step_usec)
 		fatigue = minf(100.0, fatigue + 10.0 * hours)
+		if rest_elapsed_usec >= 2 * HOUR_USEC:
+			end_rest()
 	else:
 		fatigue = maxf(0.0, fatigue - (100.0 / 24.0) * hours)
 
