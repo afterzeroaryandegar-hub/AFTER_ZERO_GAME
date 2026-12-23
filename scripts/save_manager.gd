@@ -332,13 +332,22 @@ func _is_compatible_payload(payload: Variant) -> bool:
 
 
 func _validate_p1_cross_references(data: Dictionary) -> bool:
+	var simulation_time: int = int(data["simulation_time_usec"])
 	var injury_status_by_id: Dictionary = {}
 	for injury in data["p1_injuries"]:
+		if int(injury["created_at_usec"]) > simulation_time:
+			return false
 		injury_status_by_id[str(injury["id"])] = str(injury["status"])
 
 	var infection: Dictionary = data["p1_zombie_infection"]["infection_case"]
 	var infection_case_id: String = str(infection.get("case_id", "")) if not infection.is_empty() else ""
 	var infection_stage: String = str(infection.get("stage", "clear")) if not infection.is_empty() else "clear"
+	if infection_stage == "active" and int(infection["active_deadline_usec"]) <= simulation_time:
+		return false
+	if infection_stage == "critical" and (
+		int(infection["critical_deadline_usec"]) <= simulation_time or bool(infection["expired"])
+	):
+		return false
 	var active_injury_treatments: Dictionary = {}
 	for treatment in data["p1_treatments"]:
 		if str(treatment["status"]) != "active":
