@@ -244,3 +244,8 @@ DB-16 Option B is approved. The P2-B macro data model, authored anchor/constrain
 ## Chunk entity ownership clarification — 2026-12-24
 
 The ChunkDelta entity_records field is restricted to chunk-local anchored persistent records that do not migrate between chunks. All persistent moving/dynamic entities are canonical only in the world-level entity registry selected by DB-08. Chunk spatial-index entries are derived references containing entity_id and observed state_revision; they are rebuildable and never second canonical copies. This resolves the apparent overlap between the original ChunkDelta field list and the later entity-registry ownership contract.
+
+
+## P2-D chunk foundation implementation reference — 2026-12-24
+
+See docs/P2_D_CHUNK_FOUNDATION_CONTRACT.md for the engine-independent descriptor, sparse delta, entity-registry/spatial-index and lifecycle implementation baseline. The Python reference and GDScript source are present with 25 Python test methods and 30 GDScript assertions, authored/read back but NOT RUN. DB-04 physical dimensions, DB-09 storage layout and DB-11 performance budgets remain open.
