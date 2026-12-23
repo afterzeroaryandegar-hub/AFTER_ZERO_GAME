@@ -98,3 +98,8 @@ Created `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` (blob `56c6ee04fdd3ca53d5e
 ## Local reference conformance check — 2026-12-23
 
 Added `tools/validation/verify_p2_rng_vectors.py` (blob `b8e50a4120426b8764120edf07e54086c8708ec5`). The equivalent standard-library reference calculation was executed locally and matched the canonical SHA-256 digest, initial xoshiro128** state, first eight outputs and negative-coordinate floor fixtures. This is independent reference validation only; the Godot/GDScript implementation and Godot 4.8 runtime remain untested. P2-A remains IN PROGRESS.
+
+
+## Macro snapshot and threading policy update — 2026-12-23
+
+DB-03 now specifies an authoritative persisted macro snapshot with provenance/hash; restore must not silently regenerate an existing world under changed generator code. DB-06 specifies budgeted main-thread lifecycle orchestration first, with workers restricted to pure data after equivalence/thread-safety/cancellation proof. Required MS-001..MS-005 and TH-001..TH-005 fixtures were added to the interface validation matrix. These decisions are logical policy only; implementation and benchmarks remain open. P2-A remains IN PROGRESS.
