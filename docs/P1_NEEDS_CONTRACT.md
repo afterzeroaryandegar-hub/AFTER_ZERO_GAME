@@ -36,32 +36,32 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - Fatigue accumulates in the background; rest/sleep is initiated in a safe location, and the player does not manage sleep phases or a continuous schedule (DEC-018).
 - Adequate rest reduces fatigue; severe fatigue gradually impairs performance.
 - Emergencies/threats may interrupt rest; continuing activity while tired remains the player's choice and has consequences.
-- Fatigue direction, canonical range, accumulation/recovery rates, severe thresholds, safe-location predicate, rest interaction, interruption conditions, and exact performance effects are OPEN. Do not select defaults in code or save migration.
+- Approved fatigue model: canonical range 0–100; 100 = fully rested and 0 = exhausted. Suggested status bands are 60–100 normal, 30–59 tired, 10–29 very tired with performance/stamina reduction, and 0–9 exhausted. Continuous wakefulness depletes the full range over 24 in-game hours. A 2-hour rest restores 20 points; 8 hours of safe sleep restores fatigue to 100. Sleep is unavailable in unsafe locations and is interrupted by a direct threat. The player may continue acting while fatigued and bears the resulting performance penalties. These values are approved design baselines and remain subject to later balance validation, not runtime-verified.
 
 ### 3.3 Health
 - Retain one clear overall health condition and existing 0–100 compatibility (DEC-019).
 - Injury-specific consequences belong to P1-C; zombie infection consequences belong to P1-D. P1-B must provide a single, explicit integration point for damage/healing without duplicating or double-counting effects.
 - Health reaching zero remains the terminal player-death condition unless superseded by an approved product decision.
-- The relationship between severe hunger/thirst, fatigue, temperature, general illness and health damage is not numerically defined here; no duplicate periodic damage paths may be introduced.
+- All health damage/healing from survival needs, injuries and zombie infection must pass through one centralized Health authority. Domain systems submit typed damage/healing requests; Health applies each accepted event once, clamps the canonical 0–100 value, owns death transition, and prevents duplicate/overlapping application. Exact damage magnitudes remain separately governed by the owning domain contracts; no duplicate periodic damage paths may be introduced.
 
-### 3.4 Body temperature
-- Must represent a survival condition affected by world/environment context, not an arbitrary standalone timer.
-- Temperature inputs must come from explicit environment data/contracts (e.g. ambient conditions and exposure/protection sources) and be deterministic.
-- Units, neutral point, exposure bands, clothing/protection, heat sources, accumulation/recovery, warning thresholds, performance/health consequences and environmental source schema are OPEN.
-- Until those dependencies are defined, P1-B may establish interfaces/data ownership only; it must not simulate guessed temperature values.
+### 3.4 Environmental temperature
+- Temperature is measured as ambient/world temperature in degrees Celsius (°C), not the player's core body temperature.
+- Below 5°C is the cold-exposure danger band; above 30°C is the heatstroke danger band. The interval from 5°C through 30°C is the defined non-extreme ambient band. These two outer thresholds are approved by the user.
+- Environmental temperature must be supplied by explicit, deterministic world/environment data. Clothing, shelter, shade, wind, rain, wetness and heat sources may modify exposure and recovery, but their exact coefficients, accumulation rates, warning cadence and health/performance consequences remain open for domain design; do not infer a body-temperature scale or use 35–38°C thresholds.
 
 ### 3.5 General illness
-- General illness is distinct from deterministic zombie-bite infection (P1-D) and from physical injury (P1-C).
-- Contaminated water is an approved possible source; no broader source catalog is approved by this contract.
-- Illness catalog/IDs, exposure and incubation rules, progression, severity, duration, effects, treatment/medicine and save representation are OPEN.
-- No random illness chance, disease list, symptoms or medicine behavior may be invented. The domain may define a neutral empty state and interface boundary, but must not persist speculative illness fields as if finalized.
+- General illness is separate from zombie-bite infection and physical injury. The initial illness catalog contains one disease: illness caused by contaminated water.
+- Drinking contaminated water creates an illness case; further contaminated-water exposure while the case is unresolved worsens that same case.
+- Severity has three levels: mild, serious and critical. Baseline progression/duration targets are 12, 24 and 48 in-game hours respectively; detailed transition semantics and symptom/effect magnitudes remain implementation/balance details to be finalized without changing this approved three-tier model.
+- Clean water, rest and general medicine support recovery. General medicine does not treat zombie infection; special anti-infection medicine does not treat general illness.
+- No random illness chance or additional disease catalog is authorized by this contract.
 
 ## 4. UX and warning rules
 
 - Normal needs progress quietly; warnings appear only when an actionable decision is meaningful (DEC-016).
 - Avoid permanent multi-meter micromanagement, per-need spam and medical-dashboard presentation.
 - Health remains the overall condition; detailed injury/infection presentation is delegated to their owning domains.
-- Warning thresholds, severity labels and event cadence are OPEN unless already explicitly approved. DEC-015's four-level need status is PROPOSED, not confirmed; it must not be implemented as an approved universal enum.
+- Fatigue labels/bands and the ambient-temperature danger thresholds above are approved. Other warning cadence and illness presentation should remain actionable and low-noise. DEC-015's universal four-level status model remains PROPOSED, not approved.
 
 ## 5. Persistence contract boundary
 
@@ -74,10 +74,10 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 ## 6. Dependency gates before implementation
 
 1. P1-A must provide an approved clock advancement/lifecycle contract before any need rates or in-game-hour deadlines are implemented.
-2. Fatigue needs an approved range/direction, rate, severe threshold, safe-rest and interruption contract.
-3. Temperature needs an environment input contract and approved exposure/protection/effect model.
-4. General illness needs an approved minimal catalog and progression/treatment contract.
-5. Health integration needs one damage/healing authority and explicit non-duplicating consequences across P1-B/P1-C/P1-D.
+2. Fatigue behavior is approved at the baseline level above; remaining tuning and implementation details must preserve it.
+3. Temperature thresholds and units are approved; environmental input schema, exposure/protection coefficients and consequences still require implementation design.
+4. General illness initial catalog, severity tiers, baseline durations and treatment separation are approved; exact progression/effect implementation details remain to be specified.
+5. Health integration is approved as one centralized damage/healing/death authority across P1-B/P1-C/P1-D.
 
 ## 7. Required deterministic regression coverage
 
@@ -93,4 +93,4 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 
 ## 8. Current status
 
-**Contract boundary drafted; numerical and domain dependencies remain OPEN. P1-B implementation NOT STARTED. Godot runtime NOT VERIFIED.** This document does not authorize guessed balance values or waive P0 runtime validation.
+**Core P1-B domain decisions approved and recorded; detailed environmental coefficients, illness transition/effect details and balance tuning remain implementation-level work. P1-B gameplay implementation NOT STARTED. Godot runtime NOT VERIFIED.** This document does not authorize guessed balance values or waive P0 runtime validation.
