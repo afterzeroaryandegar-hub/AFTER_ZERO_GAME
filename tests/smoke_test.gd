@@ -174,7 +174,7 @@ func _run_tests() -> void:
 		var saved_infection_deadline_usec: int = ZombieInfectionSystem.get_active_deadline_usec()
 		TreatmentSystem.configure_medical_support(1, true)
 		_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
-		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v5 save with P1 state")
+		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v6 save with P1 state")
 		player.set("health", 10)
 		player.set("hunger", 1.0)
 		player.set("thirst", 2.0)
@@ -185,7 +185,27 @@ func _run_tests() -> void:
 		InjurySystem.reset()
 		TreatmentSystem.reset()
 		ZombieInfectionSystem.reset()
-		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v5 save")
+		# Inject a deterministic failure after the first committed participant; the
+		# candidate notification must not escape and the prior live state must return.
+		HealthAuthority.set_health(55.0)
+		player.set("health", 55.0)
+		save_manager.set("_test_failure_after_participant", &"health_authority")
+		_check(save_manager.call("load_game", player) == false, "Injected participant failure aborts restore")
+		_check(is_equal_approx(HealthAuthority.current_health, 55.0) and is_equal_approx(float(player.get("health")), 55.0), "Successful rollback restores canonical and player Health")
+		_check(WorldSessionCoordinator.is_active(), "Successful injected rollback returns coordinator to ACTIVE")
+
+		# A forced rollback failure must fail closed and never reactivate a partial world.
+		HealthAuthority.set_health(45.0)
+		player.set("health", 45.0)
+		save_manager.set("_test_failure_after_participant", &"health_authority")
+		save_manager.set("_test_force_rollback_failure", true)
+		_check(save_manager.call("load_game", player) == false, "Forced rollback failure aborts restore")
+		_check(WorldSessionCoordinator.lifecycle == WorldSessionCoordinator.Lifecycle.NO_ACTIVE_WORLD and not SimulationClock.simulation_enabled, "Failed rollback leaves world inactive and clock disabled")
+		WorldSessionCoordinator.invalidate_pending_restore()
+		_check(WorldSessionCoordinator.is_active(), "Test harness explicitly resets fail-closed coordinator after assertion")
+		HealthAuthority.reset()
+		player.set("health", 100.0)
+		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v6 save after rollback tests")
 		_check(is_equal_approx(float(player.get("health")), 73.25), "Fractional Health value round-trips")
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
@@ -353,50 +373,60 @@ func _run_tests() -> void:
 		var invalid_v3 := {"version": 3, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 100}, "searched_containers": {}, "collected_pickups": {}, "safehouse_level": 0, "objective_completed": false}
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v3)), "Save schema version 3 rejects out-of-range inventory snapshots")
 		var valid_v4 := {"version": 4, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 1}, "searched_containers": {}, "collected_pickups": {}, "zombies": {"zombie_01": {"health": 70, "is_dead": false}}, "safehouse_level": 0, "objective_completed": false}
-		_check(bool(save_manager.call("_is_compatible_payload", valid_v4)), "Save schema version 4 remains readable before v5 migration")
-		var migrated_v1: Dictionary = save_manager.call("_migrate_to_v5", legacy_v1)
-		_check(int(migrated_v1["version"]) == 5 and bool(save_manager.call("_is_compatible_payload", migrated_v1)), "v1 migration reaches a valid v5 payload")
+		_check(bool(save_manager.call("_is_compatible_payload", valid_v4)), "Save schema version 4 remains readable before v6 migration")
+		var migrated_v1: Dictionary = save_manager.call("_migrate_to_v6", legacy_v1)
+		_check(int(migrated_v1["version"]) == 5 and bool(save_manager.call("_is_compatible_payload", migrated_v1)), "v1 migration reaches a valid v6 payload")
 		_check(int(migrated_v1["simulation_time_usec"]) == 0 and int(migrated_v1["simulation_step_remainder_usec"]) == 0, "Legacy migration resets simulation time and remainder")
 		_check(migrated_v1["inventory"].is_empty() and int(migrated_v1["safehouse_level"]) == 0, "v1 migration adds deterministic defaults without losing legacy fields")
-		var migrated_v2: Dictionary = save_manager.call("_migrate_to_v5", legacy_v2)
-		_check(bool(save_manager.call("_is_compatible_payload", migrated_v2)), "v2 migration produces a valid v5 payload")
+		var migrated_v2: Dictionary = save_manager.call("_migrate_to_v6", legacy_v2)
+		_check(bool(save_manager.call("_is_compatible_payload", migrated_v2)), "v2 migration produces a valid v6 payload")
 		_check(int(migrated_v2["inventory"]["food"]) == 1 and migrated_v2["searched_containers"].is_empty(), "v2 migration preserves inventory and searched-container state")
-		var migrated_v3: Dictionary = save_manager.call("_migrate_to_v5", legacy_v3)
-		_check(bool(save_manager.call("_is_compatible_payload", migrated_v3)), "v3 migration produces a valid v5 payload")
+		var migrated_v3: Dictionary = save_manager.call("_migrate_to_v6", legacy_v3)
+		_check(bool(save_manager.call("_is_compatible_payload", migrated_v3)), "v3 migration produces a valid v6 payload")
 		_check(migrated_v3["collected_pickups"].is_empty(), "v3 migration adds collected-pickup defaults without losing earlier data")
-		var migrated_v4: Dictionary = save_manager.call("_migrate_to_v5", valid_v4)
-		_check(bool(save_manager.call("_is_compatible_payload", migrated_v4)), "v4 migration produces a fully valid v5 payload")
+		var migrated_v4: Dictionary = save_manager.call("_migrate_to_v6", valid_v4)
+		_check(bool(save_manager.call("_is_compatible_payload", migrated_v4)), "v4 migration produces a fully valid v6 payload")
 		_check(int(migrated_v4["zombies"]["zombie_01"]["health"]) == 70, "v4 migration preserves existing zombie state")
 		_check(migrated_v4["p1_injuries"].is_empty() and migrated_v4["p1_treatments"].is_empty(), "v4 migration initializes empty P1 cases without fabricating data")
-		var invalid_v5: Dictionary = migrated_v4.duplicate(true)
-		invalid_v5["simulation_step_remainder_usec"] = 1_000_000
-		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v5)), "Save schema v5 rejects out-of-range fixed-step remainder")
-		var invalid_p1_v5: Dictionary = migrated_v4.duplicate(true)
-		invalid_p1_v5["p1_survival"]["fatigue"] = 101.0
-		_check(not bool(save_manager.call("_is_compatible_payload", invalid_p1_v5)), "Save schema v5 rejects invalid P1 survival state")
+
+		var legacy_v5: Dictionary = migrated_v4.duplicate(true)
+		legacy_v5["version"] = 5
+		legacy_v5.erase("p1_health_authority")
+		for key in ["hunger", "thirst", "ambient_temperature_c", "has_environment_sample", "clothing_protection", "shelter_protection", "heat_cooling_source", "wind_exposure", "rain_exposure", "wetness_exposure", "safe_environment", "suitable_shelter_conditions", "last_warning_stage"]:
+			legacy_v5["p1_survival"].erase(key)
+		var migrated_v5: Dictionary = save_manager.call("_migrate_to_v6", legacy_v5)
+		_check(int(migrated_v5["version"]) == 6 and bool(save_manager.call("_is_compatible_payload", migrated_v5)), "v5 migration produces a valid v6 payload")
+		_check(is_equal_approx(float(migrated_v5["p1_health_authority"]["current_health"]), 80.0), "v5 migration initializes HealthAuthority from canonical saved Health")
+		_check(is_equal_approx(float(migrated_v5["p1_survival"]["fatigue"]), float(legacy_v5["p1_survival"]["fatigue"])), "v5 migration preserves existing Survival fatigue")
+		var invalid_v6: Dictionary = migrated_v4.duplicate(true)
+		invalid_v6["simulation_step_remainder_usec"] = 1_000_000
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v6)), "Save schema v6 rejects out-of-range fixed-step remainder")
+		var invalid_p1_v6: Dictionary = migrated_v4.duplicate(true)
+		invalid_p1_v6["p1_survival"]["fatigue"] = 101.0
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_p1_v6)), "Save schema v6 rejects invalid P1 survival state")
 		for remainder_key in ["hunger_damage_remainder", "thirst_damage_remainder", "exposure_damage_remainder", "illness_damage_remainder"]:
-			var invalid_remainder_v5: Dictionary = migrated_v4.duplicate(true)
-			invalid_remainder_v5["p1_survival"][remainder_key] = 1.0
-			_check(not bool(save_manager.call("_is_compatible_payload", invalid_remainder_v5)), "Save schema v5 rejects out-of-range fractional remainder: " + remainder_key)
-		var invalid_recovery_v5: Dictionary = migrated_v4.duplicate(true)
-		invalid_recovery_v5["p1_survival"]["general_illness"] = {"case_id": "illness_fixture", "severity": "mild", "stage_started_at_usec": 0, "critical_started_at_usec": 0, "recovery_remaining_usec": 12 * 3_600_000_000 + 1, "recovery_started": true, "medicine_active": false, "contamination_active": false}
-		_check(not bool(save_manager.call("_is_compatible_payload", invalid_recovery_v5)), "Save schema v5 rejects illness recovery duration beyond its severity maximum")
-		var future_illness_timestamp_v5: Dictionary = migrated_v4.duplicate(true)
-		future_illness_timestamp_v5["p1_survival"]["general_illness"] = {"case_id": "illness_future", "severity": "mild", "stage_started_at_usec": 1, "critical_started_at_usec": 0, "recovery_remaining_usec": 0, "recovery_started": false, "medicine_active": false, "contamination_active": true}
-		_check(not bool(save_manager.call("_validate_p1_cross_references", future_illness_timestamp_v5)), "Save cross-reference validation rejects illness timestamps later than simulation time")
-		var orphan_treatment_v5: Dictionary = migrated_v4.duplicate(true)
-		orphan_treatment_v5["p1_treatments"] = [{"id": "orphan", "target_type": "injury", "target_id": "missing", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}]
-		_check(not bool(save_manager.call("_is_compatible_payload", orphan_treatment_v5)), "Save schema v5 rejects active treatments without a matching injury case")
-		var orphan_injury_treatment_v5: Dictionary = migrated_v4.duplicate(true)
-		orphan_injury_treatment_v5["p1_injuries"] = [{"id": "injury_orphan_case", "family": "impact", "severity": "minor", "location": "leg", "source_event_id": "orphan_case", "created_at_usec": 0, "status": "under_treatment"}]
-		_check(not bool(save_manager.call("_is_compatible_payload", orphan_injury_treatment_v5)), "Save schema v5 rejects injuries marked under treatment without an active treatment record")
-		var duplicate_target_treatments_v5: Dictionary = migrated_v4.duplicate(true)
-		duplicate_target_treatments_v5["p1_injuries"] = [{"id": "injury_duplicate_case", "family": "impact", "severity": "minor", "location": "leg", "source_event_id": "duplicate_case", "created_at_usec": 0, "status": "under_treatment"}]
+			var invalid_remainder_v6: Dictionary = migrated_v4.duplicate(true)
+			invalid_remainder_v6["p1_survival"][remainder_key] = 1.0
+			_check(not bool(save_manager.call("_is_compatible_payload", invalid_remainder_v6)), "Save schema v6 rejects out-of-range fractional remainder: " + remainder_key)
+		var invalid_recovery_v6: Dictionary = migrated_v4.duplicate(true)
+		invalid_recovery_v6["p1_survival"]["general_illness"] = {"case_id": "illness_fixture", "severity": "mild", "stage_started_at_usec": 0, "critical_started_at_usec": 0, "recovery_remaining_usec": 12 * 3_600_000_000 + 1, "recovery_started": true, "medicine_active": false, "contamination_active": false}
+		_check(not bool(save_manager.call("_is_compatible_payload", invalid_recovery_v6)), "Save schema v6 rejects illness recovery duration beyond its severity maximum")
+		var future_illness_timestamp_v6: Dictionary = migrated_v4.duplicate(true)
+		future_illness_timestamp_v6["p1_survival"]["general_illness"] = {"case_id": "illness_future", "severity": "mild", "stage_started_at_usec": 1, "critical_started_at_usec": 0, "recovery_remaining_usec": 0, "recovery_started": false, "medicine_active": false, "contamination_active": true}
+		_check(not bool(save_manager.call("_validate_p1_cross_references", future_illness_timestamp_v6)), "Save cross-reference validation rejects illness timestamps later than simulation time")
+		var orphan_treatment_v6: Dictionary = migrated_v4.duplicate(true)
+		orphan_treatment_v6["p1_treatments"] = [{"id": "orphan", "target_type": "injury", "target_id": "missing", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}]
+		_check(not bool(save_manager.call("_is_compatible_payload", orphan_treatment_v6)), "Save schema v6 rejects active treatments without a matching injury case")
+		var orphan_injury_treatment_v6: Dictionary = migrated_v4.duplicate(true)
+		orphan_injury_treatment_v6["p1_injuries"] = [{"id": "injury_orphan_case", "family": "impact", "severity": "minor", "location": "leg", "source_event_id": "orphan_case", "created_at_usec": 0, "status": "under_treatment"}]
+		_check(not bool(save_manager.call("_is_compatible_payload", orphan_injury_treatment_v6)), "Save schema v6 rejects injuries marked under treatment without an active treatment record")
+		var duplicate_target_treatments_v6: Dictionary = migrated_v4.duplicate(true)
+		duplicate_target_treatments_v6["p1_injuries"] = [{"id": "injury_duplicate_case", "family": "impact", "severity": "minor", "location": "leg", "source_event_id": "duplicate_case", "created_at_usec": 0, "status": "under_treatment"}]
 		var duplicate_target_treatment: Dictionary = {"id": "treatment_duplicate_a", "target_type": "injury", "target_id": "injury_duplicate_case", "method": "facility", "started_at_usec": 0, "due_at_usec": 1, "duration_usec": 1, "status": "active"}
 		var second_duplicate_target_treatment: Dictionary = duplicate_target_treatment.duplicate(true)
 		second_duplicate_target_treatment["id"] = "treatment_duplicate_b"
-		duplicate_target_treatments_v5["p1_treatments"] = [duplicate_target_treatment, second_duplicate_target_treatment]
-		_check(not bool(save_manager.call("_is_compatible_payload", duplicate_target_treatments_v5)), "Save schema v5 rejects duplicate active treatments for one injury target")
+		duplicate_target_treatments_v6["p1_treatments"] = [duplicate_target_treatment, second_duplicate_target_treatment]
+		_check(not bool(save_manager.call("_is_compatible_payload", duplicate_target_treatments_v6)), "Save schema v6 rejects duplicate active treatments for one injury target")
 		var invalid_v4 := valid_v4.duplicate(true)
 		invalid_v4["zombies"]["zombie_01"]["health"] = 200
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v4)), "Save schema version 4 rejects invalid zombie health")
