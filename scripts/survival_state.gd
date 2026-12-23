@@ -43,7 +43,7 @@ var _last_warning_stage: String = ""
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SimulationClock.step_advanced.connect(_on_simulation_step)
-	EncounterCoordinator.encounter_started.connect(interrupt_rest_on_threat)
+	EncounterCoordinator.encounter_started.connect(_on_encounter_started)
 
 
 func set_hunger(value: float) -> void:
@@ -113,6 +113,10 @@ func end_rest() -> void:
 	is_resting = false
 	is_sleeping = false
 	SimulationClock.set_sleep_rest_mode(false)
+
+
+func _on_encounter_started(_encounter_id: int) -> void:
+	interrupt_rest_on_threat()
 
 
 func interrupt_rest_on_threat() -> void:
