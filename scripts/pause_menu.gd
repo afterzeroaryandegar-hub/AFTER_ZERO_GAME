@@ -82,6 +82,8 @@ func _add_button(parent: VBoxContainer, caption: String, callback: Callable) -> 
 func _set_paused(value: bool) -> void:
 	overlay.visible = value
 	get_tree().paused = value
+	if not value:
+		SimulationClock.set_simulation_enabled(true)
 
 
 func _resume() -> void:
