@@ -59,6 +59,20 @@ static func generate_chunk_descriptor(macro_model: Dictionary, key: Dictionary, 
 				})
 				_add_seam_connectors(seam_map, road_id, piece["start"], width, depth)
 				_add_seam_connectors(seam_map, road_id, piece["end"], width, depth)
+	var landmark_descriptors: Array = []
+	for landmark in macro_model.get("landmark_anchors", []):
+		var landmark_x: float = float(landmark["x"])
+		var landmark_z: float = float(landmark["z"])
+		if min_x <= landmark_x and landmark_x < max_x and min_z <= landmark_z and landmark_z < max_z:
+			landmark_descriptors.append({
+				"landmark_id": str(landmark["landmark_id"]),
+				"district_id": str(landmark["district_id"]),
+				"archetype_id": str(landmark["archetype_id"]),
+				"position": [landmark_x, landmark_z]
+			})
+	landmark_descriptors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["landmark_id"]) < str(b["landmark_id"])
+	)
 	features.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["feature_id"]) < str(b["feature_id"])
 	)
@@ -76,6 +90,7 @@ static func generate_chunk_descriptor(macro_model: Dictionary, key: Dictionary, 
 		"content_catalog_version": str(macro_model["content_catalog_version"]),
 		"macro_model_hash": str(macro_model["canonical_model_hash"]),
 		"district_refs": district_refs,
+		"landmark_descriptors": landmark_descriptors,
 		"feature_descriptors": features,
 		"seam_connectors": seams,
 		"navigation_metadata": {
@@ -103,6 +118,24 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 			return _failure("MISSING_CHUNK_PROVENANCE", [field])
 	if not is_finite(float(descriptor.get("chunk_width", 0.0))) or not is_finite(float(descriptor.get("chunk_depth", 0.0))) or float(descriptor["chunk_width"]) <= 0.0 or float(descriptor["chunk_depth"]) <= 0.0:
 		return _failure("INVALID_CHUNK_DIMENSIONS")
+	var bounds_result: Dictionary = chunk_bounds(descriptor["chunk_key"], float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]))
+	if not bounds_result.get("ok", false):
+		return bounds_result
+	var bounds: Array = bounds_result["bounds"]
+	var landmark_ids: Array = []
+	for landmark in descriptor.get("landmark_descriptors", []):
+		var landmark_id: String = str(landmark.get("landmark_id", ""))
+		var position: Array = landmark.get("position", [])
+		landmark_ids.append(landmark_id)
+		if landmark_id.is_empty() or str(landmark.get("district_id", "")).is_empty() or str(landmark.get("archetype_id", "")).is_empty() or position.size() != 2:
+			return _failure("INVALID_CHUNK_LANDMARK", [landmark_id])
+		for coordinate in position:
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return _failure("INVALID_CHUNK_LANDMARK", [landmark_id])
+		if not (float(bounds[0]) <= float(position[0]) and float(position[0]) < float(bounds[2]) and float(bounds[1]) <= float(position[1]) and float(position[1]) < float(bounds[3])):
+			return _failure("CHUNK_LANDMARK_OUT_OF_BOUNDS", [landmark_id])
+	if landmark_ids != _sorted_unique_strings(landmark_ids):
+		return _failure("NONCANONICAL_CHUNK_LANDMARK_ORDER")
 	var feature_ids: Array = []
 	for feature in descriptor.get("feature_descriptors", []):
 		var feature_id: String = str(feature.get("feature_id", ""))
