@@ -11,6 +11,7 @@ var chunk_deltas: Dictionary = {}
 var entity_registry: Dictionary = {}
 var entity_spatial_index: Dictionary = {}
 var loaded_chunks: Dictionary = {}
+var dirty_chunks: Dictionary = {}
 var snapshot_revision: int = 0
 
 
@@ -51,20 +52,33 @@ func commit_delta(key: Dictionary, candidate: Dictionary, expected_revision: int
 	var identity: String = _key_string(key)
 	if not chunk_descriptors.has(identity):
 		return _failure("CHUNK_DESCRIPTOR_NOT_REGISTERED")
+	if not loaded_chunks.has(identity):
+		return _failure("CHUNK_NOT_ACTIVE")
 	var current: Dictionary = chunk_deltas.get(identity, P2ChunkWorld.empty_chunk_delta(key))
 	var committed: Dictionary = P2ChunkWorld.commit_chunk_delta(current, candidate, expected_revision)
 	if committed.has("ok") and not committed["ok"]:
 		return committed
 	chunk_deltas[identity] = committed
+	dirty_chunks.erase(identity)
 	snapshot_revision += 1
 	return committed
+
+
+func mark_chunk_dirty(key: Dictionary) -> bool:
+	if not _valid_key(key):
+		return false
+	var identity: String = _key_string(key)
+	if not loaded_chunks.has(identity):
+		return false
+	dirty_chunks[identity] = true
+	return true
 
 
 func unload_chunk(key: Dictionary) -> bool:
 	if not _valid_key(key):
 		return false
 	var identity: String = _key_string(key)
-	if not loaded_chunks.has(identity):
+	if not loaded_chunks.has(identity) or dirty_chunks.has(identity):
 		return false
 	loaded_chunks.erase(identity)
 	return true
@@ -104,6 +118,8 @@ func rebuild_entity_index(width: float, depth: float) -> Dictionary:
 
 
 func snapshot() -> String:
+	if not dirty_chunks.is_empty():
+		return ""
 	if world_id.is_empty() or macro_model.is_empty() or not P2MacroWorld.validate_model(macro_model).get("ok", false):
 		return ""
 	var descriptor_records: Array = _dictionary_values_sorted(chunk_descriptors)
