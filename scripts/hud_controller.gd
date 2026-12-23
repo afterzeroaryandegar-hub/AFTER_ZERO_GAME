@@ -97,6 +97,9 @@ func _survival_status_line() -> String:
 			critical_injuries += 1
 	if critical_injuries > 0:
 		warnings.append("CRITICAL INJURY")
+		var rescue_eta: float = HealthAuthority.get_estimated_time_to_zero_hours()
+		if rescue_eta >= 0.0:
+			warnings.append("RESCUE ETA %.1fh" % rescue_eta)
 	elif active_injuries > 0:
 		warnings.append("INJURED x%d" % active_injuries)
 	if SurvivalState.is_sleeping:
