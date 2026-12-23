@@ -162,6 +162,7 @@ func is_valid_snapshot(data: Variant) -> bool:
 	if not (records is Array):
 		return false
 	var ids: Dictionary = {}
+	var active_targets: Dictionary = {}
 	for record in records:
 		if not (record is Dictionary):
 			return false
@@ -184,6 +185,11 @@ func is_valid_snapshot(data: Variant) -> bool:
 		if ids.has(str(record["id"])):
 			return false
 		ids[str(record["id"])] = true
+		if str(record["status"]) == "active":
+			var target_key: String = str(record["target_type"]) + ":" + str(record["target_id"])
+			if active_targets.has(target_key):
+				return false
+			active_targets[target_key] = true
 	return true
 
 
