@@ -339,6 +339,7 @@ func _validate_p1_cross_references(data: Dictionary) -> bool:
 	var infection: Dictionary = data["p1_zombie_infection"]["infection_case"]
 	var infection_case_id: String = str(infection.get("case_id", "")) if not infection.is_empty() else ""
 	var infection_stage: String = str(infection.get("stage", "clear")) if not infection.is_empty() else "clear"
+	var active_injury_treatments: Dictionary = {}
 	for treatment in data["p1_treatments"]:
 		if str(treatment["status"]) != "active":
 			continue
@@ -348,7 +349,11 @@ func _validate_p1_cross_references(data: Dictionary) -> bool:
 			var injury_id: String = str(treatment["target_id"])
 			if not injury_status_by_id.has(injury_id) or str(injury_status_by_id[injury_id]) != "under_treatment":
 				return false
+			active_injury_treatments[injury_id] = true
 		if str(treatment["target_type"]) == "zombie_infection":
 			if infection_case_id != str(treatment["target_id"]) or infection_stage != "active":
 				return false
+	for injury_id in injury_status_by_id.keys():
+		if str(injury_status_by_id[injury_id]) == "under_treatment" and not active_injury_treatments.has(str(injury_id)):
+			return false
 	return true
