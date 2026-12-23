@@ -351,3 +351,18 @@ No Godot 4.8 execution has been performed. Parser/import, main scene, automated 
 - Current source counts: P1 foundation 109 assertions; smoke suite 187 assertions. Both remain NOT RUN pending a real Godot 4.8 runtime execution.
 
 - Follow-up refinement: infection persistence coverage now round-trips an active case and verifies its exact active-treatment deadline timestamp. Smoke suite: **188 assertions**; P1 foundation: **109 assertions**; both NOT RUN.
+
+
+---
+
+## P1-F implementation and persistence audit — 2026-12-23
+
+The previously documented P1-A through P1-E source implementations and world producers are present in the active production branch. A further P1-F static integration audit tightened the persistence boundary:
+
+- SaveManager now validates treatment/injury references bidirectionally before restoring live state. An active injury treatment must map to an existing injury whose status is `under_treatment`; conversely, an injury in `under_treatment` must have exactly one active treatment record. Orphaned states are rejected.
+- TreatmentSystem validation rejects duplicate active treatments for the same target, preventing double progression/completion against one case.
+- Regression coverage now explicitly rejects both an orphan `under_treatment` injury and duplicate active treatment records for one injury. The pre-existing orphan active-treatment check remains.
+- Current authored coverage: smoke suite **190 assertions**; P1 foundation suite **109 assertions**. These counts describe authored source checks, not executed tests.
+- Source files and tests were read back from GitHub and their returned blob SHAs matched the update results.
+
+**Current acceptance status:** P1 source implementation and static integration audit are substantially advanced, but P1-F is **NOT COMPLETE** until Godot 4.8 parser/import, main-scene launch, the 190 smoke assertions, the 109 P1 assertions, runtime save/load/migration and relevant integration checks are actually executed and reviewed. No runtime pass is claimed. The current assistant environment has no Godot executable, and the active branch head has no Actions run for either push or pull-request events. P0 remains OPEN / ENVIRONMENT-BLOCKED and stays out of the active workstream until P1 is closed.
