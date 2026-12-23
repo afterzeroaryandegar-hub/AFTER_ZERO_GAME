@@ -163,3 +163,23 @@ The selected canonical entity registry, derived chunk spatial indexes, movement 
 ## Independent reference verifier — 2026-12-23
 
 `tools/validation/verify_p2_rng_vectors.py` provides a no-dependency reference check for SRNG-003..SRNG-005 and negative-coordinate floor examples. Its equivalent reference logic was executed locally and matched the normative vector. This is not a substitute for executing the GDScript implementation or SRNG-001..SRNG-014 in Godot 4.8.
+
+
+## Macro snapshot and threading fixtures — 2026-12-23
+
+Required additional fixtures for the DB-03/DB-06 decisions:
+
+| Fixture | Assertion |
+|---|---|
+| MS-001 | Macro snapshot round-trip preserves canonical bytes/hash and stable macro IDs. |
+| MS-002 | Loading under a newer generator does not silently regenerate or reshape the stored macro world. |
+| MS-003 | Macro snapshot integrity mismatch blocks activation and preserves source/backup. |
+| MS-004 | Explicit macro migration is deterministic, versioned and recoverable. |
+| MS-005 | Expansion corridors and macro topology remain stable across chunk load/unload order. |
+| TH-001 | Pure-data worker output is byte-equivalent to main-thread output for identical inputs. |
+| TH-002 | Cancellation during worker generation publishes no partial chunk data. |
+| TH-003 | SceneTree/Node mutations occur only on the main thread. |
+| TH-004 | Worker tasks access no mutable shared gameplay authority or live Nodes. |
+| TH-005 | Worker scheduling does not alter named RNG stream output or stable IDs. |
+
+These are required future fixtures; none are claimed executed. They supplement DG, RC, SR, VC, EVT, EO and SRNG fixtures.
