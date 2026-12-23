@@ -122,3 +122,14 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - The index represents accumulated exposure, not core-body temperature. Ambient input remains deterministic world °C with danger bands below 5°C (cold) and above 30°C (heat).
 - Exact rates, modifiers, performance-effect details and Health damage magnitudes remain OPEN for separate implementation/balance design. DEC-079 does not invent these values.
 
+
+
+## DEC-080 — General illness treatment rules (approved, 2026-12-23)
+
+- Renewed contaminated-water exposure while a general-illness case is unresolved worsens that same case and pauses recovery; it does not create a parallel case.
+- Clean water and rest support gradual natural recovery; neither is an instant cure.
+- General medicine accelerates recovery and is usable in mild, serious and critical stages.
+- In the critical stage, medicine may accelerate recovery, but ongoing Health damage continues through the centralized Health authority until the illness is controlled.
+- General medicine treats general illness only; zombie anti-infection medicine remains separate and cannot substitute for it.
+- Exact recovery rates, medicine-use/dose parameters, effect timing and Health damage magnitudes remain OPEN for separate implementation/balance decisions. Do not invent values.
+- Design approved only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
