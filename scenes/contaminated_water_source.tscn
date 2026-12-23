@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/contaminated_water_source.gd" id="1_source"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_water"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.55
+radial_segments = 12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_water"]
+radius = 0.42
+height = 0.65
+
+[node name="ContaminatedWaterSource" type="StaticBody3D"]
+script = ExtResource("1_source")
+
+[node name="Visual" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.28, 0)
+mesh = SubResource("CylinderMesh_water")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.3, 0)
+shape = SubResource("CylinderShape3D_water")
