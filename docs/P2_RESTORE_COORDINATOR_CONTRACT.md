@@ -165,3 +165,21 @@ SaveManager now includes debug-build-only failure injection points immediately a
 The P1 smoke suite was reconciled with schema v6: it now calls _migrate_to_v6, expects v6 payloads, and explicitly constructs a legacy v5 fixture by removing v6-only HealthAuthority and SurvivalState fields before checking v5-to-v6 migration. It now loops over all ten commit failure points and asserts restore abort, ACTIVE recovery, and restoration of canonical Health/player transform. It also checks a forced rollback failure leaves NO_ACTIVE_WORLD and a disabled clock before the harness explicitly resets the coordinator for subsequent fixtures.
 
 A fresh source-level invariant pass returned 16/16. This is structural inspection only. Neither tests/smoke_test.gd nor tests/p1_foundation_test.gd has been run. Godot 4.8 binary retrieval failed in the container because outbound DNS could not resolve github.com; parser/import/runtime remain NOT RUN. The failure seams are debug-build gated and do not replace execution of the actual test suite.
+
+
+## Prepared participant restore checkpoint — 2026-12-24
+
+The P1 restore participants now expose participant-scoped prepare_restore / commit_prepared_restore APIs. HealthAuthority, SurvivalState, InjurySystem, ZombieInfectionSystem, InventoryManager and SimulationClock produce validated deep-copied snapshot plans. TreatmentSystem exposes separate prepared plans for medical configuration and treatment records. A prepared plan carries its participant identity; a participant rejects a plan owned by another participant.
+
+SaveManager.load_game now remains in PREPARING while it:
+- deep-copies and validates the normalized candidate;
+- creates every P1 participant plan;
+- resolves the current searchable-container, pickup, contaminated-water, zombie and safehouse target nodes;
+- verifies each target exposes its required restore method and has a non-empty unique persistent ID;
+- captures the complete prior live-state checkpoint.
+
+Only after all preparation and checkpoint capture succeed does the coordinator advance to COMMITTING. A preparation or checkpoint failure therefore aborts before any live participant mutation. Commit consumes the prepared participant plans in the fixed order and applies world records through the resolved prepared node set rather than discovering targets during commit.
+
+Nine source-level regression assertions were added to tests/p1_foundation_test.gd for nested deep-copy isolation, participant ownership rejection, and preparation of all participant categories. The updated scripts and test file were written to the project branch and read back byte-for-byte.
+
+**Remaining limitations:** GDScript dictionaries/arrays are not intrinsically immutable; the plans are isolated deep copies with participant identity and validation, not language-enforced immutable values. Commit entry points revalidate their plan before applying it. The world-node plan retains live Node references and therefore remains a synchronous main-thread preparation/commit protocol, not an async-safe worker payload. Arbitrary direct signal emission outside audited producers is not mechanically intercepted. Snapshot canonicalization and a persisted cryptographic integrity envelope are still incomplete. The new regression assertions and all Godot scripts remain unexecuted; no runtime conformance is claimed. P2-A remains IN PROGRESS / NOT EXITED.
