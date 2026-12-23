@@ -21,6 +21,15 @@ func _run() -> void:
 	var descriptor_again: Dictionary = P2ChunkWorld.generate_chunk_descriptor(macro, key, 4.0, 4.0)
 	_check(descriptor.get("descriptor_hash", "") == descriptor_again.get("descriptor_hash", ""), "Chunk descriptor is deterministic")
 	_check(P2ChunkWorld.validate_chunk_descriptor(descriptor).get("ok", false), "Chunk descriptor validates against its canonical hash")
+	var authored_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+	var authored_landmark := {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
+	var landmark_macro: Dictionary = P2MacroWorld.generate("landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [authored_landmark])
+	_check(P2MacroWorld.validate_model(landmark_macro).get("ok", false), "Schema v2 accepts a valid authored landmark reference")
+	var landmark_owner: Dictionary = P2ChunkWorld.generate_chunk_descriptor(landmark_macro, {"x": 2, "z": 0}, 4.0, 4.0)
+	var landmark_non_owner: Dictionary = P2ChunkWorld.generate_chunk_descriptor(landmark_macro, {"x": 1, "z": 0}, 4.0, 4.0)
+	_check(landmark_owner.get("landmark_descriptors", []).size() == 1 and landmark_non_owner.get("landmark_descriptors", []).is_empty(), "Landmark on an exact chunk boundary has one half-open owner")
+	var invalid_landmark_macro: Dictionary = P2MacroWorld.generate("invalid-landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [{"landmark_id": "bad", "district_id": "missing", "archetype_id": "building.bad", "x": 0, "z": 0}])
+	_check(invalid_landmark_macro.has("ok") and not invalid_landmark_macro.get("ok", true), "Landmarks with dangling district references fail closed")
 	var feature_ids: Array = []
 	for feature in descriptor["feature_descriptors"]:
 		feature_ids.append(feature["feature_id"])
@@ -116,6 +125,24 @@ func _run() -> void:
 	var restored_store: P2WorldPersistence = restored_result["store"]
 	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
+	var legacy_world: Dictionary = JSON.parse_string(world_snapshot)
+	var legacy_macro_envelope: Dictionary = JSON.parse_string(str(legacy_world["macro_snapshot"]))
+	var legacy_macro_model: Dictionary = legacy_macro_envelope["model"]
+	legacy_macro_model["macro_schema_version"] = 1
+	legacy_macro_model.erase("canonical_model_hash")
+	legacy_macro_model["canonical_model_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(legacy_macro_model).to_utf8_buffer())
+	legacy_macro_envelope["macro_schema_version"] = 1
+	legacy_world["macro_snapshot"] = P2MacroWorld._canonical_json(legacy_macro_envelope)
+	legacy_world["macro_model_hash"] = str(legacy_macro_model["canonical_model_hash"])
+	for legacy_descriptor in legacy_world["chunk_descriptors"]:
+		legacy_descriptor.erase("landmark_descriptors")
+		legacy_descriptor.erase("descriptor_hash")
+		legacy_descriptor["descriptor_hash"] = P2ChunkWorld._sha256_hex(P2ChunkWorld._canonical_json(legacy_descriptor).to_utf8_buffer())
+	legacy_world.erase("integrity_hash")
+	legacy_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_world).to_utf8_buffer())
+	var migrated_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_world))
+	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
+	_check(migrated_world.get("ok", false) and migrated_world["store"].snapshot().contains('"macro_schema_version":2'), "Migrated world reserializes as macro schema v2")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
 
 	# Coordinator-owned world persistence is prepared without publishing, then committed
