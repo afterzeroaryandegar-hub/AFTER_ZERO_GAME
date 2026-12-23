@@ -115,3 +115,26 @@ P2-A may close only after all of the following are true:
 8. No runtime, parser, export or performance pass is claimed until executed under Godot 4.8.
 
 **Current status:** P2-A remains IN PROGRESS. This matrix is a proposal and test plan; none of its future P2 fixtures have been executed.
+
+
+## 6. Versioned world event envelope
+
+The detailed transport contract is maintained in `docs/P2_WORLD_EVENT_ENVELOPE.md`. This matrix adopts the following boundary:
+
+- P2 owns generic event identity, authoritative-clock scheduling, stable due-batch ordering, durable dispatch/replay protection and generic lifecycle.
+- P3 owns zombie-ecology event type IDs, payload schemas, eligibility, conflict resolution and consequences.
+- P4 owns community event type IDs, payload schemas, eligibility, conflict resolution and consequences.
+- Generic event envelope version, event payload schema version, world schema version and save-envelope version are separate axes.
+- Transport is at-least-once. Domain effects must be idempotent through a durable consumer inbox receipt keyed by consumer and event ID; do not claim exactly-once delivery.
+- Missing/unknown required adapters or payload versions are quarantined and preserved, never silently dropped or emulated by P2.
+- Same-due-time dispatch ordering is stable by event ID; domain conflict rules remain with the owning domain.
+
+Additional mandatory event fixtures EVT-001 through EVT-014 are defined in the event envelope contract. They are not implemented or executed.
+
+## 7. Decision and benchmark evidence register
+
+Open P2 technical/product choices are tracked in `docs/P2_DECISION_BENCHMARK_REGISTER.md` (DB-01 through DB-20). All remain OPEN. The register specifies alternatives, measurement evidence, ownership and phase gates. No chunk size, seed encoding/RNG, city footprint, persistence layout, load radius, concurrency cap or distant cadence is approved by implication.
+
+## 8. P2-A closure checklist update
+
+P2-A must additionally review the event-envelope contract and benchmark register. P3/P4 domain catalogs remain deferred to their respective workstreams; P2-A only closes the generic transport boundary and records the external adapter requirements.
