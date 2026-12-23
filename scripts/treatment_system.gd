@@ -48,7 +48,7 @@ func start_all_eligible_injury_treatments(at_treatment_facility: bool) -> int:
 			"duration_usec": duration_usec,
 			"status": "active"
 		})
-		treatment_started.emit(treatment_id, &"injury")
+		WorldSessionCoordinator.dispatch_signal(self, &"treatment_started", [treatment_id, &"injury"])
 		started += 1
 	return started
 
@@ -74,7 +74,7 @@ func start_doctor_infection_treatment(at_shelter: bool) -> bool:
 		"duration_usec": duration_usec,
 		"status": "active"
 	})
-	treatment_started.emit(treatment_id, &"zombie_infection")
+	WorldSessionCoordinator.dispatch_signal(self, &"treatment_started", [treatment_id, &"zombie_infection"])
 	return true
 
 
@@ -109,7 +109,7 @@ func cancel_treatments_for_target(target_type: String, target_id: String, except
 		if str(treatment["id"]) == except_treatment_id:
 			continue
 		treatment["status"] = "failed"
-		treatment_failed.emit(str(treatment["id"]), StringName(target_type))
+		WorldSessionCoordinator.dispatch_signal(self, &"treatment_failed", [str(treatment["id"]), StringName(target_type)])
 
 
 func get_active_treatment_count() -> int:
@@ -246,9 +246,9 @@ func _on_simulation_step(step_usec: int) -> void:
 				completed = ZombieInfectionSystem.clear_with_doctor(str(treatment["id"]))
 		treatment["status"] = "completed" if completed else "failed"
 		if completed:
-			treatment_completed.emit(str(treatment["id"]), StringName(str(treatment["target_type"])))
+			WorldSessionCoordinator.dispatch_signal(self, &"treatment_completed", [str(treatment["id"]), StringName(str(treatment["target_type"]))])
 		else:
-			treatment_failed.emit(str(treatment["id"]), StringName(str(treatment["target_type"])))
+			WorldSessionCoordinator.dispatch_signal(self, &"treatment_failed", [str(treatment["id"]), StringName(str(treatment["target_type"]))])
 
 
 func _has_treatment_for_target(target_type: String, target_id: String) -> bool:
