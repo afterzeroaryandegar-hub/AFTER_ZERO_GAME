@@ -216,7 +216,7 @@ Updated audit disposition:
 - DEC-029/030/037 authoritative wording: **RE-READ / CONFIRMED**.
 - Existing zombie AI transition behavior: **SOURCE-AUDITED**.
 - Encounter coordinator, bite events and safe-duration tracking: **NOT IMPLEMENTED**.
-- Exact safe-state predicate/duration: **OPEN**.
+- Exact safe-state predicate/duration: **RESOLVED BY DEC-075 — 10 continuous in-game seconds with all tracked encounter members non-pursuing/non-attacking and no direct threat; timer resets on renewed threat**.
 
 
 ## 9. P1-A domain validation matrix — structural contract
