@@ -339,6 +339,7 @@ class WorldPersistenceStore:
         self.entity_registry: dict[str, dict[str, Any]] = {}
         self.entity_spatial_index: dict[str, list[dict[str, Any]]] = {}
         self.loaded_chunks: set[str] = set()
+        self.dirty_chunks: set[str] = set()
         self.snapshot_revision = 0
 
     @staticmethod
@@ -367,15 +368,24 @@ class WorldPersistenceStore:
         identity = self._identity(key)
         if identity not in self.descriptors:
             raise ChunkValidationError("CHUNK_DESCRIPTOR_NOT_REGISTERED")
+        if identity not in self.loaded_chunks:
+            raise ChunkValidationError("CHUNK_NOT_ACTIVE")
         current = self.deltas.get(identity, empty_chunk_delta(key))
         committed = commit_chunk_delta(current, candidate, expected_revision)
         self.deltas[identity] = committed
+        self.dirty_chunks.discard(identity)
         self.snapshot_revision += 1
         return deepcopy(committed)
 
-    def unload_chunk(self, key: ChunkKey) -> bool:
+    def mark_chunk_dirty(self, key: ChunkKey) -> None:
         identity = self._identity(key)
         if identity not in self.loaded_chunks:
+            raise ChunkValidationError("CHUNK_NOT_ACTIVE")
+        self.dirty_chunks.add(identity)
+
+    def unload_chunk(self, key: ChunkKey) -> bool:
+        identity = self._identity(key)
+        if identity not in self.loaded_chunks or identity in self.dirty_chunks:
             return False
         self.loaded_chunks.remove(identity)
         return True
@@ -404,6 +414,13 @@ class WorldPersistenceStore:
         self.snapshot_revision += 1
 
     def snapshot(self) -> bytes:
+        if self.dirty_chunks:
+            raise ChunkValidationError("UNCOMMITTED_CHUNK_MUTATIONS", tuple(self.dirty_chunks))
+        for descriptor in self.descriptors.values():
+            validate_chunk_descriptor(descriptor)
+        for delta in self.deltas.values():
+            validate_chunk_delta(delta)
+        validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
         base = {
             "world_id": self.world_id,
