@@ -486,8 +486,6 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	if typeof(parsed.get("record_schema_version", null)) != TYPE_INT or typeof(parsed.get("record_revision", null)) != TYPE_INT:
 		return null
-	if parsed.size() != 10:
-		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
 		return null
 	if int(parsed.get("record_schema_version", -1)) != SAVE_VERSION or int(parsed.get("record_revision", -1)) != 0:
