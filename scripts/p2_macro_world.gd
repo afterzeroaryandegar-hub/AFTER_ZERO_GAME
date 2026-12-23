@@ -158,7 +158,8 @@ static func generate(
 
 	for constraint in constraints:
 		if bool(constraint.get("allowed", true)):
-			var edge_id: String = _stable_id("road", [min(str(constraint["start_anchor_id"]), str(constraint["end_anchor_id"])), max(str(constraint["start_anchor_id"]), str(constraint["end_anchor_id"]))])
+			var constraint_pair: Array = _ordered_pair(str(constraint["start_anchor_id"]), str(constraint["end_anchor_id"]))
+			var edge_id: String = _stable_id("road", constraint_pair)
 			if edges.has(edge_id):
 				edges[edge_id]["constraint_ids"].append(str(constraint["constraint_id"]))
 	for edge_id in edges:
@@ -174,7 +175,7 @@ static func generate(
 		var resolved: Array = []
 		var resolution: String = ""
 		if bool(constraint.get("allowed", true)):
-			resolved = [_stable_id("road", [min(start_id, end_id), max(start_id, end_id)])]
+			resolved = [_stable_id("road", _ordered_pair(start_id, end_id))]
 			resolution = "required_route" if bool(constraint.get("hard", true)) else "selected_soft_corridor"
 		else:
 			resolved = _shortest_edge_path(start_id, end_id, adjacency, edges)
@@ -267,7 +268,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		var end_id: String = str(edge.get("end_node_id", ""))
 		if not nodes.has(start_id) or not nodes.has(end_id) or start_id == end_id:
 			return _failure("DANGLING_ROAD_ENDPOINT", [edge_id])
-		if str(edge_id) != _stable_id("road", [min(start_id, end_id), max(start_id, end_id)]):
+		if str(edge_id) != _stable_id("road", _ordered_pair(start_id, end_id)):
 			return _failure("NONCANONICAL_ROAD_ID", [edge_id])
 		var points: Array = edge.get("points", [])
 		if points.size() < 2 or points[0] != [int(nodes[start_id]["x"]), int(nodes[start_id]["z"])] or points[-1] != [int(nodes[end_id]["x"]), int(nodes[end_id]["z"])]:
@@ -278,8 +279,9 @@ static func validate_model(model: Dictionary) -> Dictionary:
 		for constraint_id in edge_constraints:
 			if not known_constraints.has(str(constraint_id)) or not bool(known_constraints[str(constraint_id)].get("allowed", true)):
 				return _failure("UNKNOWN_EDGE_CONSTRAINT", [edge_id, str(constraint_id)])
-		if any(points[index] == points[index + 1] for index in range(points.size() - 1)):
-			return _failure("ZERO_LENGTH_ROAD_SEGMENT", [edge_id])
+		for point_index in range(points.size() - 1):
+			if points[point_index] == points[point_index + 1]:
+				return _failure("ZERO_LENGTH_ROAD_SEGMENT", [edge_id])
 		expected[start_id].append(edge_id)
 		expected[end_id].append(edge_id)
 	for node_id in nodes:
@@ -369,8 +371,9 @@ static func restore_snapshot(raw_text: String) -> Dictionary:
 static func _add_edge(left: Dictionary, right: Dictionary, road_class: String, tie: int, edges: Dictionary, adjacency: Dictionary) -> bool:
 	var left_id: String = str(left["anchor_id"])
 	var right_id: String = str(right["anchor_id"])
-	var start_id: String = min(left_id, right_id)
-	var end_id: String = max(left_id, right_id)
+	var ordered_pair: Array = _ordered_pair(left_id, right_id)
+	var start_id: String = str(ordered_pair[0])
+	var end_id: String = str(ordered_pair[1])
 	var edge_id: String = _stable_id("road", [start_id, end_id])
 	if edges.has(edge_id):
 		return true
@@ -419,8 +422,13 @@ static func _shortest_edge_path(start_id: String, end_id: String, adjacency: Dic
 	return path
 
 
+static func _ordered_pair(left: String, right: String) -> Array:
+	return [left, right] if left <= right else [right, left]
+
+
 static func _pair_key(left: String, right: String) -> String:
-	return min(left, right) + "|" + max(left, right)
+	var pair: Array = _ordered_pair(left, right)
+	return str(pair[0]) + "|" + str(pair[1])
 
 
 static func _stable_id(namespace: String, parts: Array) -> String:
