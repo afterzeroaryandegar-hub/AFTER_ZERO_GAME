@@ -35,6 +35,10 @@ func _discard_notifications() -> void:
 	_deferred_notifications.clear()
 
 
+func discard_pending_notifications() -> void:
+	_discard_notifications()
+
+
 func begin_snapshot() -> bool:
 	if lifecycle != Lifecycle.ACTIVE or SimulationClock.is_dispatching_step():
 		return false
