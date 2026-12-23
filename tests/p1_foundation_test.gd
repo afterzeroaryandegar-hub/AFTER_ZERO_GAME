@@ -115,6 +115,8 @@ func _run() -> void:
 	_check(SurvivalState.has_contaminated_water_event("p1_illness_exposure_1"), "Contaminated-water event identity is queryable for persistent source consumption")
 	_check(not SurvivalState.expose_to_contaminated_water("p1_illness_exposure_1"), "A persisted contaminated-water source event cannot be consumed twice")
 	SurvivalState.end_contaminated_water_exposure()
+	_check(not bool(SurvivalState.general_illness["contamination_active"]), "One-shot drinking exposure ends immediately so later recovery is possible")
+	SurvivalState.end_contaminated_water_exposure()
 	_check(str(SurvivalState.general_illness["severity"]) == "mild", "General illness begins at mild stage")
 	SimulationClock.simulation_time_usec = 12 * 3_600_000_000
 	SurvivalState._on_simulation_step(1_000_000)
