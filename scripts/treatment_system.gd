@@ -131,7 +131,9 @@ func restore_snapshot(data: Variant) -> bool:
 		return false
 	facility_level = int(data["facility_level"])
 	doctor_present = bool(data["doctor_present"])
-	treatments = data["treatments"].duplicate(true)
+	treatments.clear()
+	for record in data["treatments"]:
+		treatments.append(record.duplicate(true))
 	return true
 
 
@@ -183,7 +185,9 @@ func is_valid_treatments(records: Variant) -> bool:
 func restore_treatments(records: Variant) -> bool:
 	if not is_valid_treatments(records):
 		return false
-	treatments = records.duplicate(true)
+	treatments.clear()
+	for record in records:
+		treatments.append(record.duplicate(true))
 	return true
 
 
