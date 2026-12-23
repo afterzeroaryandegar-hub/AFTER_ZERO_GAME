@@ -436,8 +436,13 @@ func _run_tests() -> void:
 		_check(SessionController.objective_completed, "Save/load restores completed objective state")
 		_check(int(zombie.get("health")) == 23 and not bool(zombie.get("is_dead")) and zombie.visible, "Save/load restores living zombie health and visibility")
 
-		player.call("receive_zombie_bite", "smoke_bite_integration_1")
-		player.call("receive_zombie_bite", "smoke_bite_integration_2")
+		zombie.global_position = player.global_position + Vector3(0.0, 0.0, 1.0)
+		zombie.set("attack_cooldown", 0.0)
+		zombie.call("_physics_process", 0.1)
+		SimulationClock.simulation_time_usec += 1_000_000
+		zombie.set("attack_cooldown", 0.0)
+		zombie.call("_physics_process", 0.1)
+		_check(EncounterCoordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
 		_check(ZombieInfectionSystem.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
 		_check(InjurySystem.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
 		_check(int(safehouse.call("start_medical_treatment", player)) == 3, "Shelter starts independent bite-wound and doctor infection treatments")
