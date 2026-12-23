@@ -215,3 +215,14 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - This baseline does not supersede DEC-020/022/023/024 or treatment decisions DEC-045–051.
 - Bleeding rates, numeric severity effects, recovery timing/conditions and critical-injury rescue windows remain open for separate decisions.
 - Design approved only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
+
+
+## DEC-087 — Injury severity effects and bleeding rates (approved, 2026-12-23)
+
+- Severity effects: minor injuries have no direct performance penalty; serious injuries reduce relevant performance by 10%; critical injuries reduce relevant performance by 20%.
+- Apply penalties only to functions relevant to the injury's type/location, not globally to every activity. Examples: leg injury affects movement; hand injury affects hand-dependent activities. Exact injury-to-function mappings remain implementation detail and must be explicit and consistent.
+- Wound/bite bleeding per in-game hour: minor 0.25 Health, serious 1 Health, critical 2 Health. Preserve fractional accumulation across simulation steps; do not round away fractional damage.
+- All bleeding damage must be submitted through the centralized Health authority and applied idempotently.
+- A zombie-bite wound links to a separate infection case. Starting valid treatment for the wound stops bleeding from that injury, but does not treat, clear or suppress the linked infection.
+- Independent injury cases retain independent treatment and progression. DEC-045–051 treatment eligibility, doctor/location requirements, background progression and base durations are unchanged.
+- Recovery timing/conditions and critical-injury rescue windows remain open. Design approved only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
