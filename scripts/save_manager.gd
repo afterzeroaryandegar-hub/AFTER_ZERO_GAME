@@ -114,32 +114,63 @@ func load_game(player: Node3D) -> bool:
 		push_warning("SaveManager: no compatible primary or backup save was found.")
 		return false
 
-	# Every field and cross-reference is validated before any live state is changed.
-	if not SimulationClock.restore_clock(int(data["simulation_time_usec"]), int(data["simulation_step_remainder_usec"])):
+	# Validate the complete candidate before entering the live-state barrier.
+	if not _is_compatible_payload(data):
 		return false
+	var generation: int = WorldSessionCoordinator.begin_restore()
+	if generation < 0:
+		return false
+	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.NORMALIZING):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.VALIDATING):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.PREPARING):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+	if not WorldSessionCoordinator.advance_restore(generation, WorldSessionCoordinator.Lifecycle.COMMITTING):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+
+	# Candidate validators have passed. Commit synchronously while gameplay is gated.
+	if not SimulationClock.restore_clock(int(data["simulation_time_usec"]), int(data["simulation_step_remainder_usec"])):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+	SimulationClock.set_simulation_enabled(false)
 	if not HealthAuthority.restore(float(data["health"])):
+		WorldSessionCoordinator.abort_restore(generation)
 		return false
 	if not SurvivalState.restore_snapshot(data["p1_survival"]):
+		WorldSessionCoordinator.abort_restore(generation)
 		return false
 	if not InjurySystem.restore_snapshot(data["p1_injuries"]):
+		WorldSessionCoordinator.abort_restore(generation)
 		return false
 	if not ZombieInfectionSystem.restore_snapshot(data["p1_zombie_infection"]):
+		WorldSessionCoordinator.abort_restore(generation)
 		return false
 	if not TreatmentSystem.restore_medical_state(data["p1_medical"]):
+		WorldSessionCoordinator.abort_restore(generation)
 		return false
 	if not TreatmentSystem.restore_treatments(data["p1_treatments"]):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+	if not InventoryManager.restore_snapshot(data["inventory"]):
+		WorldSessionCoordinator.abort_restore(generation)
+		return false
+	if not _restore_world_state(data):
+		WorldSessionCoordinator.abort_restore(generation)
 		return false
 
 	player.set("hunger", float(data["hunger"]))
 	player.set("thirst", float(data["thirst"]))
 	var position_data: Array = data["player_position"]
 	player.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
-	call_deferred("_restore_world_state", data)
-	return true
+	return WorldSessionCoordinator.complete_restore(generation)
 
 
-func _restore_world_state(data: Dictionary) -> void:
-	InventoryManager.restore_snapshot(data["inventory"])
+func _restore_world_state(data: Dictionary) -> bool:
 	SessionController.objective_completed = bool(data["objective_completed"])
 
 	var searched: Dictionary = data["searched_containers"]
@@ -168,6 +199,7 @@ func _restore_world_state(data: Dictionary) -> void:
 	var safehouses: Array[Node] = get_tree().get_nodes_in_group("safehouses")
 	if not safehouses.is_empty():
 		safehouses[0].call("restore_progress", int(data["safehouse_level"]))
+	return true
 
 
 func clear_save_data() -> void:
