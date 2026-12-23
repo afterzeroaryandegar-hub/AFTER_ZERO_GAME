@@ -115,3 +115,8 @@ See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform det
 ## Source and environment evidence update — 2026-12-23
 
 See `docs/P2_A_EXIT_REVIEW.md` for the consolidated source-backed exit review. Direct inspection confirms the current SaveManager v5 restore path is sequential and defers world restoration after returning success; SessionController is not yet a lifecycle coordinator; SimulationClock mutation authority is not exclusive. Godot 4.8 is not installed in the current execution container. No Actions run exists for the P2 head, and the historical failed run stopped before runner/job execution. Consequently DB-01..DB-20 remain open; no numeric tuning or benchmark-dependent choice is approved by this evidence update.
+
+
+## Restore coordinator decision reference — 2026-12-23
+
+`docs/P2_RESTORE_COORDINATOR_CONTRACT.md` defines the logical all-or-nothing activation guarantee, coordinator ownership, participant preparation/commit semantics and fault-injection fixtures RC-001..RC-014. This closes the logical design question in DB-18, but does not choose the physical storage/journal layout in DB-09/DB-14 or claim implementation.
