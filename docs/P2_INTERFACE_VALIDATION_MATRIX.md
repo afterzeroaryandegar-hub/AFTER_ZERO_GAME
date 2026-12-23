@@ -138,3 +138,8 @@ Open P2 technical/product choices are tracked in `docs/P2_DECISION_BENCHMARK_REG
 ## 8. P2-A closure checklist update
 
 P2-A must additionally review the event-envelope contract and benchmark register. P3/P4 domain catalogs remain deferred to their respective workstreams; P2-A only closes the generic transport boundary and records the external adapter requirements.
+
+
+## Save/restore source-audit reference — 2026-12-23
+
+See `docs/P2_SAVE_RESTORE_BOUNDARY_AUDIT.md` for the source-verified P1 save/restore sequence, the non-atomic in-memory restore limitation, coordinator-owned activation barrier, clock ownership constraints, and SR-001..SR-010 required fixtures. This evidence note is static review only; it does not represent implementation, runtime validation, or closure of P2-A.
