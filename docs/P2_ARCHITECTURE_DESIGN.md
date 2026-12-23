@@ -373,3 +373,8 @@ The detailed coordinator ownership, staged restore, participant commit/rollback,
 ## Canonical entity registry and durable event transaction reference — 2026-12-23
 
 `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` selects a world-level canonical entity registry; chunks are derived spatial indexes, not owners of moving entity state. It also specifies producer mutation+outbox and consumer effect+inbox atomic logical commits. DB-08 and DB-14 are closed at logical-contract level only; physical persistence, batching and performance remain open. Required EO-001..EO-016 fixtures are not yet executed.
+
+
+## Seed, PRNG and coordinate baseline — 2026-12-23
+
+`docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` selects a 128-bit canonical world seed, SHA-256 domain-separated named streams feeding xoshiro128**, and a world-global X/Z grid with mathematical-floor negative coordinate mapping. DB-01/DB-02/DB-05 are logically specified; GDScript/cross-platform conformance remains a required gate. Chunk dimensions remain undecided under DB-04.
