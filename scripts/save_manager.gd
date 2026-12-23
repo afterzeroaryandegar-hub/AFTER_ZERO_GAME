@@ -207,6 +207,7 @@ func _capture_live_restore_state(player: Node3D) -> Dictionary:
 		"player_position": [player.global_position.x, player.global_position.y, player.global_position.z],
 		"simulation_time_usec": clock["simulation_time_usec"],
 		"simulation_step_remainder_usec": clock["simulation_step_remainder_usec"],
+		"clock_snapshot": clock,
 		"p1_health_authority": HealthAuthority.snapshot(), "p1_survival": SurvivalState.snapshot(),
 		"p1_injuries": InjurySystem.snapshot(), "p1_zombie_infection": ZombieInfectionSystem.snapshot(),
 		"p1_treatments": TreatmentSystem.treatments.duplicate(true),
@@ -218,9 +219,9 @@ func _capture_live_restore_state(player: Node3D) -> Dictionary:
 
 
 func _rollback_restore(generation: int, prior: Dictionary, player: Node3D) -> void:
-	var clock_was_enabled: bool = bool(SimulationClock.simulation_enabled)
+	var clock_was_enabled: bool = bool(prior["clock_snapshot"]["simulation_enabled"])
 	var ok: bool = true
-	ok = SimulationClock.restore_clock(int(prior["simulation_time_usec"]), int(prior["simulation_step_remainder_usec"])) and ok
+	ok = SimulationClock.restore_snapshot(prior["clock_snapshot"]) and ok
 	ok = HealthAuthority.restore_snapshot(prior["p1_health_authority"]) and ok
 	ok = SurvivalState.restore_snapshot(prior["p1_survival"]) and ok
 	ok = InjurySystem.restore_snapshot(prior["p1_injuries"]) and ok
