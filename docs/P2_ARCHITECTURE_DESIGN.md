@@ -348,3 +348,8 @@ Before P2-A closure, the interface/validation matrix in `docs/P2_INTERFACE_VALID
 - Event transport is at-least-once; domain effects must be idempotent through durable consumer receipts. No exactly-once delivery claim is made.
 - Unknown required event schemas/adapters are preserved in quarantine; P2 must not silently discard or emulate P3/P4 behavior.
 - All DB decisions remain OPEN until benchmark evidence and required product approval exist.
+
+
+## Save/restore source-audit reference — 2026-12-23
+
+See `docs/P2_SAVE_RESTORE_BOUNDARY_AUDIT.md` for the source-verified P1 save/restore sequence, the non-atomic in-memory restore limitation, coordinator-owned activation barrier, clock ownership constraints, and SR-001..SR-010 required fixtures. This evidence note is static review only; it does not represent implementation, runtime validation, or closure of P2-A.
