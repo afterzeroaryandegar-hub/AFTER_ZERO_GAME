@@ -42,6 +42,29 @@ func _run() -> void:
 	_check(SimulationClock.simulation_time_usec == 6_000_000, "60x sleep/rest clock advances six in-game seconds per 0.1 real seconds")
 	SimulationClock.set_sleep_rest_mode(false)
 
+	SurvivalState.reset()
+	SurvivalState.fatigue = 50.0
+	_check(SurvivalState.start_rest(), "Rest can begin without imposing the sleep safety restriction")
+	SurvivalState._on_simulation_step(2 * 3_600_000_000)
+	_check(is_equal_approx(SurvivalState.fatigue, 70.0), "Two-hour rest restores twenty fatigue points")
+	_check(not SurvivalState.is_resting and not SimulationClock.sleep_rest_mode, "Rest automatically ends after two in-game hours")
+
+	SurvivalState.reset()
+	SurvivalState.fatigue = 50.0
+	_check(not SurvivalState.start_sleep(false), "Sleep is rejected in an unsafe location")
+	_check(SurvivalState.start_sleep(true), "Sleep starts in a safe location")
+	SurvivalState._on_simulation_step(8 * 3_600_000_000)
+	_check(is_equal_approx(SurvivalState.fatigue, 100.0), "Eight-hour sleep restores the fatigue deficit proportionally")
+	_check(not SurvivalState.is_resting and not SimulationClock.sleep_rest_mode, "Sleep automatically ends after eight in-game hours")
+
+	SurvivalState.reset()
+	_check(SurvivalState.start_rest(), "Threat-interruption fixture starts resting")
+	EncounterCoordinator.report_zombie_state("p1_rest_interrupt_zombie", &"pursue")
+	_check(not SurvivalState.is_resting and not SimulationClock.sleep_rest_mode, "Direct zombie pursuit interrupts rest and resets the clock rate")
+	EncounterCoordinator.report_zombie_state("p1_rest_interrupt_zombie", &"idle")
+	EncounterCoordinator.reset()
+	SurvivalState.reset()
+
 	SimulationClock.reset_clock()
 	SimulationClock._process(0.51)
 	_check(root.get_tree().paused, "Frame stall over 500ms triggers emergency pause")
