@@ -197,3 +197,9 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 
 ### DB-04 scale convention approval — 2026-12-23
 **APPROVED by product owner:** 1 Godot world-space unit = 1 metre. This is the project's coordinate-scale convention. Existing authored primitive dimensions remain provisional proxy content and are not certified production measurements. Godot 4.8 runtime calibration has NOT RUN; player visual/collision alignment and physical clearances still require calibration. This approval does not select a Chunk dimension: candidate Chunk sizes remain experimental and must be benchmarked before selection. DB-04 remains OPEN only for the physical Chunk-dimension decision/benchmark; the reference-scale convention itself is APPROVED.
+
+
+## 8. Metric interpretation correction — 2026-12-23
+The reference evaluator previously combined instantiable local content with district-boundary and parcel-hierarchy rectangles in the aggregate object-to-chunk reference count. That aggregate is retained for compatibility but is **not** a runtime object-count estimate. The evaluator now also reports building/prop references and cross-chunk counts separately from district/parcel metadata, with per-kind breakdowns. Compare these separated values when interpreting geometric workload. Road-piece and seam counts remain geometry-only proxies. This does not measure Navigation, scene instantiation, memory, frame time, streaming churn or persistence cost.
+
+The representative fixture now exists in code and spans three authored-intent district families plus southern expansion, negative/positive coordinates and three density profiles. The candidate sweep is still only a deterministic geometric screen. The exact committed unittest suite has not been executed in this environment; changes require local test execution when repository checkout/runtime access is available. Godot 4.8 runtime measurements remain NOT RUN.
