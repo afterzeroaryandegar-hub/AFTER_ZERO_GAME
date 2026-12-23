@@ -164,3 +164,12 @@ This is a static repository inspection only. Godot 4.8 import, parser, scene lau
 - First technical prototype should prove deterministic macro-layout and connectivity on the three-district sample before adding high-volume props, interiors, or large-scale population.
 - Benchmark the minimum target and mainstream target using representative scenes before fixing city footprint, chunk dimensions, load radii, or procedural density.
 - P2-A remains **IN PROGRESS**. These findings are static source observations, not Godot validation results.
+
+
+## 11. Architecture design update — 2026-12-23
+
+- Added `docs/P2_ARCHITECTURE_DESIGN.md` as a detailed **proposal**, not an implementation or final approval of open numeric/product decisions.
+- It defines ownership boundaries for world identity, macro generation, chunk generation/streaming, scene instantiation, persistent world state, world persistence, active/near/distant simulation, world time/events and presentation.
+- Recommended direction: data-first deterministic world model; global macro road/district graph; per-subsystem deterministic random streams; integer chunk coordinates; immutable generated base plus sparse persistent deltas; explicit chunk lifecycle; aggregate distant simulation; read-only time adapter over the P1 SimulationClock.
+- Chunk dimensions, final city scale, load/unload thresholds, threading strategy, persistence file layout, distant simulation cadence and day/night visual parameters remain OPEN pending prototypes/benchmarks and any required user approval.
+- P2-A remains IN PROGRESS. No P2 implementation or Godot runtime validation is claimed.
