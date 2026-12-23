@@ -13,7 +13,6 @@ The following files were fetched from the active P2 branch:
 - `scripts/session_controller.gd` — blob `b1d2a6492d287d7cac7affa286940ee1bc3ea275`
 - `scripts/simulation_clock.gd` — blob `9ab38b466cbaacbbe64402c2a121c8b581592d1a`
 - `project.godot` — blob `f75dc5c626c66c57bd661660280808329a9ba28e`
-- `.github/workflows/godot-smoke-test.yml` — latest verified blob `7937155a8e2ee6e73ef1dde01982595f55f6ff61`
 
 Findings:
 
@@ -23,18 +22,11 @@ Findings:
 4. SimulationClock exposes direct restore/reset/progression controls. Exclusive mutation authority is not currently enforced by a coordinator.
 5. The project targets Godot 4.8 and GL Compatibility. The existing smoke workflow supports `workflow_dispatch` and pull requests targeting `main`; it does not automatically validate arbitrary feature branches.
 
-## 2. Validation environment and CI evidence
+## 2. Validation environment
 
 - The current execution container was checked for `godot` and `godot4`; neither executable is installed.
-- The smoke workflow is configured for push events on `production/p2-persistent-city`, pull requests targeting `main`, and manual dispatch. The P2 branch push path filter includes the workflow, project/runtime sources and the staged restore coordinator contract. This avoids triggering repeated runs for unrelated review-only edits.
-- P2 push run `51383555129` failed; job returned no step summaries or logs.
-- P2 push run `51383967938` failed on attempt 1 and attempt 2 after retry; the latest job response again had `steps: null` and no logs. This is runner/provisioning failure evidence, not a Godot test result.
-- P2 push run `51384238626` completed with failure; its job returned `steps: null` and no logs.
-- P2 push run `51384292561` also completed with failure; its job returned `steps: null` and no logs.
-- These failures are consistent with runner/provisioning failure before job steps. They do not establish a parser, import, scene, or test failure in the project.
-- Repository PR #1 remains the earlier P1 branch `production/first-playable-foundation`, not the P2 branch.
-
-Therefore parser/import, main-scene launch, P1/P2 tests, save/restore fault injection, export, and performance benchmarks remain **NOT RUN / NOT VERIFIED** in this environment. The P2 CI workflow is now wired to the active branch, but available runs have failed before producing job steps/logs; workflow configuration alone is not validation.
+- Godot 4.8 parser/import, main-scene launch, automated suites, save/restore fault injection, export, and performance benchmarks therefore remain **NOT RUN / NOT VERIFIED** in this environment.
+- Static source review and contract/fixture design are not represented as runtime acceptance. Use free local tooling and source-level checks where available; do not infer runtime success from documentation.
 
 ## 3. P2-A architecture baseline now specified
 
@@ -61,9 +53,9 @@ These are architectural requirements/proposals, not implemented capabilities.
 | Deterministic identity and RNG | DB-01, DB-02, DB-05 | canonical encoding, golden vectors, negative-coordinate fixtures, stream-isolation tests | P2-B |
 | Macro graph and authoring split | DB-16, DB-17 | connected three-district fixtures, alternate routes, sample footprint/readability review | P2-B scale approval |
 | Chunk geometry and lifecycle | DB-04, DB-06, DB-07, DB-11 | Godot 4.8 seam/navigation prototype, cancellation/thread-safety, frame-time and memory measurements | P2-D / P2-G |
-| Persistent entity ownership and storage | DB-03, DB-08, DB-09, DB-10 | ownership-transfer fixtures, save/load latency, write amplification, corruption isolation and recovery | P2-D |
+| Persistent entity ownership and storage | DB-03, DB-08, DB-09, DB-10 | registry/index consistency fixtures, save/load latency, write amplification, corruption isolation and recovery | P2-D |
 | Snapshot and compatibility | DB-18, DB-19, DB-20 | coordinator barrier design, failure-injection tests, migration matrix, recovery UX decision | P2-D |
-| Distant simulation and event durability | DB-12, DB-13, DB-14 | parity/catch-up fixtures, overdue-event bounds, crash-point and duplicate-delivery tests | P2-E / P2-F |
+| Distant simulation and event durability | DB-12, DB-13, DB-14 | parity/catch-up fixtures, overdue-event bounds, crash-point and duplicate-delivery tests; DB-14 logical transaction boundary is specified | P2-E / P2-F |
 | Day/night presentation | DB-15 | visual/readability review and renderer measurements, with gameplay clock unchanged | P2-F |
 
 The P3/P4 event payload catalogs remain explicitly out of P2 scope until their domain contracts exist.
@@ -74,8 +66,8 @@ P2-A may exit only when:
 
 1. The architecture and data/event/version contracts have no contradictory ownership or lifecycle rules.
 2. The P1 save/restore integration plan defines an exclusive coordinator, staged candidate restore, commit/rollback behavior, and activation barrier.
-3. Every DB item required before P2-B has a recorded decision and evidence, or is explicitly classified as a non-blocking implementation parameter with an agreed later gate.
-4. The P2 branch has an executable Godot 4.8 validation path and the environment/CI can actually run it; otherwise runtime-dependent gates stay blocked.
+3. Every DB item required before P2-B has a recorded decision and evidence, or is explicitly classified as a non-blocking implementation parameter with an agreed later gate. DB-08 and DB-14 logical contracts are now specified; their implementation/physical-storage acceptance remains open.
+4. A free local Godot 4.8 validation path is available and can actually run; otherwise runtime-dependent gates stay blocked.
 5. All documents and cross-references are read back from GitHub after updates.
 
 ## 6. Current status
