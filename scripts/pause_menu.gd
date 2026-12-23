@@ -106,8 +106,6 @@ func _save_game() -> void:
 
 func _restart() -> void:
 	_set_paused(false)
-	HealthAuthority.reset()
-	SimulationClock.reset_clock()
 	SaveManager.clear_save_data()
 	SessionController.reset_run()
 	get_tree().reload_current_scene()
