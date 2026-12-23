@@ -182,11 +182,15 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		return _failure("INVALID_WORLD_CHUNK_COLLECTIONS")
 	var descriptor_order: Array = []
 	for descriptor_item in descriptor_records:
-		descriptor_order.append(_key_string(descriptor_item.get("chunk_key", {})))
+		if not (descriptor_item is Dictionary) or not _valid_key(descriptor_item.get("chunk_key", {})):
+			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
+		descriptor_order.append(_key_string(descriptor_item["chunk_key"]))
 	var delta_order: Array = []
 	for delta_item in delta_records:
-		delta_order.append(_key_string(delta_item.get("chunk_key", {})))
-	if descriptor_order != descriptor_order.duplicate() or descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
+		if not (delta_item is Dictionary) or not _valid_key(delta_item.get("chunk_key", {})):
+			return _failure("INVALID_STORED_CHUNK_DELTA")
+		delta_order.append(_key_string(delta_item["chunk_key"]))
+	if descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
 		return _failure("NONCANONICAL_WORLD_CHUNK_ORDER")
 	var store := P2WorldPersistence.new(stored_world_id, macro_model)
 	for descriptor in descriptor_records:
