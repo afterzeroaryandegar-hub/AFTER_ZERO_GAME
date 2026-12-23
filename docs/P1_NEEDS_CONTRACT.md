@@ -133,3 +133,12 @@ P1-B must preserve the player-facing health/hunger/thirst compatibility expected
 - General medicine treats general illness only; zombie anti-infection medicine remains separate and cannot substitute for it.
 - Exact recovery rates, medicine-use/dose parameters, effect timing and Health damage magnitudes remain OPEN for separate implementation/balance decisions. Do not invent values.
 - Design approved only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
+
+## DEC-081 — General illness recovery and medicine persistence (approved, 2026-12-23)
+
+- Natural recovery proceeds only after contaminated-water exposure stops, supported by clean water and rest. Each illness stage has its own defined recovery duration; the actual durations remain OPEN and must not be guessed.
+- General medicine doubles the recovery rate; it is not an instant cure.
+- Renewed contaminated-water exposure pauses recovery and worsens the same unresolved case; it does not create a parallel case.
+- Active medicine effect/duration must not be wasted during renewed contamination; preserve/pause the active treatment effect until contaminated exposure stops, then allow recovery to continue.
+- This remains general-illness treatment and does not cross-treat zombie infection.
+- Exact stage recovery durations, medicine-use/timing parameters and Health damage magnitudes remain OPEN. DEC-081 is design approval only; implementation, automated tests, balance validation and Godot runtime verification NOT RUN.
