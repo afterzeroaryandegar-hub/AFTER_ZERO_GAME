@@ -10,7 +10,7 @@ import math
 from typing import Any
 
 from p2_chunk_benchmark import chunk_key, split_segment_geometry
-from p2_macro_world import MacroGenerationError, canonical_json, stable_id, validate_model
+from p2_macro_world import (MacroGenerationError, canonical_json, restore_macro_snapshot, serialize_macro_snapshot, stable_id, validate_model)
 
 
 class ChunkValidationError(ValueError):
@@ -315,6 +315,137 @@ def move_entity_transaction(
         "records": candidate,
         "spatial_index": build_entity_spatial_index(candidate, world_id, width, depth),
     }
+
+
+class WorldPersistenceStore:
+    """In-memory reference store; physical disk layout remains a separate DB-09 decision."""
+
+    def __init__(self, world_id: str, macro_model: Any):
+        validate_model(macro_model)
+        if not world_id or macro_model.world_id != world_id:
+            raise ChunkValidationError("WORLD_IDENTITY_MISMATCH")
+        self.world_id = world_id
+        self.macro_model = macro_model
+        self.descriptors: dict[str, dict[str, Any]] = {}
+        self.deltas: dict[str, dict[str, Any]] = {}
+        self.entity_registry: dict[str, dict[str, Any]] = {}
+        self.entity_spatial_index: dict[str, list[dict[str, Any]]] = {}
+        self.loaded_chunks: set[str] = set()
+        self.snapshot_revision = 0
+
+    @staticmethod
+    def _identity(key: ChunkKey) -> str:
+        return f"{key.x},{key.z}"
+
+    def load_chunk(self, key: ChunkKey, width: float, depth: float) -> dict[str, Any]:
+        identity = self._identity(key)
+        descriptor = self.descriptors.get(identity)
+        if descriptor is None:
+            descriptor = generate_chunk_descriptor(self.macro_model, key, width, depth)
+            self.descriptors[identity] = descriptor
+        else:
+            validate_chunk_descriptor(descriptor)
+        delta = self.deltas.get(identity)
+        if delta is None:
+            delta = empty_chunk_delta(key)
+            self.deltas[identity] = delta
+        effective = apply_chunk_delta(descriptor, delta)
+        self.loaded_chunks.add(identity)
+        return effective
+
+    def commit_delta(self, key: ChunkKey, candidate: dict[str, Any], expected_revision: int) -> dict[str, Any]:
+        identity = self._identity(key)
+        if identity not in self.descriptors:
+            raise ChunkValidationError("CHUNK_DESCRIPTOR_NOT_REGISTERED")
+        current = self.deltas.get(identity, empty_chunk_delta(key))
+        committed = commit_chunk_delta(current, candidate, expected_revision)
+        self.deltas[identity] = committed
+        self.snapshot_revision += 1
+        return deepcopy(committed)
+
+    def unload_chunk(self, key: ChunkKey) -> bool:
+        identity = self._identity(key)
+        if identity not in self.loaded_chunks:
+            return False
+        self.loaded_chunks.remove(identity)
+        return True
+
+    def move_entity(
+        self, entity_id: str, expected_revision: int, new_position: list[float],
+        width: float, depth: float
+    ) -> None:
+        result = move_entity_transaction(
+            self.entity_registry, self.world_id, entity_id, expected_revision,
+            new_position, width, depth,
+        )
+        self.entity_registry = result["records"]
+        self.entity_spatial_index = result["spatial_index"]
+        self.snapshot_revision += 1
+
+    def register_entity(self, record: dict[str, Any], width: float, depth: float) -> None:
+        entity_id = str(record.get("entity_id", ""))
+        if not entity_id or entity_id in self.entity_registry:
+            raise ChunkValidationError("DUPLICATE_ENTITY_ID", (entity_id,))
+        candidate = deepcopy(self.entity_registry)
+        candidate[entity_id] = deepcopy(record)
+        index = build_entity_spatial_index(candidate, self.world_id, width, depth)
+        self.entity_registry = candidate
+        self.entity_spatial_index = index
+        self.snapshot_revision += 1
+
+    def snapshot(self) -> bytes:
+        macro_bytes = serialize_macro_snapshot(self.macro_model)
+        base = {
+            "world_id": self.world_id,
+            "macro_model_hash": self.macro_model.canonical_model_hash,
+            "macro_snapshot": macro_bytes.decode("utf-8"),
+            "snapshot_revision": self.snapshot_revision,
+            "chunk_descriptors": [self.descriptors[key] for key in sorted(self.descriptors)],
+            "chunk_deltas": [self.deltas[key] for key in sorted(self.deltas)],
+            "entity_registry": {key: self.entity_registry[key] for key in sorted(self.entity_registry)},
+        }
+        envelope = {**base, "integrity_hash": _digest(base)}
+        return canonical_json(envelope)
+
+    @classmethod
+    def restore_snapshot(cls, raw: bytes) -> "WorldPersistenceStore":
+        try:
+            envelope = __import__("json").loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_ENCODING") from exc
+        if not isinstance(envelope, dict) or canonical_json(envelope) != raw:
+            raise ChunkValidationError("NONCANONICAL_WORLD_SNAPSHOT")
+        base = deepcopy(envelope)
+        digest = base.pop("integrity_hash", None)
+        if not isinstance(digest, str) or _digest(base) != digest:
+            raise ChunkValidationError("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
+        macro_model = restore_macro_snapshot(str(envelope["macro_snapshot"]).encode("utf-8"))
+        if str(envelope["world_id"]) != macro_model.world_id or str(envelope["macro_model_hash"]) != macro_model.canonical_model_hash:
+            raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
+        if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
+            raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
+        store = cls(str(envelope["world_id"]), macro_model)
+        for descriptor in envelope.get("chunk_descriptors", []):
+            validate_chunk_descriptor(descriptor)
+            key = descriptor["chunk_key"]
+            identity = f"{key['x']},{key['z']}"
+            if identity in store.descriptors or descriptor["macro_model_hash"] != macro_model.canonical_model_hash:
+                raise ChunkValidationError("DUPLICATE_OR_INCOMPATIBLE_CHUNK_DESCRIPTOR", (identity,))
+            store.descriptors[identity] = deepcopy(descriptor)
+        for delta in envelope.get("chunk_deltas", []):
+            validate_chunk_delta(delta)
+            key = delta["chunk_key"]
+            identity = f"{key['x']},{key['z']}"
+            if identity in store.deltas or identity not in store.descriptors:
+                raise ChunkValidationError("ORPHAN_OR_DUPLICATE_CHUNK_DELTA", (identity,))
+            store.deltas[identity] = deepcopy(delta)
+        records = envelope.get("entity_registry", {})
+        if not isinstance(records, dict):
+            raise ChunkValidationError("INVALID_ENTITY_REGISTRY")
+        store.entity_registry = deepcopy(records)
+        store.entity_spatial_index = build_entity_spatial_index(store.entity_registry, store.world_id, 1.0, 1.0) if store.entity_registry else {}
+        store.snapshot_revision = envelope["snapshot_revision"]
+        return store
 
 
 class ChunkLifecycleCoordinator:
