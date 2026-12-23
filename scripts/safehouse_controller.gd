@@ -51,3 +51,34 @@ func restore_progress(value: int) -> void:
 func _refresh_progress_visual() -> void:
 	if is_instance_valid(upgrade_visual):
 		upgrade_visual.visible = progress_level > 0
+
+
+func start_rest(player: Node3D) -> bool:
+	if not is_instance_valid(player) or not SurvivalState.start_rest():
+		return false
+	player.set("interaction_message", "REST STARTED  •  TWO IN-GAME HOURS")
+	return true
+
+
+func start_sleep(player: Node3D) -> bool:
+	if not is_instance_valid(player) or not SurvivalState.start_sleep(true):
+		return false
+	player.set("interaction_message", "SAFE SLEEP STARTED  •  EIGHT IN-GAME HOURS")
+	return true
+
+
+func start_medical_treatment(player: Node3D) -> int:
+	if not is_instance_valid(player):
+		return 0
+	var started: int = TreatmentSystem.start_all_eligible_injury_treatments(true)
+	if TreatmentSystem.start_doctor_infection_treatment(true):
+		started += 1
+	if TreatmentSystem.begin_general_illness_recovery(InventoryManager.get_count(&"water") > 0, SurvivalState.is_resting):
+		started += 1
+	if started > 0:
+		player.set("interaction_message", "MEDICAL CARE STARTED  •  %d NEW TREATMENTS" % started)
+	elif TreatmentSystem.get_active_treatment_count() > 0:
+		player.set("interaction_message", "MEDICAL CARE ALREADY IN PROGRESS")
+	else:
+		player.set("interaction_message", "NO ELIGIBLE TREATMENT  •  DOCTOR OR REST MAY BE REQUIRED")
+	return started
