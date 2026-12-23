@@ -132,6 +132,43 @@ def split_segment(a: tuple[float,float], b: tuple[float,float], width: float, de
     return pieces
 
 
+
+def split_segment_geometry(road_id: str, segment_index: int,
+                           a: tuple[float,float], b: tuple[float,float],
+                           width: float, depth: float) -> list[dict]:
+    """Clip one source segment into deterministic chunk-owned pieces.
+
+    Each positive-length interval has exactly one owner (the chunk containing
+    its midpoint). Boundary endpoints are shared geometrically, while seam
+    connector IDs are stable from source identity and integer grid-line keys.
+    """
+    intervals = split_segment(a, b, width, depth)
+    ax, az = a; bx, bz = b
+    dx, dz = bx-ax, bz-az
+    result = []
+    for index, (cx, cz, t0, t1) in enumerate(intervals):
+        start = (ax + dx*t0, az + dz*t0)
+        end = (ax + dx*t1, az + dz*t1)
+        def seam_ids(point):
+            x, z = point
+            ids = []
+            gx = round(x / width)
+            gz = round(z / depth)
+            if abs(x - gx*width) <= 1e-9:
+                ids.append(f"{road_id}:{segment_index}:seam:x:{gx}:{z:.9f}")
+            if abs(z - gz*depth) <= 1e-9:
+                ids.append(f"{road_id}:{segment_index}:seam:z:{gz}:{x:.9f}")
+            return tuple(sorted(ids))
+        result.append({
+            "road_id": road_id, "segment_index": segment_index,
+            "piece_index": index, "chunk": (cx, cz),
+            "t0": t0, "t1": t1, "start": start, "end": end,
+            "start_connectors": seam_ids(start),
+            "end_connectors": seam_ids(end),
+        })
+    return result
+
+
 def _segments_intersect(a, b, c, d) -> bool:
     def cross(p, q, r):
         return (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
