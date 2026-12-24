@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Generic Transaction Implementation Contract
 
-**Status:** DRAFT — Option A placement approved; record-deletion policy awaiting product-owner decision  
+**Status:** APPROVED FOR P2 IMPLEMENTATION — Option A placement and versioned-tombstone deletion policy approved by product owner on 2026-12-24  
 **Date:** 2026-12-24  
 **Target branch:** `work/p2-b-catalog-integration`  
 **Authority:** User approval of Option A on 2026-12-24; DEC-065; DEC-095; current P2 source contracts  
@@ -63,7 +63,7 @@ The generic stored record contains:
 
 P2 owns record identity, revision CAS, canonical ordering, snapshot inclusion and transaction mechanics. It does not interpret group membership or other domain semantics.
 
-Create requires absence of the stable identity and starts at revision 1. Update requires an exact expected revision and advances by one. Delete behavior is intentionally left to the product-owner choice in Section 8; implementation must not begin optional-record deletion until that choice is approved.
+Create requires absence of the stable identity and starts at revision 1. Update requires an exact expected revision and advances by one. Delete uses the approved versioned-tombstone policy: retain the stable identity, set `is_deleted: true`, and increment the record revision exactly once. Tombstones remain in snapshots/manifests and cannot be updated or recreated under the same ID. Repeated deletion with the original expected revision is a stale-revision failure; exact transaction replay is handled by transaction idempotency.
 
 ### 3.3 Transaction request
 
@@ -134,7 +134,9 @@ The storage location/retention strategy for transaction receipts must be minimal
 ### Optional records
 - create and update with revision CAS;
 - duplicate create, unknown update and stale update fail closed;
-- chosen deletion semantics have tests for deletion, stale replay, snapshot/restore and ID reuse.
+- delete produces a versioned tombstone and increments revision exactly once;
+- tombstones survive snapshot/restore and remain reserved against ID reuse;
+- stale delete/update and attempted recreation of a tombstoned ID fail closed.
 
 ### Composite atomicity
 - success spanning entity, optional record, aggregate and event queue;
@@ -153,23 +155,18 @@ The storage location/retention strategy for transaction receipts must be minimal
 
 Authored fixtures are not passing tests. Every executed result must record exact commit SHA, command, tool version and raw outcome. If the required Godot 4.8 environment is unavailable, the gate remains NOT RUN / NOT VERIFIED.
 
-## 8. Product-owner decision required before optional-record deletion code
+## 8. Approved optional-record deletion policy — versioned tombstone
 
-Two valid policies remain:
+The product owner explicitly approved **B — versioned tombstone** on 2026-12-24.
 
-**A — Hard delete with revision-guarded absence**
-- Delete removes the record from `optional_records` after exact expected-revision validation.
-- Subsequent updates fail as not-found; recreation is a new create at revision 1.
-- Smallest storage and snapshot footprint.
-- A stale replay cannot update a missing record, but a later create using the same stable ID can reuse it.
+- Delete validates the exact expected record revision, preserves the record's world/domain/stable identity and type/schema metadata, sets `is_deleted: true`, and increments `revision` exactly once.
+- The tombstone remains in `optional_records`, canonical snapshots and record manifests. It is not physically removed by this implementation.
+- Update against a tombstone fails with a stable `OPTIONAL_RECORD_DELETED` error. Create using the same stable identity fails with `OPTIONAL_RECORD_ID_RESERVED`; a tombstoned identity is never silently reused.
+- A second delete using an old revision fails with `OPTIONAL_RECORD_REVISION_CONFLICT`. A transaction replay with the same transaction ID and identical canonical request returns its original receipt without another revision increment.
+- Tombstone state must round-trip through snapshot/restore without a snapshot schema bump; if current validation or manifest behavior requires a schema bump, stop and request separate approval.
+- Tombstone compaction/retention is explicitly deferred. No compaction, purge, or identity-reuse mechanism may be introduced in this implementation.
 
-**B — Versioned tombstone (recommended)**
-- Delete changes the record to a tombstone with an incremented revision; identity remains reserved.
-- Repeated delete/replay is deterministic and stale creates cannot silently resurrect the same stable ID.
-- Snapshot and restore preserve deletion state.
-- Costs additional persisted records and requires a later explicit compaction/retention policy; compaction is not part of this implementation.
-
-Recommendation: **B — versioned tombstone**, because stable group/domain IDs and event redelivery make prevention of stale resurrection more valuable than the small snapshot-space saving. This is a recommendation, not an approved decision.
+Rationale: stable group/domain IDs and event redelivery make prevention of stale resurrection more valuable than the small snapshot-space saving.
 
 ## 9. Explicitly deferred decisions
 
@@ -178,7 +175,7 @@ SaveManager v7 unmatched-zombie migration remains unresolved between fail-closed
 ## 10. Review gates
 
 Before code:
-- product owner confirms Section 8 deletion policy;
+- product owner has approved the Section 8 versioned-tombstone deletion policy;
 - implementation signatures and error-code names are checked against the current source;
 - no schema bump or gameplay scope is introduced.
 
