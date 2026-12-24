@@ -73,7 +73,7 @@ P2-A may exit only when:
 ## 6. Current status
 
 - P2-A: **IN PROGRESS**.
-- P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog/startup and navigation acceptance gates remain open; an explicit-input, unparented chunk scene materializer now exists.
+- P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog asset, main.tscn bootstrap and navigation acceptance gates remain open; a reusable authored-catalog startup API and explicit-input, unparented chunk scene materializer now exist.
 - P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
 - P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks and a bounded event-driven dispatcher exist; no P3/P4 domain handlers, continuous catch-up formulas or active/distant parity proof exist.
 - P2-C, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
