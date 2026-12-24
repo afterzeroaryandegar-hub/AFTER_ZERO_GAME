@@ -3,7 +3,7 @@ import unittest
 
 from p2_district_local_street_generator import _polygon_inside_polygon as _local_polygon_inside_polygon
 from p2_district_site_generator import (
-    _point_in_polygon_closed, _polygon_inside_polygon, generate_candidate_sites, validate_generation,
+    _point_in_polygon_closed, _polygon_inside_polygon, _valid_polygon, generate_candidate_sites, validate_generation,
 )
 from p2_macro_world import MacroGenerationError, generate_macro_world, sample_authored_catalog
 
@@ -121,6 +121,14 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
         bad_options[0]["content_options"].append(dict(bad_options[0]["content_options"][0]))
         with self.assertRaises(MacroGenerationError):
             generate_candidate_sites(self.model, self.catalog, bad_options, 2.0, 1.0, 1.0, 1000)
+
+    def test_polygon_validator_rejects_non_adjacent_vertex_touch_and_adjacent_backtracking(self):
+        self_touching = [[0.0, 0.0], [4.0, 0.0], [2.0, 2.0],
+                         [4.0, 4.0], [0.0, 4.0], [2.0, 2.0]]
+        adjacent_backtracking = [[0.0, 0.0], [4.0, 0.0], [2.0, 0.0],
+                                 [4.0, 4.0], [0.0, 4.0]]
+        self.assertFalse(_valid_polygon(self_touching))
+        self.assertFalse(_valid_polygon(adjacent_backtracking))
 
     def test_explicit_site_budget_is_enforced(self):
         with self.assertRaises(MacroGenerationError):
