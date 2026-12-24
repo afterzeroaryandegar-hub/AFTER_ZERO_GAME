@@ -32,9 +32,13 @@
 
 ## 4. Development gate
 
-**No game implementation, production code, engine project scaffold, or production assets may begin until management stages 0–8 are completed, their exit criteria are documented, and the user approves the resulting production plan.**
+**Default rule:** Game implementation, production code, engine project scaffolding, and production assets require a reviewed production plan and the user's approval.
 
-Documentation and planning artifacts required to complete the management stages are permitted; they are not game implementation.
+**Explicit authorization exception (DEC-065, confirmed 2026-12-22):** The user authorized controlled production to begin from the then-current project state before management stages 4–8 are complete. This authorization supersedes the earlier blanket prohibition above. Stages 4–8 remain required management work and must continue in parallel where useful; their incomplete status is not, by itself, a blocker to work already within the approved product scope and explicit technical decisions.
+
+This exception does not approve unresolved technical or product decisions, expand scope, authorize unapproved P3 gameplay implementation, or waive review, validation, traceability, and acceptance gates. Unresolved choices remain Open/Provisional until supported by evidence or explicit user approval. No test, runtime result, or delivery may be claimed without actual verification.
+
+Documentation and planning artifacts required to complete the management stages remain permitted.
 
 ## 5. Ordered management stages
 
@@ -88,9 +92,9 @@ Legacy references:
 | 1 — Product definition and scope | **Completed** | `docs/PRODUCT_SCOPE.md` approved by the user; MVP boundary recorded as DEC-060; remaining product questions explicitly deferred with rationale |
 | 2 — Full current-state audit | **Completed** | `docs/CURRENT_STATE_AUDIT.md` reviewed and read-back verified; current/historical trees and PRs inventoried; code/assets statically assessed; runtime checks explicitly Not Run |
 | 3 — Technical architecture and technology plan | **Design Completed** | Godot 4.8 and Compatibility validation baseline selected; MVP architecture, persistence, toolchain, profiles, targets and mitigations recorded in `docs/TECHNICAL_ARCHITECTURE_PLAN.md` and `docs/STAGE_3_EXIT_REVIEW.md`. Runtime/benchmark evidence is isolated as the remaining Godot validation gate |
-| 4–8 | Not Started | Blocked by the ordered stage gates |
+| 4–8 | Not Started | Continue in parallel as useful; incomplete stages are not a blanket production blocker under DEC-065 |
 
-Game implementation remains unauthorized until stages 0–8 are completed and the user approves the production plan.
+Production is authorized within the limits of DEC-065 and the approved scope/decisions. Stages 4–8 remain incomplete management work and continue in parallel; unresolved decisions and their specific acceptance gates remain binding.
 
 
 ### Fixed hardware baseline update — 2026-12-22
