@@ -130,7 +130,7 @@ Completed:
 5. GDScript acceptance fixtures authored for success, replay, conflict, snapshot restore and staged participant aborts. Source and test files are committed and being read-back verified.
 
 Remaining:
-1. Review the final diff and run the queued Python pre-Godot CI workflow against its exact commit.
+1. Review the final diff and recover the Python pre-Godot CI path: runs #32/#35/#36 ended in job failure with no steps/logs exposed, so no Python test execution or result can be inferred.
 2. Run Godot 4.8 parser/import and the GDScript SceneTree fixtures on an environment with the exact branch checkout; keep runtime gates NOT RUN until then.
 3. Resolve any static/runtime findings without changing snapshot v5 or manifest v2. If a schema bump proves unavoidable, stop for separate product-owner approval.
 4. Keep SaveManager v7 migration policy separate and unresolved; no migration code in this work package.
