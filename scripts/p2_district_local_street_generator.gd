@@ -21,6 +21,13 @@ static func generate(
 		return str(a.get("edge_id", "")) < str(b.get("edge_id", ""))
 	)
 	var regions: Array = district_regions.duplicate(true)
+	for region_value in regions:
+		if not (region_value is Dictionary):
+			return _failure("INVALID_LOCAL_STREET_REGION")
+		var district_id_value: Variant = region_value.get("district_id", null)
+		var polygon_value: Variant = region_value.get("polygon", null)
+		if typeof(district_id_value) != TYPE_STRING or String(district_id_value).is_empty() or not (polygon_value is Array) or polygon_value.size() < 3 or not _valid_polygon(polygon_value):
+			return _failure("INVALID_LOCAL_STREET_REGION")
 	regions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("district_id", "")) < str(b.get("district_id", ""))
 	)
@@ -135,6 +142,7 @@ static func validate_generation(generation: Dictionary, macro_model: Dictionary,
 static func _valid_polygon(polygon: Array) -> bool:
 	if polygon.size() < 3:
 		return false
+	var points: Array[Vector2] = []
 	var area: float = 0.0
 	for index in range(polygon.size()):
 		var point: Variant = polygon[index]
@@ -144,8 +152,31 @@ static func _valid_polygon(polygon: Array) -> bool:
 		for coordinate in point:
 			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 				return false
-		area += float(point[0]) * float(next[1]) - float(next[0]) * float(point[1])
-	return absf(area) > EPSILON
+		var current := Vector2(float(point[0]), float(point[1]))
+		var following := Vector2(float(next[0]), float(next[1]))
+		if current.distance_to(following) <= EPSILON:
+			return false
+		points.append(current)
+		area += current.x * following.y - following.x * current.y
+	if absf(area) <= EPSILON:
+		return false
+	for left_index in range(points.size()):
+		var left_next: int = (left_index + 1) % points.size()
+		for right_index in range(left_index + 1, points.size()):
+			var right_next: int = (right_index + 1) % points.size()
+			if left_next == right_index or right_next == left_index:
+				continue
+			if _segments_intersect(points[left_index], points[left_next], points[right_index], points[right_next]):
+				return false
+	return true
+
+
+static func _segments_intersect(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
+	var ab_c: float = (b - a).cross(c - a)
+	var ab_d: float = (b - a).cross(d - a)
+	var cd_a: float = (d - c).cross(a - c)
+	var cd_b: float = (d - c).cross(b - c)
+	return ((ab_c > EPSILON and ab_d < -EPSILON) or (ab_c < -EPSILON and ab_d > EPSILON)) and ((cd_a > EPSILON and cd_b < -EPSILON) or (cd_a < -EPSILON and cd_b > EPSILON))
 
 
 static func _polygon_inside_polygon(inner_polygon: Array, outer_polygon: Array) -> bool:
