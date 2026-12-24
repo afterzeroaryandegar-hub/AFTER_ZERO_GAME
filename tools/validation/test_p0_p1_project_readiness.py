@@ -683,6 +683,38 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertLess(acknowledgement, queue_publish)
 
 
+    def test_smoke_harness_preserves_all_save_artifacts_safely(self):
+        source = read("tests/smoke_test.gd")
+        preserve = function_body(source, "_preserve_existing_save_files")
+        restore = function_body(source, "_restore_existing_save_files")
+        for name in (
+            "original_save_existed",
+            "original_temp_existed",
+            "original_backup_existed",
+            "original_save_moved",
+            "original_temp_moved",
+            "original_backup_moved",
+        ):
+            self.assertIn(name, source)
+        self.assertIn('const TEMP_PATH: String = "user://after_zero_save.tmp"', source)
+        self.assertIn("original_temp_moved = DirAccess.rename_absolute(", preserve)
+        self.assertIn('temp_path + ".test-preserved"', preserve)
+        self.assertIn("if not original_temp_moved:", preserve)
+        self.assertIn(
+            "and (not original_save_existed or original_save_moved)",
+            restore,
+        )
+        self.assertIn(
+            "and (not original_temp_existed or original_temp_moved)",
+            restore,
+        )
+        self.assertIn(
+            "and (not original_backup_existed or original_backup_moved)",
+            restore,
+        )
+        self.assertIn('temp_path + ".test-preserved"', restore)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
