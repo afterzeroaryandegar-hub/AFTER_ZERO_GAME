@@ -1,0 +1,321 @@
+{
+  "catalog_version": "p2_authored_city_sample_v2",
+  "canonical_catalog_hash": "b1a32069f6fdacb952334be87f0d63de672c4eb078403e56c348e755cffc00a8",
+  "layout_profile": "initial_six_district_connected_city",
+  "coordinate_frame_id": "world_xz_origin_v1",
+  "unit_note": "Initial authored sample uses 1 world unit = 1 scene meter. Core anchors retain the DB-04 120-unit spacing baseline; secondary districts attach by deterministic nearest-anchor connectors. This is a bounded sample topology, not final city footprint or density.",
+  "anchors": [
+    {
+      "anchor_id": "anchor_commercial_east",
+      "district_id": "district_commercial",
+      "family": "commercial",
+      "x": 120,
+      "z": 0,
+      "side": "east",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_expansion_south",
+      "district_id": "expansion_south",
+      "family": "expansion",
+      "x": 0,
+      "z": -240,
+      "side": "south",
+      "required_road_access": false
+    },
+    {
+      "anchor_id": "anchor_industrial_north",
+      "district_id": "district_industrial",
+      "family": "industrial",
+      "x": 0,
+      "z": 120,
+      "side": "north",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_medical_southwest",
+      "district_id": "district_medical",
+      "family": "medical",
+      "x": -120,
+      "z": -120,
+      "side": "southwest",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_military_southeast",
+      "district_id": "district_military",
+      "family": "military",
+      "x": 120,
+      "z": -120,
+      "side": "southeast",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_outskirts_far_north",
+      "district_id": "district_outskirts",
+      "family": "outskirts",
+      "x": 0,
+      "z": 240,
+      "side": "far_north",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_residential_west",
+      "district_id": "district_residential",
+      "family": "residential",
+      "x": -120,
+      "z": 0,
+      "side": "west",
+      "required_road_access": true
+    }
+  ],
+  "constraints": [
+    {
+      "constraint_id": "route_commercial_industrial_alternate",
+      "start_anchor_id": "anchor_commercial_east",
+      "end_anchor_id": "anchor_industrial_north",
+      "hard": false,
+      "allowed": false,
+      "priority": 1
+    },
+    {
+      "constraint_id": "route_residential_commercial",
+      "start_anchor_id": "anchor_residential_west",
+      "end_anchor_id": "anchor_commercial_east",
+      "hard": true,
+      "allowed": true,
+      "priority": 0
+    },
+    {
+      "constraint_id": "route_residential_industrial",
+      "start_anchor_id": "anchor_residential_west",
+      "end_anchor_id": "anchor_industrial_north",
+      "hard": true,
+      "allowed": true,
+      "priority": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "landmark_id": "landmark_commercial_market",
+      "district_id": "district_commercial",
+      "archetype_id": "placeholder.commercial.v1",
+      "x": 120,
+      "z": 0
+    },
+    {
+      "landmark_id": "landmark_industrial_depot",
+      "district_id": "district_industrial",
+      "archetype_id": "placeholder.industrial.v1",
+      "x": 0,
+      "z": 120
+    },
+    {
+      "landmark_id": "landmark_medical_clinic",
+      "district_id": "district_medical",
+      "archetype_id": "placeholder.medical.v1",
+      "x": -120,
+      "z": -120
+    },
+    {
+      "landmark_id": "landmark_military_checkpoint",
+      "district_id": "district_military",
+      "archetype_id": "placeholder.military.v1",
+      "x": 120,
+      "z": -120
+    },
+    {
+      "landmark_id": "landmark_outskirts_hamlet",
+      "district_id": "district_outskirts",
+      "archetype_id": "placeholder.outskirts.v1",
+      "x": 0,
+      "z": 240
+    },
+    {
+      "landmark_id": "landmark_residential_civic",
+      "district_id": "district_residential",
+      "archetype_id": "placeholder.residential.v1",
+      "x": -120,
+      "z": 0
+    }
+  ],
+  "district_region_catalog": {
+    "catalog_version": "district_regions_v1",
+    "content_catalog_version": "placeholder_content_v1",
+    "frontage_spacing": 12,
+    "road_half_width": 2.5,
+    "setback": 2,
+    "max_candidate_sites": 512,
+    "regions": [
+      {
+        "district_id": "district_commercial",
+        "family": "commercial",
+        "polygon": [
+          [
+            64,
+            -56
+          ],
+          [
+            176,
+            -56
+          ],
+          [
+            176,
+            56
+          ],
+          [
+            64,
+            56
+          ]
+        ],
+        "content_options": [
+          {
+            "id": "placeholder.commercial.v1",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "district_id": "district_industrial",
+        "family": "industrial",
+        "polygon": [
+          [
+            -56,
+            64
+          ],
+          [
+            56,
+            64
+          ],
+          [
+            56,
+            176
+          ],
+          [
+            -56,
+            176
+          ]
+        ],
+        "content_options": [
+          {
+            "id": "placeholder.industrial.v1",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "district_id": "district_medical",
+        "family": "medical",
+        "polygon": [
+          [
+            -176,
+            -176
+          ],
+          [
+            -64,
+            -176
+          ],
+          [
+            -64,
+            -64
+          ],
+          [
+            -176,
+            -64
+          ]
+        ],
+        "content_options": [
+          {
+            "id": "placeholder.medical.v1",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "district_id": "district_military",
+        "family": "military",
+        "polygon": [
+          [
+            64,
+            -176
+          ],
+          [
+            176,
+            -176
+          ],
+          [
+            176,
+            -64
+          ],
+          [
+            64,
+            -64
+          ]
+        ],
+        "content_options": [
+          {
+            "id": "placeholder.military.v1",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "district_id": "district_outskirts",
+        "family": "outskirts",
+        "polygon": [
+          [
+            -56,
+            184
+          ],
+          [
+            56,
+            184
+          ],
+          [
+            56,
+            296
+          ],
+          [
+            -56,
+            296
+          ]
+        ],
+        "content_options": [
+          {
+            "id": "placeholder.outskirts.v1",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "district_id": "district_residential",
+        "family": "residential",
+        "polygon": [
+          [
+            -176,
+            -56
+          ],
+          [
+            -64,
+            -56
+          ],
+          [
+            -64,
+            56
+          ],
+          [
+            -176,
+            56
+          ]
+        ],
+        "content_options": [
+          {
+            "id": "placeholder.residential.v1",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "canonical_catalog_hash": "7e7f54d7895ede5fab61b64b7ba96fe6bd5e8178040f6c2be18441f7cfde4698"
+  }
+}
