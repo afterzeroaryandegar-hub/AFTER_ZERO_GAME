@@ -1,14 +1,14 @@
 # AFTER ZERO — P2 Interface and Validation Matrix
 
-**Status:** P2-A — architecture companion proposal; not implemented  
+**Status:** Historical interface and test matrix; its 2026-12-23 source-status snapshot is superseded  
 **Date:** 2026-12-23  
 **Authority:** `docs/P2_CITY_WORLD_CONTRACT.md`, `docs/P2_ARCHITECTURE_DESIGN.md`, `docs/P2_WORLD_DATA_CONTRACT.md`, `docs/P1_STATE_CLOCK_CONTRACT.md`, and the approved product scope.
 
-This matrix makes subsystem boundaries testable. It distinguishes current source capabilities from target contracts. A listed test is a required future automated gate; it is not claimed to have run.
+This matrix preserves the original subsystem boundaries and required test conditions. The source-status column and the status statement in Section 5 reflect the 2026-12-23 baseline only; they are not current implementation claims. For current source disposition, use `docs/P2_A_EXIT_REVIEW.md` (2026-12-24 authoritative reconciliation) and `docs/P2_B_AUTHORED_MACRO_CATALOG_GATE.md`. Listed Godot/runtime fixtures remain unaccepted until actually executed.
 
 ## 1. Cross-system interface matrix
 
-| Interface | Producer / authority | Consumer | Contract payload / operation | Failure and consistency rule | Current source status |
+| Interface | Producer / authority | Consumer | Contract payload / operation | Failure and consistency rule | Source status at 2026-12-23 baseline |
 |---|---|---|---|---|---|
 | World identity | WorldSession | Macro generator, chunk generator, persistence | world_id, seed, generator_version, content_catalog_version, world_schema_version | Reject missing/unsupported identity; never silently regenerate incompatible content | Not present |
 | Macro model | WorldMacroGenerator | ChunkGenerator, district queries, navigation | Immutable district/road/landmark graph + deterministic hash | Validate connectivity, stable IDs and hash before chunks may consume it | Not present |
@@ -114,7 +114,7 @@ P2-A may close only after all of the following are true:
 7. Remaining product/scale decisions are separated from technical choices that can be benchmarked later.
 8. No runtime, parser, export or performance pass is claimed until executed under Godot 4.8.
 
-**Current status:** P2-A remains IN PROGRESS. This matrix is a proposal and test plan; none of its future P2 fixtures have been executed.
+**Historical status at publication (2026-12-23):** P2-A was IN PROGRESS. This statement is superseded by the 2026-12-24 source reconciliation in `docs/P2_A_EXIT_REVIEW.md`; runtime acceptance remains a separate pending gate.
 
 
 ## 6. Versioned world event envelope
