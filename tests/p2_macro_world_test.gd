@@ -74,6 +74,12 @@ func _run() -> void:
 
 	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	_check(bool(first.get("ok", true)) and first.has("canonical_model_hash"), "Fixture catalog generates a validated macro model")
+	var persistence := P2WorldPersistence.new(str(first.get("world_id", "")), first)
+	var persisted_snapshot: String = persistence.snapshot()
+	var restored_persistence: Dictionary = P2WorldPersistence.restore_snapshot(
+		persisted_snapshot, str(first.get("world_id", "")), str(first.get("canonical_model_hash", ""))
+	)
+	_check(not persisted_snapshot.is_empty() and restored_persistence.get("ok", false), "Current-schema world snapshot restores against the exact canonical macro-model hash")
 
 	var production_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v1.json", FileAccess.READ)
 	_check(production_catalog_file != null, "P2-B authored connected-city catalog asset is present")
