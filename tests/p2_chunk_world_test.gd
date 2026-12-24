@@ -333,6 +333,8 @@ func _run() -> void:
 	var session_landmark := {"landmark_id": "session_landmark", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
 	var landmark_session_model: Dictionary = P2MacroWorld.generate("landmark-session-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(landmark_catalog["catalog_version"]), landmark_catalog["anchors"], landmark_catalog["constraints"], "", [session_landmark])
 	_check(not P2WorldSession.create_from_macro_model(landmark_session_model).get("ok", true), "World session factory refuses landmarks without an explicit content catalog")
+	var bypass_session := P2WorldSession.new(landmark_session_model, P2WorldPersistence.new("landmark-session-world", landmark_session_model))
+	_check(not bypass_session.is_valid(), "World session validity cannot bypass explicit landmark catalog resolution")
 	_check(P2WorldSession.create_from_macro_model(landmark_session_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "World session factory accepts landmarks only after archetype resolution")
 	_check(not WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model).get("ok", true), "World coordinator refuses unresolved landmark archetypes")
 	var resolved_landmark_session: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model, "catalog_v1", ["building.municipal_hall"])
