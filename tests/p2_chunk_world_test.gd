@@ -151,6 +151,11 @@ func _run() -> void:
 	var invalid_macro: Dictionary = macro.duplicate(true)
 	invalid_macro["world_id"] = "tampered-world"
 	_check(not P2WorldSession.create_from_macro_model(invalid_macro).get("ok", true), "World session factory rejects a macro model with a broken canonical identity")
+	var landmark_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+	var session_landmark := {"landmark_id": "session_landmark", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
+	var landmark_session_model: Dictionary = P2MacroWorld.generate("landmark-session-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(landmark_catalog["catalog_version"]), landmark_catalog["anchors"], landmark_catalog["constraints"], "", [session_landmark])
+	_check(not P2WorldSession.create_from_macro_model(landmark_session_model).get("ok", true), "World session factory refuses landmarks without an explicit content catalog")
+	_check(P2WorldSession.create_from_macro_model(landmark_session_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "World session factory accepts landmarks only after archetype resolution")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
