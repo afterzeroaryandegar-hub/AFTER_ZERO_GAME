@@ -42,7 +42,7 @@ func _run() -> void:
 		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
 		str(catalog["catalog_version"]), catalog["anchors"], catalog["constraints"], "", [authored_landmark]
 	)
-	_check(landmark_model.get("ok", false) and P2MacroWorld.validate_content_catalog_references(landmark_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "Landmark archetype resolves against matching content catalog")
+	_check(landmark_model.has("canonical_model_hash") and P2MacroWorld.validate_content_catalog_references(landmark_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "Landmark archetype resolves against matching content catalog")
 	_check(str(P2MacroWorld.validate_content_catalog_references(landmark_model, "wrong_version", ["building.municipal_hall"]).get("error", "")) == "CONTENT_CATALOG_VERSION_MISMATCH", "Content catalog version mismatch fails closed")
 	_check(str(P2MacroWorld.validate_content_catalog_references(landmark_model, "catalog_v1", ["building.market"]).get("error", "")) == "UNKNOWN_LANDMARK_ARCHETYPE", "Unknown landmark archetype fails closed")
 
