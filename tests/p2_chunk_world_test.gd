@@ -386,6 +386,53 @@ func _run() -> void:
 	_check(stale_adapter_pass.get("errors", []).size() == 1 and stale_adapter_pass["errors"][0].get("error_code", "") == "INVALID_DOMAIN_ADAPTER", "Invalidated adapter is reported before event dispatch")
 	_check(str(distant_store.event_queue.events["distant_event_stale_adapter"]["status"]) == "scheduled" and int(distant_store.event_queue.events["distant_event_stale_adapter"]["attempt_count"]) == 0, "Invalidated adapter does not consume dispatch attempt or strand event in redelivery")
 
+	var parity_active_store := P2WorldPersistence.new("fixture-world", macro)
+	var parity_distant_store := P2WorldPersistence.new("fixture-world", macro)
+	var parity_initial := P2RegionAggregateStore.seal_aggregate({
+		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+		"region_id": "region_parity_fixture", "aggregate_schema_version": 1,
+		"revision": 0, "last_simulation_time_usec": 0, "payload": {"counter": 10}
+	})
+	parity_active_store.commit_region_aggregate(parity_initial, 0)
+	parity_distant_store.commit_region_aggregate(parity_initial, 0)
+	var parity_reducer: Callable = func(payload: Dictionary, delta: int) -> Dictionary:
+		var result: Dictionary = payload.duplicate(true)
+		result["counter"] = int(result.get("counter", 0)) + delta
+		return result
+	var parity_active_candidate := P2RegionAggregateStore.seal_aggregate({
+		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+		"region_id": "region_parity_fixture", "aggregate_schema_version": 1,
+		"revision": 1, "last_simulation_time_usec": 100,
+		"payload": parity_reducer.call(parity_initial["payload"], 3)
+	})
+	parity_active_store.commit_region_aggregate(parity_active_candidate, 0)
+	var parity_event: Dictionary = event_record.duplicate(true)
+	parity_event["event_id"] = "active_distant_parity_event"
+	parity_event["event_type_namespace"] = "p3.zombie_ecology"
+	parity_event["consumer_id"] = "p3.parity.fixture"
+	parity_event["due_at_sim_usec"] = 100
+	parity_event["payload"] = {"delta": 3}
+	parity_distant_store.schedule_event(parity_event)
+	var parity_coordinator := P2DistantSimulationCoordinator.new(parity_distant_store)
+	var parity_handler: Callable = func(event: Dictionary) -> Dictionary:
+		var current: Dictionary = parity_distant_store.get_region_aggregate("p3.zombie_ecology", "region_parity_fixture")
+		var candidate := P2RegionAggregateStore.seal_aggregate({
+			"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+			"region_id": "region_parity_fixture", "aggregate_schema_version": 1,
+			"revision": int(current["revision"]) + 1,
+			"last_simulation_time_usec": int(event["due_at_sim_usec"]),
+			"payload": parity_reducer.call(current["payload"], int(event["payload"]["delta"]))
+		})
+		return {"ok": true, "aggregate": candidate, "expected_revision": int(current["revision"]), "resolution_id": "parity_resolution_1"}
+	parity_coordinator.register_adapter("p3.parity.fixture", parity_handler)
+	var parity_dispatch: Dictionary = parity_coordinator.process_due_events(100, 1)
+	var active_parity_result: Dictionary = parity_active_store.get_region_aggregate("p3.zombie_ecology", "region_parity_fixture")
+	var distant_parity_result: Dictionary = parity_distant_store.get_region_aggregate("p3.zombie_ecology", "region_parity_fixture")
+	_check(parity_dispatch.get("processed", []).has("active_distant_parity_event") and P2MacroWorld._canonical_json(active_parity_result) == P2MacroWorld._canonical_json(distant_parity_result), "P2-E fixture reducer produces identical canonical outcomes in active and distant paths")
+	var parity_snapshot: String = parity_distant_store.snapshot()
+	var parity_restored: Dictionary = P2WorldPersistence.restore_snapshot(parity_snapshot)
+	_check(parity_restored.get("ok", false) and parity_restored["store"].get_region_aggregate("p3.zombie_ecology", "region_parity_fixture").get("payload", {}).get("counter", -1) == 13 and str(parity_restored["store"].event_queue.events["active_distant_parity_event"]["status"]) == "resolved", "P2-E active/distant parity result and receipt survive the atomic v5 snapshot")
+
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
 	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
