@@ -1,7 +1,9 @@
 import copy
 import unittest
 
-from p2_district_site_generator import generate_candidate_sites, validate_generation
+from p2_district_site_generator import (
+    _point_in_polygon_closed, _polygon_inside_polygon, generate_candidate_sites, validate_generation,
+)
 from p2_macro_world import MacroGenerationError, generate_macro_world, sample_authored_catalog
 
 SEED = "00000000000000000000000000000001"
@@ -32,6 +34,17 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
             self.assertLessEqual(x, 20.0)
             self.assertGreaterEqual(z, -20.0)
             self.assertLessEqual(z, 20.0)
+
+    def test_parcel_containment_rejects_concave_notch_crossing_with_all_corners_inside(self):
+        # A U-shaped region: all four parcel corners lie in its arms, but the
+        # parcel's top/bottom edges cross the excluded notch between the arms.
+        concave = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0],
+                   [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
+        crossing = [[1.0, 3.0], [5.0, 3.0], [5.0, 5.0], [1.0, 5.0]]
+        self.assertTrue(all(_point_in_polygon_closed(tuple(point), concave) for point in crossing))
+        self.assertFalse(_polygon_inside_polygon(crossing, concave))
+        contained = [[0.5, 3.0], [1.5, 3.0], [1.5, 5.0], [0.5, 5.0]]
+        self.assertTrue(_polygon_inside_polygon(contained, concave))
 
     def test_explicit_spacing_changes_site_set(self):
         dense = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1000)
