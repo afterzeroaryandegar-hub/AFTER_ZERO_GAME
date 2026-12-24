@@ -7,10 +7,17 @@ static func materialize(
 	road_width: float,
 	road_thickness: float,
 	archetype_scenes: Dictionary,
-	district_placements: Array = []
+	district_compositions: Array = []
 ) -> Dictionary:
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
 		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
+	var projection: Dictionary = P2ChunkWorld.project_district_placements(
+		district_compositions, descriptor.get("chunk_key", {}),
+		float(descriptor.get("chunk_width", 0.0)), float(descriptor.get("chunk_depth", 0.0))
+	)
+	if not projection.get("ok", false):
+		return _failure("INVALID_DISTRICT_COMPOSITION_PROJECTION", [str(projection.get("error", ""))])
+	var district_placements: Array = projection.get("placements", [])
 	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 	if not validation.get("ok", false):
 		return _failure("INVALID_CHUNK_DESCRIPTOR", [str(validation.get("error", ""))])
