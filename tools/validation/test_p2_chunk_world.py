@@ -532,6 +532,17 @@ class ChunkWorldFixtures(unittest.TestCase):
 
 
 
+    def test_region_aggregate_snapshot_rejects_malformed_live_index_state(self):
+        store = P2RegionAggregateStore("fixture-world")
+        store.aggregates[1] = {}
+        with self.assertRaisesRegex(ChunkValidationError, "INVALID_REGION_AGGREGATE_STATE"):
+            store.snapshot_records()
+
+        store = P2RegionAggregateStore("fixture-world")
+        store.aggregates["malformed"] = "not-a-dictionary"
+        with self.assertRaisesRegex(ChunkValidationError, "INVALID_REGION_AGGREGATE"):
+            store.snapshot_records()
+
     def test_region_aggregate_cas_time_and_snapshot_round_trip(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         base = {
