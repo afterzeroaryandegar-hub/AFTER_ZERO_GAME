@@ -42,6 +42,12 @@ Both reviewed Godot skill repositories declare MIT licensing. If any source file
 
 Before executing any third-party installer or script, inspect its exact revision and contents. Prefer a reviewed, pinned snapshot over a moving default branch. TheMarco's installer supports a dry-run and skips existing same-named skills by default; do not use force replacement without reviewing the destination and backup behavior.
 
+## Reviewed upstream revisions
+
+- TheMarco/godot-game-skills — `06c2366a90ed6f5a286583e069c8358a351696d8` (MIT; validation notes report Godot 4.7.2).
+- vl4dt/godot-skills — `1ae280d35f2cc3931d4d8eb63f4bac82d6acf4a0` (MIT; published coverage through Godot 4.7).
+- affaan-m/ECC was reviewed at its current public README; no ECC files were copied.
+
 ## Upstream references reviewed
 
 - TheMarco Godot Game Skills: https://github.com/TheMarco/godot-game-skills
