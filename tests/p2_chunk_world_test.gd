@@ -120,6 +120,12 @@ func _run() -> void:
 	var tampered_descriptor: Dictionary = descriptor.duplicate(true)
 	tampered_descriptor["generator_version"] = "tampered"
 	_check(not P2ChunkWorld.validate_chunk_descriptor(tampered_descriptor).get("ok", true), "Descriptor tampering is rejected")
+	var rehashed_bad_geometry: Dictionary = descriptor.duplicate(true)
+	if not rehashed_bad_geometry["feature_descriptors"].is_empty():
+		rehashed_bad_geometry["feature_descriptors"][0]["geometry"][0] = [9999.0, 9999.0]
+		rehashed_bad_geometry.erase("descriptor_hash")
+		rehashed_bad_geometry["descriptor_hash"] = P2ChunkWorld._sha256_hex(P2ChunkWorld._canonical_json(rehashed_bad_geometry).to_utf8_buffer())
+		_check(not P2ChunkWorld.validate_chunk_descriptor(rehashed_bad_geometry).get("ok", true), "Rehashed road geometry outside its owning chunk is rejected semantically")
 
 	var delta: Dictionary = P2ChunkWorld.empty_chunk_delta(key)
 	_check(P2ChunkWorld.validate_chunk_delta(delta).get("ok", false), "Empty chunk delta is valid and integrity-sealed")
