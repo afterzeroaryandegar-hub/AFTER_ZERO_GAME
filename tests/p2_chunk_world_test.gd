@@ -772,6 +772,7 @@ func _run() -> void:
 	WorldSessionCoordinator.end_snapshot()
 	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Distant event processing resumes after snapshot barrier closes")
 	var prior_clock_enabled: bool = SimulationClock.simulation_enabled
+	var prior_world_runtime_ready: bool = WorldSessionCoordinator.is_world_runtime_ready()
 	var world_restore_generation: int = WorldSessionCoordinator.begin_restore()
 	_check(world_restore_generation > 0, "Coordinator opens a generation for world restore")
 	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING)
@@ -787,6 +788,7 @@ func _run() -> void:
 	_check(WorldSessionCoordinator.restore_world_persistence_checkpoint(world_checkpoint), "Coordinator can restore the retained prior world-session reference")
 	_check(WorldSessionCoordinator.complete_rollback(world_restore_generation, true, prior_clock_enabled), "World-session rollback completes the coordinator transaction")
 	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Successful rollback reinstates the exact prior P2 world session")
+	_check(WorldSessionCoordinator.is_world_runtime_ready() == prior_world_runtime_ready, "Successful rollback restores the prior P2 runtime-readiness gate")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Coordinator can detach the test world session after rollback")
 	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":%d' % store.snapshot_revision, '"snapshot_revision":%d' % (store.snapshot_revision + 1))
 	_check(not P2WorldPersistence.restore_snapshot(tampered_snapshot).get("ok", true), "World snapshot integrity rejects payload tampering")
