@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Run the P2 Godot SceneTree fixtures with a pinned Godot 4.8 executable."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+
+
+TESTS = (
+    "tests/p2_seed_rng_test.gd",
+    "tests/p2_macro_world_test.gd",
+    "tests/p2_chunk_world_test.gd",
+    "tests/p2_world_event_queue_test.gd",
+    "tests/p2_world_time_presentation_test.gd",
+    "tests/p2_save_integrity_test.gd",
+)
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parents[2]
+    executable = os.environ.get("GODOT_BIN") or shutil.which("godot") or shutil.which("godot4")
+    if not executable:
+        print("ERROR: Set GODOT_BIN or place Godot 4.8 on PATH.", file=sys.stderr)
+        return 2
+    version = subprocess.run(
+        [executable, "--version"], cwd=root, text=True, capture_output=True, check=False
+    )
+    version_text = (version.stdout + version.stderr).strip()
+    if version.returncode != 0 or not version_text.startswith("4.8"):
+        print(f"ERROR: Godot 4.8 required; found {version_text or 'unknown version'}.", file=sys.stderr)
+        return 2
+    failures = []
+    for relative_path in TESTS:
+        test_path = root / relative_path
+        if not test_path.is_file():
+            failures.append((relative_path, "MISSING_TEST_FILE"))
+            continue
+        result = subprocess.run(
+            [executable, "--headless", "--path", str(root), "--script", relative_path],
+            cwd=root,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        output = (result.stdout + result.stderr).strip()
+        print(f"=== {relative_path} (exit {result.returncode}) ===")
+        if output:
+            print(output)
+        if result.returncode != 0:
+            failures.append((relative_path, f"EXIT_{result.returncode}"))
+    if failures:
+        for path, reason in failures:
+            print(f"FAIL: {path}: {reason}", file=sys.stderr)
+        return 1
+    print(f"PASS: {len(TESTS)} P2 Godot SceneTree fixtures.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
