@@ -291,3 +291,4 @@ All changed source and contract files were fetched again from the branch after w
 - Player physics is now gated by P2 world-runtime readiness: initial chunk materialization must succeed, and a later streaming failure revokes readiness until recovery.
 
 - Added a single standard-library entry point at tools/validation/run_p2_validation.py to discover and run the complete committed P2 Python unittest suite. It is authored but has NOT been executed in this checkpoint.
+- Added tools/validation/run_p2_godot_validation.py as the single Godot 4.8 headless runner for the six P2 SceneTree fixtures; it validates the engine version, executes each fixture, and returns a nonzero result on any failure. It has NOT been executed.
