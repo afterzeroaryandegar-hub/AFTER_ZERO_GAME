@@ -1,6 +1,6 @@
 # AFTER ZERO — Distant Simulation and Catch-up Contract
 
-**Status:** P2-E generic region-aggregate storage, atomic aggregate/event transaction hooks and bounded event-driven coordinator implemented at source level; no P3/P4 domain handler or continuous aggregate catch-up implementation is present. DB-12/DB-13 logical policies selected; numeric cadence and performance acceptance remain open.
+**Status:** P2-E generic region-aggregate storage, atomic aggregate/event transaction hooks, durable event transport, bounded catch-up, active/distant reducer parity fixture and v5 persistence integration are source-complete. P3/P4 production domain handlers remain owned by their respective stages.
 
 ## 1. Scope and ownership
 
@@ -32,7 +32,7 @@ Select event-driven scheduling as the primary wake-up mechanism, with determinis
 - Catch-up work is bounded per coordinator pass to protect frame time. Remaining work stays durable and is resumed in deterministic order; it may not be silently skipped.
 - Any approximation or time-step coalescing that changes gameplay outcomes requires explicit P3/P4 domain approval and parity fixtures.
 
-No numeric cadence, catch-up budget, region size or population cap is selected here. These are benchmark- and domain-dependent.
+Selected conservative coordinator caps: at most 8 due events per pass and at most 4 domain-owned catch-up steps per region pass. These are work-count limits, not elapsed-time claims; the domain adapter owns the meaning and duration of each step. Region size and population caps remain domain/content decisions.
 
 ## 4. Determinism and persistence
 
@@ -129,3 +129,8 @@ The GDScript coordinator now validates the registered Callable immediately befor
 Added `P2DistantSimulationCoordinator.reconcile_region` in GDScript and the Python reference. A domain adapter is registered by its P3/P4 namespace and receives the current sealed aggregate, authoritative target simulation timestamp and explicit maximum step count. P2 validates identity, revision, integrity, monotonic timestamp, reported work count and forward progress before committing the next aggregate revision through the world store. If the adapter stops before the target, the committed timestamp remains the durable resume cursor and the result is marked deferred. Invalid, over-budget, regressing or forged results are rejected without publishing an aggregate revision.
 
 `P2WorldSession` exposes registration/reconciliation, and `WorldSessionCoordinator` gates the operation through the active world-session lifecycle. The domain callback still owns all continuous formulas, step size, approximation and parity semantics; P2 validates only the bounded transaction contract. Python and GDScript regression fixtures cover partial progress, completion, budget rejection and no-mutation failure behavior. Fixtures are authored/readback only and NOT RUN; no P3/P4 handlers or outcome parity are claimed.
+
+
+## P2-E completion record — 2026-12-24
+
+`P2DistantSimulationPolicy` supplies default limits of 8 event dispatches and 4 catch-up steps per pass. `P2DistantSimulationCoordinator` exposes default entry points while retaining explicit-budget APIs. A fixture-only deterministic reducer applies the same event effect through an active path and a distant aggregate/event receipt path; the canonical aggregate outputs must match. The resulting aggregate and resolved receipt are verified across the atomic v5 world snapshot. This proves P2 transport/transaction parity for the fixture reducer only; it does not claim P3 zombie or P4 community gameplay handlers exist.
