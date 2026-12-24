@@ -38,6 +38,7 @@ def validate_region_catalog(
         region_catalog.get("parcel_frontage_width", 0.0), region_catalog.get("parcel_depth", 0.0),
         region_catalog.get("local_street_spacing", 0.0), region_catalog.get("local_street_length", 0.0),
         region_catalog.get("local_road_width", 0.0), region_catalog.get("max_local_street_segments", 0),
+        region_catalog.get("catalog_version", ""), region_catalog.get("canonical_catalog_hash", ""),
     )
     return {"candidate_site_count": len(generated["candidate_sites"]), "catalog_hash": digest}
 
@@ -141,6 +142,8 @@ def generate_candidate_sites(
     local_street_length: float = 0.0,
     local_road_width: float = 0.0,
     max_local_street_segments: int = 0,
+    region_catalog_version: str = "",
+    region_catalog_hash: str = "",
 ) -> dict[str, Any]:
     validate_model(macro_model)
     if content_catalog.get("catalog_version") != macro_model.content_catalog_version:
@@ -164,7 +167,8 @@ def generate_candidate_sites(
                    for value in (local_street_spacing, local_street_length, local_road_width))
             or ((local_street_spacing == 0 or local_street_length == 0 or local_road_width == 0 or max_local_street_segments == 0)
                 and (local_street_spacing != 0 or local_street_length != 0 or local_road_width != 0 or max_local_street_segments != 0))
-            or (local_street_spacing > 0 and (type(max_local_street_segments) is not int or max_local_street_segments <= 0))):
+            or (local_street_spacing > 0 and (type(max_local_street_segments) is not int or max_local_street_segments <= 0))
+            or ((not region_catalog_version) != (not region_catalog_hash))):
         raise MacroGenerationError("INVALID_SITE_GENERATION_DIMENSIONS")
     allowed = set(archetype_ids)
     macro_districts = {item["district_id"]: item["family"] for item in macro_model.districts}
@@ -299,6 +303,8 @@ def generate_candidate_sites(
         "local_road_width": local_road_width,
         "max_local_street_segments": max_local_street_segments,
         "local_street_generation": local_street_generation,
+        "region_catalog_version": region_catalog_version,
+        "region_catalog_hash": region_catalog_hash,
         "max_candidate_sites": max_candidate_sites,
         "candidate_sites": sites,
         "rejected_sites": rejected_sites,
@@ -325,6 +331,7 @@ def validate_generation(
         generation.get("parcel_frontage_width", 0.0), generation.get("parcel_depth", 0.0),
         generation.get("local_street_spacing", 0.0), generation.get("local_street_length", 0.0),
         generation.get("local_road_width", 0.0), generation.get("max_local_street_segments", 0),
+        generation.get("region_catalog_version", ""), generation.get("region_catalog_hash", ""),
     )
     if canonical_json(expected) != canonical_json(generation):
         raise MacroGenerationError("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
