@@ -90,11 +90,15 @@ static func _failure(code: String, refs: Array = []) -> Dictionary:
 static func compose_candidate_sites(
 	macro_model: Dictionary,
 	content_catalog: Dictionary,
-	site_generation: Dictionary
+	site_generation: Dictionary,
+	district_regions: Array
 ) -> Dictionary:
 	var macro_validation: Dictionary = P2MacroWorld.validate_model(macro_model)
 	if not macro_validation.get("ok", false):
 		return _failure("INVALID_MACRO_MODEL", [str(macro_validation.get("error", ""))])
+	var site_validation: Dictionary = P2DistrictSiteGenerator.validate_generation(site_generation, macro_model, content_catalog, district_regions)
+	if not site_validation.get("ok", false):
+		return _failure("INVALID_DISTRICT_SITE_GENERATION", [str(site_validation.get("error", ""))])
 	var site_base: Dictionary = site_generation.duplicate(true)
 	var site_digest: String = str(site_base.get("site_generation_hash", ""))
 	site_base.erase("site_generation_hash")
