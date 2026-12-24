@@ -20,7 +20,7 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
         }]
 
     def test_geometry_derived_sites_are_repeatable_and_inside_authored_polygon(self):
-        first = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
+        first = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1000)
         second = generate_candidate_sites(self.model, self.catalog, list(reversed(self.regions)), 2.0, 1.0, 1.0)
         self.assertEqual(first, second)
         validate_generation(first, self.model, self.catalog, self.regions)
@@ -34,8 +34,8 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
             self.assertLessEqual(z, 20.0)
 
     def test_explicit_spacing_changes_site_set(self):
-        dense = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
-        sparse = generate_candidate_sites(self.model, self.catalog, self.regions, 4.0, 1.0, 1.0)
+        dense = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1000)
+        sparse = generate_candidate_sites(self.model, self.catalog, self.regions, 4.0, 1.0, 1.0, 1000)
         self.assertNotEqual([s["site_id"] for s in dense["candidate_sites"]],
                             [s["site_id"] for s in sparse["candidate_sites"]])
 
@@ -46,9 +46,13 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
         bad_region = copy.deepcopy(self.regions)
         bad_region[0]["district_id"] = "district_unknown"
         with self.assertRaises(MacroGenerationError):
-            generate_candidate_sites(self.model, self.catalog, bad_region, 2.0, 1.0, 1.0)
+            generate_candidate_sites(self.model, self.catalog, bad_region, 2.0, 1.0, 1.0, 1000)
         with self.assertRaises(MacroGenerationError):
-            generate_candidate_sites(self.model, self.catalog, self.regions, 0.0, 1.0, 1.0)
+            generate_candidate_sites(self.model, self.catalog, self.regions, 0.0, 1.0, 1.0, 1000)
+
+    def test_explicit_site_budget_is_enforced(self):
+        with self.assertRaises(MacroGenerationError):
+            generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1)
 
     def test_rehashed_site_forgery_fails_derivation_check(self):
         result = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
