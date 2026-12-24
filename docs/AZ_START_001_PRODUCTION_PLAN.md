@@ -118,20 +118,28 @@ Acceptance:
 - No manual user playtest is requested for intermediate builds.
 
 ### AZ-START-004 — P2/P3 interface closure
-**Status:** PROPOSAL READY — awaiting product-owner approval before implementation  
+**Status:** Option A APPROVED; implementation contract drafted; optional-record deletion policy awaiting product-owner decision  
 **Priority:** High  
-**Purpose:** Close explicit infrastructure blockers before P3 implementation is proposed.
+**Purpose:** Close the P2 persistence capability gaps without adding a parallel transaction authority or authorizing P3 gameplay.
 
-Tasks:
-1. Review the source-grounded gap matrix in `docs/AZ_START_004_P2_P3_INTERFACE_GAP_MATRIX.md`.
-2. Review the proposed minimal P2WorldPersistence extension and transaction contract in `docs/P2_P3_TRANSACTION_API_PROPOSAL.md`.
-3. Obtain explicit product-owner approval of transaction placement, generic payload/optional-record semantics, composite atomicity and Save v7 migration policy before implementation.
-5. Add Python reference fixtures, GDScript parity fixtures, Godot SceneTree/fault-injection fixtures and read-back checks for each API.
-6. Complete P3 domain contract and package register with explicit pass/block/placeholder statuses.
+Completed:
+1. Source-grounded gap matrix: `docs/AZ_START_004_P2_P3_INTERFACE_GAP_MATRIX.md`.
+2. Initial proposal: `docs/P2_P3_TRANSACTION_API_PROPOSAL.md`.
+3. Product owner approved Option A — extend the existing `P2WorldPersistence`; no new coordinator.
+4. Draft implementation contract created and fetched back from GitHub: `docs/P2_GENERIC_TRANSACTION_IMPLEMENTATION_CONTRACT.md`; all 11 targeted content checks passed.
+
+Remaining before code:
+1. Product owner must choose optional-record deletion semantics: hard delete or versioned tombstone (recommended).
+2. Finalize exact method/error names against current source; do not introduce a snapshot schema bump without separate approval.
+3. Implement the staged generic transaction in `P2WorldPersistence`, with deterministic replay, CAS revisions, and one synchronous publication boundary.
+4. Add Python reference fixtures, GDScript parity fixtures, Godot SceneTree/fault-injection fixtures and read-back checks.
+5. Keep SaveManager v7 migration policy separate and unresolved; no migration code in this work package.
+6. Keep P3 domain reducers/gameplay and numeric tuning outside this authorization.
 
 Acceptance:
-- P2 owns generic storage/transaction mechanics; P3 owns zombie-domain schemas and consequences.
-- All failure paths preserve the last valid save and prevent partial activation.
+- P2 owns generic storage/transaction mechanics; P3 owns domain schemas and consequences.
+- Failed prepare/validation leaves all live participants and world revision unchanged.
+- Exact transaction replay is idempotent and deterministic.
 - No P3 gameplay code or numeric tuning is started without separate explicit authorization.
 
 ### AZ-START-005 — Governance stages 4–8
