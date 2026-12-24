@@ -33,6 +33,62 @@ class ChunkWorldFixtures(unittest.TestCase):
     def setUpClass(cls):
         cls.macro = generate_macro_world("fixture-world", SEED)
 
+
+    def test_bounded_distant_region_catch_up_commits_and_defers_remaining_time(self):
+        store = WorldPersistenceStore("catchup-world", generate_macro_world("catchup-world", SEED))
+        initial = P2RegionAggregateStore.seal_aggregate({
+            "world_id": "catchup-world", "domain_namespace": "p3.zombie_ecology",
+            "region_id": "region_a", "aggregate_schema_version": 1, "revision": 1,
+            "last_simulation_time_usec": 0, "payload": {"ticks": 0},
+        })
+        store.commit_region_aggregate(initial, 0)
+        coordinator = P2DistantSimulationCoordinator(store)
+
+        def adapter(current, target, budget):
+            steps = min(budget, (target - current["last_simulation_time_usec"]) // 1_000_000)
+            next_time = current["last_simulation_time_usec"] + steps * 1_000_000
+            candidate = copy.deepcopy(current)
+            candidate["revision"] += 1
+            candidate["last_simulation_time_usec"] = next_time
+            candidate["payload"]["ticks"] += steps
+            return {"ok": True, "aggregate": P2RegionAggregateStore.seal_aggregate(candidate),
+                    "steps_processed": steps, "next_time_usec": next_time}
+
+        self.assertTrue(coordinator.register_catch_up_adapter("p3.zombie_ecology", adapter))
+        first = coordinator.reconcile_region("p3.zombie_ecology", "region_a", 5_000_000, 2)
+        self.assertTrue(first["committed"])
+        self.assertTrue(first["deferred"])
+        self.assertEqual(first["next_time_usec"], 2_000_000)
+        second = coordinator.reconcile_region("p3.zombie_ecology", "region_a", 5_000_000, 5)
+        self.assertFalse(second["deferred"])
+        self.assertEqual(second["next_time_usec"], 5_000_000)
+        self.assertEqual(second["aggregate"]["payload"]["ticks"], 5)
+
+    def test_distant_region_catch_up_rejects_overbudget_adapter_without_mutation(self):
+        store = WorldPersistenceStore("catchup-world", generate_macro_world("catchup-world", SEED))
+        initial = P2RegionAggregateStore.seal_aggregate({
+            "world_id": "catchup-world", "domain_namespace": "p4.community",
+            "region_id": "region_b", "aggregate_schema_version": 1, "revision": 1,
+            "last_simulation_time_usec": 0, "payload": {"ticks": 0},
+        })
+        store.commit_region_aggregate(initial, 0)
+        coordinator = P2DistantSimulationCoordinator(store)
+
+        def invalid_adapter(current, target, budget):
+            candidate = copy.deepcopy(current)
+            candidate["revision"] += 1
+            candidate["last_simulation_time_usec"] = target
+            return {"ok": True, "aggregate": P2RegionAggregateStore.seal_aggregate(candidate),
+                    "steps_processed": budget + 1, "next_time_usec": target}
+
+        coordinator.register_catch_up_adapter("p4.community", invalid_adapter)
+        before_revision = store.snapshot_revision
+        with self.assertRaises(ChunkValidationError) as error:
+            coordinator.reconcile_region("p4.community", "region_b", 3_000_000, 2)
+        self.assertEqual(error.exception.code, "CATCH_UP_BUDGET_OR_PROGRESS_VIOLATION")
+        self.assertEqual(store.snapshot_revision, before_revision)
+        self.assertEqual(store.get_region_aggregate("p4.community", "region_b")["revision"], 1)
+
     def test_signed_chunk_coordinates_use_floor(self):
         self.assertEqual(chunk_key_for_position(-0.1, 0, 10, 10), ChunkKey(-1, 0))
         self.assertEqual(chunk_key_for_position(-10, 10, 10, 10), ChunkKey(-1, 1))
