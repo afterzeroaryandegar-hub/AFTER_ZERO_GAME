@@ -72,3 +72,57 @@ def validate_world_composition(
     expected = compose_authored_landmarks(macro_model, content_catalog)
     if canonical_json(expected) != canonical_json(composition):
         raise MacroGenerationError("WORLD_COMPOSITION_DERIVATION_MISMATCH")
+
+
+
+def compose_candidate_sites(
+    macro_model: Any, content_catalog: dict[str, Any], site_generation: dict[str, Any]
+) -> dict[str, Any]:
+    validate_model(macro_model)
+    site_base = dict(site_generation)
+    site_digest = site_base.pop("site_generation_hash", None)
+    if (not isinstance(site_digest, str) or len(site_digest) != 64
+            or hashlib.sha256(canonical_json(site_base)).hexdigest() != site_digest):
+        raise MacroGenerationError("DISTRICT_SITE_GENERATION_HASH_MISMATCH")
+    if (site_generation.get("world_id") != macro_model.world_id
+            or site_generation.get("macro_model_hash") != macro_model.canonical_model_hash):
+        raise MacroGenerationError("DISTRICT_SITE_GENERATION_MACRO_MISMATCH")
+    catalog_version = content_catalog.get("catalog_version")
+    if (catalog_version != macro_model.content_catalog_version
+            or site_generation.get("content_catalog_version") != catalog_version):
+        raise MacroGenerationError("CONTENT_CATALOG_VERSION_MISMATCH")
+    archetype_ids = content_catalog.get("archetype_ids")
+    if (not isinstance(archetype_ids, list) or any(not isinstance(item, str) or not item for item in archetype_ids)
+            or len(set(archetype_ids)) != len(archetype_ids)):
+        raise MacroGenerationError("INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
+    allowed = set(archetype_ids)
+    districts = {item["district_id"]: item["family"] for item in macro_model.districts}
+    grouped: dict[str, dict[str, Any]] = {}
+    for site in site_generation.get("candidate_sites", []):
+        district_id, family = site.get("district_id"), site.get("family")
+        if districts.get(district_id) != family:
+            raise MacroGenerationError("DISTRICT_SITE_SCOPE_MISMATCH", (site.get("site_id", ""),))
+        for option in site.get("content_options", []):
+            if option.get("id") not in allowed:
+                raise MacroGenerationError("DISTRICT_SITE_ARCHETYPE_UNRESOLVED", (site.get("site_id", ""),))
+        entry = grouped.setdefault(district_id, {"family": family, "sites": []})
+        entry["sites"].append(site)
+    compositions = []
+    for district_id in sorted(grouped):
+        entry = grouped[district_id]
+        result = compose_district(
+            macro_model.world_seed, macro_model.generator_version, catalog_version,
+            district_id, entry["family"], entry["sites"],
+        )
+        validate_composition(result)
+        compositions.append(result)
+    result = {
+        "world_composition_version": WORLD_COMPOSITION_VERSION,
+        "world_id": macro_model.world_id,
+        "macro_model_hash": macro_model.canonical_model_hash,
+        "content_catalog_version": catalog_version,
+        "site_generation_hash": site_digest,
+        "district_compositions": compositions,
+    }
+    result["world_composition_hash"] = hashlib.sha256(canonical_json(result)).hexdigest()
+    return result
