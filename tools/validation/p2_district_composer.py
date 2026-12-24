@@ -1,6 +1,7 @@
 """Deterministic P2 local-content composition over explicit authored candidate sites."""
 from __future__ import annotations
 
+from copy import deepcopy
 import hashlib
 import math
 from typing import Any
