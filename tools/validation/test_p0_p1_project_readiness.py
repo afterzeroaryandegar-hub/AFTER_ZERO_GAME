@@ -173,3 +173,19 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class ProjectPythonSyntaxContracts(unittest.TestCase):
+    def test_every_project_python_source_parses(self):
+        import ast
+
+        excluded = {".git", ".venv", "__pycache__"}
+        python_files = sorted(
+            path for path in ROOT.rglob("*.py")
+            if not any(part in excluded for part in path.parts)
+        )
+        self.assertGreaterEqual(len(python_files), 1)
+        for path in python_files:
+            relative = path.relative_to(ROOT)
+            with self.subTest(source=str(relative)):
+                ast.parse(path.read_text(encoding="utf-8"), filename=str(relative))
+
