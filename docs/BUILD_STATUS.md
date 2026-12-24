@@ -805,3 +805,12 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Exact GitHub readback verified for both implementations and all three test files. Python validation and Godot fixtures have NOT RUN; no PASS is claimed. No schema version or gameplay/scale decision changed; manifest structure remains within the existing schema because this corrects stable-key derivation.
 - Agency profile lenses applied: Database Reliability Engineer, Code Reviewer, Software Architect, Godot Gameplay Scripter, Test Automation Engineer, GIS QA Engineer and Reality Checker. Profile-guided review only.
 - Code/test checkpoint before this documentation update: 45068f7fff512c4617c9edcda39a164310a425bf. No merge/PR.
+
+
+### P2 concave district parcel and local-street containment — 2026-12-24
+- GIS QA found that checking only parcel/corridor corners (plus a few fixed interior samples for local streets) could miss a concave district notch crossed between those samples. All corners could be inside while an edge still left the authored region.
+- Replaced corner/sample-only checks with exact segment-boundary partitioning: intersect each inner edge against outer polygon edges, sort the intersection parameters, and test every interval midpoint. Applied to district parcel containment and local-street corridor containment in GDScript and the Python reference.
+- Added concave U-notch regression fixtures where all four corners are inside but an edge crosses the notch, plus fully-contained positive cases for parcels and local streets. Added static GDScript/Python parity guards and a Godot fixture declaration-order guard.
+- Exact GitHub readback verified for the changed GDScript, Python reference and fixture/test files. The current Python validation tree contains 10 test modules and 187 test methods. This is a source inventory, not a test execution: the Python runner and eight Godot SceneTree fixtures remain NOT RUN. No fresh PASS is claimed.
+- Latest game branch HEAD: 354fadea5f011c490355b15757d190f7843149ea. No gameplay/product or city/chunk scale decision changed; no merge/PR.
+- Agency profile lenses applied: Spatial Data Engineer, GIS QA Engineer, Code Reviewer, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker. Profile-guided review only; no autonomous parallel execution is claimed.
