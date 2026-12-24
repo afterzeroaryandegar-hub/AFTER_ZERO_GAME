@@ -613,10 +613,10 @@ func _run() -> void:
 	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
 	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
 	var forged_snapshot: Dictionary = JSON.parse_string(semantic_store.snapshot())
-	var forged_descriptor: Dictionary = forged_snapshot["chunk_descriptors"][0]
-	forged_descriptor["district_refs"].append("forged_district")
-	forged_descriptor.erase("descriptor_hash")
-	forged_descriptor["descriptor_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_descriptor).to_utf8_buffer())
+	var forged_snapshot_descriptor: Dictionary = forged_snapshot["chunk_descriptors"][0]
+	forged_snapshot_descriptor["district_refs"].append("forged_district")
+	forged_snapshot_descriptor.erase("descriptor_hash")
+	forged_snapshot_descriptor["descriptor_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot_descriptor).to_utf8_buffer())
 	forged_snapshot.erase("integrity_hash")
 	forged_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot).to_utf8_buffer())
 	var forged_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(forged_snapshot))
