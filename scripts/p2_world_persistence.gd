@@ -536,7 +536,7 @@ static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 	_append_manifest_entry(entries, "district_region_catalog", "region_catalog", 1, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("district_region_catalog", {}))
 	_append_array_manifest_entries(entries, "chunk_descriptors", snapshot_data.get("chunk_descriptors", []), "chunk_key", "descriptor_schema_version", int(snapshot_data.get("world_revision", 0)))
 	_append_array_manifest_entries(entries, "chunk_deltas", snapshot_data.get("chunk_deltas", []), "chunk_key", "delta_schema_version", int(snapshot_data.get("world_revision", 0)))
-	_append_dictionary_manifest_entries(entries, "entity_registry", snapshot_data.get("entity_registry", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_dictionary_manifest_entries(entries, "entity_registry", snapshot_data.get("entity_registry", {}), "entity_schema_version", int(snapshot_data.get("world_revision", 0)))
 	var event_queue: Dictionary = snapshot_data.get("event_queue", {})
 	_append_manifest_entry(entries, "event_queue", "event_queue", int(event_queue.get("schema_version", 1)), int(snapshot_data.get("world_revision", 0)), event_queue)
 	_append_array_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", []), "district_id", "schema_version", int(snapshot_data.get("world_revision", 0)))
@@ -580,7 +580,7 @@ static func _append_dictionary_manifest_entries(
 	for stable_key in keys:
 		var record: Variant = records[stable_key]
 		var schema_version: int = int(record.get(schema_field, 1)) if record is Dictionary else 1
-		var revision: int = int(record.get("revision", default_revision)) if record is Dictionary else default_revision
+		var revision: int = int(record.get("revision", record.get("state_revision", default_revision))) if record is Dictionary else default_revision
 		_append_manifest_entry(entries, record_type, str(stable_key), schema_version, revision, record)
 
 
@@ -602,7 +602,7 @@ static func _append_array_manifest_entries(
 			return
 		var stable_key: String = _canonical_json(record.get(key_field, {}))
 		var schema_version: int = int(record.get(schema_field, 1))
-		var revision: int = int(record.get("revision", default_revision))
+		var revision: int = int(record.get("revision", record.get("state_revision", default_revision)))
 		_append_manifest_entry(entries, record_type, stable_key, schema_version, revision, record)
 
 
