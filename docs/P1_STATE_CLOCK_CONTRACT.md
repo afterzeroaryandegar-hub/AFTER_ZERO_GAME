@@ -1,6 +1,6 @@
 # P1-A — State, Persistence and Simulation Clock Contract
 
-**Status:** DESIGN CONTRACT — FOUNDATION IMPLEMENTATION STARTED; full P1-A implementation remains incomplete  
+**Status:** P1-A through P1-E source integration is present in the current game branch; Godot runtime acceptance remains pending. Earlier source-audit sections below are historical snapshots unless superseded by the current reconciliation at the end.  
 **Date:** 2026-12-23  
 **Applies to:** P1 survival needs, injuries, zombie infection, treatment and save/load  
 **Authority:** P1 system specification; Technical Architecture Plan §§29–30; approved DEC-016–020, DEC-022, DEC-024, DEC-027–030, DEC-037–055. Later decisions supersede conflicting earlier decisions.
@@ -414,3 +414,19 @@ This section supersedes the historical implementation-status statements above; t
 - The current implementation is source-integrated and covered by Python source-contract checks plus authored Godot fixtures. These checks do not prove GDScript parsing, runtime lifecycle behavior, disk durability or migration behavior in Godot.
 - The old statements in §§4, 9–17 and the first implementation milestone that describe schema v5, incomplete participants, or P1 systems as not started are historical checkpoints. They must not be used as current implementation status.
 - **Godot-only pending:** Godot 4.8 import/parser; main-scene startup and restore; P1 foundation and smoke fixtures; runtime Save/Load and v1–v7 migrations; failure-injection/rollback; Windows x86_64 export and clean launch; performance/stability. All remain NOT RUN / NOT VERIFIED.
+
+
+## Current implementation reconciliation — 2026-12-24
+
+This section supersedes the historical source-status statements in Sections 8–9 and earlier dated audits; approved decision text remains authoritative.
+
+- P1-A foundation: authoritative fixed-step `SimulationClock`, centralized `HealthAuthority`, SaveManager schema v7, canonical integrity envelope, v1–v7 migration path, prepare/commit restore participants, and coordinator-owned staged restore/rollback are integrated in source.
+- P1-B: `SurvivalState` owns hunger/thirst/fatigue, deterministic environmental exposure, general illness progression/recovery and snapshot validation. The main scene supplies a deterministic neutral `WorldClimateController` sample; dynamic weather simulation is not claimed.
+- P1-C: `InjurySystem` owns typed injury records, deduplication, movement/weapon modifiers, periodic Health effects and prepared restore.
+- P1-D: `EncounterCoordinator` tracks aggregate pursuit/attack threats and the approved 10-second safe-exit window; `ZombieInfectionSystem` owns one unresolved bite case, thresholds, deadlines, warning flags and treatment deduplication.
+- P1-E: `TreatmentSystem` and safehouse/doctor integration provide independent injury and infection treatments plus general-illness recovery/medicine separation.
+- SaveManager validates P1 cross-references, prepares every participant before commit, captures a prior checkpoint, commits while the clock/world are gated and rolls back in reverse order on failure. P2 world snapshot is carried in the same v7 save artifact.
+- Current engine-independent validation contains 181 Python unittest methods across 10 test files plus the P2 RNG golden-vector verifier. These are authored test counts, not execution evidence for the current head. The last recorded Termux PASS predates the latest added tests and is historical.
+- Eight Godot SceneTree fixtures are wired in the unified Godot runner, including smoke, P1 foundation, RNG, macro, chunk/world, event queue, world-time presentation and save integrity. They remain NOT RUN on the current head. GDScript parser/import, runtime, Windows export and target-device performance are not certified.
+
+**Current disposition:** P1-A–P1-E source implementation is integrated; Python validation of the latest head and all Godot runtime acceptance remain pending. Do not infer gameplay correctness from source review alone.
