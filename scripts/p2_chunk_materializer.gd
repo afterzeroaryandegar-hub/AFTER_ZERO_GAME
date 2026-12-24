@@ -86,6 +86,7 @@ static func materialize(
 			polygon_points.append(Vector2(float(point[0]), float(point[1])))
 		var indices: PackedInt32Array = Geometry2D.triangulate_polygon(polygon_points)
 		if indices.size() < 3:
+			root.free()
 			return _failure("DISTRICT_SURFACE_TRIANGULATION_FAILED", [str(surface.get("district_id", ""))])
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
