@@ -83,3 +83,14 @@ See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compa
 ## Staged coordinator contract — 2026-12-23
 
 See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the implementable lifecycle state machine, participant validate/prepare/commit contract, restore generation tokens, clock/event activation barrier, snapshot protocol, typed failure semantics and RC-001..RC-014 fixtures. This resolves the logical snapshot/restore barrier design for DB-18; it does not claim implementation or runtime validation.
+
+
+## Current implementation reconciliation — 2026-12-24
+
+This section supersedes the 2026-12-23 source findings in Sections 1–6 where they describe the old sequential/deferred SaveManager path.
+
+- SaveManager now writes schema v7 and embeds the canonical P2 world snapshot. P2WorldPersistence snapshot schema is v5 with required record manifest and integrity validation.
+- Load normalizes/migrates and validates the complete payload, begins a generation-scoped coordinator restore, prepares P2 world restore and every P1 participant, resolves current scene-node adapters, and captures a prior-state checkpoint before entering COMMITTING.
+- Candidate world state and P1 participants commit synchronously while simulation/world activation are gated. A failed participant invokes reverse-order rollback; failed rollback leaves the world inactive and clock disabled. Successful restore only returns after coordinator completion; startup then composes/streams the initial chunk set and separately marks runtime readiness.
+- The prior statement that SaveManager reports success before deferred world restoration is historical and no longer describes the current branch.
+- Static/source tests now cover migration versions, restore participant preparation/commit, coordinator lifecycle, rollback, catalog resolution, snapshot manifests, chunk/event durability and startup readiness. The latest Python suite has 181 test methods across 10 files, but has NOT been executed on the current head. Godot fault-injection fixtures and runtime behavior remain NOT RUN.
