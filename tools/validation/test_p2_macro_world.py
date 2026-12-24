@@ -291,7 +291,12 @@ class MacroFixtures(unittest.TestCase):
                 f"db17-{name}", SEED, anchors=anchors, constraints=constraints,
                 authored_catalog_version=catalog_version, landmarks=landmarks,
             )
+            repeated = generate_macro_world(
+                f"db17-{name}", SEED, anchors=anchors, constraints=constraints,
+                authored_catalog_version=catalog_version, landmarks=landmarks,
+            )
             validate_model(model)
+            self.assertEqual(model.canonical_model_hash, repeated.canonical_model_hash, name)
             self.assertEqual(len(model.landmark_anchors), landmark_count)
             topology_signatures.append(tuple(
                 (edge["edge_id"], edge["start_node_id"], edge["end_node_id"])
