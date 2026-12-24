@@ -110,6 +110,8 @@ static func materialize(
 		placement_node.set_meta("stable_site_id", str(placement["site_id"]))
 		placement_node.set_meta("district_id", str(placement["district_id"]))
 		placement_node.set_meta("archetype_id", archetype_id)
+		placement_node.set_meta("frontage_position", placement.get("frontage_position", []))
+		placement_node.set_meta("parcel_polygon", placement.get("parcel_polygon", []))
 		root.add_child(instance)
 	return {"ok": true, "node": root, "descriptor_hash": str(descriptor["descriptor_hash"])}
 
