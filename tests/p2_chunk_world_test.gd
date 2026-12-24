@@ -413,7 +413,7 @@ func _run() -> void:
 	var migrated_v2_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v2_world))
 	_check(migrated_v2_world.get("ok", false) and migrated_v2_world["store"].event_queue.events.has("event_world_checkpoint"), "World snapshot v2 migration preserves its event queue")
 	_check(migrated_v2_world.get("ok", false) and migrated_v2_world["store"].region_aggregate_store.aggregates.is_empty(), "World snapshot v2 migration initializes empty region aggregates")
-	_check(migrated_v2_world.get("ok", false) and int(JSON.parse_string(migrated_v2_world["store"].snapshot())["snapshot_schema_version"]) == 4, "World snapshot v2 migrates to schema v4")
+	_check(migrated_v2_world.get("ok", false) and int(JSON.parse_string(migrated_v2_world["store"].snapshot())["snapshot_schema_version"]) == 5, "World snapshot v2 migrates to schema v5")
 
 	var legacy_v3_world: Dictionary = JSON.parse_string(world_snapshot)
 	legacy_v3_world["snapshot_schema_version"] = 3
@@ -421,7 +421,7 @@ func _run() -> void:
 	legacy_v3_world.erase("integrity_hash")
 	legacy_v3_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_v3_world).to_utf8_buffer())
 	var migrated_v3_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v3_world))
-	_check(migrated_v3_world.get("ok", false) and migrated_v3_world["store"].district_region_catalog.is_empty() and int(JSON.parse_string(migrated_v3_world["store"].snapshot())["snapshot_schema_version"]) == 4, "World snapshot v3 migrates to schema v4 with an empty optional region catalog")
+	_check(migrated_v3_world.get("ok", false) and migrated_v3_world["store"].district_region_catalog.is_empty() and int(JSON.parse_string(migrated_v3_world["store"].snapshot())["snapshot_schema_version"]) == 5, "World snapshot v3 migrates to schema v5 with an empty optional region catalog")
 	var legacy_world: Dictionary = JSON.parse_string(world_snapshot)
 	var legacy_macro_envelope: Dictionary = JSON.parse_string(str(legacy_world["macro_snapshot"]))
 	var legacy_macro_model: Dictionary = legacy_macro_envelope["model"]
@@ -444,7 +444,7 @@ func _run() -> void:
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].event_queue.events.is_empty(), "Legacy world snapshot migrates with an explicit empty event queue")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].region_aggregate_store.aggregates.is_empty(), "Legacy world snapshot migrates with an empty domain aggregate registry")
-	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 4, "Migrated world snapshot upgrades to schema v4")
+	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 5, "Migrated world snapshot upgrades to schema v5")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].snapshot().contains('"macro_schema_version":2'), "Migrated world reserializes as macro schema v2")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
 
@@ -488,12 +488,12 @@ func _run() -> void:
 		_check(six_world_content.get("ok", false) and six_world_content["world_composition"].get("district_compositions", []).size() == 6, "P2-C world session derives all six districts from its persisted authored region catalog")
 		var six_world_snapshot: String = six_world_session.snapshot()
 		var six_world_restore: Dictionary = P2WorldSession.restore_snapshot(six_world_snapshot)
-		_check(six_world_restore.get("ok", false), "P2-A schema v4 restores the exact authored district region catalog")
+		_check(six_world_restore.get("ok", false), "P2-A schema v5 restores the exact authored district region catalog")
 		if six_world_restore.get("ok", false):
 			var restored_six_session: P2WorldSession = six_world_restore["session"]
 			var restored_six_content: Dictionary = restored_six_session.compose_district_content()
 			_check(restored_six_content.get("ok", false) and str(restored_six_content["world_composition"]["world_composition_hash"]) == str(six_world_content["world_composition"]["world_composition_hash"]), "P2-C district composition regenerates byte-identically after world restore")
-			_check(str(restored_six_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")) == str(six_world_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")), "P2-A schema v4 preserves the exact region catalog version and hash")
+			_check(str(restored_six_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")) == str(six_world_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")), "P2-A schema v5 preserves the exact region catalog version and hash")
 
 			var first_local_street: Dictionary = six_world_content["site_generation"]["local_street_generation"]["local_streets"][0]
 			var street_points: Array = first_local_street["points"]
