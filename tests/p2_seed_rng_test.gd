@@ -35,6 +35,7 @@ func _run() -> void:
 	_check(district_stream["state"] == district_stream_reference["state"], "Subsystem draw counts do not perturb independent streams")
 	_check(district_stream["digest"] != unrelated_stream["digest"], "Different subsystem keys derive independent stream states")
 
+	var weighted_a: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "weighted_test")
 	var bounded_stream: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "bounded_test")
 	var bounded_values_valid: bool = true
 	for index in range(256):
@@ -49,7 +50,6 @@ func _run() -> void:
 
 	var candidates_a: Array = [{"id": "alpha", "weight": 2}, {"id": "beta", "weight": 3}, {"id": "gamma", "weight": 5}]
 	var candidates_b: Array = [{"id": "gamma", "weight": 5}, {"id": "alpha", "weight": 2}, {"id": "beta", "weight": 3}]
-	var weighted_a: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "weighted_test")
 	var weighted_b: Dictionary = P2SeedRng.derive_stream(seed_hex, "generator_v1", "catalog_v1", "weighted_test")
 	_check(P2SeedRng.weighted_choice(weighted_a, candidates_a) == P2SeedRng.weighted_choice(weighted_b, candidates_b), "Weighted choice is independent of candidate insertion order")
 
