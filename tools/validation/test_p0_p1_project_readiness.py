@@ -490,6 +490,26 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         godot_fixture = read("tests/p2_macro_world_test.gd")
         self.assertIn("local-street generator rejects self-intersecting district polygons", godot_fixture)
 
+    def test_district_and_local_polygon_validators_reject_collinear_self_overlap(self):
+        for source in (self.site_generator, self.local_street_generator):
+            valid = function_body(source, "_valid_polygon")
+            intersect = function_body(source, "_segments_intersect")
+            self.assertIn("incoming.dot(outgoing) < -", valid)
+            self.assertIn("absf(ab_c) <=", intersect)
+            self.assertIn("(c - a).dot(c - b)", intersect)
+        python_site = read("tools/validation/p2_district_site_generator.py")
+        python_local = read("tools/validation/p2_district_local_street_generator.py")
+        for source in (python_site, python_local):
+            self.assertIn("dot < -", source)
+            self.assertIn("proper_crossing", source)
+            self.assertIn("(c[0] - a[0]) * (c[0] - b[0])", source)
+        python_tests = read("tools/validation/test_p2_district_site_generator.py")
+        self.assertIn("test_polygon_validator_rejects_non_adjacent_vertex_touch_and_adjacent_backtracking", python_tests)
+        self.assertIn("_local_valid_polygon(adjacent_backtracking)", python_tests)
+        godot_fixture = read("tests/p2_macro_world_test.gd")
+        self.assertIn("P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon)", godot_fixture)
+        self.assertIn("P2DistrictLocalStreetGenerator._valid_polygon(adjacent_backtracking_polygon)", godot_fixture)
+
     def test_district_composition_is_seeded_canonical_and_versioned(self):
         compose = function_body(self.district, "compose")
         self.assertIn("sites.sort_custom(", compose)
