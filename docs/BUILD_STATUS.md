@@ -738,3 +738,9 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Source and test changes were read back and SHA-verified. Python and Godot fixtures remain **NOT RUN**.
 
 - Follow-up test-source hardening: lifecycle notification constants in the SceneTree fixture are explicitly qualified through `Node.NOTIFICATION_*` to avoid relying on Node constants being implicitly in scope. Read-back verified; fixture remains NOT RUN.
+
+
+### Restore catalog resolution clarification — 2026-12-24
+- Corrected a stale P2 exit-review statement: SaveManager's empty expected-catalog arguments do **not** make current placeholder-catalog saves fail. The registry resolves the exact version stored in the macro snapshot, obtains that version's archetype IDs, and validates landmark references. Unknown or incompatible versions/IDs remain fail-closed.
+- No production-code change was required. This is a documentation correction based on direct inspection of `P2ContentCatalogRegistry.resolve_for_macro_model()`, `resolve()`, and `P2WorldSession.restore_snapshot()`.
+- Verified code/test HEAD remains `df233677ad2f119ac5cc8dd10f77941cae0b8c9b`; latest branch HEAD after documentation-only corrections is `6819677c0ed0a1579d58583882b986c920d68e93`. Runtime restore and all Godot fixtures remain NOT RUN.
