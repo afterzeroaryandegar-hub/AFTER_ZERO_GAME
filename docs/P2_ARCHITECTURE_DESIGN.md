@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Architecture Design
 
-**Status:** P2-A architecture baseline specified; partial P2-B/D/E source implementation exists; P2-A remains IN PROGRESS and runtime validation is NOT RUN  
+**Status:** P2-A through P2-G source implementation is integrated for the connected sample; Python latest-head execution and Godot/runtime acceptance remain pending. Earlier design/source-status passages are historical unless superseded by the current reconciliation at the end.  
 **Date:** 2026-12-23  
 **Engine baseline:** Godot 4.8  
 **Scope authority:** `docs/P2_CITY_WORLD_CONTRACT.md`, `docs/PRODUCT_SCOPE.md`, DEC-011, DEC-012, DEC-013, and the P1 clock/persistence contract.  
@@ -394,3 +394,15 @@ The logical persistence model is defined in `docs/P2_PERSISTENCE_LAYOUT_AND_INTE
 ## Distant simulation baseline — 2026-12-23
 
 The P2 distant-simulation framework is defined in `docs/P2_DISTANT_SIMULATION_CONTRACT.md`: durable discrete events + domain-owned region aggregates + canonical unique entities; event-driven wakeups with deterministic bounded catch-up. Active and distant authority may never advance the same state simultaneously. P3/P4 own domain semantics, parity and any approximation approval. Numeric cadence and budgets remain open.
+
+
+## Current source reconciliation — 2026-12-24
+
+The initial architecture and source-audit sections above document the 2026-12-23 design phase. Their statements that P2-A is in progress, P2-B–G are partial/not started, SaveManager restore is deferred, or chunk/catalog integrations are absent are historical and are superseded by the current branch source and `docs/P2_A_EXIT_REVIEW.md` / `docs/P2_CITY_WORLD_CONTRACT.md`.
+
+- P2-A–P2-G source integration is complete for the connected six-district sample: deterministic macro/catalog generation, local district sites/composition, chunk descriptors/materialization/streaming lifecycle, persistent entity registry, region aggregates, durable event queue/receipts, world-time presentation adapter, startup readiness and staged SaveManager restore are integrated.
+- P2 world persistence uses schema v5 with canonical record manifest/integrity checks inside the atomic SaveManager schema-v7 save artifact. The implementation uses one atomic save artifact; no separate journal/chunk-file layout is claimed.
+- Initial engineering baselines are recorded in `P2_DECISION_BENCHMARK_REGISTER.md`; they are source policies, not measured runtime winners. Final art, navigation acceptance, full-city expansion and target-device performance remain later gates.
+- Latest code/test source commit is recorded in `docs/BUILD_STATUS.md`. Current Python test inventory is 181 unittest methods plus the RNG verifier; latest-head execution remains NOT RUN. Godot 4.8 parser/runtime and eight SceneTree fixtures remain NOT RUN.
+
+**Disposition:** P2-A–P2-G source-complete for the connected sample; runtime, visual, performance and latest-head execution gates remain open.
