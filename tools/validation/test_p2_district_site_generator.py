@@ -82,6 +82,11 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
         with self.assertRaises(MacroGenerationError):
             generate_local_streets(model, [{"district_id": "bad", "polygon": adjacent_backtracking}], 10.0, 5.0, 4.0, 8)
         self.assertFalse(_local_valid_polygon(adjacent_backtracking))
+        self_touching = [[0.0, 0.0], [4.0, 0.0], [2.0, 2.0],
+                         [4.0, 4.0], [0.0, 4.0], [2.0, 2.0]]
+        with self.assertRaises(MacroGenerationError):
+            generate_local_streets(model, [{"district_id": "bad", "polygon": self_touching}], 10.0, 5.0, 4.0, 8)
+        self.assertFalse(_local_valid_polygon(self_touching))
 
     def test_local_street_corridor_containment_rejects_concave_notch_crossing(self):
         concave = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0],
