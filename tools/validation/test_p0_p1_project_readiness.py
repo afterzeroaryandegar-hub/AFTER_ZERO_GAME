@@ -1,4 +1,4 @@
-"""Static, source-level readiness contracts for P0/P1/Persistence.
+"""Static, source-level readiness contracts for P0/P1/P2 and persistence.
 
 These checks intentionally do not claim GDScript parsing or Godot runtime success.
 """
@@ -156,6 +156,25 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         physics = function_body(self.player, "_physics_process")
         self.assertIn("not WorldSessionCoordinator.is_active()", physics)
         self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
+
+    def test_godot_runner_pins_48_and_executes_all_acceptance_fixtures(self):
+        runner = read("tools/validation/run_p2_godot_validation.py")
+        self.assertIn('version_text.startswith("4.8")', runner)
+        self.assertIn('"--headless", "--editor", "--path"', runner)
+        self.assertIn('if result.returncode != 0:', runner)
+        fixtures = (
+            "tests/smoke_test.gd",
+            "tests/p1_foundation_test.gd",
+            "tests/p2_seed_rng_test.gd",
+            "tests/p2_macro_world_test.gd",
+            "tests/p2_chunk_world_test.gd",
+            "tests/p2_world_event_queue_test.gd",
+            "tests/p2_world_time_presentation_test.gd",
+            "tests/p2_save_integrity_test.gd",
+        )
+        for fixture in fixtures:
+            with self.subTest(fixture=fixture):
+                self.assertIn(f'"{fixture}"', runner)
 
     def test_required_godot_acceptance_fixtures_are_present(self):
         fixtures = (
