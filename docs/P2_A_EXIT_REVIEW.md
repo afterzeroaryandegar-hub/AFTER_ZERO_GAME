@@ -240,3 +240,10 @@ Bounded distant event processing is now owned by each P2WorldSession and routed 
 ## P2-F world time adapter checkpoint — 2026-12-24
 
 Added a read-only adapter that derives normalized day phase from the authoritative SimulationClock timestamp and explicit caller-supplied day duration, then samples an explicit Curve. It does not select DB-15's presentation curve or day length, and does not implement world-event behavior. The regression fixture is authored/read back but NOT RUN. P2-F is source-started, not accepted.
+
+
+## P2-C seeded local composition checkpoint — 2026-12-24
+
+Added `P2DistrictComposer` and an independent Python reference. The composer consumes caller-authored site candidates (stable site ID, district/family, explicit X/Z position and weighted content options), derives an isolated deterministic `district_detail` RNG stream per site, selects a stable archetype ID, and emits canonical placement records with an integrity hash. It supports the six approved district families and rejects invalid scope, duplicate sites, invalid weights, non-finite positions and tampered output. Regression fixtures are authored/read back but NOT RUN.
+
+This is a local content-selection primitive, not a production district generator: it does not create parcels, candidate-site geometry, secondary streets, content assets or density targets. DB-17 remains OPEN; P2-C remains IN PROGRESS.
