@@ -174,6 +174,29 @@ func _run() -> void:
 	unknown_domain["domain_namespace"] = "p9.unknown"
 	unknown_domain["integrity_hash"] = ""
 	_check(not P2RegionAggregateStore.validate_aggregate(P2RegionAggregateStore.seal_aggregate(unknown_domain), "fixture-world").get("ok", true), "Unknown region domain fails closed")
+	var producer_aggregate_base: Dictionary = aggregate_base.duplicate(true)
+	producer_aggregate_base["revision"] = 2
+	producer_aggregate_base["last_simulation_time_usec"] = 200
+	producer_aggregate_base["payload"] = {"population_band": "producer-committed"}
+	var producer_aggregate: Dictionary = P2RegionAggregateStore.seal_aggregate(producer_aggregate_base)
+	var region_event: Dictionary = event_record.duplicate(true)
+	region_event["event_id"] = "region_transition_event"
+	region_event["event_type_namespace"] = "p3.zombie_ecology"
+	region_event["consumer_id"] = "p3.region.adapter"
+	region_event["due_at_sim_usec"] = 200
+	var producer_revision: int = store.snapshot_revision
+	_check(store.commit_region_aggregate_and_event(producer_aggregate, 1, region_event).get("ok", false), "Region aggregate mutation and event outbox publish as one transaction")
+	_check(store.snapshot_revision == producer_revision + 1, "Aggregate-plus-outbox transaction advances one world revision")
+	_check(store.mark_event_dispatched("region_transition_event").get("ok", false), "Region event enters dispatch state")
+	var consumer_aggregate_base: Dictionary = producer_aggregate_base.duplicate(true)
+	consumer_aggregate_base["revision"] = 3
+	consumer_aggregate_base["last_simulation_time_usec"] = 300
+	consumer_aggregate_base["payload"] = {"population_band": "consumer-committed"}
+	var consumer_aggregate: Dictionary = P2RegionAggregateStore.seal_aggregate(consumer_aggregate_base)
+	var consumer_revision: int = store.snapshot_revision
+	var consumer_commit: Dictionary = store.commit_region_aggregate_and_receipt(consumer_aggregate, 2, "p3.region.adapter", "region_transition_event", "region_resolution_1")
+	_check(consumer_commit.get("ok", false) and consumer_commit["event"]["status"] == "resolved", "Region aggregate effect and inbox receipt commit together before event resolution")
+	_check(store.snapshot_revision == consumer_revision + 1, "Aggregate-plus-inbox transaction advances one world revision")
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
 	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
