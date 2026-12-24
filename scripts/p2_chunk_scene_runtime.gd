@@ -25,11 +25,34 @@ func _init(
 	archetype_scenes = initial_archetype_scenes.duplicate()
 
 
-func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, district_compositions: Array = [], local_street_generation: Dictionary = {}) -> Dictionary:
+func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, district_compositions: Array = [], local_street_generation: Dictionary = {}, district_content: Dictionary = {}) -> Dictionary:
 	if world_store == null or not is_instance_valid(scene_parent) or not scene_parent.is_inside_tree():
 		return _failure("CHUNK_SCENE_RUNTIME_NOT_READY")
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
 		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
+	if not district_content.is_empty():
+		var content_catalog_ids: Array = archetype_scenes.keys()
+		content_catalog_ids.sort()
+		var content_catalog := {
+			"catalog_version": str(world_store.macro_model.get("content_catalog_version", "")),
+			"archetype_ids": content_catalog_ids
+		}
+		var world_composition: Dictionary = district_content.get("world_composition", {})
+		var site_generation: Dictionary = district_content.get("site_generation", {})
+		var content_hash: String = "%s:%s" % [
+			str(world_composition.get("world_composition_hash", "")),
+			str(site_generation.get("site_generation_hash", ""))
+		]
+		if content_hash != validated_district_content_hash:
+			var content_validation: Dictionary = P2DistrictWorldComposer.validate_candidate_world_composition(
+				district_content, world_store.macro_model, content_catalog,
+				world_store.district_region_catalog.get("regions", [])
+			)
+			if not content_validation.get("ok", false):
+				return _failure("DISTRICT_CONTENT_VALIDATION_FAILED", [str(content_validation.get("error", ""))])
+			validated_district_content_hash = content_hash
+		district_compositions = world_composition.get("district_compositions", [])
+		local_street_generation = site_generation.get("local_street_generation", {})
 	var token: int = lifecycle.request_load(key)
 	if token < 0:
 		return _failure("CHUNK_LOAD_REQUEST_REJECTED")
