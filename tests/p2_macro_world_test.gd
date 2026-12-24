@@ -74,6 +74,22 @@ func _run() -> void:
 
 	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	_check(bool(first.get("ok", true)) and first.has("canonical_model_hash"), "Fixture catalog generates a validated macro model")
+
+	var production_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v1.json", FileAccess.READ)
+	_check(production_catalog_file != null, "P2-B authored connected-city catalog asset is present")
+	if production_catalog_file != null:
+		var production_catalog: Variant = JSON.parse_string(production_catalog_file.get_as_text())
+		production_catalog_file.close()
+		_check(production_catalog is Dictionary, "P2-B authored catalog JSON parses into a dictionary")
+		if production_catalog is Dictionary:
+			var production_model: Dictionary = P2MacroWorld.generate(
+				"p2-catalog-fixture", "00000000000000000000000000000001", "macro_ref_v1",
+				"placeholder_content_v1", str(production_catalog["catalog_version"]),
+				production_catalog["anchors"], production_catalog["constraints"],
+				str(production_catalog["canonical_catalog_hash"]), production_catalog["landmarks"]
+			)
+			_check(production_model.get("ok", false), "P2-B authored catalog generates without fixture fallback")
+			_check(P2MacroWorld.validate_content_catalog_references(production_model, "placeholder_content_v1", P2PlaceholderContentCatalog.archetype_ids()).get("ok", false), "P2-B authored landmarks resolve against exact placeholder catalog version")
 	if first.is_empty() or not first.has("canonical_model_hash"):
 		_finish()
 		return
