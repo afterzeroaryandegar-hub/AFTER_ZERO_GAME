@@ -7,6 +7,7 @@ const CHUNK_DEPTH: float = 40.0
 const ENTER_RADIUS: float = 60.0
 const RELEASE_RADIUS: float = 80.0
 const MAX_ACTIVE_CHUNKS: int = 24
+const MAX_MATERIALIZED_NODES_PER_CHUNK: int = 128
 const MAX_LOADS_PER_PASS: int = 2
 const MAX_UNLOADS_PER_PASS: int = 2
 const CANDIDATE_PADDING_CHUNKS: int = 2
