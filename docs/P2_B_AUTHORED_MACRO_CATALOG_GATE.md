@@ -130,3 +130,10 @@ Added P2StartupBootstrap to scenes/main.tscn. It loads and validates the placeho
 SaveManager now supplies the exact placeholder content-catalog version and archetype-ID set to prepare_world_persistence_restore; landmark-bearing snapshots therefore remain fail-closed on catalog mismatch. GDScript conformance checks were added for the six catalog IDs and scene resources but are NOT RUN.
 
 **Remaining P2-B gate:** the authored macro-layout asset itself is still absent. The bootstrap is connected and callable, but no production world is auto-created until an authored catalog with approved anchor coordinates, route constraints, landmarks and canonical hash exists. The primitive scene approval does not approve city scale, anchor coordinates, topology, or landmark placement. Godot parser/import/runtime and all GDScript execution remain NOT RUN.
+
+
+## Versioned authored sample catalog and startup loader — 2026-12-24
+
+Added data/p2_authored_macro_catalog_v1.json with an explicit catalog version and canonical SHA-256. It defines the residential-west, commercial-east and industrial-north anchors, the southern expansion interface, protected/alternate route intent, and three stable landmark IDs mapped to the replaceable primitive placeholder archetypes. The selected first-sample coordinates reuse the representative DB-04 geometry fixture's 120-unit district spacing and 112-unit district envelope; this is an explicit initial sample baseline in the project's 1 world unit = 1 scene meter convention, not a final city footprint, district-density or chunk-size decision.
+
+P2StartupBootstrap.load_authored_catalog loads and parses this asset, and create_authored_sample_world is the explicit entry point that creates a fresh cryptographic seed and delegates to the exact-version catalog gate. It is not called automatically on every main-scene launch, so it cannot silently replace an existing save/world. GDScript and Python asset-hash/generation fixtures are authored/readback only and NOT RUN.
