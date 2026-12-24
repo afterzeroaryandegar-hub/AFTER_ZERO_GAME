@@ -323,3 +323,8 @@ Each fixture runs in a separate Godot process. The smoke fixture preserves/resto
 - **RNG evidence:** SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`; first eight xoshiro128** outputs and coordinate floor boundary fixtures matched the committed independent Python reference.
 - **Scope limit:** this is Python/source-data validation only. It does not certify GDScript/Python parity, Godot 4.8 parsing/import, SceneTree/runtime behavior, save durability under engine execution, Windows export or target-device performance.
 - The terminal excerpt supplied for this record omitted unittest's `Ran N tests` line; therefore this record intentionally does not state an exact test count.
+
+
+## Restore catalog resolution clarification — 2026-12-24
+
+A prior checkpoint above stated that SaveManager's empty expected-catalog arguments make landmark-bearing restores fail. That statement was incorrect and is superseded here: `P2ContentCatalogRegistry.resolve_for_macro_model()` treats an empty expected version as “use the stored macro's exact content_catalog_version”, resolves only that exact registered version, obtains its registered archetype ID set, and validates every stored landmark reference against it. The current placeholder catalog version is registered by `P2ContentCatalogRegistry.resolve()`; therefore the current SaveManager call with `"", []` can restore a save authored against that exact placeholder catalog. Unknown catalog versions, mismatched versions and unresolved archetype IDs still fail closed. No production code change is required for this path. The runtime restore path remains NOT RUN and must still be verified by the Godot 4.8 acceptance suite.
