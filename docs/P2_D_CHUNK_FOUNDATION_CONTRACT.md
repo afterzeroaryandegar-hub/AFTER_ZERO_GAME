@@ -173,3 +173,8 @@ Added P2ChunkStreamingPlanner and a Python reference. It applies the selected DB
 ## Seeded district-content chunk projection and materialization — 2026-12-24
 
 P2ChunkWorld.project_district_placements now validates each canonical P2DistrictComposer composition and assigns each placement to exactly one chunk using the existing half-open world-global X/Z ownership rule. P2ChunkMaterializer accepts the canonical compositions, revalidates their hashes, projects only the owning placements, preflights exact archetype PackedScenes and stable IDs, then instantiates Node3D content with placement/site/district metadata. P2ChunkSceneRuntime.activate_chunk carries the same composition input through the existing lifecycle barrier. Python projection fixtures and GDScript projection/materialization/runtime fixtures are authored/readback only and NOT RUN.
+
+
+## Snapshot schema v4 — authored district-region catalog
+
+P2WorldPersistence snapshot schema v4 now carries the exact versioned district-region catalog alongside the stored macro snapshot. The catalog's canonical hash, content-catalog version and exact district coverage are validated before snapshot publication and again through P2WorldSession restore. Schema v1/v2/v3 snapshots migrate in memory with an empty optional region catalog; no legacy snapshot is rewritten until the normal SaveManager save boundary. The six-district authored sample catalog v2 supplies six non-overlapping authored region polygons and explicit frontage spacing/offset/output budget. Tests are authored/readback only and NOT RUN.
