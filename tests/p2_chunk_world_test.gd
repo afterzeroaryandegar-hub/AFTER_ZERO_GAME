@@ -483,13 +483,13 @@ func _run() -> void:
 	var default_catchup_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
 		var steps: int = mini(budget, int((target_usec - int(current["last_simulation_time_usec"])) / 100))
 		var next_time: int = int(current["last_simulation_time_usec"]) + steps * 100
-		var candidate := P2RegionAggregateStore.seal_aggregate({
+		var catchup_candidate := P2RegionAggregateStore.seal_aggregate({
 			"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
 			"region_id": "region_default_catchup", "aggregate_schema_version": 1,
 			"revision": int(current["revision"]) + 1, "last_simulation_time_usec": next_time,
 			"payload": {"ticks": int(current["payload"]["ticks"]) + steps}
 		})
-		return {"ok": true, "aggregate": candidate, "steps_processed": steps, "next_time_usec": next_time}
+		return {"ok": true, "aggregate": catchup_candidate, "steps_processed": steps, "next_time_usec": next_time}
 	default_catchup_coordinator.register_catch_up_adapter("p3.zombie_ecology", default_catchup_handler)
 	var default_catchup_result: Dictionary = default_catchup_coordinator.reconcile_region_default("p3.zombie_ecology", "region_default_catchup", 1000)
 	_check(default_catchup_result.get("ok", false) and int(default_catchup_result.get("steps_processed", 0)) == P2DistantSimulationPolicy.MAX_CATCH_UP_STEPS_PER_PASS and default_catchup_result.get("deferred", false), "P2-E default catch-up budget is four domain-owned steps per pass")
@@ -524,14 +524,14 @@ func _run() -> void:
 	var parity_coordinator := P2DistantSimulationCoordinator.new(parity_distant_store)
 	var parity_handler: Callable = func(event: Dictionary) -> Dictionary:
 		var current: Dictionary = parity_distant_store.get_region_aggregate("p3.zombie_ecology", "region_parity_fixture")
-		var candidate := P2RegionAggregateStore.seal_aggregate({
+		var catchup_candidate := P2RegionAggregateStore.seal_aggregate({
 			"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
 			"region_id": "region_parity_fixture", "aggregate_schema_version": 1,
 			"revision": int(current["revision"]) + 1,
 			"last_simulation_time_usec": int(event["due_at_sim_usec"]),
 			"payload": parity_reducer.call(current["payload"], int(event["payload"]["delta"]))
 		})
-		return {"ok": true, "aggregate": candidate, "expected_revision": int(current["revision"]), "resolution_id": "parity_resolution_1"}
+		return {"ok": true, "aggregate": parity_candidate, "expected_revision": int(current["revision"]), "resolution_id": "parity_resolution_1"}
 	parity_coordinator.register_adapter("p3.parity.fixture", parity_handler)
 	var parity_dispatch: Dictionary = parity_coordinator.process_due_events(100, 1)
 	var active_parity_result: Dictionary = parity_active_store.get_region_aggregate("p3.zombie_ecology", "region_parity_fixture")
