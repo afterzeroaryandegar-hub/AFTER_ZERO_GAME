@@ -117,6 +117,22 @@ func _run() -> void:
 	root.get_tree().paused = false
 
 	SimulationClock.reset_clock()
+	SimulationClock._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "Application focus loss immediately pauses the authoritative clock")
+	SimulationClock._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "Regaining application focus never auto-resumes gameplay")
+	root.get_tree().paused = false
+	SimulationClock.set_simulation_enabled(true)
+	SimulationClock.reset_clock()
+	SimulationClock._notification(NOTIFICATION_APPLICATION_PAUSED)
+	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "OS application suspension pauses gameplay")
+	SimulationClock._notification(NOTIFICATION_APPLICATION_RESUMED)
+	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "OS application resume requires explicit player resumption")
+	root.get_tree().paused = false
+	SimulationClock.set_simulation_enabled(true)
+	SimulationClock.reset_clock()
+
+	SimulationClock.reset_clock()
 	SimulationClock.set_sleep_rest_mode(true)
 	SimulationClock._process(0.1)
 	_check(SimulationClock.simulation_time_usec == 6_000_000, "60x sleep/rest clock advances six in-game seconds per 0.1 real seconds")
