@@ -98,7 +98,7 @@ class ChunkWorldFixtures(unittest.TestCase):
         invalid = deepcopy(descriptor)
         invalid["feature_descriptors"][0]["geometry"][0] = [9999.0, 9999.0]
         invalid.pop("descriptor_hash")
-        invalid["descriptor_hash"] = canonical_hash(invalid)
+        invalid["descriptor_hash"] = hashlib.sha256(canonical_json(invalid).encode("utf-8")).hexdigest()
         with self.assertRaises(ChunkValidationError):
             validate_chunk_descriptor(invalid)
 
