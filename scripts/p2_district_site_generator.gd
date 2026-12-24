@@ -12,14 +12,15 @@ static func generate(
 	district_regions: Array,
 	frontage_spacing: float,
 	road_half_width: float,
-	setback: float
+	setback: float,
+	max_candidate_sites: int
 ) -> Dictionary:
 	var macro_validation: Dictionary = P2MacroWorld.validate_model(macro_model)
 	if not macro_validation.get("ok", false):
 		return _failure("INVALID_MACRO_MODEL", [str(macro_validation.get("error", ""))])
 	if str(content_catalog.get("catalog_version", "")) != str(macro_model.get("content_catalog_version", "")):
 		return _failure("CONTENT_CATALOG_VERSION_MISMATCH")
-	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0:
+	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0:
 		return _failure("INVALID_SITE_GENERATION_DIMENSIONS")
 	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
 	if not (archetype_ids is Array) or archetype_ids.is_empty():
@@ -34,6 +35,9 @@ static func generate(
 	for district in macro_model.get("districts", []):
 		macro_districts[str(district.get("district_id", ""))] = str(district.get("family", ""))
 	var regions: Array = district_regions.duplicate(true)
+	for region in regions:
+		if not (region is Dictionary):
+			return _failure("INVALID_DISTRICT_REGION")
 	regions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("district_id", "")) < str(b.get("district_id", ""))
 	)
@@ -44,8 +48,6 @@ static func generate(
 		return str(a.get("edge_id", "")) < str(b.get("edge_id", ""))
 	)
 	for region in regions:
-		if not (region is Dictionary):
-			return _failure("INVALID_DISTRICT_REGION")
 		var district_id: String = str(region.get("district_id", ""))
 		var family: String = str(region.get("family", ""))
 		var polygon: Variant = region.get("polygon", null)
@@ -83,6 +85,8 @@ static func generate(
 						var x: float = center_x + float(side) * (-dz / length) * (road_half_width + setback)
 						var z: float = center_z + float(side) * (dx / length) * (road_half_width + setback)
 						if _point_in_polygon(Vector2(x, z), polygon):
+							if sites.size() >= max_candidate_sites:
+								return _failure("DISTRICT_SITE_BUDGET_EXCEEDED", [district_id])
 							sites.append({
 								"site_id": P2MacroWorld._stable_id("district_site", [district_id, str(edge["edge_id"]), str(segment_index), str(side), str(slot)]),
 								"district_id": district_id,
@@ -109,6 +113,7 @@ static func generate(
 		"frontage_spacing": frontage_spacing,
 		"road_half_width": road_half_width,
 		"setback": setback,
+		"max_candidate_sites": max_candidate_sites,
 		"candidate_sites": sites
 	}
 	result["site_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(result).to_utf8_buffer())
@@ -132,7 +137,8 @@ static func validate_generation(
 		macro_model, content_catalog, district_regions,
 		float(generation.get("frontage_spacing", 0.0)),
 		float(generation.get("road_half_width", -1.0)),
-		float(generation.get("setback", -1.0))
+		float(generation.get("setback", -1.0)),
+		int(generation.get("max_candidate_sites", 0))
 	)
 	if expected.has("error"):
 		return expected
