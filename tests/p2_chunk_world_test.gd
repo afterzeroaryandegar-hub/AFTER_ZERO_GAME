@@ -454,6 +454,23 @@ func _run() -> void:
 	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot, "placeholder_content_v1", P2PlaceholderContentCatalog.archetype_ids()).get("ok", false), "DB-19 landmark restore accepts only the exact retained archetype set")
 	_check(not WorldSessionCoordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
+
+	var authored_bootstrap := P2StartupBootstrap.new()
+	var six_world_result: Dictionary = authored_bootstrap.create_authored_sample_world()
+	_check(six_world_result.get("ok", false), "P2-B explicit startup entry point creates the six-district authored world")
+	if six_world_result.get("ok", false):
+		var six_world_session: P2WorldSession = six_world_result["session"]
+		var six_world_content: Dictionary = six_world_session.compose_district_content()
+		_check(six_world_content.get("ok", false) and six_world_content["world_composition"].get("district_compositions", []).size() == 6, "P2-C world session derives all six districts from its persisted authored region catalog")
+		var six_world_snapshot: String = six_world_session.snapshot()
+		var six_world_restore: Dictionary = P2WorldSession.restore_snapshot(six_world_snapshot)
+		_check(six_world_restore.get("ok", false), "P2-A schema v4 restores the exact authored district region catalog")
+		if six_world_restore.get("ok", false):
+			var restored_six_session: P2WorldSession = six_world_restore["session"]
+			var restored_six_content: Dictionary = restored_six_session.compose_district_content()
+			_check(restored_six_content.get("ok", false) and str(restored_six_content["world_composition"]["world_composition_hash"]) == str(six_world_content["world_composition"]["world_composition_hash"]), "P2-C district composition regenerates byte-identically after world restore")
+			_check(str(restored_six_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")) == str(six_world_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")), "P2-A schema v4 preserves the exact region catalog version and hash")
+		_check(WorldSessionCoordinator.clear_active_world_session(), "Six-district authored startup session detaches cleanly")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
