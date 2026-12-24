@@ -74,12 +74,12 @@ P2-A may exit only when:
 
 - P2-A: **IN PROGRESS**.
 - P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog asset, main.tscn bootstrap and navigation acceptance gates remain open; a reusable authored-catalog startup API and explicit-input, unparented chunk scene materializer now exist.
-- P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
+- P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle, world snapshot v3, explicit-input materializer and `P2ChunkSceneRuntime` lifecycle-to-SceneTree bridge exist; main-scene bootstrap, Navigation proof and numeric budgets remain open.
 - P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks and a bounded event-driven dispatcher exist; no P3/P4 domain handlers, continuous catch-up formulas or active/distant parity proof exist.
 - P2-C: **IN PROGRESS** — deterministic explicit-site local content composer exists; parcel/site generation, production content and district expansion remain open.
 - P2-F: **IN PROGRESS at adapter source level** — explicit day-phase/Curve adapter exists; DB-15 presentation approval and event integration remain open.
 - P2-G: **NOT STARTED / NOT ACCEPTED** — benchmark and runtime evidence gates remain open.
-- P2 source implementations and regression fixtures exist; no current P2 GDScript/Godot engine/runtime test has been executed or claimed. The new P2-C Python module and test file passed AST parsing; the committed Python suite itself has not been run.
+- P2 source implementations and regression fixtures exist; no current P2 GDScript/Godot engine/runtime test has been executed or claimed. The new P2-C Python module and test file passed AST parsing; a separate in-memory logic harness exercised its five fixture cases, but the committed Python suite itself has not been run. New P2-C, P2-D and DB-19 GDScript fixtures remain NOT RUN.
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
 - P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
 - User manual testing remains reserved for the first deliverable build.
