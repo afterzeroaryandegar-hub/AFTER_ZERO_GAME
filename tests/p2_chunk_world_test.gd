@@ -531,7 +531,7 @@ func _run() -> void:
 			"last_simulation_time_usec": int(event["due_at_sim_usec"]),
 			"payload": parity_reducer.call(current["payload"], int(event["payload"]["delta"]))
 		})
-		return {"ok": true, "aggregate": parity_candidate, "expected_revision": int(current["revision"]), "resolution_id": "parity_resolution_1"}
+		return {"ok": true, "aggregate": catchup_candidate, "expected_revision": int(current["revision"]), "resolution_id": "parity_resolution_1"}
 	parity_coordinator.register_adapter("p3.parity.fixture", parity_handler)
 	var parity_dispatch: Dictionary = parity_coordinator.process_due_events(100, 1)
 	var active_parity_result: Dictionary = parity_active_store.get_region_aggregate("p3.zombie_ecology", "region_parity_fixture")
