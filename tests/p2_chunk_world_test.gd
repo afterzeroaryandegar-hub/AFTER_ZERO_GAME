@@ -427,6 +427,9 @@ func _run() -> void:
 	manifest_order_left.optional_records = {"future_z": {"schema_version": 9, "payload": {"z": 1}}, "future_a": {"schema_version": 3, "payload": {"a": 2}}}
 	manifest_order_right.optional_records = {"future_a": {"schema_version": 3, "payload": {"a": 2}}, "future_z": {"schema_version": 9, "payload": {"z": 1}}}
 	_check(manifest_order_left.snapshot() == manifest_order_right.snapshot(), "Record manifest order is canonical across dictionary insertion order")
+	var invalid_optional_store := P2WorldPersistence.new("fixture-world", macro)
+	invalid_optional_store.optional_records = {"future_record": {"schema_version": "seven", "payload": {}}}
+	_check(invalid_optional_store.snapshot().is_empty(), "Optional records without an explicit integer schema version fail closed")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
 	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
