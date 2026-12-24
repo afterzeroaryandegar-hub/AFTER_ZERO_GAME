@@ -1045,8 +1045,11 @@ class WorldPersistenceStore:
 
     @staticmethod
     def _build_record_manifest(snapshot_data: dict[str, Any]) -> dict[str, Any]:
-        macro_envelope = json.loads(snapshot_data.get("macro_snapshot", "{}"))
-        macro_model = macro_envelope.get("model", {})
+        try:
+            macro_envelope = json.loads(snapshot_data.get("macro_snapshot", "{}"))
+        except (TypeError, ValueError):
+            macro_envelope = {}
+        macro_model = macro_envelope.get("model", {}) if isinstance(macro_envelope, dict) else {}
         entries: list[dict[str, Any]] = []
 
         def append(record_type: str, stable_key: str, schema_version: int, revision: int, value: Any) -> None:
@@ -1098,6 +1101,8 @@ class WorldPersistenceStore:
         append_mapping("entity_registry", snapshot_data.get("entity_registry", {}),
                        "entity_schema_version", world_revision)
         event_queue = snapshot_data.get("event_queue", {})
+        if not isinstance(event_queue, dict):
+            event_queue = {}
         append("event_queue", "event_queue", int(event_queue.get("schema_version", 1)),
                world_revision, event_queue)
         append_sequence("region_aggregates", snapshot_data.get("region_aggregates", []),
