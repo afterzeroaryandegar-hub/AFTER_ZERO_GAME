@@ -274,3 +274,8 @@ This delegated decision closes only the logical policies stated above. It does n
 ## DB-15 delegated logical baseline — 2026-12-24
 
 **Disposition: CLOSED at the versioned logical/presentation-contract level; renderer acceptance remains OPEN.** Use the authoritative P1 SimulationClock and a 24-in-game-hour day (86,400,000,000 simulation microseconds, derived from DEC-068). The authored presentation curve v1 defines normalized scalar intensity 0.15 at midnight, 0.50 at dawn/dusk (phase 0.25/0.75) and 1.0 at noon (phase 0.50), with the same value at the day wrap. The curve is read-only and presentation-only; gameplay threat, visibility consequences, travel restrictions and event semantics remain outside this adapter. Rationale: preserve the approved P1 time conversion, use one deterministic curve contract, and avoid a second clock. The selected scalar values are initial content parameters, not measured luminance or a renderer benchmark. Godot visual/readability/performance validation remains NOT RUN.
+
+
+## DB-11 planner implementation reference — 2026-12-24
+
+The selected logical hysteresis and safety policy is now implemented as a pure-data P2ChunkStreamingPlanner in GDScript and Python. It preserves the player-occupied chunk, uses explicit enter/release radii and per-pass quotas, and applies deterministic load priorities and fail-safe unload gates. This does not close numeric radius/budget tuning, Navigation or measured streaming acceptance; those remain Godot/runtime benchmark gates.
