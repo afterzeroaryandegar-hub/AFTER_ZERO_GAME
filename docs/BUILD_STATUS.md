@@ -883,7 +883,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Added Godot P1 foundation fixture assertions for 4.5°C, 0.5°C, 30.5°C, and exact 5°C/30°C boundaries. The current P1 foundation fixture now has **154 assertion call sites** (smoke fixture remains 193).
 - Audited unapproved P1 tuning. Added `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`, labeled current integration-only rates/coefficients/damage/treatment values as provisional in SurvivalState, InjurySystem and TreatmentSystem, and corrected fixture descriptions that had incorrectly called provisional rates or multipliers “approved”. No open balance value was promoted to a decision.
 - Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **197 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
-- Latest code/test-source baseline: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
+- Latest code/test-source baseline: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
 
 
 ### P1 threshold/provisional-balance source audit — 2026-12-24
@@ -914,7 +914,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - `SurvivalState.set_hunger` and `set_thirst` now reject non-finite inputs before clamping, preserving canonical state and save validity. The P1 foundation fixture asserts NaN/INF inputs leave existing needs unchanged.
 - `ZombieInfectionSystem.register_bite` now rejects negative encounter identities before mutating the persistent bite ledger or infection case. The P1 fixture asserts rejection is mutation-free.
 - The Python readiness source contract guards both invariants. P1 foundation fixture now contains **154 assertion call sites**. Current Python inventory remains **197 unittest methods / 10 modules** plus RNG vectors; latest-head execution remains NOT RUN.
-- Latest code/test-source baseline: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. No gameplay balance value or product decision changed.
+- Latest code/test-source baseline: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`. No gameplay balance value or product decision changed.
 
 
 ### P2 snapshot identity parity and current-head inventory — 2026-12-24
@@ -925,3 +925,10 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - The isolated Python-only Actions workflow produced 11 observed runs on the P2 branch; the jobs returned `steps: null` and no usable logs. One retry also failed before the first step. **No Python compile/test command ran**, so these are runner-provisioning failures, not test failures or passes.
 - P2-A through P2-G source integration remains complete for the approved six-family connected sample. Latest-head Python execution remains blocked by runner provisioning; Godot 4.8 parsing, all eight SceneTree fixtures, Navigation/collision, storage durability, export and target-device performance remain unverified.
 - Agency review lenses for this pass: Code Reviewer, Software Architect, Database Reliability Engineer, Test Automation Engineer, Test Results Analyzer, Evidence Collector, Reality Checker and DevOps Automator. They were applied as role-specific review guides, not autonomous workers.
+
+
+### P1 source review follow-up — 2026-12-24
+
+- Game Designer review guidance was applied: unapproved numeric values are explicitly tagged `[PLACEHOLDER]` in the provisional profile and source-owner comments, and remain open until playtest/balance approval. The neutral climate sample is also labeled a placeholder, not a full weather system.
+- Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
+- Python inventory remains 197 methods across 10 files; P1 foundation fixture has 154 assertion call sites and smoke fixture 193. All latest-head Python/Godot test execution remains NOT RUN.
