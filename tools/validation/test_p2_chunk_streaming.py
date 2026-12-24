@@ -34,12 +34,14 @@ class P2ChunkStreamingTests(unittest.TestCase):
             {"chunk_key": ChunkKey(7, 0), "capture_in_flight": True},
             {"chunk_key": ChunkKey(8, 0), "lifecycle_token_valid": False},
             {"chunk_key": ChunkKey(1, 0)},
+            {"chunk_key": ChunkKey(9, 0)},
+            {"chunk_key": ChunkKey(10, 0)},
         ]
         plan = plan_streaming((0.0, 0.0), (0.0, 0.0), 10.0, 10.0, 15.0, 25.0,
                               [], active, [], [], 0, 2)
         self.assertEqual(len(plan["unload_blocked"]), 5)
         self.assertEqual(plan["retained"], [ChunkKey(1, 0)])
-        self.assertEqual(len(plan["unload_now"]), 2)
+        self.assertEqual(plan["unload_now"], [ChunkKey(10, 0), ChunkKey(9, 0)])
         self.assertEqual(len(plan["unload_deferred"]), 0)
 
     def test_malformed_candidate_route_and_safety_keys_fail_closed(self):
