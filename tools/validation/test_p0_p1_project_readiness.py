@@ -285,6 +285,57 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("region_aggregate_store = staged_aggregates[\"store\"]", transaction)
         self.assertIn("event_queue = staged_queue[\"queue\"]", transaction)
 
+    def test_chunk_descriptor_uses_half_open_ownership_and_persists_exact_macro_provenance(self):
+        chunk = read("scripts/p2_chunk_world.gd")
+        body = function_body(chunk, "generate_chunk_descriptor")
+        self.assertIn("P2MacroWorld.validate_model(macro_model)", body)
+        self.assertIn('"macro_model_hash": str(macro_model["canonical_model_hash"])', body)
+        self.assertIn("min_x <= landmark_x and landmark_x < max_x", body)
+        self.assertIn("min_z <= landmark_z and landmark_z < max_z", body)
+        self.assertIn("validate_chunk_descriptor(base)", body)
+
+    def test_chunk_materializer_projects_all_content_layers_and_enforces_node_budget(self):
+        materializer = read("scripts/p2_chunk_materializer.gd")
+        body = function_body(materializer, "materialize")
+        for projection in [
+            "P2ChunkWorld.project_district_placements(",
+            "P2ChunkWorld.project_local_streets(",
+            "P2ChunkWorld.project_district_surfaces(",
+        ]:
+            self.assertIn(projection, body)
+        self.assertIn("DISTRICT_PLACEMENT_SCENE_UNRESOLVED", body)
+        self.assertIn("LANDMARK_SCENE_UNRESOLVED", body)
+        self.assertIn("P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK", body)
+        runtime = read("scripts/p2_chunk_scene_runtime.gd")
+        activation = function_body(runtime, "activate_chunk")
+        self.assertIn("P2ChunkMaterializer.materialize(", activation)
+        self.assertIn('"persistent_mutations_by_id"', activation)
+        self.assertIn('"persistent_entities_by_id"', activation)
+        self.assertIn('"persistent_tombstones"', activation)
+
+    def test_streaming_enforces_hysteresis_safety_gates_and_active_chunk_capacity(self):
+        planner = function_body(read("scripts/p2_chunk_streaming_planner.gd"), "plan")
+        self.assertIn("release_radius <= enter_radius", planner)
+        self.assertIn("UNLOAD_SAFETY_GATE", planner)
+        self.assertIn("dirty", planner)
+        self.assertIn("authoritative_ownership", planner)
+        runtime = function_body(read("scripts/p2_chunk_scene_runtime.gd"), "update_streaming")
+        self.assertIn("P2ChunkStreamingPlanner.plan(", runtime)
+        self.assertIn("P2ChunkScalePolicy.MAX_ACTIVE_CHUNKS", runtime)
+        self.assertIn("P2ChunkScalePolicy.MAX_LOADS_PER_PASS", runtime)
+        self.assertIn("P2ChunkScalePolicy.MAX_UNLOADS_PER_PASS", runtime)
+
+    def test_distant_events_are_dispatched_only_on_fixed_steps_and_budgeted(self):
+        coordinator = function_body(read("scripts/world_session_coordinator.gd"), "process_distant_world_events_for_current_step")
+        self.assertIn("SimulationClock.is_dispatching_step()", coordinator)
+        self.assertIn("SimulationClock.simulation_time_usec", coordinator)
+        bootstrap = function_body(read("scripts/p2_startup_bootstrap.gd"), "_on_simulation_step_advanced")
+        self.assertIn("WorldSessionCoordinator.process_distant_world_events_for_current_step(", bootstrap)
+        self.assertIn("P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS", bootstrap)
+        processor = function_body(read("scripts/p2_distant_simulation_coordinator.gd"), "process_due_events")
+        self.assertIn("min(max_events, pending.size())", processor)
+        self.assertIn("pending_redelivery_batch()", processor)
+
     def test_startup_requires_restore_completion_and_successful_initial_stream(self):
         ready = function_body(self.bootstrap, "_ready")
         self.assertNotIn("_initialize_world_runtime()", ready)
