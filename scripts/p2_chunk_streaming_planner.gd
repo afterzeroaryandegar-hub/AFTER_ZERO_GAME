@@ -82,11 +82,11 @@ static func plan(
 	load_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["safety_rank"]) != int(b["safety_rank"]):
 			return int(a["safety_rank"]) < int(b["safety_rank"])
-		if not is_equal_approx(float(a["direction_score"]), float(b["direction_score"])):
+		if float(a["direction_score"]) != float(b["direction_score"]):
 			return float(a["direction_score"]) > float(b["direction_score"])
 		if int(a["route_rank"]) != int(b["route_rank"]):
 			return int(a["route_rank"]) < int(b["route_rank"])
-		if not is_equal_approx(float(a["distance_sq"]), float(b["distance_sq"])):
+		if float(a["distance_sq"]) != float(b["distance_sq"]):
 			return float(a["distance_sq"]) < float(b["distance_sq"])
 		return int(a["chunk_key"]["x"]) < int(b["chunk_key"]["x"]) or (int(a["chunk_key"]["x"]) == int(b["chunk_key"]["x"]) and int(a["chunk_key"]["z"]) < int(b["chunk_key"]["z"]))
 	)
@@ -107,7 +107,7 @@ static func plan(
 		else:
 			unload_candidates.append({"chunk_key": key, "distance_sq": distance_sq})
 	unload_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if not is_equal_approx(float(a["distance_sq"]), float(b["distance_sq"])):
+		if float(a["distance_sq"]) != float(b["distance_sq"]):
 			return float(a["distance_sq"]) > float(b["distance_sq"])
 		var left: Dictionary = a["chunk_key"]
 		var right: Dictionary = b["chunk_key"]
