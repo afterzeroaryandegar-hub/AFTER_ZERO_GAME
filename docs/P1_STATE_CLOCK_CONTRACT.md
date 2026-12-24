@@ -401,3 +401,15 @@ For every schema-v4 Save migrated to schema v5:
 - Player hunger/thirst progression now consumes authoritative one-second simulation steps and uses approved DEC-085 drain rates plus DEC-084 zero-need Health damage. Safe water restores 40 points.
 - Added automated source-level runtime checks for clock rates/remainder/pause/stall and Health idempotency/fractional values; Godot execution remains NOT RUN until the configured CI workflow executes successfully.
 - Still outstanding: complete SimulationClock/session lifecycle integration, focus/minimize edge validation, full v1–v4→v5 migration and atomic restore, SurvivalState, injury, infection/encounter, treatment, and P1-wide integration/regression suite.
+
+## Current implementation reconciliation — 2026-12-24
+
+This section supersedes the historical implementation-status statements above; the earlier v5 schema text remains the original design contract, not the current schema version.
+
+- Current implementation uses Save schema **v7**. SaveManager exposes explicit migration entry points for v1–v6 to v7; the current P0/P1 readiness test checks this contract.
+- Save persistence includes the authoritative simulation clock/remainder, SurvivalState, injuries, infection case/event IDs, active treatments and medical-support state. Current save integrity uses a canonical integrity envelope and primary/backup recovery path.
+- Restore is staged: participant candidates are prepared and validated before commit; a generation-scoped coordinator controls commit/rollback and leaves the clock disabled on failed rollback. P1 restore participants expose prepare/commit/validation APIs.
+- The authoritative clock and player activation are gated by world/session and P2 startup readiness. P2 runtime readiness is part of the coordinator rollback checkpoint.
+- The current implementation is source-integrated and covered by Python source-contract checks plus authored Godot fixtures. These checks do not prove GDScript parsing, runtime lifecycle behavior, disk durability or migration behavior in Godot.
+- The old statements in §§4, 9–17 and the first implementation milestone that describe schema v5, incomplete participants, or P1 systems as not started are historical checkpoints. They must not be used as current implementation status.
+- **Godot-only pending:** Godot 4.8 import/parser; main-scene startup and restore; P1 foundation and smoke fixtures; runtime Save/Load and v1–v7 migrations; failure-injection/rollback; Windows x86_64 export and clean launch; performance/stability. All remain NOT RUN / NOT VERIFIED.
