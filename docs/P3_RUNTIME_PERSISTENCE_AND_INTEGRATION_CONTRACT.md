@@ -105,6 +105,36 @@ A payload-only update must not alter canonical position or rebuild the spatial i
 
 This minimum capability is intentionally smaller than the full P3-D transaction in Section 9. P3-A needs entity-payload update plus inbox receipt/event resolution when consuming a durable stimulus; P3-B additionally needs producer-side attack-intent outbox creation and consumer-side result handling. P3-D later requires the broader multi-entity, optional-record and regional-aggregate transaction. These are P2 infrastructure capabilities, not permission for P3 to create a parallel persistence layer.
 
+### 3.6 Minimal request/result contract and failure semantics
+
+The P2 API may use a different implementation shape, but it must expose equivalent typed request semantics. The minimum request envelope is:
+
+| Field | Requirement |
+|---|---|
+| operation_id | Stable world-scoped idempotency key |
+| operation_schema_version | Positive version for the generic transaction request |
+| world_id | Must match the active P2 world |
+| expected_snapshot_revision | Compare-and-swap guard for the world snapshot |
+| entity_mutations | Zero or more typed insert/update/lifecycle candidates; each carries entity_id, expected_state_revision (null only for insert) and a complete candidate record |
+| event_operations | Zero or more typed schedule, inbox-receipt and resolution operations |
+| transaction_metadata | Optional causation/correlation IDs; never gameplay authority |
+
+The request must be validated as a whole before publication. P2 must persist a generic transaction-receipt ledger in the same snapshot so retries of entity-only operations are idempotent even when no event inbox receipt exists. A receipt records operation_id, immutable request hash, committed snapshot revision and the canonical result summary. An identical retry returns that receipt; the same operation_id with a different request hash returns a typed conflict.
+
+The result envelope distinguishes at least:
+
+- committed: all participants published and one new world snapshot revision returned;
+- duplicate: the prior committed result/receipt returned without a second mutation;
+- stale_world_revision / stale_entity_revision: compare-and-swap rejected, no participant published;
+- validation_failed: a named participant or invariant failed, no participant published;
+- operation_id_conflict: operation_id was reused with different immutable content;
+- world_mismatch / missing_entity / duplicate_entity: identity failure, no participant published.
+
+A failure result must identify the failed participant and stable error code without leaking a partially published candidate. A caller must not respond to a stale revision by silently re-reading and applying an old decision: it must rebuild the candidate from the latest canonical record and re-run the domain reducer against current evidence.
+
+Required P2 conformance fixtures for this API are: entity payload update; entity insert and lifecycle transition; position update plus derived-index rebuild; payload-only update with unchanged index; entity update plus outbox event; entity update plus inbox receipt and event resolution; stale world and entity revisions; duplicate identical operation; conflicting operation-ID reuse; failure injected at every participant-preparation point; snapshot/restore of transaction receipts; and proof that every rejected transaction leaves all participant hashes/revisions unchanged. These are P2 API conformance fixtures and remain NOT RUN until the capability exists.
+
+
 
 ## 4. Save v7 compatibility and canonical migration
 
