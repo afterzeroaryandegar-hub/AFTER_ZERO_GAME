@@ -225,6 +225,106 @@ def project_local_streets(
     return {"chunk_key": _key_record(key), "streets": projected}
 
 
+
+def project_district_surfaces(
+    regions: list[dict[str, Any]], key: ChunkKey, width: float, depth: float,
+) -> dict[str, Any]:
+    min_x, min_z, max_x, max_z = chunk_bounds(key, width, depth)
+    projected: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for region in regions:
+        if not isinstance(region, dict):
+            raise ChunkValidationError("INVALID_DISTRICT_SURFACE_REGION")
+        district_id = str(region.get("district_id", ""))
+        family = str(region.get("family", ""))
+        raw_polygon = region.get("polygon", [])
+        if not district_id or not family or not isinstance(raw_polygon, list) or len(raw_polygon) < 3 or district_id in seen_ids:
+            raise ChunkValidationError("INVALID_DISTRICT_SURFACE_REGION")
+        seen_ids.add(district_id)
+        polygon: list[tuple[float, float]] = []
+        for point in raw_polygon:
+            if (not isinstance(point, list) or len(point) != 2
+                    or any(type(value) not in (int, float) or not math.isfinite(float(value)) for value in point)):
+                raise ChunkValidationError("INVALID_DISTRICT_SURFACE_POLYGON")
+            polygon.append((float(point[0]), float(point[1])))
+        clipped = _clip_polygon_to_bounds(polygon, (min_x, min_z, max_x, max_z))
+        clipped = _deduplicate_polygon_points(clipped)
+        if len(clipped) < 3:
+            continue
+        area = _polygon_area(clipped)
+        if not math.isfinite(area) or area <= 1e-9:
+            continue
+        projected.append({
+            "district_id": district_id, "family": family,
+            "points": [[point[0], point[1]] for point in clipped], "area": area,
+        })
+    projected.sort(key=lambda item: item["district_id"])
+    return {"chunk_key": _key_record(key), "surfaces": projected}
+
+
+def _clip_polygon_to_bounds(
+    polygon: list[tuple[float, float]],
+    bounds: tuple[float, float, float, float],
+) -> list[tuple[float, float]]:
+    min_x, min_z, max_x, max_z = bounds
+    clipped = list(polygon)
+    clipped = _clip_polygon_axis(clipped, 0, min_x, True)
+    clipped = _clip_polygon_axis(clipped, 0, max_x, False)
+    clipped = _clip_polygon_axis(clipped, 1, min_z, True)
+    clipped = _clip_polygon_axis(clipped, 1, max_z, False)
+    return clipped
+
+
+def _clip_polygon_axis(
+    polygon: list[tuple[float, float]], axis: int, limit: float, keep_greater: bool,
+) -> list[tuple[float, float]]:
+    output: list[tuple[float, float]] = []
+    if len(polygon) < 3:
+        return output
+    for index, current in enumerate(polygon):
+        previous = polygon[(index - 1) % len(polygon)]
+        previous_value = previous[axis]
+        current_value = current[axis]
+        previous_inside = previous_value >= limit - 1e-9 if keep_greater else previous_value <= limit + 1e-9
+        current_inside = current_value >= limit - 1e-9 if keep_greater else current_value <= limit + 1e-9
+        if previous_inside and current_inside:
+            output.append(current)
+        elif previous_inside and not current_inside:
+            output.append(_polygon_boundary_intersection(previous, current, axis, limit))
+        elif not previous_inside and current_inside:
+            output.append(_polygon_boundary_intersection(previous, current, axis, limit))
+            output.append(current)
+    return output
+
+
+def _polygon_boundary_intersection(
+    start: tuple[float, float], finish: tuple[float, float], axis: int, limit: float,
+) -> tuple[float, float]:
+    denominator = finish[axis] - start[axis]
+    if abs(denominator) <= 1e-9:
+        return start
+    t = max(0.0, min(1.0, (limit - start[axis]) / denominator))
+    return (start[0] + (finish[0] - start[0]) * t, start[1] + (finish[1] - start[1]) * t)
+
+
+def _deduplicate_polygon_points(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    result: list[tuple[float, float]] = []
+    for point in points:
+        if not result or math.dist(result[-1], point) > 1e-9:
+            result.append(point)
+    if len(result) > 1 and math.dist(result[0], result[-1]) <= 1e-9:
+        result.pop()
+    return result
+
+
+def _polygon_area(points: list[tuple[float, float]]) -> float:
+    return abs(sum(
+        points[index][0] * points[(index + 1) % len(points)][1]
+        - points[(index + 1) % len(points)][0] * points[index][1]
+        for index in range(len(points))
+    )) * 0.5
+
+
 def _clip_segment_to_bounds(start: list[float], finish: list[float], bounds: tuple[float, float, float, float]):
     x0, z0 = float(start[0]), float(start[1])
     dx, dz = float(finish[0]) - x0, float(finish[1]) - z0
