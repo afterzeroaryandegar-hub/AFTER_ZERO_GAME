@@ -734,12 +734,13 @@ class P2RegionAggregateStore:
 class WorldPersistenceStore:
     """In-memory reference store; physical disk layout remains a separate DB-09 decision."""
 
-    def __init__(self, world_id: str, macro_model: Any):
+    def __init__(self, world_id: str, macro_model: Any, district_region_catalog: dict[str, Any] | None = None):
         validate_model(macro_model)
         if not world_id or macro_model.world_id != world_id:
             raise ChunkValidationError("WORLD_IDENTITY_MISMATCH")
         self.world_id = world_id
         self.macro_model = macro_model
+        self.district_region_catalog = deepcopy(district_region_catalog or {})
         self.descriptors: dict[str, dict[str, Any]] = {}
         self.deltas: dict[str, dict[str, Any]] = {}
         self.entity_registry: dict[str, dict[str, Any]] = {}
@@ -941,11 +942,18 @@ class WorldPersistenceStore:
                 raise ChunkValidationError("ORPHAN_OR_MISMATCHED_CHUNK_DELTA", (identity,))
         validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
+        if self.district_region_catalog:
+            region_base = dict(self.district_region_catalog)
+            region_digest = region_base.pop("canonical_catalog_hash", None)
+            if (not self.district_region_catalog.get("catalog_version") or not isinstance(region_digest, str)
+                    or len(region_digest) != 64 or _digest(region_base) != region_digest):
+                raise ChunkValidationError("INVALID_DISTRICT_REGION_CATALOG")
         base = {
-            "snapshot_schema_version": 3,
+            "snapshot_schema_version": 4,
             "world_id": self.world_id,
             "macro_model_hash": self.macro_model.canonical_model_hash,
             "macro_snapshot": macro_bytes.decode("utf-8"),
+            "district_region_catalog": deepcopy(self.district_region_catalog),
             "snapshot_revision": self.snapshot_revision,
             "chunk_descriptors": [self.descriptors[key] for key in sorted(self.descriptors)],
             "chunk_deltas": [self.deltas[key] for key in sorted(self.deltas)],
@@ -968,7 +976,7 @@ class WorldPersistenceStore:
         if not isinstance(envelope, dict) or canonical_json(envelope) != raw:
             raise ChunkValidationError("NONCANONICAL_WORLD_SNAPSHOT")
         snapshot_version = envelope.get("snapshot_schema_version", 1)
-        if type(snapshot_version) is not int or snapshot_version not in {1, 2, 3}:
+        if type(snapshot_version) is not int or snapshot_version not in {1, 2, 3, 4}:
             raise ChunkValidationError("UNSUPPORTED_WORLD_SNAPSHOT")
         base = deepcopy(envelope)
         digest = base.pop("integrity_hash", None)
@@ -1001,6 +1009,17 @@ class WorldPersistenceStore:
         if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
         store = cls(str(envelope["world_id"]), macro_model)
+        if snapshot_version >= 4:
+            region_catalog = envelope.get("district_region_catalog")
+            if not isinstance(region_catalog, dict):
+                raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
+            if region_catalog:
+                region_base = dict(region_catalog)
+                region_digest = region_base.pop("canonical_catalog_hash", None)
+                if (not region_catalog.get("catalog_version") or not isinstance(region_digest, str)
+                        or len(region_digest) != 64 or _digest(region_base) != region_digest):
+                    raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
+            store.district_region_catalog = deepcopy(region_catalog)
         if snapshot_version >= 2:
             event_queue_data = envelope.get("event_queue")
             if not isinstance(event_queue_data, dict):
