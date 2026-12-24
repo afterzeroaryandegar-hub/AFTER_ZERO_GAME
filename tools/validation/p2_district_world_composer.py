@@ -76,9 +76,12 @@ def validate_world_composition(
 
 
 def compose_candidate_sites(
-    macro_model: Any, content_catalog: dict[str, Any], site_generation: dict[str, Any]
+    macro_model: Any, content_catalog: dict[str, Any], site_generation: dict[str, Any],
+    district_regions: list[dict[str, Any]],
 ) -> dict[str, Any]:
     validate_model(macro_model)
+    from p2_district_site_generator import validate_generation
+    validate_generation(site_generation, macro_model, content_catalog, district_regions)
     site_base = dict(site_generation)
     site_digest = site_base.pop("site_generation_hash", None)
     if (not isinstance(site_digest, str) or len(site_digest) != 64
