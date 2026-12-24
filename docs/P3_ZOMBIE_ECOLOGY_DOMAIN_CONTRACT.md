@@ -123,7 +123,7 @@ Required transition semantics:
 | WANDERING / INVESTIGATING / SEARCHING | valid visual observation | PURSUING | Store target ID and latest observed position |
 | INVESTIGATING | valid visual observation during approach | PURSUING | Upgrade evidence from location-only to identified target |
 | INVESTIGATING | investigation objective reached or evidence expires | SEARCHING or DISENGAGING | Search only while memory remains actionable |
-| PURSUING | target loses line of sight | SEARCHING | Freeze last-known position/time; do not track hidden target |
+| PURSUING | no valid visual observation persists beyond the versioned visibility-grace policy `[PLACEHOLDER]` | SEARCHING | Freeze last-known position/time; do not track hidden target |
 | PURSUING | approved attack preconditions become true | ATTACKING | Request attack through approved encounter boundary |
 | ATTACKING | attack window resolves, target leaves eligibility, or encounter closes | PURSUING / SEARCHING / DISENGAGING | Re-evaluate current evidence; never invent a second attack result |
 | SEARCHING | valid new vision evidence | PURSUING | Replace last-known evidence |
@@ -241,11 +241,11 @@ A package is not complete because its document or code exists. It exits only whe
 
 The following require separate evidence and, where they change player-facing rules, separate product-owner approval:
 
-- Vision range, cone/FOV, target eligibility and occlusion-layer policy.
+- Vision range, cone/FOV, target eligibility, occlusion-layer policy and transient-occlusion grace behavior.
 - Hearing intensity classes, attenuation, occlusion, stimulus lifetime and priority policy.
 - Memory strength representation, decay function and forgetting duration.
 - State-specific movement/search/pathfinding policy and attack cadence.
-- Group capacity, coordinator selection refinements, alert propagation and group merge/split policy details.
+- Group capacity, alert propagation cadence and group merge/split policy details.
 - Region dimensions, population caps, migration eligibility/rates and catch-up integration step.
 - Regional threat formulas, spawn/migration rates and world-response thresholds.
 - Performance budgets and target hardware class for P3 workload.
