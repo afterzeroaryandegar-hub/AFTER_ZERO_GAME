@@ -681,3 +681,42 @@ Implemented after the previous status snapshot:
 - Current authored assertion counts were recounted from committed test files: Smoke **193**; P1 Foundation **115**. Both suites remain **NOT RUN**. Correction: the earlier 196 Smoke count was an overcount; 193 is the current verified source call-site count.
 - Current head has no GitHub Actions run on `push` or `pull_request`. The execution container has no Godot binary or export templates and cannot resolve `github.com`; runtime validation remains **BLOCKED / NOT RUN**.
 - P0 source/configuration preparation is complete. P0 runtime validation remains **OPEN / ENVIRONMENT-BLOCKED**; Godot parser/import, main scene, both suites, runtime Save/Load/migrations, Windows export, clean launch and performance/stability remain NOT RUN / NOT VERIFIED.
+
+## Consolidated P0–P2 source-readiness checkpoint — 2026-12-24
+
+**Verified branch:** `work/p2-b-catalog-integration`  
+**Verified HEAD:** `f7f60fa4ad58f5c62c81acc627d191b1a80ceadf`
+
+This checkpoint supersedes earlier status snapshots in this file when they conflict with the current source tree and the later reconciliation sections.
+
+### P0 — source/configuration readiness
+- Godot 4.8 and GL Compatibility are pinned; main scene, autoloads, scenes/resources, Windows x86_64 export preset and build helper are present.
+- Python source-level readiness checks cover project configuration, autoload/resource references, scene resource/subresource consistency, export configuration, Save schema/migrations, integrity/fallback, staged restore and Python syntax.
+- **P0 source preparation: READY FOR GODOT VALIDATION.** Import/parser, main-scene launch, export, clean launch and performance remain NOT RUN / NOT VERIFIED.
+
+### P1 — source integration
+- Current Save schema is v7, with v1–v6 migration entry points, integrity envelope, primary/backup fallback, staged participant restore, generation-scoped rollback and readiness-gated activation.
+- P1-A through P1-F source systems are integrated: authoritative clock/Health, survival needs/environment/illness, injury, zombie encounter/infection, treatment/medical support and persistence.
+- Current GDScript fixtures include P1 foundation and smoke coverage. The latest source files contain 142 and 205 calls respectively to the shared `_check` assertion helper; these are authored source checks, not executed test counts.
+- **P1 source integration: READY FOR GODOT VALIDATION.** Runtime behavior, migrations, rollback/failure injection and save/load remain NOT RUN / NOT VERIFIED.
+
+### P2 — source integration
+- The current P2-A exit review records source integration across P2-A through P2-G: persistence/coordinator, versioned authored macro catalog, district composition, chunk projection/streaming/materialization, distant simulation/event durability, time presentation and provisional scale/performance fixtures.
+- P2-B uses the versioned six-family authored catalog and explicitly replaceable primitive placeholder archetypes. Startup/restore uses exact catalog version and archetype identity; existing save artifacts prevent accidental new-world fallback. Runtime readiness gates player and clock activation.
+- P2 scale/density/chunk values remain provisional engineering baselines under DEC-096; DB-17 awaits Godot evidence and benchmarks.
+- **P2 source integration: READY FOR GODOT VALIDATION.** SceneTree materialization/navigation, streaming seams, event delivery, restore durability and runtime performance remain NOT RUN / NOT VERIFIED.
+
+### Python validation evidence
+- The unified Python runner previously completed with `EXIT_CODE=0`, reporting all discovered Python validation tests and P2 RNG golden vectors PASS.
+- This is prior execution evidence; it is not a fresh run at this checkpoint and does not certify GDScript parsing, Godot runtime, Windows export or performance.
+- Current validation inventory includes P0/P1 readiness contracts, P2 macro/chunk/district/site/composition tests, startup/readiness contracts, signal-dispatch audit, chunk benchmark/streaming checks and RNG vectors.
+
+### Godot-only acceptance gate — NOT RUN
+1. Godot 4.8 project import/parser.
+2. Main-scene new-world startup, existing-save restore and fail-closed recovery.
+3. P1 foundation and smoke fixtures; P2 seed/RNG, macro, chunk, event queue, time presentation and save-integrity fixtures.
+4. Save schema v1–v7 migration, primary/backup recovery, staged restore and rollback/failure injection.
+5. Actual SceneTree materialization, chunk streaming/seam/navigation behavior and distant-event dispatch.
+6. Windows x86_64 export, clean exported launch, and target-device performance/stability.
+
+No runtime pass or deliverable executable is claimed. The first personal user test remains deferred until the integrated deliverable build is ready.
