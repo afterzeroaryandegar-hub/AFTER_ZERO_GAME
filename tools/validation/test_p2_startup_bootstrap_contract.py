@@ -67,6 +67,13 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         self.assertIn('"runtime_ready": _world_runtime_ready', self.coordinator)
         self.assertIn('_world_runtime_ready = bool(checkpoint["runtime_ready"])', self.coordinator)
 
+    def test_bootstrap_does_not_initialize_runtime_before_player_restore(self):
+        ready_start = self.bootstrap.index("func _ready")
+        ready_end = self.bootstrap.find("\n\nfunc ", ready_start + 1)
+        ready = self.bootstrap[ready_start:ready_end if ready_end >= 0 else None]
+        self.assertNotIn("_initialize_world_runtime()", ready)
+        self.assertIn("PlayerController notifies this bootstrap after SaveManager restore returns.", ready)
+
     def test_player_notifies_bootstrap_after_restore_returns(self):
         load_index = self.player.index("SaveManager.load_game(self)")
         notify_index = self.player.index('startup_bootstrap.call("on_player_restore_finished")')
