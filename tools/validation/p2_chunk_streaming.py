@@ -34,9 +34,14 @@ def plan_streaming(
             or type(max_loads) is not int or max_loads < 0
             or type(max_unloads) is not int or max_unloads < 0):
         raise ValueError("INVALID_STREAMING_POLICY")
-    if (len(candidate_keys) != len(set(candidate_keys))
-            or any(not isinstance(key, ChunkKey) for key in candidate_keys)):
-        raise ValueError("INVALID_OR_DUPLICATE_CANDIDATE_CHUNK_KEY")
+    if any(not isinstance(key, ChunkKey) for key in candidate_keys):
+        raise ValueError("INVALID_CANDIDATE_CHUNK_KEY")
+    if len(candidate_keys) != len(set(candidate_keys)):
+        raise ValueError("DUPLICATE_CANDIDATE_CHUNK_KEY")
+    if any(not isinstance(key, ChunkKey) for key in route_relevance_keys):
+        raise ValueError("INVALID_ROUTE_RELEVANCE_CHUNK_KEY")
+    if any(not isinstance(key, ChunkKey) for key in safety_priority_keys):
+        raise ValueError("INVALID_SAFETY_PRIORITY_CHUNK_KEY")
     active_by_id: dict[str, dict[str, Any]] = {}
     for state in active_states:
         if not isinstance(state, dict) or not isinstance(state.get("chunk_key"), ChunkKey):
