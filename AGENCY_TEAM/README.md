@@ -28,6 +28,17 @@ This team is independently tailored from the specialist-role approach in [Agency
 - Never merge a branch or PR without explicit user approval.
 - The persistent memory system remains the sole canonical memory authority. These role files must not create a competing project-memory archive or silently rewrite memory.
 
+## Project skill library
+The team now has a small, AFTER ZERO-specific skill set for compatible agent runtimes. Load only what the current task needs:
+- [Skill index](skills/README.md)
+- [Godot Director](skills/afz-godot-director/SKILL.md)
+- [Verification](skills/afz-godot-verification/SKILL.md)
+- [Persistent Worlds](skills/afz-persistent-worlds/SKILL.md)
+- [Performance Evidence](skills/afz-performance-evidence/SKILL.md)
+- [Upstream adoption and compatibility review](GODOT_SKILLS_ADOPTION.md)
+
+These instructions supplement the eight roles; they do not instantiate independent autonomous agents or change the project's canonical memory system.
+
 ## Default work cycle
 1. Studio Lead states the single objective and confirms the active project checkpoint.
 2. Architect and relevant designer identify contracts, dependencies, and unresolved decisions.
