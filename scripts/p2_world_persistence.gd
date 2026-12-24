@@ -259,7 +259,7 @@ func quarantine_event(event_id: String, error_code: String) -> bool:
 func snapshot() -> String:
 	if not dirty_chunks.is_empty():
 		return ""
-	if world_id.is_empty() or macro_model.is_empty() or not P2MacroWorld.validate_model(macro_model).get("ok", false):
+	if world_id.is_empty() or macro_model.is_empty() or str(macro_model.get("world_id", "")) != world_id or not P2MacroWorld.validate_model(macro_model).get("ok", false):
 		return ""
 	for identity in chunk_descriptors:
 		if typeof(identity) != TYPE_STRING:
