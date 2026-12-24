@@ -174,3 +174,8 @@ A main-scene lifecycle audit identified an ordering race: the bootstrap and play
 ## Runtime readiness activation gate — 2026-12-24
 
 The startup handshake now exposes an explicit world-runtime readiness state. It becomes true only after the initial chunk streaming/materialization pass succeeds; subsequent failed streaming passes revoke readiness until a successful pass recovers. Player physics is held while the P2 runtime is not ready, so a valid SaveManager session cannot become playable with an incomplete chunk runtime. The guard is optional in scenes that do not include the P2 bootstrap. Source integration and source-contract fixtures are present; Godot execution remains NOT RUN.
+
+
+## Restore catalog-gate status reconciliation — 2026-12-24
+
+The earlier checkpoint above stating that SaveManager supplied no catalog data is superseded by the later P2ContentCatalogRegistry integration: SaveManager now delegates restore-time lookup to the registry, which resolves the exact catalog version and archetype-ID set recorded by the stored macro. The registry currently retains the placeholder_content_v1 release. Missing versions/IDs still fail closed; no implicit remap is permitted.
