@@ -221,7 +221,7 @@ Before commit:
 - Preserved snapshot schema v5 and record manifest schema v2; receipt storage is included in existing optional-record manifest inventory.
 
 **Still pending:**
-- Exact-revision Godot 4.8 parser/import and SceneTree execution; the current execution environment has no Godot binary or project checkout.
+- Exact-revision Godot 4.8 parser/import and SceneTree execution. The Godot workflow now includes this working branch and the P2 SceneTree fixture, but run #209 failed before any job steps were reported (`steps: null`, no job log URL); no parser/import or GDScript test execution is evidenced. The current execution environment also has no local Godot binary or project checkout.
 - Recover the Python pre-Godot CI path: workflow runs #32, #35 and #36 completed with job failure before any job steps were reported (`steps: null`, no job log URL); log retrieval returned unavailable. The cause cannot be attributed to source/tests, and no Python test execution or PASS is evidenced.
 - Python reference parity only if a matching reference implementation is found in the repository; no such parity run is claimed here.
 
