@@ -148,7 +148,7 @@ Added P2ContentCatalogRegistry. World restore now resolves the content catalog v
 
 Added data/p2_authored_macro_catalog_v2.json. It includes all six district families, three core topology constraints, the southern expansion interface, six stable placeholder landmarks and a separately versioned/hash-protected district-region catalog. Region polygons are explicit 112×112 world-unit regions aligned to the 120-unit core anchor spacing; the site-generation policy is explicit (12-unit frontage spacing, 2.5-unit road half-width, 2-unit setback, 512-site hard budget). These are initial sample authoring parameters, not measured final density or city scale.
 
-P2WorldPersistence schema v4 persists this exact region catalog; P2WorldSession can regenerate candidate sites and seeded compositions after restore. The v2 catalog is now the explicit startup loader target. Schema v1/v2/v3 migration preserves existing saves with an empty region catalog and does not regenerate old worlds.
+P2WorldPersistence schema v5 persists this exact region catalog; P2WorldSession can regenerate candidate sites and seeded compositions after restore. The v2 catalog is now the explicit startup loader target. Schema v1/v2/v3 migration preserves existing saves with an empty region catalog and does not regenerate old worlds.
 
 
 ## Six-family city content generation — 2026-12-24
@@ -156,3 +156,6 @@ P2WorldPersistence schema v4 persists this exact region catalog; P2WorldSession 
 The v2 authored catalog is the active startup asset. Its region catalog now specifies: 12-unit frontage spacing, 2.5-unit road half-width, 2-unit setback, 10×8-unit parcels, 36-unit local-street spacing, 24-unit local-street spur length, 3.5-unit local road width, 512 candidate-site attempts and 512 local-street attempts. These are explicit initial sample policy values. Parcel geometry is rejected when it escapes its district polygon, overlaps another parcel, or intersects a generated local-street corridor. The local street network is deterministic and connected to the authored macro road graph; all outputs are versioned and hashed.
 
 P2WorldSession.compose_district_content regenerates the complete content from the persisted macro model and exact region catalog after restore. P2ChunkSceneRuntime accepts the full district-content envelope, verifies its derivation against the stored macro/catalog and caches the validation hash before chunk materialization.
+
+
+The authored region catalog is carried as a separately hashed record inside the v5 manifest. The manifest inventory also covers every generated local street and district composition through the site-generation and world-composition hashes; chunk projection revalidates the full envelope against the stored macro model and region catalog before materialization.
