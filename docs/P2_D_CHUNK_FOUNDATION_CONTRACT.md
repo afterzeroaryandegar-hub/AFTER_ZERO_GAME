@@ -163,3 +163,8 @@ World snapshot restore previously verified each stored chunk descriptor integrit
 For current macro schema v2, restore now regenerates each descriptor from the verified stored macro model using the descriptor key and explicit dimensions, then compares the complete canonical descriptor before accepting it. Legacy macro v1 migration remains on its existing compatibility path and is not regenerated under v2 rules. Python reference and GDScript implementation are aligned. Regression fixtures rehash both the descriptor and enclosing snapshot after injecting a forged district reference, and require restore to reject with STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH.
 
 This is a semantic provenance check, not a signature or defense against a party able to replace both the macro and all world data. Tests are authored/readback only; Python and Godot test suites remain NOT RUN.
+
+
+## Deterministic streaming planner — 2026-12-24
+
+Added P2ChunkStreamingPlanner and a Python reference. It applies the selected DB-11 asymmetric enter/release hysteresis, always retains the player-occupied chunk, ranks loads deterministically by safety/player occupancy, movement direction, route relevance, distance and signed ChunkKey, and orders unloads deterministically. Unload candidates are blocked by dirty state, authoritative ownership, in-flight save/capture or an invalid lifecycle token. Per-pass load/unload quotas and all radii are explicit inputs; the planner does not execute SceneTree operations or invent budgets. Python and GDScript conformance fixtures are authored/readback only and NOT RUN.
