@@ -31,7 +31,7 @@ static func generate(
 	for region in regions:
 		var district_id: String = str(region.get("district_id", ""))
 		var polygon: Array = region.get("polygon", [])
-		if district_id.is_empty() or polygon.size() < 3:
+		if district_id.is_empty() or polygon.size() < 3 or not _valid_polygon(polygon):
 			return _failure("INVALID_LOCAL_STREET_REGION")
 		for edge in edges:
 			var points: Array = edge.get("points", [])
@@ -135,6 +135,22 @@ static func validate_generation(generation: Dictionary, macro_model: Dictionary,
 	if P2MacroWorld._canonical_json(expected) != P2MacroWorld._canonical_json(generation):
 		return _failure("LOCAL_STREET_GENERATION_DERIVATION_MISMATCH")
 	return {"ok": true}
+
+
+static func _valid_polygon(polygon: Array) -> bool:
+	if polygon.size() < 3:
+		return false
+	var area: float = 0.0
+	for index in range(polygon.size()):
+		var point: Variant = polygon[index]
+		var next: Variant = polygon[(index + 1) % polygon.size()]
+		if not (point is Array) or point.size() != 2 or not (next is Array) or next.size() != 2:
+			return false
+		for coordinate in point:
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return false
+		area += float(point[0]) * float(next[1]) - float(next[0]) * float(point[1])
+	return absf(area) > EPSILON
 
 
 static func _point_in_polygon_closed(point: Vector2, polygon: Array) -> bool:
