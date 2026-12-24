@@ -401,6 +401,14 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("REGION_AGGREGATE_INTEGRITY_MISMATCH", validate)
         restore = function_body(self.region_store, "restore_records")
         self.assertIn("NONCANONICAL_REGION_AGGREGATE_ORDER", restore)
+        snapshot = function_body(self.region_store, "snapshot_records")
+        self.assertIn("typeof(identity) != TYPE_STRING", snapshot)
+        self.assertIn("var record: Variant", snapshot)
+        self.assertIn("not (record is Dictionary)", snapshot)
+        python_snapshot_start = self.py_chunk.index("    def snapshot_records(self)")
+        python_snapshot_end = self.py_chunk.index("    @classmethod", python_snapshot_start)
+        python_snapshot = self.py_chunk[python_snapshot_start:python_snapshot_end]
+        self.assertIn("any(not isinstance(identity, str)", python_snapshot)
 
     def test_event_queue_snapshot_rejects_unrestorable_live_receipts(self):
         snapshot = function_body(self.event_queue, "snapshot")
