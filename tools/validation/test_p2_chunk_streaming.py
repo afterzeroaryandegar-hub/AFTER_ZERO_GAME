@@ -21,10 +21,10 @@ class P2ChunkStreamingTests(unittest.TestCase):
         self.assertEqual(plan["load_now"][0], ChunkKey(0, 1))
 
     def test_route_relevance_breaks_equal_direction_priority_before_distance(self):
-        plan = plan_streaming((0.0, 0.0), (1.0, 0.0), 10.0, 10.0, 25.0, 35.0,
-                              [ChunkKey(1, 0), ChunkKey(2, 0)], [],
-                              [ChunkKey(2, 0)], [], 2, 2)
-        self.assertEqual(plan["load_now"], [ChunkKey(2, 0), ChunkKey(1, 0)])
+        plan = plan_streaming((0.0, 0.0), (1.0, 1.0), 10.0, 10.0, 35.0, 45.0,
+                              [ChunkKey(1, 1), ChunkKey(2, 2)], [],
+                              [ChunkKey(2, 2)], [], 2, 2)
+        self.assertEqual(plan["load_now"], [ChunkKey(2, 2), ChunkKey(1, 1)])
 
     def test_unload_safety_gates_and_release_hysteresis(self):
         active = [
