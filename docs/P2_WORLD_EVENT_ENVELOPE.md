@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 World Event Envelope and Domain Adapter Contract
 
-**Status:** P2-A proposal; not implemented or approved for P3/P4 domain semantics  
+**Status:** Generic P2 event queue reference implemented in GDScript/Python; domain adapter atomicity and physical durability remain incomplete; P3/P4 semantics are out of scope  
 **Date:** 2026-12-23  
 **Authority:** P2 City World Contract, P2 World Data Contract, P2 Interface and Validation Matrix, P1 State/Clock Contract and approved simulation-clock decisions.
 
@@ -153,3 +153,10 @@ See `docs/P2_VERSION_COMPATIBILITY_POLICY.md` for the proposed fail-closed compa
 ## Durable producer/consumer transaction reference — 2026-12-23
 
 `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md` closes the logical DB-14 boundary: producer mutation plus outbox record commit together; consumer domain effect plus durable inbox receipt commit atomically. Delivery remains at-least-once and effects are idempotent by `(consumer_id, event_id)`. Physical snapshot/journal/hybrid layout, retention/compaction and write-amplification remain open. EO-009..EO-016 supplement EVT-001..EVT-014.
+
+
+## Generic event queue implementation checkpoint — 2026-12-24
+
+Added a data-only queue with strict generic envelope validation, idempotent scheduling, conflicting-ID rejection, stable due ordering, dispatch attempt tracking, pending redelivery, consumer inbox receipt deduplication, resolution acknowledgement, pre-dispatch cancellation, quarantine and canonical queue snapshots. The same contract is implemented in GDScript and the Python reference.
+
+The queue snapshot is embedded in P2 world snapshot schema v2. Schema-v1 snapshots migrate to an empty event queue only after the original outer integrity hash has been verified. This is an in-memory reference/persistence-envelope capability, not a production disk journal or atomic filesystem commit. Consumer domain mutation plus inbox receipt still requires an owner adapter's atomic transaction; no P3/P4 handler is invented. Python and GDScript fixtures are authored/read back but NOT RUN.
