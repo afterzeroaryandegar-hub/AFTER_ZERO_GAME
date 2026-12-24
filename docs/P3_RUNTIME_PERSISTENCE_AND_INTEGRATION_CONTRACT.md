@@ -315,6 +315,10 @@ Profiles were retrieved from the live `msitarzewski/agency-agents` catalogue for
 
 The general AI Engineer profile is ML/MLOps-oriented and is not treated as a gameplay-AI authority; P3 is a deterministic rules/state-machine system and introduces no ML dependency. These profiles are review guides, not autonomous workers or persistent agents.
 
-## 14. Change history
+## 14. Companion tracking
+
+Package-by-package contract status, blockers, dependencies, open values and exit evidence are maintained in `docs/P3_PACKAGE_CONTRACT_COMPLETION_REGISTER.md`.
+
+## 15. Change history
 
 - 2026-12-24: Added source-grounded runtime, Save v7 migration, canonical entity, fixed-step/physics, attack, group and P2 transaction integration requirements. No gameplay implementation or test execution is claimed.
