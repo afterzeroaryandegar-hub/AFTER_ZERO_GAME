@@ -283,3 +283,8 @@ All spatial parameters and the output budget are mandatory inputs; there are no 
 Extended the macro model to retain all six district families. The original three core anchors retain their required west/east/north orientation and alternate-route graph; additional medical, military and outskirts anchors are accepted only as explicit authored records and are deterministically connected to the existing network by a nearest-anchor connector. Their IDs and coordinates are part of canonical macro provenance. This is a generator capability, not a supplied production layout or a decision about how many secondary districts a final city contains.
 
 P2-C now has source-level geometry-derived frontage candidate generation, bounded by explicit spacing, offsets, region polygons and maximum candidate count, plus a seeded composition bridge that revalidates the site derivation before selecting catalog archetypes. These algorithms still require production district-region data, parcel/secondary-street policy, chunk projection/materialization and executed conformance tests.
+
+
+### DB-11 streaming planner source implementation — 2026-12-24
+
+The pure-data chunk streaming planner now applies asymmetric hysteresis, deterministic load priority and the complete unload safety gate without hidden radii or per-frame quotas. It is a scheduling decision layer only; P2ChunkSceneRuntime activation/release remains a separate caller-controlled operation, and runtime frame/memory measurements remain outstanding.
