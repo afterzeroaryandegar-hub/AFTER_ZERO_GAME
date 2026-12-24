@@ -89,6 +89,25 @@ func _run() -> void:
 	var descriptor_again: Dictionary = P2ChunkWorld.generate_chunk_descriptor(macro, key, 4.0, 4.0)
 	_check(descriptor.get("descriptor_hash", "") == descriptor_again.get("descriptor_hash", ""), "Chunk descriptor is deterministic")
 	_check(P2ChunkWorld.validate_chunk_descriptor(descriptor).get("ok", false), "Chunk descriptor validates against its canonical hash")
+
+	var over_budget_streets: Array = []
+	for street_index in range(P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK + 1):
+		over_budget_streets.append({
+			"street_id": "budget_street_%03d" % street_index,
+			"district_id": "district_budget",
+			"source_road_id": "road_budget",
+			"road_width": 0.5,
+			"points": [[0.5, 0.5], [1.5, 0.5]]
+		})
+	var over_budget_generation: Dictionary = {
+		"local_street_generation_version": 1,
+		"macro_model_hash": str(descriptor["macro_model_hash"]),
+		"street_spacing": 1.0, "street_length": 1.0, "road_width": 0.5,
+		"max_segments": 256, "local_streets": over_budget_streets
+	}
+	over_budget_generation["local_street_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(over_budget_generation).to_utf8_buffer())
+	var over_budget_materialization: Dictionary = P2ChunkMaterializer.materialize(descriptor, 4.0, 0.2, {}, [], over_budget_generation)
+	_check(not over_budget_materialization.get("ok", true) and str(over_budget_materialization.get("error", "")) == "CHUNK_SCENE_NODE_BUDGET_EXCEEDED", "P2-G chunk materializer enforces the per-chunk scene-node cap before instantiation")
 	var authored_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
 	var authored_landmark := {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
 	var landmark_macro: Dictionary = P2MacroWorld.generate("landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [authored_landmark])
