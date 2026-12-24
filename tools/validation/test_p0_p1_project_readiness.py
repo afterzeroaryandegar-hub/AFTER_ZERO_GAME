@@ -157,6 +157,12 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn("not WorldSessionCoordinator.is_active()", physics)
         self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
 
+    def test_godot_fixture_locals_are_declared_before_their_first_use(self):
+        macro_fixture = read("tests/p2_macro_world_test.gd")
+        self.assertLess(macro_fixture.index("var first: Dictionary"), macro_fixture.index("P2DistrictSiteGenerator.generate(first"))
+        self.assertLess(macro_fixture.index("var catalog: Dictionary"), macro_fixture.index('var extended_anchors: Array = catalog["anchors"]'))
+        rng_fixture = read("tests/p2_seed_rng_test.gd")
+        self.assertLess(rng_fixture.index("var weighted_a: Dictionary"), rng_fixture.index("P2SeedRng.weighted_choice(weighted_a, [{"))
     def test_godot_runner_pins_48_and_executes_all_acceptance_fixtures(self):
         runner = read("tools/validation/run_p2_godot_validation.py")
         self.assertIn('version_text.startswith("4.8")', runner)
