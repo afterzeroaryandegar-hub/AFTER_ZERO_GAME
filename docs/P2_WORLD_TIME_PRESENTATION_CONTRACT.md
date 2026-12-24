@@ -35,3 +35,14 @@ Night must not become a categorical travel prohibition. No gameplay threat, zomb
 ## 4. Validation
 
 The GDScript fixture checks normalized phase, exact delegation to the supplied Curve and fail-closed handling of invalid time/duration/missing Curve. The fixture is authored/read back but NOT RUN. Godot 4.8 parser/runtime, renderer readability and frame-time measurements are NOT RUN. DB-15 and P2-F remain OPEN.
+
+
+## Versioned initial daylight presentation baseline — 2026-12-24
+
+The first P2-F visual baseline is now explicit in P2WorldTimePresentationConfig v1:
+
+- One in-game day is 86,400,000,000 simulation microseconds (24 in-game hours), derived from the approved P1 DEC-068 conversion of two real hours to one in-game day.
+- The normalized presentation curve uses night ambient 0.15, dawn/dusk 0.50 at phase 0.25/0.75, and noon 1.0 at phase 0.50. The curve is continuous and wraps through the authoritative simulation timestamp.
+- These values are presentation scalars only. They do not modify SimulationClock, define threat/visibility gameplay modifiers, prohibit night travel, or imply calibrated renderer luminance.
+
+This is a versioned engineering baseline selected under the delegated P2 decision authority, not a measured art/renderer result. Renderer readability, lighting integration, performance and visual acceptance remain NOT RUN.
