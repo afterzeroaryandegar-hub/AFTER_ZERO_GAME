@@ -343,6 +343,20 @@ class ChunkWorldFixtures(unittest.TestCase):
         with self.assertRaises(ChunkValidationError):
             store.load_chunk(key, 8, 8)
 
+    def test_world_restore_rejects_rehashed_descriptor_not_derived_from_macro(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.load_chunk(ChunkKey(0, 0), 4, 4)
+        envelope = json.loads(store.snapshot().decode("utf-8"))
+        descriptor = envelope["chunk_descriptors"][0]
+        descriptor["district_refs"].append("forged_district")
+        descriptor.pop("descriptor_hash")
+        descriptor["descriptor_hash"] = hashlib.sha256(canonical_json(descriptor)).hexdigest()
+        envelope.pop("integrity_hash")
+        envelope["integrity_hash"] = hashlib.sha256(canonical_json(envelope)).hexdigest()
+        with self.assertRaises(ChunkValidationError) as raised:
+            WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
+        self.assertEqual(raised.exception.code, "STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH")
+
     def test_world_entity_registry_snapshot_rebuilds_derived_index(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         store.register_entity({
