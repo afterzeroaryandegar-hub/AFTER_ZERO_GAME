@@ -20,7 +20,7 @@ func _ready() -> void:
 
 
 func register_bite(event_id: String, encounter_id: int = 0) -> bool:
-	if event_id.is_empty() or _seen_bite_event_ids.has(event_id):
+	if event_id.is_empty() or encounter_id < 0 or _seen_bite_event_ids.has(event_id):
 		return false
 	_seen_bite_event_ids[event_id] = true
 	var now: int = SimulationClock.simulation_time_usec
