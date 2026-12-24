@@ -171,6 +171,15 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
                 self.assertTrue((ROOT / fixture).is_file())
 
 
+    def test_godot_legacy_migration_fixture_matches_intermediate_v6_contract(self):
+        smoke = read("tests/smoke_test.gd")
+        migration = function_body(self.save, "_migrate_to_v6")
+        self.assertIn('version = 6', migration)
+        self.assertIn('int(migrated_v1["version"]) == 6', smoke)
+        self.assertNotIn('int(migrated_v1["version"]) == 5', smoke)
+        self.assertIn('int(migrated_v5["version"]) == 6', smoke)
+
+
 class ProjectPythonSyntaxContracts(unittest.TestCase):
     def test_every_project_python_source_parses(self):
         import ast
