@@ -713,6 +713,12 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
             restore,
         )
         self.assertIn('temp_path + ".test-preserved"', restore)
+        self.assertIn("func _restore_existing_save_files() -> bool:", source)
+        self.assertEqual(restore.count("DirAccess.remove_absolute("), 3)
+        self.assertEqual(restore.count("DirAccess.rename_absolute("), 3)
+        self.assertEqual(restore.count("!= OK"), 6)
+        self.assertIn("return restored", restore)
+        self.assertIn("if not _restore_existing_save_files():", source)
 
 
 if __name__ == "__main__":
