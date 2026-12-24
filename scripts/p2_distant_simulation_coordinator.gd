@@ -51,7 +51,11 @@ func process_due_events(simulation_time_usec: int, max_events: int) -> Dictionar
 		if not dispatch.get("ok", false):
 			errors.append({"event_id": event_id, "error_code": str(dispatch.get("error", "DISPATCH_FAILED"))})
 			continue
-		var response: Variant = adapters[consumer_id].call(event.duplicate(true))
+		var handler: Callable = adapters[consumer_id]
+		if not handler.is_valid():
+			errors.append({"event_id": event_id, "error_code": "INVALID_DOMAIN_ADAPTER"})
+			continue
+		var response: Variant = handler.call(event.duplicate(true))
 		if not (response is Dictionary):
 			errors.append({"event_id": event_id, "error_code": "INVALID_ADAPTER_RESPONSE"})
 			continue
