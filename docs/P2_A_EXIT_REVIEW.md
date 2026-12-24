@@ -75,7 +75,8 @@ P2-A may exit only when:
 - P2-A: **IN PROGRESS**.
 - P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog/startup/materialization gates remain open.
 - P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
-- P2-C, P2-E, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
+- P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks exist; no P3/P4 domain simulation, catch-up adapter or active/distant parity proof exists.
+- P2-C, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
 - No P2 runtime implementation or Godot test is claimed.
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
 - P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
@@ -205,3 +206,10 @@ After adding the P2 macro/chunk/persistence GDScript modules, the full scripts/ 
 Added the generic P2 event queue in GDScript and Python, with deterministic due ordering, idempotent scheduling, conflicting identity rejection, dispatch/redelivery, inbox receipt replay protection, resolution gating, cancellation and quarantine. The queue is included in P2 world snapshot schema v2. Schema-v1 snapshots migrate to an empty event queue after integrity verification. Python and GDScript regression fixtures are authored and read back, NOT RUN.
 
 This closes a source-level generic transport gap only. It does not complete the P2-A exit criteria: durable physical storage/atomic commit, full event crash-point acceptance, catalog compatibility policy and other architecture gates remain open. P2-A remains IN PROGRESS.
+
+
+## P2-E generic region aggregate storage checkpoint — 2026-12-24
+
+Added an opaque P3/P4 region aggregate envelope with canonical integrity, stable domain/region identity, schema version, monotonic revision and authoritative simulation timestamp. The Python and GDScript stores enforce compare-and-swap and persist aggregates in world snapshot schema v3. Schema-v1 and schema-v2 world snapshots have explicit integrity-first migrations to v3.
+
+This does not implement domain aggregate semantics, deterministic catch-up, active/distant conversion or P3/P4 adapter parity. P2-E remains IN PROGRESS; tests are authored/read back but NOT RUN.
