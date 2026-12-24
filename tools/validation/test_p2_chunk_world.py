@@ -868,5 +868,42 @@ class ChunkWorldFixtures(unittest.TestCase):
 
 
 
+    def test_district_region_catalog_v1_migrates_to_v2_without_losing_authored_regions(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        regions = []
+        for index, district in enumerate(self.macro.districts):
+            center_x = index * 120.0
+            regions.append({
+                "district_id": district.district_id,
+                "family": "residential",
+                "polygon": [
+                    [center_x - 56.0, -56.0], [center_x + 56.0, -56.0],
+                    [center_x + 56.0, 56.0], [center_x - 56.0, 56.0],
+                ],
+            })
+        legacy_catalog = {
+            "catalog_version": "district_regions_v1",
+            "content_catalog_version": self.macro.content_catalog_version,
+            "frontage_spacing": 12.0, "road_half_width": 2.5, "setback": 2.0,
+            "max_candidate_sites": 512, "regions": regions,
+        }
+        legacy_catalog["canonical_catalog_hash"] = hashlib.sha256(canonical_json(legacy_catalog)).hexdigest()
+        store.district_region_catalog = legacy_catalog
+        restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
+        migrated = restored.district_region_catalog
+        self.assertEqual(migrated["catalog_version"], "district_regions_v2")
+        self.assertEqual(migrated["max_candidate_sites"], 2048)
+        self.assertEqual(migrated["parcel_frontage_width"], 10.0)
+        self.assertEqual(migrated["local_street_spacing"], 36.0)
+        self.assertEqual(
+            sorted(item["district_id"] for item in migrated["regions"]),
+            sorted(item.district_id for item in self.macro.districts),
+        )
+        digest = migrated["canonical_catalog_hash"]
+        base = {key: value for key, value in migrated.items() if key != "canonical_catalog_hash"}
+        self.assertEqual(hashlib.sha256(canonical_json(base)).hexdigest(), digest)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
