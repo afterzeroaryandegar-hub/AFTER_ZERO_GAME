@@ -15,7 +15,7 @@ func _run() -> void:
 	_check(P2ChunkWorld.chunk_key_for_position(-0.1, 0.0, 10.0, 10.0)["key"] == {"x": -1, "z": 0}, "Negative fractional coordinates use mathematical floor")
 
 	var local_street_fixture: Dictionary = {
-		"local_street_generation_version": 1,
+		"local_street_generation_version": 2,
 		"macro_model_hash": "fixture-macro-hash",
 		"street_spacing": 10.0, "street_length": 10.0, "road_width": 3.5, "max_segments": 10,
 		"local_streets": [{
@@ -129,7 +129,7 @@ func _run() -> void:
 	budget_descriptor_base.erase("descriptor_hash")
 	budget_descriptor["descriptor_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(budget_descriptor_base).to_utf8_buffer())
 	var over_budget_generation: Dictionary = {
-		"local_street_generation_version": 1,
+		"local_street_generation_version": 2,
 		"macro_model_hash": str(descriptor["macro_model_hash"]),
 		"street_spacing": 1.0, "street_length": 1.0, "road_width": 0.5,
 		"max_segments": 256, "local_streets": over_budget_streets
