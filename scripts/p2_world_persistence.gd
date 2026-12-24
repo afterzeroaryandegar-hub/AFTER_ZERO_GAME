@@ -539,8 +539,8 @@ static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 	_append_dictionary_manifest_entries(entries, "entity_registry", snapshot_data.get("entity_registry", {}), "entity_schema_version", int(snapshot_data.get("world_revision", 0)))
 	var event_queue_value: Variant = snapshot_data.get("event_queue", {})
 	var event_queue: Dictionary = event_queue_value if event_queue_value is Dictionary else {}
-	_append_manifest_entry(entries, "event_queue", "event_queue", int(event_queue.get("schema_version", 1)), int(snapshot_data.get("world_revision", 0)), event_queue)
-	_append_array_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", []), "district_id", "schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_manifest_entry(entries, "event_queue", "event_queue", int(event_queue.get("envelope_schema_version", 1)), int(snapshot_data.get("world_revision", 0)), event_queue)
+	_append_array_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", []), "district_id", "aggregate_schema_version", int(snapshot_data.get("world_revision", 0)))
 	_append_dictionary_manifest_entries(entries, "optional_records", snapshot_data.get("optional_records", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
 	var metadata := {
 		"snapshot_schema_version": int(snapshot_data.get("snapshot_schema_version", SNAPSHOT_SCHEMA_VERSION)),
