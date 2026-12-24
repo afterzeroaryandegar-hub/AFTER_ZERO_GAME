@@ -1,6 +1,6 @@
 # AFTER ZERO — Distant Simulation and Catch-up Contract
 
-**Status:** P2-E generic region-aggregate storage foundation implemented at source level; no P3/P4 domain handler or continuous aggregate catch-up implementation is present. DB-12/DB-13 logical policies selected; numeric cadence and performance acceptance remain open.
+**Status:** P2-E generic region-aggregate storage, atomic aggregate/event transaction hooks and bounded event-driven coordinator implemented at source level; no P3/P4 domain handler or continuous aggregate catch-up implementation is present. DB-12/DB-13 logical policies selected; numeric cadence and performance acceptance remain open.
 
 ## 1. Scope and ownership
 
