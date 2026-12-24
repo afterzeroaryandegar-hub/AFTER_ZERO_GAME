@@ -30,14 +30,7 @@ static func materialize(
 	if not local_street_projection.get("ok", false):
 		return _failure("INVALID_LOCAL_STREET_CHUNK_PROJECTION", [str(local_street_projection.get("error", ""))])
 	var local_streets: Array = local_street_projection.get("streets", [])
-	var materialized_node_count: int = (
-		descriptor.get("feature_descriptors", []).size()
-		+ descriptor.get("landmark_descriptors", []).size()
-		+ district_placements.size()
-		+ local_streets.size()
-	)
-	if materialized_node_count > P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK:
-		return _failure("CHUNK_SCENE_NODE_BUDGET_EXCEEDED", [str(materialized_node_count)])
+	var materialized_node_count: int = descriptor.get("feature_descriptors", []).size() + local_streets.size() + 1
 	var placement_ids: Dictionary = {}
 	var bounds_result: Dictionary = P2ChunkWorld.chunk_bounds(descriptor["chunk_key"], float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]))
 	if not bounds_result.get("ok", false):
@@ -61,6 +54,7 @@ static func materialize(
 		var placement_scene: Variant = archetype_scenes.get(archetype_id, null)
 		if not (placement_scene is PackedScene) or not (placement_scene as PackedScene).can_instantiate():
 			return _failure("DISTRICT_PLACEMENT_SCENE_UNRESOLVED", [placement_id, archetype_id])
+		materialized_node_count += (placement_scene as PackedScene).get_state().get_node_count()
 		placement_ids[placement_id] = true
 	for landmark in descriptor.get("landmark_descriptors", []):
 		var archetype_id: String = str(landmark.get("archetype_id", ""))
@@ -70,6 +64,10 @@ static func materialize(
 		var packed_scene: PackedScene = scene as PackedScene
 		if not packed_scene.can_instantiate():
 			return _failure("LANDMARK_SCENE_UNRESOLVED", [str(landmark.get("landmark_id", "")), archetype_id])
+		materialized_node_count += packed_scene.get_state().get_node_count()
+
+	if materialized_node_count > P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK:
+		return _failure("CHUNK_SCENE_NODE_BUDGET_EXCEEDED", [str(materialized_node_count)])
 
 	var root := Node3D.new()
 	root.name = "Chunk_%d_%d" % [int(descriptor["chunk_key"]["x"]), int(descriptor["chunk_key"]["z"])]
