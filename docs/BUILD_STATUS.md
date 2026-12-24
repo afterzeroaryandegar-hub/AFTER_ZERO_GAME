@@ -932,3 +932,8 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Game Designer review guidance was applied: unapproved numeric values are explicitly tagged `[PLACEHOLDER]` in the provisional profile and source-owner comments, and remain open until playtest/balance approval. The neutral climate sample is also labeled a placeholder, not a full weather system.
 - Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
 - Python inventory remains 197 methods across 10 files; P1 foundation fixture has 154 assertion call sites and smoke fixture 193. All latest-head Python/Godot test execution remains NOT RUN.
+
+
+### Exact Python test inventory reconciliation — 2026-12-24
+
+A fresh read-only count of the ten committed `tools/validation/test_*.py` modules at source/test baseline `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3` found **198 `unittest` test methods**. Older 197-method references are historical inventory snapshots and are superseded by this exact count. This is a static declaration count, not an executed test result. The latest branch head is documentation-only commit `bc2d8cb2dc13fa9938ee93a38bf37e3907529535`; the Python runner and eight Godot 4.8 SceneTree fixtures remain NOT RUN on that source/test baseline.
