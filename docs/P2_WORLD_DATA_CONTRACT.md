@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 World Data Contract
 
-**Status:** P2-A — DATA MODEL PROPOSAL (NOT IMPLEMENTED)  
+**Status:** P2-A data-model baseline; partial P2-B/D/E reference implementation exists; full P2 contract and runtime validation remain open  
 **Date:** 2026-12-23  
 **Authority:** `docs/P2_CITY_WORLD_CONTRACT.md` and `docs/P2_ARCHITECTURE_DESIGN.md`  
 **Purpose:** Define the minimum logical data contracts required before generator, streamer, and world persistence implementation.
