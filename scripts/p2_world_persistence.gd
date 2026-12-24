@@ -379,9 +379,15 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		var stored_region_catalog: Variant = parsed.get("district_region_catalog", null)
 		if not (stored_region_catalog is Dictionary):
 			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
-		if not stored_region_catalog.is_empty() and not _validate_region_catalog_envelope(stored_region_catalog, macro_model):
-			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
-		store.district_region_catalog = stored_region_catalog.duplicate(true)
+		if not stored_region_catalog.is_empty():
+			if not _validate_region_catalog_envelope(stored_region_catalog, macro_model):
+				return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
+			var migrated_region_catalog: Dictionary = _migrate_region_catalog(stored_region_catalog)
+			if migrated_region_catalog.is_empty() or not _validate_region_catalog_envelope(migrated_region_catalog, macro_model):
+				return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
+			store.district_region_catalog = migrated_region_catalog
+		else:
+			store.district_region_catalog = {}
 	if original_snapshot_version >= 2:
 		var event_queue_data: Variant = parsed.get("event_queue", null)
 		if not (event_queue_data is Dictionary):
@@ -635,6 +641,27 @@ static func _append_manifest_entry(
 	})
 
 
+
+static func _migrate_region_catalog(catalog: Dictionary) -> Dictionary:
+	var version: String = str(catalog.get("catalog_version", ""))
+	if version == "district_regions_v2":
+		return catalog.duplicate(true)
+	if version != "district_regions_v1":
+		return {}
+	var migrated: Dictionary = catalog.duplicate(true)
+	migrated["catalog_version"] = "district_regions_v2"
+	migrated["max_candidate_sites"] = maxi(int(migrated.get("max_candidate_sites", 0)), 2048)
+	migrated["parcel_frontage_width"] = 10.0
+	migrated["parcel_depth"] = 8.0
+	migrated["local_street_spacing"] = 36.0
+	migrated["local_street_length"] = 24.0
+	migrated["local_road_width"] = 3.5
+	migrated["max_local_street_segments"] = 512
+	migrated.erase("canonical_catalog_hash")
+	migrated["canonical_catalog_hash"] = _sha256_hex(_canonical_json(migrated).to_utf8_buffer())
+	return migrated
+
+
 static func _validate_region_catalog_envelope(catalog: Dictionary, macro: Dictionary) -> bool:
 	if str(catalog.get("content_catalog_version", "")) != str(macro.get("content_catalog_version", "")):
 		return false
@@ -656,7 +683,17 @@ static func _validate_region_catalog_envelope(catalog: Dictionary, macro: Dictio
 	var base: Dictionary = catalog.duplicate(true)
 	var digest: String = str(base.get("canonical_catalog_hash", ""))
 	base.erase("canonical_catalog_hash")
-	return not str(catalog.get("catalog_version", "")).is_empty() and digest.length() == 64 and _sha256_hex(_canonical_json(base).to_utf8_buffer()) == digest
+	var catalog_version: String = str(catalog.get("catalog_version", ""))
+	if catalog_version == "district_regions_v2":
+		for field in ["parcel_frontage_width", "parcel_depth", "local_street_spacing", "local_street_length", "local_road_width"]:
+			var value: float = float(catalog.get(field, 0.0))
+			if not is_finite(value) or value <= 0.0:
+				return false
+		if int(catalog.get("max_candidate_sites", 0)) <= 0 or int(catalog.get("max_local_street_segments", 0)) <= 0:
+			return false
+	elif catalog_version != "district_regions_v1":
+		return false
+	return digest.length() == 64 and _sha256_hex(_canonical_json(base).to_utf8_buffer()) == digest
 
 
 static func _failure(code: String, refs: Array = []) -> Dictionary:
