@@ -180,6 +180,22 @@ func snapshot() -> Dictionary:
 			return str(a["consumer_id"]) < str(b["consumer_id"])
 		return str(a["event_id"]) < str(b["event_id"])
 	)
+	for event_id in events:
+		var event: Dictionary = events[event_id]
+		if str(event.get("event_id", "")) != str(event_id) or not validate_event(event).get("ok", false):
+			return {}
+	for receipt in receipt_records:
+		var event_id: String = str(receipt.get("event_id", ""))
+		var consumer_id: String = str(receipt.get("consumer_id", ""))
+		if not events.has(event_id) or str(events[event_id].get("consumer_id", "")) != consumer_id or str(events[event_id].get("status", "")) not in ["dispatched", "resolved"]:
+			return {}
+		if str(events[event_id].get("status", "")) == "resolved" and str(events[event_id].get("resolution_id", "")) != str(receipt.get("resolution_id", "")):
+			return {}
+	for event_id in events:
+		var event: Dictionary = events[event_id]
+		var key: String = _receipt_key(str(event["consumer_id"]), str(event_id))
+		if str(event["status"]) == "resolved" and not inbox_receipts.has(key):
+			return {}
 	return {"envelope_schema_version": ENVELOPE_SCHEMA_VERSION, "events": event_records, "inbox_receipts": receipt_records}
 
 
