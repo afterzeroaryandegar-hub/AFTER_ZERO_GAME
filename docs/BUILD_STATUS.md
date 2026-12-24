@@ -750,3 +750,9 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Added `P2CrossSystemIntegrationContracts` to `tools/validation/test_p0_p1_project_readiness.py` with six static checks covering SaveManager → coordinator → session → exact content-catalog restore; fail-closed catalog version/archetype handling; world snapshot integrity manifest and required record restoration; chunk activation failure cleanup/token invalidation and dirty-unload protection; atomic distant-event aggregate/inbox-receipt acknowledgement; and startup restore/initial-stream readiness gating.
 - The file was read back after the GitHub write and its content SHA verified. These are authored source-contract tests only; they are **NOT RUN**. The full Python runner's previous EXIT_CODE=0 is historical and does not include these six checks.
 - Latest game branch HEAD (and current code/test-source baseline) is `fe549e177d36385496de9f46521e087b8f168a39`. This commit changes Python test coverage only; no production GDScript or approved design decision changed. Godot parser/runtime, Windows export and performance remain NOT RUN.
+
+
+### P2 chunk projection and event-dispatch contract follow-up — 2026-12-24
+- Added four further Python source-contract checks (25 readiness test methods total in the consolidated file): half-open chunk ownership plus macro provenance; district placement/local street/surface projection, scene resolution and node budget; streaming hysteresis/safety gates/load-unload/active capacity; and fixed-step-only, budgeted distant-event dispatch with redelivery.
+- Test source readback verified (blob SHA `de8c9fdeef834219e0f4e5a2839920e692df92fc`). These four checks, like the six added immediately before them, are **NOT RUN**. No new Python PASS is claimed. Godot runtime remains NOT RUN.
+- Current code/test-source commit: `a36ab22085aa63dfa211f96c31571a42570ed54c`; a subsequent documentation-only commit may advance branch HEAD.
