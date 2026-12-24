@@ -312,7 +312,7 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn('record.get("domain_namespace", "")', region_entries)
         self.assertIn('record.get("region_id", "")', region_entries)
         python_manifest = self.py_chunk[self.py_chunk.index("def _build_record_manifest"): ]
-        self.assertIn('if record_type == "region_aggregates":', python_manifest)
+        self.assertIn('if record_type == "region_aggregates" and manifest_schema_version == 2:', python_manifest)
         self.assertIn('record.get("domain_namespace", "")', python_manifest)
         self.assertIn('record.get("region_id", "")', python_manifest)
         godot_fixture = read("tests/p2_macro_world_test.gd")
