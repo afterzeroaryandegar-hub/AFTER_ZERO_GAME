@@ -80,7 +80,7 @@ No hearing radius, sound intensity threshold, memory duration, decay curve, grou
 2. **Local sensory model:** **APPROVED — S2, vision + hearing stimuli.**
 3. **Implementation boundary:** **APPROVED — P3-A through P3-E in the sequence above.** Unapproved numeric parameters remain placeholders; new player-facing gameplay rules require separate approval.
 
-The approved architecture and work-package sequence are recorded in `docs/P3_ZOMBIE_ECOLOGY_DOMAIN_CONTRACT.md`; runtime, persistence and transaction gates are detailed in `docs/P3_RUNTIME_PERSISTENCE_AND_INTEGRATION_CONTRACT.md`. This approval authorizes contract completion and review only. It does not authorize P3 gameplay implementation, numerical balance selection, or runtime claims. Each work package remains gated by its contract and acceptance evidence.
+The approved architecture and work-package sequence are recorded in `docs/P3_ZOMBIE_ECOLOGY_DOMAIN_CONTRACT.md`; runtime, persistence and transaction gates are detailed in `docs/P3_RUNTIME_PERSISTENCE_AND_INTEGRATION_CONTRACT.md`. Package dependencies, blockers and open values are tracked in `docs/P3_PACKAGE_CONTRACT_COMPLETION_REGISTER.md`. This approval authorizes contract completion and review only. It does not authorize P3 gameplay implementation, numerical balance selection, or runtime claims. Each work package remains gated by its contract and acceptance evidence.
 
 ## 7. Review lenses consulted
 
