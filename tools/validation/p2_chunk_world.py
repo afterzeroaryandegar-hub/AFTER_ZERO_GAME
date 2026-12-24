@@ -693,13 +693,30 @@ class WorldPersistenceStore:
         digest = base.pop("integrity_hash", None)
         if not isinstance(digest, str) or _digest(base) != digest:
             raise ChunkValidationError("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
+        try:
+            macro_envelope = json.loads(str(envelope["macro_snapshot"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ChunkValidationError("INVALID_STORED_MACRO_SNAPSHOT") from exc
+        if not isinstance(macro_envelope, dict) or not isinstance(macro_envelope.get("model"), dict):
+            raise ChunkValidationError("INVALID_STORED_MACRO_SNAPSHOT")
+        legacy_macro_version = macro_envelope.get("macro_schema_version")
+        original_macro_hash = str(macro_envelope["model"].get("canonical_model_hash", ""))
         macro_model = restore_macro_snapshot(str(envelope["macro_snapshot"]).encode("utf-8"))
-        if str(envelope["world_id"]) != macro_model.world_id or str(envelope["macro_model_hash"]) != macro_model.canonical_model_hash:
+        stored_macro_hash = str(envelope["macro_model_hash"])
+        if str(envelope["world_id"]) != macro_model.world_id or stored_macro_hash != original_macro_hash:
             raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
+        if legacy_macro_version == 1:
+            if expected_macro_hash is not None and expected_macro_hash != stored_macro_hash:
+                raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
+        elif legacy_macro_version == 2:
+            if stored_macro_hash != macro_model.canonical_model_hash:
+                raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
+            if expected_macro_hash is not None and expected_macro_hash != stored_macro_hash:
+                raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
+        else:
+            raise ChunkValidationError("UNSUPPORTED_MACRO_SNAPSHOT")
         if expected_world_id is not None and expected_world_id != macro_model.world_id:
             raise ChunkValidationError("WORLD_IDENTITY_MISMATCH")
-        if expected_macro_hash is not None and expected_macro_hash != macro_model.canonical_model_hash:
-            raise ChunkValidationError("WORLD_MACRO_IDENTITY_MISMATCH")
         if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
         store = cls(str(envelope["world_id"]), macro_model)
@@ -718,13 +735,22 @@ class WorldPersistenceStore:
         delta_order = [f"{item['chunk_key']['x']},{item['chunk_key']['z']}" for item in delta_records]
         if descriptor_order != sorted(set(descriptor_order)) or delta_order != sorted(set(delta_order)):
             raise ChunkValidationError("NONCANONICAL_WORLD_CHUNK_ORDER")
-        for descriptor in descriptor_records:
+        for stored_descriptor in descriptor_records:
+            descriptor = deepcopy(stored_descriptor)
             validate_chunk_descriptor(descriptor)
             key = descriptor["chunk_key"]
             identity = f"{key['x']},{key['z']}"
-            if identity in store.descriptors or descriptor["macro_model_hash"] != macro_model.canonical_model_hash:
+            if identity in store.descriptors or descriptor["macro_model_hash"] != stored_macro_hash:
                 raise ChunkValidationError("DUPLICATE_OR_INCOMPATIBLE_CHUNK_DESCRIPTOR", (identity,))
-            store.descriptors[identity] = deepcopy(descriptor)
+            if legacy_macro_version == 1:
+                descriptor["macro_model_hash"] = macro_model.canonical_model_hash
+                descriptor["landmark_descriptors"] = []
+                descriptor.pop("descriptor_hash", None)
+                descriptor["descriptor_hash"] = _digest(descriptor)
+                validate_chunk_descriptor(descriptor)
+            elif descriptor["macro_model_hash"] != macro_model.canonical_model_hash:
+                raise ChunkValidationError("DUPLICATE_OR_INCOMPATIBLE_CHUNK_DESCRIPTOR", (identity,))
+            store.descriptors[identity] = descriptor
         for delta in delta_records:
             validate_chunk_delta(delta)
             key = delta["chunk_key"]
