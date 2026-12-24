@@ -26,7 +26,7 @@ static func plan(
 		return _failure("INVALID_STREAMING_POLICY")
 	var player_chunk_x: int = P2SeedRng.chunk_coordinate(player_position.x, chunk_width)
 	var player_chunk_z: int = P2SeedRng.chunk_coordinate(player_position.y, chunk_depth)
-	if player_chunk_x == P2SeedRng.INVALID_CHUNK_COORDINATE or player_chunk_z == P2SeedRng.INVALID_CHUNK_COORDINATE:
+	if player_chunk_x == P2SeedRng.INVALID_COORDINATE or player_chunk_z == P2SeedRng.INVALID_COORDINATE:
 		return _failure("INVALID_PLAYER_CHUNK_COORDINATE")
 	var active_by_id: Dictionary = {}
 	for state in active_states:
