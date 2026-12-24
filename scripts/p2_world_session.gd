@@ -111,9 +111,6 @@ func compose_district_content() -> Dictionary:
 	if not resolved.get("ok", false):
 		return resolved
 	var region_catalog: Dictionary = persistence.district_region_catalog
-	var region_validation: Dictionary = P2DistrictSiteGenerator.validate_region_catalog(region_catalog, macro_model, resolved["catalog"])
-	if not region_validation.get("ok", false):
-		return region_validation
 	var site_generation: Dictionary = P2DistrictSiteGenerator.generate(
 		macro_model, resolved["catalog"], region_catalog["regions"],
 		float(region_catalog["frontage_spacing"]), float(region_catalog["road_half_width"]),
@@ -144,7 +141,7 @@ func is_valid() -> bool:
 			return false
 	if not persistence.district_region_catalog.is_empty():
 		var resolved: Dictionary = P2ContentCatalogRegistry.resolve(resolved_catalog_version)
-		if not resolved.get("ok", false) or not P2DistrictSiteGenerator.validate_region_catalog(persistence.district_region_catalog, macro_model, resolved["catalog"]).get("ok", false):
+		if not resolved.get("ok", false) or not P2WorldPersistence._validate_region_catalog_envelope(persistence.district_region_catalog, macro_model):
 			return false
 	if distant_simulation.world_store != persistence:
 		return false
