@@ -769,6 +769,11 @@ class ChunkWorldFixtures(unittest.TestCase):
         with self.assertRaisesRegex(ChunkValidationError, "INBOX_EVENT_STATE_MISMATCH"):
             queue.snapshot()
 
+        queue = P2WorldEventQueue()
+        queue.events["broken-index"] = {"payload": "missing event envelope"}
+        with self.assertRaisesRegex(ChunkValidationError, "EVENT_FIELD_MISSING"):
+            queue.snapshot()
+
     def test_event_queue_snapshot_round_trip_and_order_validation(self):
         queue = P2WorldEventQueue()
         queue.schedule(self._event("event-a"))
