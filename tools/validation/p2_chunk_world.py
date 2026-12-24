@@ -683,6 +683,42 @@ class WorldPersistenceStore:
         self.entity_spatial_index = index
         self.snapshot_revision += 1
 
+    def schedule_event(self, event: dict[str, Any]) -> dict[str, Any]:
+        result = self.event_queue.schedule(event)
+        if result["created"]:
+            self.snapshot_revision += 1
+        return result
+
+    def mark_event_dispatched(self, event_id: str) -> dict[str, Any]:
+        result = self.event_queue.mark_dispatched(event_id)
+        self.snapshot_revision += 1
+        return result
+
+    def record_event_inbox_receipt(
+        self, consumer_id: str, event_id: str, resolution_id: str, result_hash: str
+    ) -> dict[str, Any]:
+        result = self.event_queue.record_inbox_receipt(consumer_id, event_id, resolution_id, result_hash)
+        if not result["duplicate"]:
+            self.snapshot_revision += 1
+        return result
+
+    def acknowledge_event_resolution(self, event_id: str) -> dict[str, Any]:
+        result = self.event_queue.acknowledge_resolution(event_id)
+        self.snapshot_revision += 1
+        return result
+
+    def cancel_event_before_dispatch(self, event_id: str) -> bool:
+        changed = self.event_queue.cancel_before_dispatch(event_id)
+        if changed:
+            self.snapshot_revision += 1
+        return changed
+
+    def quarantine_event(self, event_id: str, error_code: str) -> bool:
+        changed = self.event_queue.quarantine(event_id, error_code)
+        if changed:
+            self.snapshot_revision += 1
+        return changed
+
     def snapshot(self) -> bytes:
         if self.dirty_chunks:
             raise ChunkValidationError("UNCOMMITTED_CHUNK_MUTATIONS", tuple(self.dirty_chunks))
