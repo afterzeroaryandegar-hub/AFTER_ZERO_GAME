@@ -19,14 +19,16 @@ static func generate(
 	local_street_spacing: float = 0.0,
 	local_street_length: float = 0.0,
 	local_road_width: float = 0.0,
-	max_local_street_segments: int = 0
+	max_local_street_segments: int = 0,
+	region_catalog_version: String = "",
+	region_catalog_hash: String = ""
 ) -> Dictionary:
 	var macro_validation: Dictionary = P2MacroWorld.validate_model(macro_model)
 	if not macro_validation.get("ok", false):
 		return _failure("INVALID_MACRO_MODEL", [str(macro_validation.get("error", ""))])
 	if str(content_catalog.get("catalog_version", "")) != str(macro_model.get("content_catalog_version", "")):
 		return _failure("CONTENT_CATALOG_VERSION_MISMATCH")
-	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or not is_finite(parcel_frontage_width) or not is_finite(parcel_depth) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0 or parcel_frontage_width < 0.0 or parcel_depth < 0.0 or ((parcel_frontage_width == 0.0) != (parcel_depth == 0.0)) or (parcel_frontage_width > 0.0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0.0)) or not is_finite(local_street_spacing) or not is_finite(local_street_length) or not is_finite(local_road_width) or local_street_spacing < 0.0 or local_street_length < 0.0 or local_road_width < 0.0 or ((local_street_spacing == 0.0 or local_street_length == 0.0 or local_road_width == 0.0 or max_local_street_segments == 0) and (local_street_spacing != 0.0 or local_street_length != 0.0 or local_road_width != 0.0 or max_local_street_segments != 0)) or (local_street_spacing > 0.0 and max_local_street_segments <= 0):
+	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or not is_finite(parcel_frontage_width) or not is_finite(parcel_depth) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0 or parcel_frontage_width < 0.0 or parcel_depth < 0.0 or ((parcel_frontage_width == 0.0) != (parcel_depth == 0.0)) or (parcel_frontage_width > 0.0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0.0)) or not is_finite(local_street_spacing) or not is_finite(local_street_length) or not is_finite(local_road_width) or local_street_spacing < 0.0 or local_street_length < 0.0 or local_road_width < 0.0 or ((local_street_spacing == 0.0 or local_street_length == 0.0 or local_road_width == 0.0 or max_local_street_segments == 0) and (local_street_spacing != 0.0 or local_street_length != 0.0 or local_road_width != 0.0 or max_local_street_segments != 0)) or (local_street_spacing > 0.0 and max_local_street_segments <= 0) or ((region_catalog_version.is_empty()) != (region_catalog_hash.is_empty())):
 		return _failure("INVALID_SITE_GENERATION_DIMENSIONS")
 	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
 	if not (archetype_ids is Array) or archetype_ids.is_empty():
@@ -196,6 +198,8 @@ static func generate(
 		"local_road_width": local_road_width,
 		"max_local_street_segments": max_local_street_segments,
 		"local_street_generation": local_street_generation,
+		"region_catalog_version": region_catalog_version,
+		"region_catalog_hash": region_catalog_hash,
 		"max_candidate_sites": max_candidate_sites,
 		"candidate_sites": sites,
 		"rejected_sites": rejected_sites
@@ -228,7 +232,9 @@ static func validate_generation(
 		float(generation.get("local_street_spacing", 0.0)),
 		float(generation.get("local_street_length", 0.0)),
 		float(generation.get("local_road_width", 0.0)),
-		int(generation.get("max_local_street_segments", 0))
+		int(generation.get("max_local_street_segments", 0)),
+		str(generation.get("region_catalog_version", "")),
+		str(generation.get("region_catalog_hash", ""))
 	)
 	if expected.has("error"):
 		return expected
@@ -277,7 +283,9 @@ static func validate_region_catalog(
 		float(region_catalog.get("local_street_spacing", 0.0)),
 		float(region_catalog.get("local_street_length", 0.0)),
 		float(region_catalog.get("local_road_width", 0.0)),
-		int(region_catalog.get("max_local_street_segments", 0))
+		int(region_catalog.get("max_local_street_segments", 0)),
+		str(region_catalog.get("catalog_version", "")),
+		str(region_catalog.get("canonical_catalog_hash", ""))
 	)
 	if generated.has("error"):
 		return _failure("DISTRICT_REGION_CATALOG_INVALID", [str(generated.get("error", ""))])
