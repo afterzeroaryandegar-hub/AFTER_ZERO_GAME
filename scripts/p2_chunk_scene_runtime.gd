@@ -25,7 +25,7 @@ func _init(
 	archetype_scenes = initial_archetype_scenes.duplicate()
 
 
-func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float) -> Dictionary:
+func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, district_placements: Array = []) -> Dictionary:
 	if world_store == null or not is_instance_valid(scene_parent) or not scene_parent.is_inside_tree():
 		return _failure("CHUNK_SCENE_RUNTIME_NOT_READY")
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
@@ -48,7 +48,7 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float) -> 
 	if not lifecycle.transition(key, token, "INSTANTIATING"):
 		return _abort_activation(key, token, identity, "CHUNK_INSTANTIATION_TRANSITION_FAILED")
 	var materialized: Dictionary = P2ChunkMaterializer.materialize(
-		descriptor, road_width, road_thickness, archetype_scenes
+		descriptor, road_width, road_thickness, archetype_scenes, district_placements
 	)
 	if not materialized.get("ok", false):
 		return _abort_activation(key, token, identity, str(materialized.get("error", "CHUNK_MATERIALIZATION_FAILED")))
