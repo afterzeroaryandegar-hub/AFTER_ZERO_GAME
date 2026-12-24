@@ -77,6 +77,18 @@ func _run() -> void:
 	_check(str(P2MacroWorld.validate_content_catalog_references(landmark_model, "wrong_version", ["building.municipal_hall"]).get("error", "")) == "CONTENT_CATALOG_VERSION_MISMATCH", "Content catalog version mismatch fails closed")
 	_check(str(P2MacroWorld.validate_content_catalog_references(landmark_model, "catalog_v1", ["building.market"]).get("error", "")) == "UNKNOWN_LANDMARK_ARCHETYPE", "Unknown landmark archetype fails closed")
 
+	var landmark_content_catalog: Dictionary = {"catalog_version": "catalog_v1", "archetype_ids": ["building.municipal_hall"]}
+	var world_composition: Dictionary = P2DistrictWorldComposer.compose_authored_landmarks(landmark_model, landmark_content_catalog)
+	_check(P2DistrictWorldComposer.validate_world_composition(world_composition, landmark_model, landmark_content_catalog).get("ok", false), "P2-C macro landmarks flow into a canonical district composition")
+	_check(world_composition.get("district_compositions", []).size() == 1 and world_composition["district_compositions"][0]["placements"].size() == 1, "P2-C world composition emits one placement for each explicit landmark")
+	var bad_landmark_content_catalog: Dictionary = {"catalog_version": "wrong_version", "archetype_ids": ["building.municipal_hall"]}
+	_check(str(P2DistrictWorldComposer.compose_authored_landmarks(landmark_model, bad_landmark_content_catalog).get("error", "")) == "CONTENT_CATALOG_VERSION_MISMATCH", "P2-C world composition rejects mismatched catalog versions")
+	var tampered_world_composition: Dictionary = world_composition.duplicate(true)
+	tampered_world_composition["district_compositions"][0]["placements"][0]["archetype_id"] = "building.forged"
+	tampered_world_composition.erase("world_composition_hash")
+	tampered_world_composition["world_composition_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(tampered_world_composition).to_utf8_buffer())
+	_check(str(P2DistrictWorldComposer.validate_world_composition(tampered_world_composition, landmark_model, landmark_content_catalog).get("error", "")) == "WORLD_COMPOSITION_DERIVATION_MISMATCH", "P2-C rehashed forged district content fails derivation validation")
+
 	var bad_catalog: Dictionary = P2MacroWorld.generate(
 		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
 		str(catalog["catalog_version"]), catalog["anchors"], catalog["constraints"], "0".repeat(64)
