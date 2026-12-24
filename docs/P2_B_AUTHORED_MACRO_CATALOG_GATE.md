@@ -93,7 +93,7 @@ P2-B cannot be marked complete until all are true:
 - The catalog includes the approved three-district sample, connected street topology, alternate routes and representative authored landmarks.
 - The macro generator consumes and validates that catalog without fixture fallback.
 - Golden and property fixtures demonstrate deterministic output and structural validity.
-- A data-level scene proof demonstrates that the authored macro model can be materialized into the intended district/street/landmark representation.
+- A data-level scene proof demonstrates that validated road-segment and landmark descriptors can be materialized from explicit dimensions/resources; district surfaces, collision/navigation, and production visual representation remain open.
 - Godot 4.8 parser/import/runtime and actual navigation/rendering proof remain separately pending until executed.
 
 No item above is considered passed merely because its contract or test was written.
