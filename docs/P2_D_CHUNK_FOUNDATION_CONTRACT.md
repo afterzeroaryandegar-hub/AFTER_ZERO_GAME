@@ -216,3 +216,8 @@ The main-scene bootstrap now skips chunk streaming while WorldSessionCoordinator
 ## Player activation readiness gate — 2026-12-24
 
 P2StartupBootstrap publishes world_runtime_ready only after a successful initial chunk streaming/materialization pass. A later failed streaming pass clears readiness; a successful retry restores it. PlayerController holds physics movement/input while the P2 runtime is not ready, in addition to the existing WorldSessionCoordinator lifecycle gate. This prevents partial or failed chunk activation from presenting a playable-but-incomplete world. This is a source-level activation guard; runtime recovery behavior remains NOT RUN.
+
+
+## P2-D source-baseline reconciliation — 2026-12-24
+
+The earlier runtime-bridge checkpoint's open startup/numeric-budget note is superseded for source integration: main-scene startup/restore handshake, runtime readiness gating, 40×40 chunk dimensions, 60/80-unit enter/release radii, 24-active-chunk cap, 128-node materialization cap and two-load/two-unload per-pass limits are now selected and wired through P2ChunkScalePolicy. These are first-playable engineering baselines, not measured performance winners. Godot SceneTree/Navigation and target-device performance acceptance remain pending.
