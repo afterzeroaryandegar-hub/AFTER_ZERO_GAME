@@ -12,6 +12,7 @@ Approved decisions in `P1_NEEDS_CONTRACT.md` and `P1_SURVIVAL_SYSTEM_SPEC.md` ta
 |---|---|---|
 | Hunger depletion | 1.0 need point per in-game hour | Provisional implementation value; exact depletion rate remains open. |
 | Thirst depletion | 2.0 need points per in-game hour | Provisional implementation value; exact depletion rate remains open. |
+| Hunger / thirst activity penalties | At 20–39: activity multiplier ×0.9; at 1–19: ×0.8 (zero uses the separate Health-damage path) | Provisional thresholds/effects; exact performance consequences remain open. |
 | Hunger at zero | 1.0 Health point per in-game hour | Provisional damage magnitude; not approved final balance. |
 | Thirst at zero | 2.0 Health points per in-game hour | Provisional damage magnitude; not approved final balance. |
 | Environmental exposure accumulation | Cold: 1 / 2 / 3 exposure-index points per hour across the current temperature bands; heat: 1 / 2 / 3 across its current bands | Rates are provisional. The danger thresholds (<5°C and >30°C) are approved; accumulation rates and band transitions are not. |
@@ -25,6 +26,7 @@ Approved decisions in `P1_NEEDS_CONTRACT.md` and `P1_SURVIVAL_SYSTEM_SPEC.md` ta
 | Injury treatment duration | Minor 4h; serious 12h; critical 24h; bite wound 6h | Provisional treatment-time baselines. |
 | Doctor infection treatment | 12h base duration, subject to current facility/doctor modifiers | Provisional duration; not an approved final treatment time. |
 | Facility treatment modifiers | Facility level 1 ×0.75; level 2 ×0.5; doctor presence ×0.75 | Provisional duration multipliers; upgrade multipliers remain open. |
+| Medicine dose consumption | One inventory item per general-medicine or special anti-infection activation | Provisional dose-count default; exact dose/stock rules remain open. |
 
 ## Approved values — do not confuse with provisional rows
 
