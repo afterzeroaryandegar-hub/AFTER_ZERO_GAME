@@ -41,6 +41,25 @@ func _run() -> void:
 		tampered_composition["placements"][0]["archetype_id"] = "building.unapproved"
 	_check(not P2DistrictComposer.validate_composition(tampered_composition).get("ok", true), "P2-C composition integrity detects content placement mutation")
 
+	var site_content_catalog: Dictionary = {"catalog_version": "catalog_v1", "archetype_ids": ["building.home", "building.shop"]}
+	var district_regions: Array = [{
+		"district_id": "district_residential",
+		"family": "residential",
+		"polygon": [[-20.0, -20.0], [20.0, -20.0], [20.0, 20.0], [-20.0, 20.0]],
+		"content_options": [{"id": "building.home", "weight": 3}, {"id": "building.shop", "weight": 1}]
+	}]
+	var generated_sites: Dictionary = P2DistrictSiteGenerator.generate(first, site_content_catalog, district_regions, 2.0, 1.0, 1.0, 1000)
+	_check(P2DistrictSiteGenerator.validate_generation(generated_sites, first, site_content_catalog, district_regions).get("ok", false), "P2-C road-frontage site generation validates against exact macro and polygon inputs")
+	_check(generated_sites.get("candidate_sites", []).size() > 0, "P2-C geometry generator creates explicit candidate sites from road frontage")
+	var site_budget_failure: Dictionary = P2DistrictSiteGenerator.generate(first, site_content_catalog, district_regions, 2.0, 1.0, 1.0, 1)
+	_check(str(site_budget_failure.get("error", "")) == "DISTRICT_SITE_BUDGET_EXCEEDED", "P2-C candidate site generation enforces an explicit output budget")
+	var forged_sites: Dictionary = generated_sites.duplicate(true)
+	if not forged_sites.get("candidate_sites", []).is_empty():
+		forged_sites["candidate_sites"][0]["position"][0] += 0.25
+		forged_sites.erase("site_generation_hash")
+		forged_sites["site_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(forged_sites).to_utf8_buffer())
+	_check(str(P2DistrictSiteGenerator.validate_generation(forged_sites, first, site_content_catalog, district_regions).get("error", "")) == "DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH", "P2-C rehashed candidate-site forgery fails derivation validation")
+
 	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	_check(bool(first.get("ok", true)) and first.has("canonical_model_hash"), "Fixture catalog generates a validated macro model")
 	if first.is_empty() or not first.has("canonical_model_hash"):
