@@ -341,7 +341,11 @@ func _prepare_restore_plan(data: Dictionary) -> Dictionary:
 	if not _is_compatible_payload(data):
 		return {}
 	var payload: Dictionary = data.duplicate(true)
-	var world_persistence_plan: Dictionary = WorldSessionCoordinator.prepare_world_persistence_restore(\n\t\tstr(payload.get("p2_world_snapshot", "")),\n\t\tP2PlaceholderContentCatalog.catalog_version(),\n\t\tP2PlaceholderContentCatalog.archetype_ids()\n\t)
+	var world_persistence_plan: Dictionary = WorldSessionCoordinator.prepare_world_persistence_restore(
+		str(payload.get("p2_world_snapshot", "")),
+		"",
+		[]
+	)
 	if not world_persistence_plan.get("ok", false):
 		return {}
 	var clock_candidate: Dictionary = SimulationClock.snapshot()
