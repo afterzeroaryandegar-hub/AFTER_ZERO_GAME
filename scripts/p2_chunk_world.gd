@@ -169,7 +169,7 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 				return _failure("INVALID_SEAM_CONNECTOR", [seam_id])
 		var seam_x: float = float(seam_position[0])
 		var seam_z: float = float(seam_position[1])
-		var on_chunk_boundary: bool = is_equal_approx(seam_x, float(bounds[0])) or is_equal_approx(seam_x, float(bounds[2])) or is_equal_approx(seam_z, float(bounds[1])) or is_equal_approx(seam_z, float(bounds[3]))
+		var on_chunk_boundary: bool = absf(seam_x - float(bounds[0])) <= 0.000000001 or absf(seam_x - float(bounds[2])) <= 0.000000001 or absf(seam_z - float(bounds[1])) <= 0.000000001 or absf(seam_z - float(bounds[3])) <= 0.000000001
 		if not on_chunk_boundary or seam_x < float(bounds[0]) or seam_x > float(bounds[2]) or seam_z < float(bounds[1]) or seam_z > float(bounds[3]):
 			return _failure("SEAM_CONNECTOR_OUT_OF_BOUNDS", [seam_id])
 	if connector_ids != _sorted_unique_strings(connector_ids):
