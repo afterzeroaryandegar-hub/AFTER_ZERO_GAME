@@ -105,7 +105,9 @@ static func plan(
 		return int(left["x"]) < int(right["x"]) or (int(left["x"]) == int(right["x"]) and int(left["z"]) < int(right["z"]))
 	)
 	blocked_unloads.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return _identity(a["chunk_key"]) < _identity(b["chunk_key"])
+		var left: Dictionary = a["chunk_key"]
+		var right: Dictionary = b["chunk_key"]
+		return int(left["x"]) < int(right["x"]) or (int(left["x"]) == int(right["x"]) and int(left["z"]) < int(right["z"]))
 	)
 	var load_now: Array = []
 	var load_deferred: Array = []
@@ -123,7 +125,7 @@ static func plan(
 		else:
 			unload_deferred.append(unload_candidates[index]["chunk_key"])
 	retained.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return _identity(a) < _identity(b)
+		return int(a["x"]) < int(b["x"]) or (int(a["x"]) == int(b["x"]) and int(a["z"]) < int(b["z"]))
 	)
 	return {
 		"ok": true, "load_now": load_now, "load_deferred": load_deferred,
