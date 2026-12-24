@@ -70,6 +70,16 @@ func create_and_attach_from_authored_catalog(
 	return attached
 
 
+func process_distant_world_events_default() -> Dictionary:
+	return process_distant_world_events_for_current_step(P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS)
+
+
+func reconcile_distant_world_region_default(domain_namespace: String, region_id: String) -> Dictionary:
+	return reconcile_distant_world_region_for_current_step(
+		domain_namespace, region_id, P2DistantSimulationPolicy.MAX_CATCH_UP_STEPS_PER_PASS
+	)
+
+
 func process_distant_world_events(simulation_time_usec: int, max_events: int) -> Dictionary:
 	if lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
