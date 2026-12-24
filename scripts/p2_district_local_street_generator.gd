@@ -144,19 +144,24 @@ static func _valid_polygon(polygon: Array) -> bool:
 		return false
 	var points: Array[Vector2] = []
 	var area: float = 0.0
-	for index in range(polygon.size()):
-		var point: Variant = polygon[index]
-		var next: Variant = polygon[(index + 1) % polygon.size()]
-		if not (point is Array) or point.size() != 2 or not (next is Array) or next.size() != 2:
+	for point in polygon:
+		if not (point is Array) or point.size() != 2:
 			return false
 		for coordinate in point:
 			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 				return false
-		var current := Vector2(float(point[0]), float(point[1]))
-		var following := Vector2(float(next[0]), float(next[1]))
+		points.append(Vector2(float(point[0]), float(point[1])))
+	var area: float = 0.0
+	for index in range(points.size()):
+		var previous: Vector2 = points[(index - 1 + points.size()) % points.size()]
+		var current: Vector2 = points[index]
+		var following: Vector2 = points[(index + 1) % points.size()]
 		if current.distance_to(following) <= EPSILON:
 			return false
-		points.append(current)
+		var incoming: Vector2 = current - previous
+		var outgoing: Vector2 = following - current
+		if absf(incoming.cross(outgoing)) <= EPSILON and incoming.dot(outgoing) < -EPSILON:
+			return false
 		area += current.x * following.y - following.x * current.y
 	if absf(area) <= EPSILON:
 		return false
@@ -176,7 +181,17 @@ static func _segments_intersect(a: Vector2, b: Vector2, c: Vector2, d: Vector2) 
 	var ab_d: float = (b - a).cross(d - a)
 	var cd_a: float = (d - c).cross(a - c)
 	var cd_b: float = (d - c).cross(b - c)
-	return ((ab_c > EPSILON and ab_d < -EPSILON) or (ab_c < -EPSILON and ab_d > EPSILON)) and ((cd_a > EPSILON and cd_b < -EPSILON) or (cd_a < -EPSILON and cd_b > EPSILON))
+	if ((ab_c > EPSILON and ab_d < -EPSILON) or (ab_c < -EPSILON and ab_d > EPSILON)) and ((cd_a > EPSILON and cd_b < -EPSILON) or (cd_a < -EPSILON and cd_b > EPSILON)):
+		return true
+	if absf(ab_c) <= EPSILON and (c - a).dot(c - b) <= EPSILON:
+		return true
+	if absf(ab_d) <= EPSILON and (d - a).dot(d - b) <= EPSILON:
+		return true
+	if absf(cd_a) <= EPSILON and (a - c).dot(a - d) <= EPSILON:
+		return true
+	if absf(cd_b) <= EPSILON and (b - c).dot(b - d) <= EPSILON:
+		return true
+	return false
 
 
 static func _polygon_inside_polygon(inner_polygon: Array, outer_polygon: Array) -> bool:
