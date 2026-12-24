@@ -835,5 +835,13 @@ class ChunkWorldFixtures(unittest.TestCase):
 
 
 
+    def test_optional_record_requires_explicit_schema_version(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.optional_records = {"future_record": {"schema_version": "seven", "payload": {}}}
+        with self.assertRaisesRegex(ChunkValidationError, "INVALID_OPTIONAL_RECORDS"):
+            store.snapshot()
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
