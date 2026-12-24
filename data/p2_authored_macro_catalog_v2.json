@@ -140,7 +140,7 @@
     }
   ],
   "district_region_catalog": {
-    "catalog_version": "district_regions_v1",
+    "catalog_version": "district_regions_v2",
     "content_catalog_version": "placeholder_content_v1",
     "frontage_spacing": 12,
     "road_half_width": 2.5,
@@ -316,7 +316,7 @@
         ]
       }
     ],
-    "canonical_catalog_hash": "27e4b9ceba3e7e616d5b1584a2395e6544f725da17a329c99030409b4ff45239",
+    "canonical_catalog_hash": "5d5faddfca774283f798f908963cd19ec816ec4fb568d0caa8d58419361ef04b",
     "parcel_frontage_width": 10,
     "parcel_depth": 8,
     "local_street_spacing": 36,
