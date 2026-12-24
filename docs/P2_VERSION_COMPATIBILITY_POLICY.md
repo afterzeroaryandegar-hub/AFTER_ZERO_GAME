@@ -151,3 +151,8 @@ Added Python and GDScript regression fixtures that create a world under an expli
 ## Schema v5 record-manifest compatibility — 2026-12-24
 
 P2 world snapshot schema v5 carries an independently verifiable inventory of required records and opaque optional extension records. Restore checks the outer snapshot integrity hash, rebuilds the record inventory, and verifies record type/key, schema version, canonical byte length, revision, per-record SHA-256 and manifest root before accepting the candidate. Schemas v1–v4 migrate in memory; the next successful save emits v5. Optional records require an integer `schema_version` and may include a nonnegative `revision`; their payload remains opaque and is preserved. The manifest is integrity/corruption detection, not a cryptographic authenticity signature.
+
+
+## District region catalog v1-to-v2 migration — 2026-12-24
+
+Verified `district_regions_v1` catalogs migrate deterministically to `district_regions_v2` after their original canonical hash and district membership are validated. The migration preserves every authored district ID, family and polygon, raises the bounded candidate-attempt budget to at least 2048, and adds the selected parcel/local-street defaults (10×8 parcels, 36 spacing, 24 length, 3.5 width, 512 segment attempts). The migrated catalog receives a new canonical hash. Unknown catalog versions or invalid source hashes fail closed. Site-generation and world-composition records are versioned as v2 to reflect the new parcel/local-street output.
