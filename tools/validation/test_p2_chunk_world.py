@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 import unittest
 
 from p2_chunk_benchmark import split_segment_geometry
@@ -6,6 +8,7 @@ from p2_chunk_world import (
     ChunkKey,
     ChunkLifecycleCoordinator,
     ChunkValidationError,
+    P2WorldEventQueue,
     WorldPersistenceStore,
     apply_chunk_delta,
     build_entity_spatial_index,
@@ -18,7 +21,7 @@ from p2_chunk_world import (
     seal_chunk_delta,
     validate_chunk_delta,
 )
-from p2_macro_world import generate_macro_world
+from p2_macro_world import canonical_json, generate_macro_world
 
 SEED = "00000000000000000000000000000001"
 
@@ -347,6 +350,114 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertEqual(restored.entity_registry["persistent_vehicle"]["state_revision"], 3)
         self.assertEqual(restored.entity_registry["persistent_vehicle"]["position"], [10.1, 0.0, 0.0])
         self.assertIn("1,0", restored.rebuild_entity_index(10, 10))
+
+
+    @staticmethod
+    def _event(event_id, due_at=10):
+        return {
+            "event_id": event_id,
+            "event_type_namespace": "p2.world",
+            "event_type_id": "world.maintenance",
+            "event_schema_version": 1,
+            "envelope_schema_version": P2WorldEventQueue.ENVELOPE_SCHEMA_VERSION,
+            "producer_id": "p2.scheduler",
+            "consumer_id": "p2.world.adapter",
+            "created_at_sim_usec": 0,
+            "due_at_sim_usec": due_at,
+            "scope": {"kind": "world", "world_id": "fixture-world"},
+            "payload": {"operation": "fixture"},
+            "status": "scheduled",
+            "attempt_count": 0,
+        }
+
+    def test_event_envelope_rejects_unknown_versions_and_invalid_time(self):
+        bad_namespace = self._event("bad-namespace")
+        bad_namespace["event_type_namespace"] = "p9.unknown"
+        with self.assertRaises(ChunkValidationError):
+            P2WorldEventQueue.validate_event(bad_namespace)
+        bad_version = self._event("bad-version")
+        bad_version["envelope_schema_version"] = 99
+        with self.assertRaises(ChunkValidationError):
+            P2WorldEventQueue.validate_event(bad_version)
+        bad_time = self._event("bad-time")
+        bad_time["due_at_sim_usec"] = -1
+        with self.assertRaises(ChunkValidationError):
+            P2WorldEventQueue.validate_event(bad_time)
+
+    def test_event_schedule_is_idempotent_and_conflicts_fail_closed(self):
+        queue = P2WorldEventQueue()
+        self.assertTrue(queue.schedule(self._event("event-a"))["created"])
+        self.assertFalse(queue.schedule(self._event("event-a"))["created"])
+        conflict = self._event("event-a")
+        conflict["payload"] = {"operation": "different"}
+        with self.assertRaises(ChunkValidationError):
+            queue.schedule(conflict)
+
+    def test_due_event_batch_has_stable_event_id_order(self):
+        queue = P2WorldEventQueue()
+        queue.schedule(self._event("event-z"))
+        queue.schedule(self._event("event-b"))
+        queue.schedule(self._event("event-a"))
+        self.assertEqual(
+            [item["event_id"] for item in queue.due_batch(10)],
+            ["event-a", "event-b", "event-z"],
+        )
+        self.assertEqual(queue.due_batch(9), [])
+
+    def test_dispatch_redelivery_and_consumer_receipt_are_idempotent(self):
+        queue = P2WorldEventQueue()
+        queue.schedule(self._event("event-a"))
+        queue.mark_dispatched("event-a")
+        self.assertEqual([item["event_id"] for item in queue.pending_redelivery_batch()], ["event-a"])
+        receipt = queue.record_inbox_receipt("p2.world.adapter", "event-a", "resolution-a", "a" * 64)
+        self.assertFalse(receipt["duplicate"])
+        self.assertTrue(queue.record_inbox_receipt("p2.world.adapter", "event-a", "resolution-a", "a" * 64)["duplicate"])
+        with self.assertRaises(ChunkValidationError):
+            queue.record_inbox_receipt("p2.world.adapter", "event-a", "other", "b" * 64)
+        queue.acknowledge_resolution("event-a")
+        self.assertEqual(queue.events["event-a"]["status"], "resolved")
+        self.assertEqual(queue.pending_redelivery_batch(), [])
+
+    def test_event_cancel_and_quarantine_preserve_terminal_semantics(self):
+        queue = P2WorldEventQueue()
+        queue.schedule(self._event("cancel-me"))
+        queue.schedule(self._event("quarantine-me"))
+        self.assertTrue(queue.cancel_before_dispatch("cancel-me"))
+        self.assertFalse(queue.cancel_before_dispatch("cancel-me"))
+        self.assertTrue(queue.quarantine("quarantine-me", "UNKNOWN_ADAPTER"))
+        self.assertEqual(queue.events["quarantine-me"]["last_error_code"], "UNKNOWN_ADAPTER")
+
+    def test_event_queue_snapshot_round_trip_and_order_validation(self):
+        queue = P2WorldEventQueue()
+        queue.schedule(self._event("event-a"))
+        queue.schedule(self._event("event-b"))
+        queue.mark_dispatched("event-b")
+        queue.record_inbox_receipt("p2.world.adapter", "event-b", "resolution-b", "c" * 64)
+        expected = queue.snapshot()
+        restored = P2WorldEventQueue.restore_snapshot(expected)
+        self.assertEqual(restored.snapshot(), expected)
+        reordered = copy.deepcopy(expected)
+        reordered["events"].reverse()
+        with self.assertRaises(ChunkValidationError):
+            P2WorldEventQueue.restore_snapshot(reordered)
+
+    def test_world_snapshot_persists_event_queue_and_migrates_schema_v1(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.event_queue.schedule(self._event("persisted-event"))
+        raw = store.snapshot()
+        restored = WorldPersistenceStore.restore_snapshot(raw)
+        self.assertIn("persisted-event", restored.event_queue.events)
+        self.assertEqual(restored.snapshot(), raw)
+
+        legacy = json.loads(raw.decode("utf-8"))
+        legacy["snapshot_schema_version"] = 1
+        legacy.pop("event_queue")
+        legacy.pop("integrity_hash")
+        legacy["integrity_hash"] = hashlib.sha256(canonical_json(legacy)).hexdigest()
+        migrated = WorldPersistenceStore.restore_snapshot(canonical_json({**legacy, "integrity_hash": legacy["integrity_hash"]}))
+        self.assertEqual(migrated.event_queue.events, {})
+        self.assertEqual(json.loads(migrated.snapshot().decode("utf-8"))["snapshot_schema_version"], 2)
+
 
 
 if __name__ == "__main__":
