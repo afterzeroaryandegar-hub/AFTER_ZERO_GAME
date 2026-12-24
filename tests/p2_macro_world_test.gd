@@ -10,6 +10,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
+	var catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
 	var placeholder_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
 	var placeholder_ids: Array = P2PlaceholderContentCatalog.archetype_ids()
 	var placeholder_scenes: Dictionary = placeholder_catalog.get("archetype_scenes", {})
@@ -82,7 +84,6 @@ func _run() -> void:
 		forged_sites["site_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(forged_sites).to_utf8_buffer())
 	_check(str(P2DistrictSiteGenerator.validate_generation(forged_sites, first, site_content_catalog, district_regions).get("error", "")) == "DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH", "P2-C rehashed candidate-site forgery fails derivation validation")
 
-	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	_check(bool(first.get("ok", true)) and first.has("canonical_model_hash"), "Fixture catalog generates a validated macro model")
 	var persistence := P2WorldPersistence.new(str(first.get("world_id", "")), first)
 	var persisted_snapshot: String = persistence.snapshot()
@@ -189,7 +190,6 @@ func _run() -> void:
 			graph_valid = graph_valid and node_by_id[edge["end_node_id"]]["connected_edge_ids"].has(edge["edge_id"])
 	_check(graph_valid, "Road endpoints and symmetric node adjacency are consistent")
 
-	var catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
 	var authored_landmark: Dictionary = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
 	var landmark_model: Dictionary = P2MacroWorld.generate(
 		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
