@@ -13,6 +13,7 @@ from p2_macro_world import (
     serialize_macro_snapshot,
     stream_state,
     validate_model,
+    validate_content_catalog_references,
 )
 
 SEED = "00000000000000000000000000000001"
@@ -212,6 +213,21 @@ class MacroFixtures(unittest.TestCase):
         with self.assertRaises(MacroGenerationError) as error:
             restore_macro_snapshot(canonical_json(envelope))
         self.assertEqual(error.exception.code, "UNSUPPORTED_MACRO_SCHEMA")
+
+    def test_MAC018_content_catalog_resolves_landmark_archetypes(self):
+        landmark = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial",
+                    "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
+        model = generate_macro_world("w", SEED, landmarks=(landmark,))
+        validate_content_catalog_references(model, "catalog_v1", ["building.municipal_hall"])
+        with self.assertRaises(MacroGenerationError) as error:
+            validate_content_catalog_references(model, "wrong_version", ["building.municipal_hall"])
+        self.assertEqual(error.exception.code, "CONTENT_CATALOG_VERSION_MISMATCH")
+        with self.assertRaises(MacroGenerationError) as error:
+            validate_content_catalog_references(model, "catalog_v1", ["building.market"])
+        self.assertEqual(error.exception.code, "UNKNOWN_LANDMARK_ARCHETYPE")
+        with self.assertRaises(MacroGenerationError) as error:
+            validate_content_catalog_references(model, "catalog_v1", ["building.market", "building.market"])
+        self.assertEqual(error.exception.code, "INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
 
     def test_MAC017_landmarks_are_canonical_and_validated(self):
         landmark = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial",
