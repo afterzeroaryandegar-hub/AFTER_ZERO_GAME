@@ -1,6 +1,6 @@
 extends Node
 ## Persistent independent physical injury cases. All Health damage is centralized.
-## PROVISIONAL BALANCE ONLY: injury Health-damage rates and movement/weapon multipliers below are integration scaffolding, not approved final balance; see docs/P1_PROVISIONAL_BALANCE_PROFILE.md.
+## [PLACEHOLDER] PROVISIONAL BALANCE ONLY: injury Health-damage rates and movement/weapon multipliers below are integration scaffolding, not approved final balance; see docs/P1_PROVISIONAL_BALANCE_PROFILE.md.
 
 signal injury_added(injury_id: String, severity: StringName)
 signal critical_injury_detected(injury_id: String)
