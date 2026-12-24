@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import dataclasses
+from copy import deepcopy
 import hashlib
 from typing import Any
 
