@@ -9,6 +9,9 @@ var road_thickness: float
 var archetype_scenes: Dictionary
 var lifecycle := P2ChunkLifecycleCoordinator.new()
 var active_nodes: Dictionary = {}
+var active_district_content: Dictionary = {}
+var validated_district_content_hash: String = ""
+var validated_local_street_hash: String = ""
 
 
 func _init(
