@@ -663,4 +663,13 @@ func _restore_existing_save_files() -> bool:
 		) != OK:
 			push_error("Unable to restore original backup save artifact.")
 			restored = false
+	if original_save_existed and not original_save_moved and not FileAccess.file_exists(save_path):
+		push_error("Original primary save artifact is missing after preservation failure.")
+		restored = false
+	if original_temp_existed and not original_temp_moved and not FileAccess.file_exists(temp_path):
+		push_error("Original temporary save artifact is missing after preservation failure.")
+		restored = false
+	if original_backup_existed and not original_backup_moved and not FileAccess.file_exists(backup_path):
+		push_error("Original backup save artifact is missing after preservation failure.")
+		restored = false
 	return restored
