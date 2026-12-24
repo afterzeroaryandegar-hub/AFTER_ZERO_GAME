@@ -15,14 +15,18 @@ static func generate(
 	setback: float,
 	max_candidate_sites: int,
 	parcel_frontage_width: float = 0.0,
-	parcel_depth: float = 0.0
+	parcel_depth: float = 0.0,
+	local_street_spacing: float = 0.0,
+	local_street_length: float = 0.0,
+	local_road_width: float = 0.0,
+	max_local_street_segments: int = 0
 ) -> Dictionary:
 	var macro_validation: Dictionary = P2MacroWorld.validate_model(macro_model)
 	if not macro_validation.get("ok", false):
 		return _failure("INVALID_MACRO_MODEL", [str(macro_validation.get("error", ""))])
 	if str(content_catalog.get("catalog_version", "")) != str(macro_model.get("content_catalog_version", "")):
 		return _failure("CONTENT_CATALOG_VERSION_MISMATCH")
-	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or not is_finite(parcel_frontage_width) or not is_finite(parcel_depth) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0 or parcel_frontage_width < 0.0 or parcel_depth < 0.0 or ((parcel_frontage_width == 0.0) != (parcel_depth == 0.0)) or (parcel_frontage_width > 0.0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0.0)):
+	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or not is_finite(parcel_frontage_width) or not is_finite(parcel_depth) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0 or parcel_frontage_width < 0.0 or parcel_depth < 0.0 or ((parcel_frontage_width == 0.0) != (parcel_depth == 0.0)) or (parcel_frontage_width > 0.0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0.0)) or not is_finite(local_street_spacing) or not is_finite(local_street_length) or not is_finite(local_road_width) or local_street_spacing < 0.0 or local_street_length < 0.0 or local_road_width < 0.0 or ((local_street_spacing == 0.0 or local_street_length == 0.0 or local_road_width == 0.0 or max_local_street_segments == 0) and (local_street_spacing != 0.0 or local_street_length != 0.0 or local_road_width != 0.0 or max_local_street_segments != 0)) or (local_street_spacing > 0.0 and max_local_street_segments <= 0):
 		return _failure("INVALID_SITE_GENERATION_DIMENSIONS")
 	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
 	if not (archetype_ids is Array) or archetype_ids.is_empty():
@@ -45,6 +49,17 @@ static func generate(
 	)
 	var seen_districts: Dictionary = {}
 	var sites: Array = []
+	var local_street_generation: Dictionary = {}
+	if local_street_spacing > 0.0:
+		local_street_generation = P2DistrictLocalStreetGenerator.generate(macro_model, regions, local_street_spacing, local_street_length, local_road_width, max_local_street_segments)
+		if local_street_generation.has("error"):
+			return _failure("LOCAL_STREET_GENERATION_FAILED", [str(local_street_generation.get("error", ""))])
+	var local_streets_by_district: Dictionary = {}
+	for street in local_street_generation.get("local_streets", []):
+		var street_district_id: String = str(street["district_id"])
+		var district_streets: Array = local_streets_by_district.get(street_district_id, [])
+		district_streets.append(street)
+		local_streets_by_district[street_district_id] = district_streets
 	var rejected_sites: Array = []
 	var parcel_polygons_by_district: Dictionary = {}
 	var attempts: int = 0
@@ -134,6 +149,13 @@ static func generate(
 								continue
 							var district_parcels: Array = parcel_polygons_by_district.get(district_id, [])
 							var overlaps: bool = false
+							for street in local_streets_by_district.get(district_id, []):
+								if _polygons_overlap(parcel_polygon, street["corridor_polygon"]):
+									overlaps = true
+									break
+							if overlaps:
+								rejected_sites.append({"site_id": site_id, "district_id": district_id, "reason": "PARCEL_OVERLAPS_LOCAL_STREET"})
+								continue
 							for existing_polygon in district_parcels:
 								if _polygons_overlap(parcel_polygon, existing_polygon):
 									overlaps = true
@@ -169,6 +191,11 @@ static func generate(
 		"setback": setback,
 		"parcel_frontage_width": parcel_frontage_width,
 		"parcel_depth": parcel_depth,
+		"local_street_spacing": local_street_spacing,
+		"local_street_length": local_street_length,
+		"local_road_width": local_road_width,
+		"max_local_street_segments": max_local_street_segments,
+		"local_street_generation": local_street_generation,
 		"max_candidate_sites": max_candidate_sites,
 		"candidate_sites": sites,
 		"rejected_sites": rejected_sites
@@ -197,7 +224,11 @@ static func validate_generation(
 		float(generation.get("setback", -1.0)),
 		int(generation.get("max_candidate_sites", 0)),
 		float(generation.get("parcel_frontage_width", 0.0)),
-		float(generation.get("parcel_depth", 0.0))
+		float(generation.get("parcel_depth", 0.0)),
+		float(generation.get("local_street_spacing", 0.0)),
+		float(generation.get("local_street_length", 0.0)),
+		float(generation.get("local_road_width", 0.0)),
+		int(generation.get("max_local_street_segments", 0))
 	)
 	if expected.has("error"):
 		return expected
@@ -242,7 +273,11 @@ static func validate_region_catalog(
 		float(region_catalog.get("setback", -1.0)),
 		int(region_catalog.get("max_candidate_sites", 0)),
 		float(region_catalog.get("parcel_frontage_width", 0.0)),
-		float(region_catalog.get("parcel_depth", 0.0))
+		float(region_catalog.get("parcel_depth", 0.0)),
+		float(region_catalog.get("local_street_spacing", 0.0)),
+		float(region_catalog.get("local_street_length", 0.0)),
+		float(region_catalog.get("local_road_width", 0.0)),
+		int(region_catalog.get("max_local_street_segments", 0))
 	)
 	if generated.has("error"):
 		return _failure("DISTRICT_REGION_CATALOG_INVALID", [str(generated.get("error", ""))])
