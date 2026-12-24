@@ -1,7 +1,7 @@
 # AFTER ZERO — Technical Architecture and Technology Plan
 
 **Status:** Stage 3 design complete — Godot validation gate remains open.  
-**Decision state:** Godot 4.8 confirmed; Compatibility renderer selected as the initial validation baseline.  
+**Decision state:** Godot 4.8 is the approved MVP engine baseline (DEC-066); Compatibility is a provisional configured validation candidate only. Final renderer selection remains OPEN pending benchmark evidence.  
 **Scope authority:** Approved product scope in `docs/PRODUCT_SCOPE.md` and decision register DEC-008–DEC-060 in the legacy repository.
 
 ## 1. Architecture objectives
@@ -13,7 +13,7 @@ Primary constraints:
 - The MVP is a compact, connected neighborhood with a short repeatable survival loop, not the full seed-generated city.
 - Keep the clean 3D rebuild independent from the legacy 2D project. Historical code is reference material only.
 - Preserve the approved six-need product design, but the MVP initially exposes hunger and thirst; other needs are not silently deleted.
-- No implementation, engine scaffold, or production asset creation until all management stages 0–8 are complete and the production plan is approved.
+- Under DEC-065, controlled production is authorized within the approved scope before management stages 4–8 are complete; those stages continue in parallel where useful. Unresolved decisions, review, validation and acceptance gates remain binding.
 - Renderer, minimum hardware, FPS targets, and final asset pipeline remain open pending evidence.
 
 ## 2. Engine candidates
@@ -201,12 +201,12 @@ Stage 3 can close only when:
 - graphics profile and Auto-Detect strategy are mapped to measurable settings without inventing unsupported hardware thresholds;
 - zero-cost tools and content formats are selected with license checks;
 - technical risks, mitigations, and any deferred decisions are recorded;
-- no implementation has started before the full 0–8 stage gate and production-plan approval.
+- controlled production is authorized under DEC-065 within the approved scope; stages 4–8 remain required management work and do not form a blanket production blocker.
 
 ## 11. Current decision log
 
-- Preferred engine candidate: Godot 4.8 — **RECOMMENDED, NOT YET APPROVED**.
-- Renderer: **OPEN — no selection made**.
+- Engine baseline: Godot 4.8 — **APPROVED for the MVP under DEC-066**.
+- Final renderer: **OPEN**; Compatibility is only the provisional configured validation candidate and is not benchmark-approved as the final renderer.
 - World/chunk architecture: **OPEN — MVP does not require production-scale streaming**.
 - Save schema and scene/system boundaries: **PROPOSED — require further Stage 3 design**.
 - Blender/glTF content pipeline: **PROPOSED — license and import validation required**.
@@ -1636,3 +1636,14 @@ This design closure does not claim a deliverable build, does not waive QA, and d
 ## P1-A implementation contract addendum — 2026-12-23
 
 P1 persistence and clock details are specified in `docs/P1_STATE_CLOCK_CONTRACT.md`. This addendum narrows the proposed architecture for the P1 workstream: SessionController is the sole authority for simulation advancement and lifecycle; a monotonic integer simulation clock is the only time base for gameplay deadlines; no wall-clock/offline progression is allowed; P1 save schema v5 preserves v1–v4 compatibility through explicit ordered migrations and validates a fully normalized payload before mutating live state. The conversion from process seconds to in-game time, in-game day length, pause/focus-loss and catch-up policies remain unresolved product/technical decisions. The contract is design documentation, not evidence of code implementation or runtime validation.
+
+## Current decision reconciliation — 2026-12-24
+
+This addendum supersedes older status snapshots in this document where they conflict with the current approved decision register and governance:
+
+- DEC-065 authorizes controlled production within approved scope before management stages 4–8 are complete. Any older blanket prohibition tied to completion of stages 0–8 is superseded. The stages remain required management work.
+- Godot 4.8 is the approved MVP engine baseline under DEC-066.
+- Compatibility is a provisional configured validation candidate only. Final renderer selection remains OPEN until representative exported-build comparisons and a recorded decision exist.
+- DEC-062 makes the user's fixed Intel Core i3-1005G1 / 4 GB RAM / Intel UHD / Windows 10 Pro laptop the weakest required product target, not merely a development workstation. DEC-063 sets 40 FPS as the ordinary-scene floor target and 50 FPS as the preferred target. These are targets, not measured results; exact resolution, 1% lows, frametime and memory criteria remain open.
+- DB-04 physical chunk dimensions and DB-17 final city footprint/density remain OPEN. Sample geometry and experimental chunk candidates must not be presented as approved production scale.
+- The current P2-A exit review and P2-B authored-catalog gate supersede earlier P2 source-status snapshots. Source integration does not imply runtime acceptance.
