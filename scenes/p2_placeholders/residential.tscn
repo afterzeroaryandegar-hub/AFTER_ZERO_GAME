@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_placeholder"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="StandardMaterial3D" id="Material_placeholder"]
+albedo_color = Color(0.35, 0.48, 0.32, 1)
+roughness = 1.0
+
+[node name="PLACEHOLDER_residential" type="Node3D"]
+
+[node name="Primitive" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_placeholder")
+material_override = SubResource("Material_placeholder")
