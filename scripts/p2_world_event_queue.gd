@@ -117,7 +117,7 @@ func mark_dispatched(event_id: String) -> Dictionary:
 func record_inbox_receipt(consumer_id: String, event_id: String, resolution_id: String, result_hash: String) -> Dictionary:
 	if consumer_id.is_empty() or event_id.is_empty() or resolution_id.is_empty() or not _is_lowercase_hex_digest(result_hash):
 		return _failure("INVALID_INBOX_RECEIPT")
-	if not events.has(event_id) or str(events[event_id]["consumer_id"]) != consumer_id or str(events[event_id]["status"]) != "dispatched":
+	if not events.has(event_id) or str(events[event_id]["consumer_id"]) != consumer_id:
 		return _failure("INBOX_EVENT_CONSUMER_MISMATCH")
 	var key: String = _receipt_key(consumer_id, event_id)
 	var receipt := {
@@ -130,6 +130,8 @@ func record_inbox_receipt(consumer_id: String, event_id: String, resolution_id: 
 		if _canonical_json(inbox_receipts[key]) == _canonical_json(receipt):
 			return {"ok": true, "duplicate": true, "receipt": inbox_receipts[key].duplicate(true)}
 		return _failure("INBOX_RECEIPT_CONFLICT", [event_id])
+	if str(events[event_id]["status"]) != "dispatched":
+		return _failure("INBOX_EVENT_CONSUMER_MISMATCH")
 	inbox_receipts[key] = receipt
 	return {"ok": true, "duplicate": false, "receipt": receipt.duplicate(true)}
 
