@@ -168,3 +168,8 @@ This is a semantic provenance check, not a signature or defense against a party 
 ## Deterministic streaming planner — 2026-12-24
 
 Added P2ChunkStreamingPlanner and a Python reference. It applies the selected DB-11 asymmetric enter/release hysteresis, always retains the player-occupied chunk, ranks loads deterministically by safety/player occupancy, movement direction, route relevance, distance and signed ChunkKey, and orders unloads deterministically. Unload candidates are blocked by dirty state, authoritative ownership, in-flight save/capture or an invalid lifecycle token. Per-pass load/unload quotas and all radii are explicit inputs; the planner does not execute SceneTree operations or invent budgets. Python and GDScript conformance fixtures are authored/readback only and NOT RUN.
+
+
+## Seeded district-content chunk projection and materialization — 2026-12-24
+
+P2ChunkWorld.project_district_placements now validates each canonical P2DistrictComposer composition and assigns each placement to exactly one chunk using the existing half-open world-global X/Z ownership rule. P2ChunkMaterializer accepts the canonical compositions, revalidates their hashes, projects only the owning placements, preflights exact archetype PackedScenes and stable IDs, then instantiates Node3D content with placement/site/district metadata. P2ChunkSceneRuntime.activate_chunk carries the same composition input through the existing lifecycle barrier. Python projection fixtures and GDScript projection/materialization/runtime fixtures are authored/readback only and NOT RUN.
