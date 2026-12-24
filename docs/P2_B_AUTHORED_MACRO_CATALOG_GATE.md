@@ -87,6 +87,8 @@ Therefore the authored catalog and explicit startup-loader source gates are now 
 
 ## 8. P2-B completion evidence
 
+The historical checkpoint notes in Sections 1–8 are superseded where they describe missing authored catalogs, absent SaveManager catalog resolution, or missing startup/materializer integration. The current source status is stated in the document header and the 2026-12-24 local-street generation v2 reconciliation below. Runtime parser/import/navigation acceptance remains pending.
+
 P2-B cannot be marked complete until all are true:
 
 - A real authored catalog asset exists with explicit version and canonical hash.
