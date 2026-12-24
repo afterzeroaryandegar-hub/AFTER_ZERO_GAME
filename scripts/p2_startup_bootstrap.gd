@@ -11,6 +11,8 @@ const RUNTIME_UPDATE_INTERVAL_SEC: float = 0.25
 
 
 func _ready() -> void:
+	if not SimulationClock.step_advanced.is_connected(_on_simulation_step_advanced):
+		SimulationClock.step_advanced.connect(_on_simulation_step_advanced)
 	content_catalog = P2PlaceholderContentCatalog.content_catalog()
 	if not _validate_placeholder_catalog():
 		push_error("P2StartupBootstrap: placeholder content catalog failed validation.")
@@ -39,17 +41,21 @@ func _process(delta: float) -> void:
 	var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
 	if not streaming.get("ok", false):
 		push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
-	var event_pass: Dictionary = WorldSessionCoordinator.process_distant_world_events(
-		SimulationClock.simulation_time_usec,
-		P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS
-	)
-	if not event_pass.get("ok", false):
-		push_warning("P2StartupBootstrap: distant event pass failed: " + str(event_pass.get("error", "")))
 	var directional_light: DirectionalLight3D = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if directional_light != null:
 		var presentation: Dictionary = P2WorldTimePresentationController.apply_current(null, directional_light)
 		if not presentation.get("ok", false):
 			push_warning("P2StartupBootstrap: world-time presentation failed: " + str(presentation.get("error", "")))
+
+
+func _on_simulation_step_advanced(_step_usec: int) -> void:
+	if chunk_runtime == null:
+		return
+	var event_pass: Dictionary = WorldSessionCoordinator.process_distant_world_events_for_current_step(
+		P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS
+	)
+	if not event_pass.get("ok", false):
+		push_warning("P2StartupBootstrap: fixed-step distant event pass failed: " + str(event_pass.get("error", "")))
 
 
 func _initialize_world_runtime() -> void:
