@@ -543,6 +543,28 @@ func _run() -> void:
 	var invalid_optional_store := P2WorldPersistence.new("fixture-world", macro)
 	invalid_optional_store.optional_records = {"future_record": {"schema_version": "seven", "payload": {}}}
 	_check(invalid_optional_store.snapshot().is_empty(), "Optional records without an explicit integer schema version fail closed")
+
+	var legacy_region_records: Array = []
+	for district_index in range(macro["districts"].size()):
+		var district_record: Dictionary = macro["districts"][district_index]
+		var center_x: float = float(district_index) * 120.0
+		legacy_region_records.append({
+			"district_id": str(district_record["district_id"]),
+			"family": "residential",
+			"polygon": [[center_x - 56.0, -56.0], [center_x + 56.0, -56.0], [center_x + 56.0, 56.0], [center_x - 56.0, 56.0]]
+		})
+	var legacy_region_catalog: Dictionary = {
+		"catalog_version": "district_regions_v1",
+		"content_catalog_version": str(macro.get("content_catalog_version", "")),
+		"frontage_spacing": 12.0, "road_half_width": 2.5, "setback": 2.0,
+		"max_candidate_sites": 512, "regions": legacy_region_records
+	}
+	legacy_region_catalog["canonical_catalog_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(legacy_region_catalog).to_utf8_buffer())
+	var legacy_region_store := P2WorldPersistence.new("fixture-world", macro, legacy_region_catalog)
+	var legacy_region_restore: Dictionary = P2WorldPersistence.restore_snapshot(legacy_region_store.snapshot())
+	var migrated_region_catalog: Dictionary = legacy_region_restore.get("store", P2WorldPersistence.new()).district_region_catalog
+	_check(legacy_region_restore.get("ok", false) and migrated_region_catalog.get("catalog_version", "") == "district_regions_v2" and int(migrated_region_catalog.get("max_candidate_sites", 0)) == 2048, "P2-A migrates verified district region v1 catalog to explicit v2 parcel/street policy")
+	_check(migrated_region_catalog.get("regions", []).size() == legacy_region_records.size() and is_equal_approx(float(migrated_region_catalog.get("local_street_spacing", 0.0)), 36.0), "District region migration preserves authored polygons and adds deterministic v2 defaults")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
 	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
