@@ -284,8 +284,8 @@ class MacroFixtures(unittest.TestCase):
                 "landmark_id": f"fixture_{name}_landmark_{index:02d}",
                 "district_id": "district_commercial",
                 "archetype_id": "fixture.landmark",
-                "x": 8.0 * scale,
-                "z": (index + 1) * 0.25 * scale,
+                "x": 8 * scale,
+                "z": (index + 1) * scale,
             } for index in range(landmark_count))
             model = generate_macro_world(
                 f"db17-{name}", SEED, anchors=anchors, constraints=constraints,
