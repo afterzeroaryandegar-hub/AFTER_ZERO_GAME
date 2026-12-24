@@ -118,6 +118,49 @@ func rebuild_entity_index(width: float, depth: float) -> Dictionary:
 	return index
 
 
+
+func schedule_event(event: Dictionary) -> Dictionary:
+	var result: Dictionary = event_queue.schedule(event)
+	if result.get("ok", false) and result.get("created", false):
+		snapshot_revision += 1
+	return result
+
+
+func mark_event_dispatched(event_id: String) -> Dictionary:
+	var result: Dictionary = event_queue.mark_dispatched(event_id)
+	if result.get("ok", false):
+		snapshot_revision += 1
+	return result
+
+
+func record_event_inbox_receipt(consumer_id: String, event_id: String, resolution_id: String, result_hash: String) -> Dictionary:
+	var result: Dictionary = event_queue.record_inbox_receipt(consumer_id, event_id, resolution_id, result_hash)
+	if result.get("ok", false) and not result.get("duplicate", false):
+		snapshot_revision += 1
+	return result
+
+
+func acknowledge_event_resolution(event_id: String) -> Dictionary:
+	var result: Dictionary = event_queue.acknowledge_resolution(event_id)
+	if result.get("ok", false):
+		snapshot_revision += 1
+	return result
+
+
+func cancel_event_before_dispatch(event_id: String) -> bool:
+	var changed: bool = event_queue.cancel_before_dispatch(event_id)
+	if changed:
+		snapshot_revision += 1
+	return changed
+
+
+func quarantine_event(event_id: String, error_code: String) -> bool:
+	var changed: bool = event_queue.quarantine(event_id, error_code)
+	if changed:
+		snapshot_revision += 1
+	return changed
+
+
 func snapshot() -> String:
 	if not dirty_chunks.is_empty():
 		return ""
