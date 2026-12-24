@@ -136,3 +136,8 @@ The current source implements only the following explicit, loss-preserving compa
 These are source-level implementation facts. Python/GDScript fixtures are authored/read back but NOT RUN; Godot parser/import/runtime validation is NOT RUN.
 
 DB-19 remains OPEN. This checkpoint does not decide old-generator retention, canonical generated-base baking, catalog remap governance, optional-field retention, quarantine UX, backup retention/cleanup, or downgrade support. Unknown/newer required schemas continue to fail closed. No version-retention or remap policy may be inferred from these implemented migration edges.
+
+
+## DB-19 stored-generator preservation fixture — 2026-12-24
+
+Added Python and GDScript regression fixtures that create a world under an explicitly named legacy generator version, persist its authoritative macro snapshot, restore it, and assert that the stored generator provenance and canonical macro hash remain unchanged. This demonstrates snapshot-based restoration without invoking the current generator. It does NOT decide whether old generator implementations must ship, how long they are retained, whether/when baked base snapshots are sufficient, or how content-catalog remaps are governed. Fixtures are authored/read back but NOT RUN; DB-19 remains OPEN.
