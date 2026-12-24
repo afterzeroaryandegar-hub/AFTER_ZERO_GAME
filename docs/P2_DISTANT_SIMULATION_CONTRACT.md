@@ -77,3 +77,14 @@ This contract does not define zombie ecology, community/faction behavior, combat
 Added `P2RegionAggregateStore` in GDScript and a matching Python reference. P2 treats the domain payload as opaque and validates only world identity, owning domain namespace (P3/P4), stable region ID, aggregate schema version, monotonic revision, non-regressing authoritative simulation timestamp, canonical payload and SHA-256 integrity. Updates use compare-and-swap; records are canonically ordered and included in P2 world snapshot schema v3.
 
 World snapshot schema v1 migrates to v3 with an empty event queue and empty aggregate registry. Schema v2 preserves its event queue and initializes an empty aggregate registry. Both migrations verify the original outer integrity hash before upgrade. These are storage hooks only: no zombie/community formulas, catch-up cadence, approximation, active/distant handoff, or P3/P4 adapter behavior is invented. Python/GDScript fixtures are authored/read back but NOT RUN; engine/runtime validation remains NOT RUN.
+
+
+## Aggregate/outbox/inbox transaction hooks — 2026-12-24
+
+The P2 world store now exposes staged transaction APIs for domain-owned region aggregates:
+
+- Producer path: `commit_region_aggregate_and_event` commits one aggregate revision and its scheduled outbox event together, or commits neither.
+- Consumer path: `commit_region_aggregate_and_receipt` commits the next aggregate revision, inbox receipt and event resolution together, or commits neither.
+- Both paths validate against staged copies and publish one aggregate world revision. Aggregate payloads remain opaque; the P3/P4 adapter must compute the candidate state and its canonical integrity hash.
+
+These hooks provide a reference atomic boundary inside the in-memory P2 world snapshot. They do not prove physical disk transaction durability or atomically include arbitrary external P3/P4 state held outside the region aggregate. P3/P4 adapters and active-vs-distant parity remain unimplemented.
