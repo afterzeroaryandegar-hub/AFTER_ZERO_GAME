@@ -262,3 +262,10 @@ The source progress above does not satisfy P2 acceptance. The remaining gates ar
 | DB-19 | Explicit old-generator retention/snapshot completeness policy, content remap governance and recovery behavior | Fail-closed current compatibility edges and preservation fixture exist; policy remains OPEN |
 
 No value, production asset, topology, storage layout, density, budget or compatibility policy is inferred from test fixtures. P2 must remain IN PROGRESS until these gates have evidence and any required product approvals. Source implementation, source review, automatic test execution, engine testing and user acceptance remain separate statuses.
+
+
+### Macro-to-district authored-landmark composition bridge — 2026-12-24
+
+Added `P2DistrictWorldComposer` and the Python reference `p2_district_world_composer.py`. The bridge validates the exact macro model and content-catalog version, groups explicitly authored macro landmarks by their owning district, derives one explicit candidate site per landmark, and delegates deterministic selection/identity/hash generation to `P2DistrictComposer`. The aggregate output binds to the macro canonical hash and exact content-catalog version; validation recomputes the entire result from those inputs, so a caller cannot make a forged placement acceptable merely by recalculating the outer hash.
+
+The bridge deliberately does not synthesize non-landmark candidate sites, parcels, secondary streets, district boundaries or density. It is a source-level integration step, not completion of P2-C. GDScript conformance fixtures and Python unit tests have been authored; neither has been executed in this checkpoint.
