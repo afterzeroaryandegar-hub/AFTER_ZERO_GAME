@@ -884,3 +884,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Audited unapproved P1 tuning. Added `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`, labeled current integration-only rates/coefficients/damage/treatment values as provisional in SurvivalState, InjurySystem and TreatmentSystem, and corrected fixture descriptions that had incorrectly called provisional rates or multipliers “approved”. No open balance value was promoted to a decision.
 - Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **197 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
 - Latest code/test-source baseline: `93cd7a1ac15ea8b31c3d3761ffdd7df4cc109087`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
+
+
+### P1 threshold/provisional-balance source audit — 2026-12-24
+
+- Direct source/fixture/document consistency checks passed **8/8** for continuous <5°C and >30°C thresholds, fractional/exact-boundary fixture coverage, explicit provisional markers in the three P1 owners, the provisional-balance profile, contract/spec links and Python source-contract coverage.
+- Current Godot fixture source counts are **193** smoke assertions and **151** P1 foundation assertions. These are assertion call-site counts, not executed assertions.
+- P1 open tuning remains explicitly provisional: current integration values are listed in `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`; no unapproved rate, coefficient, injury effect or treatment duration was promoted to an approved decision.
+- Current Python source inventory is **197 unittest methods across 10 files** plus RNG vectors; latest-head suite execution remains NOT RUN. Godot parser/runtime and eight SceneTree fixtures remain NOT RUN.
