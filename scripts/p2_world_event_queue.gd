@@ -170,7 +170,10 @@ func quarantine(event_id: String, error_code: String) -> bool:
 func snapshot() -> Dictionary:
 	var event_records: Array = []
 	for event_id in events:
-		event_records.append(events[event_id].duplicate(true))
+		var event: Variant = events[event_id]
+		if not (event is Dictionary) or str(event.get("event_id", "")) != str(event_id) or not validate_event(event).get("ok", false):
+			return {}
+		event_records.append(event.duplicate(true))
 	event_records.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["event_id"]) < str(b["event_id"])
 	)
@@ -192,10 +195,6 @@ func snapshot() -> Dictionary:
 			return str(a["consumer_id"]) < str(b["consumer_id"])
 		return str(a["event_id"]) < str(b["event_id"])
 	)
-	for event_id in events:
-		var event: Dictionary = events[event_id]
-		if str(event.get("event_id", "")) != str(event_id) or not validate_event(event).get("ok", false):
-			return {}
 	var prior_receipt_consumer: String = ""
 	var prior_receipt_event: String = ""
 	for receipt in receipt_records:
