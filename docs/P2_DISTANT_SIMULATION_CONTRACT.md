@@ -102,3 +102,8 @@ Unknown required adapters are quarantined without deleting the event. Transient/
 Each `P2WorldSession` now owns a `P2DistantSimulationCoordinator` bound to its persistence store and exposes explicit adapter registration and bounded processing methods. `WorldSessionCoordinator.process_distant_world_events` permits dispatch only while the world-session lifecycle is ACTIVE. Snapshot quiescence and restore preparation/commit therefore prevent new distant event dispatch through the coordinator API. The caller still supplies the authoritative SimulationClock timestamp and explicit event budget; no implicit wall-clock scheduling is introduced.
 
 No P3/P4 adapters are registered by the current main scene. The framework is callable and source-integrated, but automatic tick scheduling, domain simulation, active/distant parity and engine validation remain open.
+
+
+## Authoritative clock-step gate — 2026-12-24
+
+Added `WorldSessionCoordinator.process_distant_world_events_for_current_step`, which reads `SimulationClock.simulation_time_usec` and refuses dispatch unless the clock is currently dispatching a fixed simulation step. The lower-level explicit-time method remains available for deterministic fixtures and controlled orchestration. No wall-clock time or implicit cadence is used. The runtime owner still supplies the per-step event budget; no numeric budget or automatic per-frame scheduler is selected.
