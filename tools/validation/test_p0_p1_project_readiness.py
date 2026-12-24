@@ -336,6 +336,20 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("manifest_version not in {1, 2}", python_manifest)
         self.assertIn("cls._build_record_manifest(envelope, manifest_version)", python_manifest)
 
+    def test_chunk_projection_tracks_the_current_local_street_generation_version(self):
+        gd_chunk_world = read("scripts/p2_chunk_world.gd")
+        gd_project = function_body(gd_chunk_world, "project_local_streets")
+        self.assertIn("P2DistrictLocalStreetGenerator.GENERATION_VERSION", gd_project)
+        python_chunk_world = read("tools/validation/p2_chunk_world.py")
+        self.assertIn("GENERATION_VERSION as LOCAL_STREET_GENERATION_VERSION", python_chunk_world)
+        self.assertIn('generation.get("local_street_generation_version") != LOCAL_STREET_GENERATION_VERSION', python_chunk_world)
+        python_fixture = read("tools/validation/test_p2_chunk_world.py")
+        self.assertIn('"local_street_generation_version": 2', python_fixture)
+        self.assertIn("LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH", python_fixture)
+        godot_fixture = read("tests/p2_chunk_world_test.gd")
+        self.assertIn('"local_street_generation_version": 2', godot_fixture)
+        self.assertIn("Chunk projection rejects stale local-street generation v1", godot_fixture)
+
     def test_chunk_activation_failure_releases_clean_persistence_and_invalidates_token(self):
         abort = function_body(self.runtime, "_abort_activation")
         self.assertIn("world_store.unload_chunk(key)", abort)
