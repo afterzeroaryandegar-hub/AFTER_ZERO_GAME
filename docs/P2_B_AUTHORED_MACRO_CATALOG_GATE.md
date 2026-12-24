@@ -187,3 +187,8 @@ The readiness state is coordinator-owned and participates in restore rollback ch
 ## Final startup sequencing correction — 2026-12-24
 
 Runtime initialization is now performed exclusively from PlayerController's post-SaveManager callback. P2StartupBootstrap may create a new authored session during _ready when no save exists, but it never initializes chunk runtime before the player's save-restore attempt has returned. This removes reliance on sibling _ready/process_frame continuation order for both new and existing worlds. The bootstrap callback is idempotent; readiness remains closed until initial streaming succeeds.
+
+
+## Save-artifact-aware first-world creation guard — 2026-12-24
+
+First-world creation now occurs only when no active P2 session exists and none of the primary, backup or temporary SaveManager artifacts exists. A missing primary file with a surviving backup or interrupted temporary artifact therefore cannot trigger a fresh world that masks the recovery case. The existing SaveManager restore path remains responsible for primary/backup validation; if neither can restore, the P2 runtime stays unready and simulation remains gated. Source-contract fixture coverage was added; execution remains NOT RUN.
