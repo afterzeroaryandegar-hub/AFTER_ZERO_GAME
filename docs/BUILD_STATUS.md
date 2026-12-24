@@ -930,7 +930,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 ### P1 source review follow-up — 2026-12-24
 
 - Game Designer review guidance was applied: unapproved numeric values are explicitly tagged `[PLACEHOLDER]` in the provisional profile and source-owner comments, and remain open until playtest/balance approval. The neutral climate sample is also labeled a placeholder, not a full weather system.
-- Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `b3c56ce4291b54ea530c3de8d184382ff06dc711`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
+- Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `84fdd33c7d8d350d9828287f3d687c4aa97d2779`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
 - Python inventory remains 197 methods across 10 files; P1 foundation fixture has 153 assertion call sites and smoke fixture 205. All latest-head Python/Godot test execution remains NOT RUN.
 
 
@@ -944,7 +944,7 @@ A fresh read-only count of the ten committed `tools/validation/test_*.py` module
 - Source review found that the smoke fixture did not preserve `after_zero_save.tmp` and its cleanup could delete original primary/backup files if an initial rename failed.
 - Updated `tests/smoke_test.gd` to track original existence and successful moves independently for the primary, temporary and backup artifacts; abort safely on failed moves; remove only test-generated replacements; and restore all successfully moved originals.
 - Added a Python source-contract regression for all three artifacts and the non-destructive rollback guards.
-- Latest code fix: `085712c0f77384e63a0ba3beb0f5f60d40c0e3e4`. Latest test-harness/source-contract update: `0b18b0649344a1811b65a815e956da00d3b0c9c7`.
+- Latest code fix: `2b5d3392df23c9a615d8aab4244dc54036c06504`. Latest test-harness/source-contract update: `0b18b0649344a1811b65a815e956da00d3b0c9c7`.
 - Exact static inventory: **200 Python unittest methods across 10 modules**, plus the separate RNG verifier. This is not an execution result. The Python runner and eight Godot 4.8 SceneTree fixtures remain NOT RUN.
 
 
@@ -959,3 +959,11 @@ A fresh read-only count of the ten committed `tools/validation/test_*.py` module
 ### Smoke-test restoration failure reporting — 2026-12-24
 
 The smoke fixture's restore helper now returns a success flag, checks each removal/rename operation for the primary, temporary and backup save artifacts, and causes the fixture to exit nonzero if cleanup or restoration fails. The Python source-contract test guards the three removals, three restoration renames and propagated failure status. Latest combined code/test source baseline: `2fbf09eaf58c64d8d2a89b21ef88f5ffb9803171`. The exact 200-method inventory is unchanged; no test execution is claimed.
+
+
+### Smoke-test save-artifact preservation hardening — 2026-12-24
+
+- The headless smoke harness now preserves all three user save artifacts (primary, temporary and backup) before running. If any preservation step fails, it aborts before loading the main scene and attempts to restore only files it successfully moved.
+- Cleanup now removes only test-generated artifacts, restores the original files, verifies any original file that could not be moved is still present, and returns a failure result if any remove/rename/verification step fails. The smoke runner increments failures and exits nonzero instead of silently claiming success when restoration fails.
+- Python readiness coverage checks the preserve/restore guards. The current smoke fixture contains **205 direct assertion call sites** and P1 foundation contains **153**; Python inventory remains **200 unittest methods across 10 files** plus RNG vectors. These are source counts only; latest-head Python and Godot execution remain NOT RUN.
+- Latest smoke source commit: `2b5d3392df23c9a615d8aab4244dc54036c06504`; latest test-source baseline: `84fdd33c7d8d350d9828287f3d687c4aa97d2779`.
