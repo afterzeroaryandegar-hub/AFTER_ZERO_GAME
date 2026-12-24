@@ -131,7 +131,7 @@ Completed:
 
 Remaining:
 1. Review the final diff and recover the Python pre-Godot CI path: runs #32/#35/#36 ended in job failure with no steps/logs exposed, so no Python test execution or result can be inferred.
-2. Run Godot 4.8 parser/import and the GDScript SceneTree fixtures on an environment with the exact branch checkout; keep runtime gates NOT RUN until then.
+2. Recover Godot CI execution: workflow run #209 (Godot 4.8, exact working branch, P2 SceneTree fixture) failed before any job steps were reported and exposed no logs. No parser/import or GDScript test result exists. The ChatGPT execution environment has no local Godot binary or project checkout.
 3. Resolve any static/runtime findings without changing snapshot v5 or manifest v2. If a schema bump proves unavoidable, stop for separate product-owner approval.
 4. Keep SaveManager v7 migration policy separate and unresolved; no migration code in this work package.
 5. Keep P3 domain reducers/gameplay and numeric tuning outside this authorization.
