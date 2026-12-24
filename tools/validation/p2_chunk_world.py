@@ -1270,7 +1270,12 @@ class WorldPersistenceStore:
                 if not isinstance(record, dict):
                     append(record_type, "$collection", 1, default_revision, records)
                     return
-                stable_key = canonical_json(record.get(key_field, {})).decode("utf-8")
+                if record_type == "region_aggregates":
+                    stable_key = canonical_json([
+                        str(record.get("domain_namespace", "")), str(record.get("region_id", ""))
+                    ]).decode("utf-8")
+                else:
+                    stable_key = canonical_json(record.get(key_field, {})).decode("utf-8")
                 schema_version = int(record.get(schema_field, 1))
                 revision = int(record.get("revision", record.get("state_revision", default_revision)))
                 append(record_type, stable_key, schema_version, revision, record)
