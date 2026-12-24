@@ -242,7 +242,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	if str(model.get("world_id", "")).is_empty() or str(model.get("generator_version", "")).is_empty() or str(model.get("content_catalog_version", "")).is_empty() or str(model.get("authored_catalog_version", "")).is_empty() or int(model.get("macro_revision", 0)) < 1:
 		return _failure("INVALID_WORLD_PROVENANCE")
 	var catalog_hash: String = str(model.get("authored_catalog_hash", ""))
-	if catalog_hash.length() != 64 or catalog_hash != catalog_hash.to_lower():
+	if catalog_hash.length() != 64 or catalog_hash != catalog_hash.to_lower() or not _is_lowercase_hex_digest(catalog_hash):
 		return _failure("INVALID_AUTHORED_CATALOG_HASH")
 	if P2SeedRng.parse_seed(str(model.get("world_seed", ""))).size() != 16:
 		return _failure("INVALID_WORLD_SEED")
@@ -564,6 +564,13 @@ static func _sha256_hex(bytes: PackedByteArray) -> String:
 		return ""
 	var digest: PackedByteArray = hasher.finish()
 	return digest.hex_encode() if digest.size() == 32 else ""
+
+
+static func _is_lowercase_hex_digest(value: String) -> bool:
+	for code in value.to_ascii_buffer():
+		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
+			return false
+	return true
 
 
 static func _failure(code: String, refs: Array = []) -> Dictionary:
