@@ -2,7 +2,7 @@ class_name P2DistrictLocalStreetGenerator
 extends RefCounted
 ## Deterministic connected local-street spurs clipped to explicit district polygons.
 
-const GENERATION_VERSION: int = 1
+const GENERATION_VERSION: int = 2
 const EPSILON: float = 0.000000001
 
 
@@ -55,10 +55,10 @@ static func generate(
 						var tangent := delta / length
 						var half_width: float = road_width * 0.5
 						var corridor: Array = [
-							[origin.x - normal.x * half_width, origin.y - normal.y * half_width],
-							[origin.x + normal.x * half_width, origin.y + normal.y * half_width],
-							[destination.x + normal.x * half_width, destination.y + normal.y * half_width],
-							[destination.x - normal.x * half_width, destination.y - normal.y * half_width]
+							[origin.x - tangent.x * half_width, origin.y - tangent.y * half_width],
+							[origin.x + tangent.x * half_width, origin.y + tangent.y * half_width],
+							[destination.x + tangent.x * half_width, destination.y + tangent.y * half_width],
+							[destination.x - tangent.x * half_width, destination.y - tangent.y * half_width]
 						]
 						var inside: bool = _polygon_inside_polygon(corridor, polygon)
 						var street_id: String = P2MacroWorld._stable_id("local_street", [district_id, str(edge["edge_id"]), str(segment_index), str(side), str(slot)])
