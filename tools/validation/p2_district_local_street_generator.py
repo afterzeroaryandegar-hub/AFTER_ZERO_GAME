@@ -50,12 +50,7 @@ def generate_local_streets(
                             [destination[0] + normal[0] * half, destination[1] + normal[1] * half],
                             [destination[0] - normal[0] * half, destination[1] - normal[1] * half],
                         ]
-                        samples = [(
-                            origin[0] + (destination[0] - origin[0]) * index / 4,
-                            origin[1] + (destination[1] - origin[1]) * index / 4,
-                        ) for index in range(1, 4)]
-                        inside = (all(_point_in_polygon_closed(tuple(point), polygon) for point in corridor)
-                                  and all(_point_in_polygon_closed(point, polygon) for point in samples))
+                        inside = _polygon_inside_polygon(corridor, polygon)
                         street_id = stable_id("local_street", district_id, edge["edge_id"],
                                               str(segment_index), str(side), str(slot))
                         if not inside:
@@ -123,6 +118,63 @@ def _valid_polygon(polygon: list[list[float]]) -> bool:
             return False
         area += point[0] * next_point[1] - next_point[0] * point[1]
     return abs(area) > EPSILON
+
+
+def _polygon_inside_polygon(inner: list[list[float]], outer: list[list[float]]) -> bool:
+    if len(inner) < 3 or len(outer) < 3:
+        return False
+    for index, raw_start in enumerate(inner):
+        raw_finish = inner[(index + 1) % len(inner)]
+        start = (float(raw_start[0]), float(raw_start[1]))
+        finish = (float(raw_finish[0]), float(raw_finish[1]))
+        if (not _point_in_polygon_closed(start, outer)
+                or not _segment_inside_polygon(start, finish, outer)):
+            return False
+    return True
+
+
+def _segment_inside_polygon(start: tuple[float, float], finish: tuple[float, float],
+                            polygon: list[list[float]]) -> bool:
+    if not _point_in_polygon_closed(finish, polygon):
+        return False
+    direction = (finish[0] - start[0], finish[1] - start[1])
+    length_squared = direction[0] ** 2 + direction[1] ** 2
+    if length_squared <= EPSILON:
+        return False
+    parameters = [0.0, 1.0]
+    for index, raw_edge_start in enumerate(polygon):
+        raw_edge_finish = polygon[(index + 1) % len(polygon)]
+        edge_start = (float(raw_edge_start[0]), float(raw_edge_start[1]))
+        edge_finish = (float(raw_edge_finish[0]), float(raw_edge_finish[1]))
+        edge = (edge_finish[0] - edge_start[0], edge_finish[1] - edge_start[1])
+        offset = (edge_start[0] - start[0], edge_start[1] - start[1])
+        denominator = direction[0] * edge[1] - direction[1] * edge[0]
+        if abs(denominator) > EPSILON:
+            t = (offset[0] * edge[1] - offset[1] * edge[0]) / denominator
+            u = (offset[0] * direction[1] - offset[1] * direction[0]) / denominator
+            if (-EPSILON <= t <= 1.0 + EPSILON
+                    and -EPSILON <= u <= 1.0 + EPSILON):
+                parameters.append(min(1.0, max(0.0, t)))
+        elif abs(offset[0] * direction[1] - offset[1] * direction[0]) <= EPSILON:
+            first_t = (offset[0] * direction[0] + offset[1] * direction[1]) / length_squared
+            finish_offset = (edge_finish[0] - start[0], edge_finish[1] - start[1])
+            second_t = (finish_offset[0] * direction[0] + finish_offset[1] * direction[1]) / length_squared
+            if -EPSILON <= first_t <= 1.0 + EPSILON:
+                parameters.append(min(1.0, max(0.0, first_t)))
+            if -EPSILON <= second_t <= 1.0 + EPSILON:
+                parameters.append(min(1.0, max(0.0, second_t)))
+    parameters.sort()
+    previous_t = -1.0
+    for parameter in parameters:
+        if previous_t >= 0.0 and parameter - previous_t > EPSILON:
+            midpoint = (
+                start[0] + direction[0] * (previous_t + parameter) * 0.5,
+                start[1] + direction[1] * (previous_t + parameter) * 0.5,
+            )
+            if not _point_in_polygon_closed(midpoint, polygon):
+                return False
+        previous_t = parameter
+    return True
 
 
 def _point_in_polygon_closed(point: tuple[float, float], polygon: list[list[float]]) -> bool:
