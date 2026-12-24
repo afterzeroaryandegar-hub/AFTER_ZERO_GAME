@@ -372,7 +372,7 @@ class P2WorldEventQueue:
         for field in ("event_id", "event_type_id", "producer_id", "consumer_id"):
             if not isinstance(event[field], str) or not event[field]:
                 raise ChunkValidationError("INVALID_EVENT_IDENTITY", (field,))
-        if event["event_type_namespace"] not in cls.NAMESPACES:
+        if not isinstance(event["event_type_namespace"], str) or event["event_type_namespace"] not in cls.NAMESPACES:
             raise ChunkValidationError("UNKNOWN_EVENT_NAMESPACE")
         if type(event["event_schema_version"]) is not int or event["event_schema_version"] <= 0:
             raise ChunkValidationError("INVALID_EVENT_SCHEMA_VERSION")
@@ -387,7 +387,7 @@ class P2WorldEventQueue:
             raise ChunkValidationError("INVALID_EVENT_TIME")
         if not isinstance(event["scope"], dict) or not event["scope"]:
             raise ChunkValidationError("INVALID_EVENT_SCOPE")
-        if event["status"] not in cls.STATUSES:
+        if not isinstance(event["status"], str) or event["status"] not in cls.STATUSES:
             raise ChunkValidationError("INVALID_EVENT_STATUS")
         if type(event["attempt_count"]) is not int or event["attempt_count"] < 0:
             raise ChunkValidationError("INVALID_EVENT_ATTEMPT_COUNT")
@@ -521,7 +521,7 @@ class P2WorldEventQueue:
 
     @classmethod
     def restore_snapshot(cls, data: dict[str, Any]) -> "P2WorldEventQueue":
-        if not isinstance(data, dict) or data.get("envelope_schema_version") != cls.ENVELOPE_SCHEMA_VERSION:
+        if not isinstance(data, dict) or type(data.get("envelope_schema_version")) is not int or data.get("envelope_schema_version") != cls.ENVELOPE_SCHEMA_VERSION:
             raise ChunkValidationError("UNSUPPORTED_EVENT_QUEUE_SNAPSHOT")
         event_records, receipt_records = data.get("events"), data.get("inbox_receipts")
         if not isinstance(event_records, list) or not isinstance(receipt_records, list):
@@ -539,12 +539,12 @@ class P2WorldEventQueue:
         for receipt in receipt_records:
             if not isinstance(receipt, dict):
                 raise ChunkValidationError("INVALID_STORED_INBOX_RECEIPT")
-            consumer_id, event_id = str(receipt.get("consumer_id", "")), str(receipt.get("event_id", ""))
-            resolution_id, result_hash = str(receipt.get("resolution_id", "")), str(receipt.get("result_hash", ""))
+            consumer_id, event_id = receipt.get("consumer_id"), receipt.get("event_id")
+            resolution_id, result_hash = receipt.get("resolution_id"), receipt.get("result_hash")
             key = cls._receipt_key(consumer_id, event_id)
             if (
-                not consumer_id or not event_id or not resolution_id
-                or len(result_hash) != 64 or any(ch not in "0123456789abcdef" for ch in result_hash)
+                not isinstance(consumer_id, str) or not consumer_id or not isinstance(event_id, str) or not event_id
+                or not isinstance(resolution_id, str) or not resolution_id or not isinstance(result_hash, str) or len(result_hash) != 64 or any(ch not in "0123456789abcdef" for ch in result_hash)
                 or event_id not in queue.events or queue.events[event_id]["consumer_id"] != consumer_id
                 or key <= previous_key
             ):
