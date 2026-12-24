@@ -86,6 +86,7 @@ static func bounded_int(stream: Dictionary, bound: int) -> int:
 			return -1
 		if sample < accepted_limit:
 			return sample % bound
+	return -1
 
 
 static func weighted_choice(stream: Dictionary, candidates: Array) -> String:
