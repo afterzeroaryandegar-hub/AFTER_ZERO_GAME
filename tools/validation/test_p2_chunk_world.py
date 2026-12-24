@@ -429,6 +429,23 @@ class ChunkWorldFixtures(unittest.TestCase):
         reloaded = store.load_chunk(key, 4, 4)
         self.assertTrue(reloaded["mutations_by_id"]["container_01"]["payload"]["opened"])
 
+    def test_world_snapshot_rejects_descriptor_index_and_macro_provenance_drift(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.load_chunk(ChunkKey(0, 0), 10.0, 10.0)
+        descriptor = copy.deepcopy(store.descriptors["0,0"])
+        store.descriptors["wrong-index"] = descriptor
+        with self.assertRaisesRegex(ChunkValidationError, "CHUNK_DESCRIPTOR_IDENTITY_INDEX_MISMATCH"):
+            store.snapshot()
+
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.load_chunk(ChunkKey(0, 0), 10.0, 10.0)
+        descriptor = store.descriptors["0,0"]
+        descriptor["content_catalog_version"] = "forged_catalog"
+        base = {key: value for key, value in descriptor.items() if key != "descriptor_hash"}
+        descriptor["descriptor_hash"] = hashlib.sha256(canonical_json(base)).hexdigest()
+        with self.assertRaisesRegex(ChunkValidationError, "CHUNK_DESCRIPTOR_MACRO_MISMATCH"):
+            store.snapshot()
+
     def test_world_snapshot_round_trip_preserves_macro_chunks_and_deltas(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         key = ChunkKey(0, 0)
