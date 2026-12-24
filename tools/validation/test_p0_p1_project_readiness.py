@@ -390,7 +390,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         commit = function_body(self.region_store, "commit")
         self.assertIn("validate_aggregate(candidate, world_id)", commit)
         self.assertIn("expected_revision != current_revision", commit)
-        self.assertIn('candidate["revision"] != expected_revision + 1', commit)
+        self.assertIn('int(candidate["revision"]) != expected_revision + 1', commit)
         self.assertIn("REGION_AGGREGATE_TIME_REGRESSION", commit)
         validate = function_body(self.region_store, "validate_aggregate")
         self.assertIn("DOMAIN_NAMESPACES.has(", validate)
