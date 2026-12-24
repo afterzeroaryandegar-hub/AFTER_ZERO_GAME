@@ -262,3 +262,26 @@ Added `P2ChunkSceneRuntime` to orchestrate persisted chunk load, descriptor vali
 ## P2-B/DB-19 restore-time catalog gate — 2026-12-24
 
 World-session restore now requires exact catalog version and explicit archetype IDs whenever the stored macro contains landmarks. The staged world restore coordinator forwards the catalog inputs; the current SaveManager restore call supplies none, so landmark-bearing production saves correctly fail closed until production catalog injection is wired. A GDScript fixture covers missing catalog, wrong version and successful exact resolution; it is authored/read back but NOT RUN. This closes an unsafe permissive restore path, not the production catalog/SaveManager integration gate.
+
+
+## Consolidated source-status reconciliation — 2026-12-24
+
+This section supersedes earlier checkpoint statements in this document where later entries below or in the named contracts completed the described source integration. It does not convert authored fixtures into executed tests or source integration into engine acceptance.
+
+| P2 area | Current source disposition | Remaining acceptance boundary |
+|---|---|---|
+| P2-A architecture/persistence | Staged SaveManager restore, coordinator snapshot barrier, schema-v5 world snapshot/record manifest, exact compatibility registry, entity/event/aggregate records and rollback paths are integrated at source level. | Execute migration, crash-point, rollback, corruption/recovery and platform durability fixtures; verify Godot parser/runtime. |
+| P2-B macro/catalog/startup | Six-family authored macro catalog v2, replaceable primitive archetype catalog, exact-version restore, district-region provenance, startup creation/restore handshake and runtime bootstrap are source-integrated. | Execute catalog/hash/restore/startup fixtures; verify scene resources and runtime activation. Placeholder assets remain explicitly non-final. |
+| P2-C district generation | Geometry-derived frontage sites, bounded parcel generation, connected local-street spurs, six-family deterministic composition and canonical world-content envelope are source-integrated. | Execute Python/GDScript conformance fixtures and validate generated geometry in Godot. |
+| P2-D chunk/runtime | Descriptor provenance and semantic geometry validation, half-open projection, persistent-delta handoff, scene materialization/runtime bridge and deterministic streaming planner are source-integrated. | Execute Python/GDScript fixtures; Godot SceneTree, collision/navigation, seam continuity and restore/unload behavior remain unverified. |
+| P2-E distant simulation | Versioned region aggregates, durable event queue/inbox/outbox semantics, atomic transaction hooks, bounded dispatch/reconciliation and fixture reducer parity are source-integrated. Production event dispatch is now connected to the authoritative SimulationClock step signal. | Execute transaction/replay/reconciliation fixtures and Godot integration. P3/P4 gameplay handlers remain domain-owned and are not claimed as P2 deliverables. |
+| P2-F time/presentation | Read-only authoritative-clock adapter, DB-15 v1 curve, renderer controller and main-scene directional-light application are source-integrated. | Execute GDScript fixture and review visual readability/lighting/performance in Godot. |
+| P2-G scale/performance | Initial source baselines, deterministic geometry comparison fixtures, node/active-chunk caps and streaming budgets are implemented and documented. | Run the full committed Python suite; Godot 4.8 target-hardware measurements for frame time, memory, Navigation, streaming churn and save/load remain unverified. |
+
+### Additional integration corrections — 2026-12-24
+
+- Streaming planner Python/GDScript key contracts are now aligned and reject malformed candidate/route/safety keys; movement-direction and route-priority tie-break behavior is aligned and covered by new fixtures.
+- Main-scene distant event dispatch no longer uses the wall-frame streaming timer; it is invoked only from the authoritative fixed-step signal.
+- Startup runtime initialization now waits for the player restore completion callback and is idempotent, preventing the main-scene startup/restore ordering race.
+
+All changed source and contract files were fetched again from the branch after writes. The Python/GDScript/Godot test suites are still NOT RUN in this checkpoint. No P2 section is marked runtime-accepted by this reconciliation.
