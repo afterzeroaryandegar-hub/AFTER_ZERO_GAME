@@ -26,7 +26,7 @@ Findings:
 
 ## 2. Validation status
 
-The committed unified runners are the authoritative validation entry points. A previous Python pre-Godot runner execution returned exit code 0 and the P2 RNG golden-vector verifier passed; this is historical evidence only and predates the latest source/test additions. The current inventory is 198 Python unittest methods across 10 files plus the RNG verifier, and the latest-head suite is NOT RUN. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
+The committed unified runners are the authoritative validation entry points. A previous Python pre-Godot runner execution returned exit code 0 and the P2 RNG golden-vector verifier passed; this is historical evidence only and predates the latest source/test additions. The current inventory is 200 Python unittest methods across 10 files plus the RNG verifier, and the latest-head suite is NOT RUN. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
 
 
 ## 3. P2-A architecture baseline and source implementation
@@ -332,16 +332,21 @@ A prior checkpoint above stated that SaveManager's empty expected-catalog argume
 
 ## Latest source follow-up after the historical Python PASS — 2026-12-24
 
-The Python exit-code-0 record above is historical evidence from an earlier source snapshot. It must not be carried forward as a PASS for subsequent changes. After that run, the branch received additional production and test-source updates, including event/aggregate/chunk snapshot fail-closed checks, composite region-manifest identity and manifest-version negotiation, local-street projection generation-version alignment, concave polygon containment, and stricter polygon topology validation. The current source tree contains 10 Python test modules and exactly 198 test methods (counted from the committed `def test_` declarations); this latest tree has **not** been executed by the Python runner. The eight-fixture Godot 4.8 acceptance runner has also not been executed. The next fresh Python run must be against the current branch HEAD, followed later by Godot 4.8 parser/import and all eight SceneTree fixtures. No runtime acceptance is implied by source integration or by the earlier historical Python result.
+The Python exit-code-0 record above is historical evidence from an earlier source snapshot. It must not be carried forward as a PASS for subsequent changes. After that run, the branch received additional production and test-source updates, including event/aggregate/chunk snapshot fail-closed checks, composite region-manifest identity and manifest-version negotiation, local-street projection generation-version alignment, concave polygon containment, and stricter polygon topology validation. The current source tree contains 10 Python test modules and exactly 200 test methods (counted from the committed `def test_` declarations); this latest tree has **not** been executed by the Python runner. The eight-fixture Godot 4.8 acceptance runner has also not been executed. The next fresh Python run must be against the current branch HEAD, followed later by Godot 4.8 parser/import and all eight SceneTree fixtures. No runtime acceptance is implied by source integration or by the earlier historical Python result.
 
 
 
 
 ## Latest P2 identity invariant addendum — 2026-12-24
 
-A source review identified a snapshot/restore asymmetry for mismatched world identity. GDScript `P2WorldPersistence.snapshot()` now fails closed when the persistence-store ID differs from the authoritative macro model ID; regression fixtures were added in GDScript and Python. The current inventory is 198 Python unittest methods across 10 modules plus RNG vectors. Latest-head execution remains NOT RUN because GitHub Actions jobs fail before the first step. This source hardening does not change the separate Godot 4.8 runtime acceptance gate.
+A source review identified a snapshot/restore asymmetry for mismatched world identity. GDScript `P2WorldPersistence.snapshot()` now fails closed when the persistence-store ID differs from the authoritative macro model ID; regression fixtures were added in GDScript and Python. The current inventory is 200 Python unittest methods across 10 modules plus RNG vectors. Latest-head execution remains NOT RUN because GitHub Actions jobs fail before the first step. This source hardening does not change the separate Godot 4.8 runtime acceptance gate.
 
 
 ## Test inventory reconciliation — 2026-12-24
 
 A fresh read-only count of the ten committed `tools/validation/test_*.py` modules at source/test baseline `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3` found **198 `unittest` test methods**. This reconciles older 197-method references above; those are superseded inventory snapshots. The count is static source inventory only, not test execution. Documentation-only reconciliation commits follow this source/test baseline; no Python or Godot suite execution is claimed.
+
+
+## Smoke-test save-artifact preservation hardening — 2026-12-24
+
+A source review found that `tests/smoke_test.gd` preserved the primary and backup saves but deleted `after_zero_save.tmp` during cleanup without preserving it. Its failure rollback could also delete an original primary/backup artifact when the initial rename had failed. The harness now records existence and successful preservation independently for all three artifacts (primary, temporary and backup), aborts on any failed move, removes only test-generated replacements, and restores every artifact that was successfully moved. A Python source-contract regression guards the three-path preservation and non-destructive rollback conditions. Latest code fix: `085712c0f77384e63a0ba3beb0f5f60d40c0e3e4`; latest test-harness/source-contract update: `0b18b0649344a1811b65a815e956da00d3b0c9c7`. The ten Python test modules now contain **200 test methods** by static declaration count. The Python runner and all eight Godot 4.8 SceneTree fixtures remain NOT RUN; this review does not claim runtime acceptance.
