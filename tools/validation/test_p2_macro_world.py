@@ -264,6 +264,24 @@ class MacroFixtures(unittest.TestCase):
         self.assertEqual(serialize_macro_snapshot(restored),
                          canonical_json({"macro_schema_version": 2, "model": dataclasses.asdict(restored)}))
 
+
+    def test_MAC020_secondary_district_families_attach_to_connected_macro_graph(self):
+        anchors, constraints, version, _ = sample_authored_catalog()
+        secondary = (
+            Anchor("anchor_medical", "district_medical", "medical", -12, -8, "southwest"),
+            Anchor("anchor_military", "district_military", "military", 12, -8, "southeast"),
+            Anchor("anchor_outskirts", "district_outskirts", "outskirts", 0, 16, "north"),
+        )
+        model = generate_macro_world("w-six", SEED, anchors=anchors + secondary,
+                                     constraints=constraints, authored_catalog_version=version)
+        self.assertEqual({item["family"] for item in model.districts},
+                         {"residential", "commercial", "industrial", "medical", "military", "outskirts"})
+        validate_model(model)
+        adjacency = {node["node_id"]: node["connected_edge_ids"] for node in model.road_nodes}
+        for district in model.districts:
+            self.assertTrue(adjacency[district["anchor_id"]])
+        self.assertTrue(any(edge["road_class"] == "district_connector" for edge in model.road_edges))
+
     def test_invalid_seed_rejected(self):
         with self.assertRaises(MacroGenerationError):
             generate_macro_world("w", "bad")
