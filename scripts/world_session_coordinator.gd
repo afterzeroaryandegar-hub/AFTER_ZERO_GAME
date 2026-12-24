@@ -8,6 +8,7 @@ var restore_generation_id: int = 0
 var _clock_was_enabled: bool = true
 var _deferred_notifications: Array[Dictionary] = []
 var _active_world_session: P2WorldSession = null
+var _world_runtime_ready: bool = true
 
 
 func set_active_world_session(session: P2WorldSession) -> bool:
@@ -16,6 +17,7 @@ func set_active_world_session(session: P2WorldSession) -> bool:
 	if _active_world_session != null and _active_world_session != session:
 		return false
 	_active_world_session = session
+	_world_runtime_ready = false
 	return true
 
 
@@ -117,6 +119,7 @@ func clear_active_world_session() -> bool:
 	if lifecycle != Lifecycle.ACTIVE:
 		return false
 	_active_world_session = null
+	_world_runtime_ready = true
 	return true
 
 
@@ -162,29 +165,43 @@ func commit_world_persistence_restore(prepared: Dictionary) -> bool:
 		if not (prepared.get("candidate_session") is P2WorldSession) or not prepared["candidate_session"].is_valid():
 			return false
 		_active_world_session = prepared["candidate_session"]
+		_world_runtime_ready = false
 	else:
 		_active_world_session = null
+		_world_runtime_ready = true
 	return true
 
 
 func capture_world_persistence_checkpoint() -> Dictionary:
 	if lifecycle != Lifecycle.PREPARING:
 		return {}
-	return {"active_session": _active_world_session}
+	return {"active_session": _active_world_session, "runtime_ready": _world_runtime_ready}
 
 
 func restore_world_persistence_checkpoint(checkpoint: Dictionary) -> bool:
-	if lifecycle != Lifecycle.COMMITTING or not checkpoint.has("active_session"):
+	if lifecycle != Lifecycle.COMMITTING or not checkpoint.has("active_session") or typeof(checkpoint.get("runtime_ready", null)) != TYPE_BOOL:
 		return false
 	var prior: Variant = checkpoint["active_session"]
 	if prior != null and (not (prior is P2WorldSession) or not prior.is_valid()):
 		return false
 	_active_world_session = prior
+	_world_runtime_ready = bool(checkpoint["runtime_ready"])
 	return true
 
 
 func is_active() -> bool:
 	return lifecycle == Lifecycle.ACTIVE
+
+
+func set_world_runtime_ready(ready: bool) -> bool:
+	if lifecycle != Lifecycle.ACTIVE or _active_world_session == null:
+		return false
+	_world_runtime_ready = ready
+	return true
+
+
+func is_world_runtime_ready() -> bool:
+	return _active_world_session == null or _world_runtime_ready
 
 
 func dispatch_signal(source: Object, signal_name: StringName, args: Array = []) -> void:
