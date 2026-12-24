@@ -274,6 +274,8 @@ func snapshot() -> String:
 		return ""
 	if not district_region_catalog.is_empty() and not _validate_region_catalog_envelope(district_region_catalog, macro_model):
 		return ""
+	if not _validate_optional_records(optional_records):
+		return ""
 	var event_queue_snapshot: Dictionary = event_queue.snapshot()
 	if event_queue_snapshot.is_empty():
 		return ""
@@ -325,7 +327,7 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if original_snapshot_version >= 5:
 		var stored_manifest: Variant = parsed.get("record_manifest", null)
 		var stored_optional_records: Variant = parsed.get("optional_records", null)
-		if not (stored_manifest is Dictionary) or not (stored_optional_records is Dictionary) or _canonical_json(_build_record_manifest(parsed)) != _canonical_json(stored_manifest):
+		if not (stored_manifest is Dictionary) or not (stored_optional_records is Dictionary) or not _validate_optional_records(stored_optional_records) or _canonical_json(_build_record_manifest(parsed)) != _canonical_json(stored_manifest):
 			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
 	var raw_macro_envelope: Variant = JSON.parse_string(str(parsed.get("macro_snapshot", "")))
 	if not (raw_macro_envelope is Dictionary):
@@ -526,6 +528,18 @@ static func _sha256_hex(bytes: PackedByteArray) -> String:
 
 
 
+
+
+
+
+static func _validate_optional_records(records: Dictionary) -> bool:
+	for stable_key in records:
+		var record: Variant = records[stable_key]
+		if str(stable_key).is_empty() or not (record is Dictionary) or typeof(record.get("schema_version", null)) != TYPE_INT or int(record["schema_version"]) < 1:
+			return false
+		if record.has("revision") and (typeof(record["revision"]) != TYPE_INT or int(record["revision"]) < 0):
+			return false
+	return true
 
 
 static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
