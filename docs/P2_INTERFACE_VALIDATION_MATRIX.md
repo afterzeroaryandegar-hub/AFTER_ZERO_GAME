@@ -239,3 +239,14 @@ These GDScript fixtures were written and read back but have NOT been executed. G
 `P2WorldSession` now provides validated construction from a canonical macro model, restoration from a verified persistence snapshot, identity/hash coherence checks and canonical snapshot delegation. `WorldSessionCoordinator` owns the aggregate as its sole active P2 world-session reference and exposes explicit create/attach/get/clear APIs under lifecycle gating. The P2 chunk-world fixture now covers invalid macro rejection, coordinator construction/attachment, active-session ownership, snapshot quiescence, restore preparation without publication, COMMITTING publication and rollback to the exact prior session object.
 
 These GDScript fixtures are authored/read back only and NOT RUN. Source-level invariant review for this checkpoint: 15/15 checks present. No Godot 4.8 parser/import/runtime acceptance is claimed. Main-scene startup still lacks an authoritative production seed/catalog flow and does not auto-create a session.
+
+
+## Current source and evidence reconciliation — 2026-12-24
+
+This section supersedes older dated source-status rows and test counts above where they conflict with the current branch.
+
+- P1-A–P1-E and P2-A–P2-G source integrations are present for the connected sample. P1 uses SaveManager schema v7 and coordinator-staged restore/rollback; P2 world persistence uses schema v5 with record-manifest v2, exact catalog restore, canonical entity/event/aggregate records and chunk lifecycle/materialization/readiness gates.
+- P2-C district site generation is v2 and local-street generation is v2. The corridor geometry, full concave containment and polygon topology validators have corresponding Python/GDScript source contracts and fixtures. P2-D projection rejects stale local-street generation provenance.
+- The current Python suite inventory is 196 unittest methods across 10 test files plus the RNG golden-vector verifier. This is an inventory count only. The last observed Python PASS predates the latest code/test changes; latest-head execution is NOT RUN.
+- Eight Godot SceneTree fixtures are wired in the unified runner. Godot 4.8 parser/import, all eight fixtures, GDScript/Python parity, Navigation/collision, SaveManager fault injection, Windows export and target-device performance remain NOT RUN.
+- Older counts and statuses in this matrix (for example 19/33 methods, no catalog/startup integration, or SaveManager v5) are historical checkpoint evidence, not current branch status.
