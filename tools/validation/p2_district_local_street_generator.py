@@ -7,7 +7,7 @@ from typing import Any
 
 from p2_macro_world import MacroGenerationError, canonical_json, stable_id
 
-GENERATION_VERSION = 1
+GENERATION_VERSION = 2
 EPSILON = 1e-9
 
 
@@ -45,10 +45,10 @@ def generate_local_streets(
                                        origin[1] + normal[1] * street_length)
                         half = road_width / 2
                         corridor = [
-                            [origin[0] - normal[0] * half, origin[1] - normal[1] * half],
-                            [origin[0] + normal[0] * half, origin[1] + normal[1] * half],
-                            [destination[0] + normal[0] * half, destination[1] + normal[1] * half],
-                            [destination[0] - normal[0] * half, destination[1] - normal[1] * half],
+                            [origin[0] - tangent[0] * half, origin[1] - tangent[1] * half],
+                            [origin[0] + tangent[0] * half, origin[1] + tangent[1] * half],
+                            [destination[0] + tangent[0] * half, destination[1] + tangent[1] * half],
+                            [destination[0] - tangent[0] * half, destination[1] - tangent[1] * half],
                         ]
                         inside = _polygon_inside_polygon(corridor, polygon)
                         street_id = stable_id("local_street", district_id, edge["edge_id"],
