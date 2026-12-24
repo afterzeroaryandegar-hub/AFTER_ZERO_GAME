@@ -104,6 +104,35 @@ Derived values such as current distance, current line of sight and presentation 
 
 Hearing-only memory must remain position-based unless a separate valid observation identifies the source. A zombie must not gain omniscient tracking from a stimulus.
 
+### 3.4 Canonical sampling, evidence identity and arbitration
+
+The observation schedule is a versioned P3 policy. This contract does not choose its cadence, range, field of view, collision layers, grace interval or other player-facing tuning values. It does require the schedule to be explicit and simulation-time-based:
+
+- Every scheduled sensor sample is associated with the authoritative SimulationClock step timestamp/token and the sensor-policy version that scheduled it.
+- A sample has a stable identity derived from the world, observer ID, candidate target ID, sensor kind, simulation-step identity and policy version. Reprocessing the same sample is idempotent; it must not create a second observation or refresh memory twice.
+- Candidate target IDs are canonicalized and sorted before evaluation. The same candidate set and policy version must produce the same query order.
+- Vision/LOS is sampled only at the declared physics synchronization boundary. Render-frame callbacks must not add extra authoritative samples.
+- A recorded vision result distinguishes positive visibility from a scheduled negative result (for example, occluded). A negative result is not positive target evidence: it must not refresh last-known position, evidence timestamp or confidence. It may inform the versioned visibility-continuity/grace policy.
+- If a sample was not scheduled or could not be completed, it must not be silently represented as an occlusion result. The adapter reports a typed unavailable/invalid outcome so the reducer can distinguish missing evidence from evidence of lost visibility.
+- A positive observation records observer ID, target ID, observed canonical position, simulation timestamp, stable observation ID and perception-policy/schema version. Pure replay consumes these recorded outcomes; it does not rerun physics.
+
+Threat memory is an evidence ledger, not a last-arriving-event cache:
+
+- Each accepted evidence item retains a stable evidence ID, evidence kind, timestamp, source observation/stimulus ID, last-known position and source identity only when actually observed.
+- Evidence for a known target may be grouped under that stable target ID. Hearing with an unknown source remains a position-based stimulus record and must not be merged into a falsely identified target.
+- Duplicate identical evidence is idempotent. Conflicting reuse of an evidence ID is rejected and remains diagnosable.
+- Reducers evaluate the complete eligible evidence set in canonical order. A versioned ranking policy selects the current investigation/pursuit candidate; delivery order, dictionary order, batch boundaries and “first event received” are never tie-breakers. Stable IDs are the final deterministic tie-break only after policy-defined ranking dimensions.
+- A later-delivered item may supersede the current candidate if the canonical ranking policy ranks it higher. Previously accepted, unexpired evidence remains available until the policy says it is expired or superseded; it is not discarded merely because an earlier batch already selected a candidate.
+
+Memory decay is evaluated as a pure function of authoritative simulation time and the versioned decay policy, rather than as an accumulated per-render-frame decrement. This makes equivalent elapsed simulation time independent of frame rate or reducer partitioning. The decay curve, representation, thresholds and forgetting duration remain placeholders. Expiry removes pursuit eligibility; it does not delete the target entity or acknowledge an unresolved durable stimulus by implication.
+
+### 3.5 P3-A persistence boundary
+
+Threat memory and any pending evidence needed to reproduce a future decision are part of the canonical zombie entity payload. A Node-local cache may accelerate reads but is never the only copy of authoritative memory. The P3 reducer validates the full versioned payload and submits a candidate record through the staged P2 entity mutation capability defined in the companion runtime/integration contract.
+
+When a durable hearing stimulus is consumed, the memory/evidence mutation, P2 inbox receipt and event resolution must commit as one logical P2 transaction. When an accepted gameplay action produces a durable stimulus, the producer-side entity mutation and outbox event must likewise share one commit boundary. If the required staged P2 capability is unavailable, the adapter must retain the work durably or remain blocked; it must not publish memory first and acknowledge the event in a separate call.
+
+
 ## 4. P3-B — Individual behavior state machine
 
 The minimum state vocabulary is:
