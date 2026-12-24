@@ -118,7 +118,9 @@ func _run() -> void:
 				float(six_catalog["district_region_catalog"]["local_street_spacing"]),
 				float(six_catalog["district_region_catalog"]["local_street_length"]),
 				float(six_catalog["district_region_catalog"]["local_road_width"]),
-				int(six_catalog["district_region_catalog"]["max_local_street_segments"])
+				int(six_catalog["district_region_catalog"]["max_local_street_segments"]),
+				str(six_catalog["district_region_catalog"]["catalog_version"]),
+				str(six_catalog["district_region_catalog"]["canonical_catalog_hash"])
 			)
 			var six_composition: Dictionary = P2DistrictWorldComposer.compose_candidate_sites(
 				six_model, six_content_catalog, six_site_generation, six_catalog["district_region_catalog"]["regions"]
