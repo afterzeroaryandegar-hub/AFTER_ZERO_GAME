@@ -230,3 +230,8 @@ Added staged aggregate-plus-outbox and aggregate-plus-inbox transaction APIs. Ea
 ## P2-E bounded event dispatcher checkpoint — 2026-12-24
 
 Added a generic coordinator that processes due and unreceipted events under an explicit caller-supplied budget, orders by simulation time and stable ID, defers remaining work, quarantines unknown required adapters, and retries transient failures through the existing at-least-once queue. Successful handlers commit aggregate + inbox receipt + resolution atomically. No P3/P4 handler or continuous catch-up formula is supplied. P2-E remains IN PROGRESS; tests are authored/read back but NOT RUN.
+
+
+## P2-E session barrier integration — 2026-12-24
+
+Bounded distant event processing is now owned by each P2WorldSession and routed through WorldSessionCoordinator, which rejects dispatch unless the session lifecycle is ACTIVE. The existing snapshot quiescence barrier therefore freezes dispatch during world capture. Tests cover active processing and rejection while quiesced; fixtures are authored/read back but NOT RUN. No P3/P4 adapters are connected to the main scene.
