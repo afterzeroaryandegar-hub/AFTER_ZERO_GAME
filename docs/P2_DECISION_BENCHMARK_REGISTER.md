@@ -44,6 +44,7 @@ This register prevents provisional prototype settings from becoming accidental p
 
 | DB-18 | Save snapshot boundary | CLOSED (logical contract): coordinator-quiesced fixed-step boundary snapshot; mutation/event dispatch remain frozen through capture and durable commit | Defined in P2_RESTORE_COORDINATOR_CONTRACT.md; implementation fault-injection and latency measurements remain required | P1/P2 technical; implementation gate before P2-D |
 | DB-19 | Generator/content compatibility policy | retain old generator/catalog readers vs canonical bake/migration vs explicit unsupported-world block | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
+| DB-19 | Generator/content compatibility policy | OPEN: current code restores the stored macro snapshot, supports explicit schema migrations and exact content-catalog version/archetype resolution; no old-generator retention or catalog remap policy is selected | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
 | DB-20 | Recovery UX for incompatible/corrupt world | CLOSED (safety behavior): preserve source, try verified backup, otherwise block activation; never auto-reset/overwrite. Presentation and explicit user recovery flow remain product-open | no-overwrite tests, backup recovery, clarity of failure diagnostics | Product approval; before P2-D |
 
 ## 3. Benchmark protocol
