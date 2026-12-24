@@ -1,0 +1,140 @@
+"""Deterministic road-frontage candidate-site generation from explicit district polygons."""
+from __future__ import annotations
+
+import hashlib
+import math
+from typing import Any
+
+from p2_macro_world import MacroGenerationError, canonical_json, stable_id, validate_model
+
+GENERATION_VERSION = 1
+BOUNDARY_EPSILON = 1e-9
+
+
+def _point_in_polygon(point: tuple[float, float], polygon: list[list[float]]) -> bool:
+    x, y = point
+    inside = False
+    for index, raw_a in enumerate(polygon):
+        raw_b = polygon[(index + 1) % len(polygon)]
+        ax, ay = float(raw_a[0]), float(raw_a[1])
+        bx, by = float(raw_b[0]), float(raw_b[1])
+        cross = (x - ax) * (by - ay) - (y - ay) * (bx - ax)
+        if (abs(cross) <= BOUNDARY_EPSILON
+                and min(ax, bx) - BOUNDARY_EPSILON <= x <= max(ax, bx) + BOUNDARY_EPSILON
+                and min(ay, by) - BOUNDARY_EPSILON <= y <= max(ay, by) + BOUNDARY_EPSILON):
+            return True
+        if (ay > y) != (by > y):
+            crossing_x = (bx - ax) * (y - ay) / (by - ay) + ax
+            if x < crossing_x:
+                inside = not inside
+    return inside
+
+
+def generate_candidate_sites(
+    macro_model: Any,
+    content_catalog: dict[str, Any],
+    district_regions: list[dict[str, Any]],
+    frontage_spacing: float,
+    road_half_width: float,
+    setback: float,
+) -> dict[str, Any]:
+    validate_model(macro_model)
+    if content_catalog.get("catalog_version") != macro_model.content_catalog_version:
+        raise MacroGenerationError("CONTENT_CATALOG_VERSION_MISMATCH")
+    archetype_ids = content_catalog.get("archetype_ids")
+    if (not isinstance(archetype_ids, list) or not archetype_ids
+            or any(not isinstance(item, str) or not item for item in archetype_ids)
+            or len(set(archetype_ids)) != len(archetype_ids)):
+        raise MacroGenerationError("INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
+    if (type(frontage_spacing) not in (int, float) or type(road_half_width) not in (int, float)
+            or type(setback) not in (int, float)
+            or not all(math.isfinite(value) for value in (frontage_spacing, road_half_width, setback))
+            or frontage_spacing <= 0 or road_half_width < 0 or setback < 0):
+        raise MacroGenerationError("INVALID_SITE_GENERATION_DIMENSIONS")
+    allowed = set(archetype_ids)
+    macro_districts = {item["district_id"]: item["family"] for item in macro_model.districts}
+    regions = sorted(district_regions, key=lambda item: str(item.get("district_id", "")))
+    seen_districts: set[str] = set()
+    sites = []
+    road_edges = sorted(macro_model.road_edges, key=lambda item: str(item.get("edge_id", "")))
+    for region in regions:
+        if not isinstance(region, dict):
+            raise MacroGenerationError("INVALID_DISTRICT_REGION")
+        district_id, family = region.get("district_id"), region.get("family")
+        polygon, options = region.get("polygon"), region.get("content_options")
+        if (not isinstance(district_id, str) or not district_id or district_id in seen_districts
+                or macro_districts.get(district_id) != family):
+            raise MacroGenerationError("DISTRICT_REGION_SCOPE_MISMATCH", (str(district_id or ""),))
+        seen_districts.add(district_id)
+        if not isinstance(polygon, list) or len(polygon) < 3 or not isinstance(options, list) or not options:
+            raise MacroGenerationError("INVALID_DISTRICT_REGION_GEOMETRY", (district_id,))
+        if any(not isinstance(point, list) or len(point) != 2
+               or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)
+               for point in polygon):
+            raise MacroGenerationError("INVALID_DISTRICT_REGION_GEOMETRY", (district_id,))
+        for option in options:
+            if (not isinstance(option, dict) or option.get("id") not in allowed
+                    or type(option.get("weight")) is not int or option["weight"] <= 0):
+                raise MacroGenerationError("DISTRICT_REGION_CONTENT_OPTIONS_INVALID", (district_id,))
+        for edge in road_edges:
+            points = edge["points"]
+            for segment_index, (start, finish) in enumerate(zip(points, points[1:])):
+                dx, dz = float(finish[0]) - float(start[0]), float(finish[1]) - float(start[1])
+                length = math.hypot(dx, dz)
+                if not math.isfinite(length) or length <= BOUNDARY_EPSILON:
+                    raise MacroGenerationError("INVALID_MACRO_ROAD_SEGMENT", (edge["edge_id"],))
+                slot_count = math.floor(length / frontage_spacing)
+                for slot in range(slot_count):
+                    t = (slot + 0.5) / slot_count
+                    center_x, center_z = float(start[0]) + dx * t, float(start[1]) + dz * t
+                    for side in (-1, 1):
+                        x = center_x + side * (-dz / length) * (road_half_width + setback)
+                        z = center_z + side * (dx / length) * (road_half_width + setback)
+                        if _point_in_polygon((x, z), polygon):
+                            sites.append({
+                                "site_id": stable_id("district_site", district_id, edge["edge_id"],
+                                                     str(segment_index), str(side), str(slot)),
+                                "district_id": district_id,
+                                "family": family,
+                                "source_road_id": edge["edge_id"],
+                                "source_segment_index": segment_index,
+                                "side": side,
+                                "position": [x, z],
+                                "content_options": [dict(option) for option in options],
+                            })
+    sites.sort(key=lambda item: item["site_id"])
+    ids = [item["site_id"] for item in sites]
+    if not sites or len(ids) != len(set(ids)):
+        raise MacroGenerationError("DISTRICT_SITE_SET_EMPTY_OR_DUPLICATED")
+    result = {
+        "site_generation_version": GENERATION_VERSION,
+        "world_id": macro_model.world_id,
+        "macro_model_hash": macro_model.canonical_model_hash,
+        "content_catalog_version": content_catalog["catalog_version"],
+        "frontage_spacing": frontage_spacing,
+        "road_half_width": road_half_width,
+        "setback": setback,
+        "candidate_sites": sites,
+    }
+    result["site_generation_hash"] = hashlib.sha256(canonical_json(result)).hexdigest()
+    return result
+
+
+def validate_generation(
+    generation: dict[str, Any], macro_model: Any, content_catalog: dict[str, Any],
+    district_regions: list[dict[str, Any]],
+) -> None:
+    base = dict(generation)
+    digest = base.pop("site_generation_hash", None)
+    if not isinstance(digest, str) or len(digest) != 64 or hashlib.sha256(canonical_json(base)).hexdigest() != digest:
+        raise MacroGenerationError("DISTRICT_SITE_GENERATION_HASH_MISMATCH")
+    if type(generation.get("site_generation_version")) is not int or generation["site_generation_version"] != GENERATION_VERSION:
+        raise MacroGenerationError("UNSUPPORTED_DISTRICT_SITE_GENERATION_VERSION")
+    expected = generate_candidate_sites(
+        macro_model, content_catalog, district_regions,
+        generation.get("frontage_spacing", 0),
+        generation.get("road_half_width", -1),
+        generation.get("setback", -1),
+    )
+    if canonical_json(expected) != canonical_json(generation):
+        raise MacroGenerationError("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
