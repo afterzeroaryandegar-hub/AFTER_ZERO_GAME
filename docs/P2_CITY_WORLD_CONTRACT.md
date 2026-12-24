@@ -236,7 +236,8 @@ See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifec
 ## Persistence and distant simulation framework references — 2026-12-23
 
 - `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` defines logical persistence record classes, DB-10 SHA-256 integrity and benchmark candidates for physical DB-09 layout. Physical packing/journal choice remains open.
-- `docs/P2_DISTANT_SIMULATION_CONTRACT.md` defines DB-12 hybrid event/aggregate/entity representation and DB-13 event-driven bounded catch-up. P3/P4 own domain semantics and parity acceptance.
+- `docs/P2_DISTANT_SIMULATION_CONTRACT.md`
+- `docs/P2_WORLD_TIME_PRESENTATION_CONTRACT.md` defines DB-12 hybrid event/aggregate/entity representation and DB-13 event-driven bounded catch-up. P3/P4 own domain semantics and parity acceptance.
 - DB-20 safety behavior is preserve source, try a verified backup, then block activation; player-facing recovery flow remains a product decision.
 
 
