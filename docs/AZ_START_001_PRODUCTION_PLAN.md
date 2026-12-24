@@ -130,8 +130,8 @@ Completed:
 5. GDScript acceptance fixtures authored for success, replay, conflict, snapshot restore and staged participant aborts. Source and test files are committed and being read-back verified.
 
 Remaining:
-1. Review the final diff and recover the Python pre-Godot CI path: runs #32/#35/#36 ended in job failure with no steps/logs exposed, so no Python test execution or result can be inferred.
-2. Recover Godot CI execution: workflow run #209 (Godot 4.8, exact working branch, P2 SceneTree fixture) failed before any job steps were reported and exposed no logs. No parser/import or GDScript test result exists. The ChatGPT execution environment has no local Godot binary or project checkout.
+1. Review the final diff and run the Python project validation suite locally against the exact branch HEAD.
+2. Run Godot 4.8 import/parser validation and the P2 SceneTree fixture locally against the same exact checkout. GitHub Actions is unavailable by product-owner confirmation; its dedicated workflow was removed. No parser/import or GDScript test result exists yet.
 3. Resolve any static/runtime findings without changing snapshot v5 or manifest v2. If a schema bump proves unavoidable, stop for separate product-owner approval.
 4. Keep SaveManager v7 migration policy separate and unresolved; no migration code in this work package.
 5. Keep P3 domain reducers/gameplay and numeric tuning outside this authorization.
