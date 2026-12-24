@@ -25,7 +25,7 @@ func _init(
 	archetype_scenes = initial_archetype_scenes.duplicate()
 
 
-func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, district_compositions: Array = []) -> Dictionary:
+func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, district_compositions: Array = [], local_street_generation: Dictionary = {}) -> Dictionary:
 	if world_store == null or not is_instance_valid(scene_parent) or not scene_parent.is_inside_tree():
 		return _failure("CHUNK_SCENE_RUNTIME_NOT_READY")
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
