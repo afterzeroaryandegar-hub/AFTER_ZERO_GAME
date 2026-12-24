@@ -101,6 +101,17 @@ def generate_chunk_descriptor(
                             raise ChunkValidationError("SEAM_CONNECTOR_ID_COLLISION", (connector_id,))
                         seam_map[connector_id] = candidate
 
+    landmark_descriptors = [
+        {
+            "landmark_id": str(item["landmark_id"]),
+            "district_id": str(item["district_id"]),
+            "archetype_id": str(item["archetype_id"]),
+            "position": [float(item["x"]), float(item["z"])],
+        }
+        for item in macro_model.landmark_anchors
+        if min_x <= float(item["x"]) < max_x and min_z <= float(item["z"]) < max_z
+    ]
+    landmark_descriptors.sort(key=lambda item: item["landmark_id"])
     features.sort(key=lambda item: item["feature_id"])
     seams = [seam_map[identity] for identity in sorted(seam_map)]
     district_refs = sorted(
@@ -116,6 +127,7 @@ def generate_chunk_descriptor(
         "content_catalog_version": macro_model.content_catalog_version,
         "macro_model_hash": macro_model.canonical_model_hash,
         "district_refs": district_refs,
+        "landmark_descriptors": landmark_descriptors,
         "feature_descriptors": features,
         "seam_connectors": seams,
         "navigation_metadata": {
@@ -147,6 +159,18 @@ def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
         or not math.isfinite(descriptor["chunk_width"]) or not math.isfinite(descriptor["chunk_depth"])
         or descriptor["chunk_width"] <= 0 or descriptor["chunk_depth"] <= 0):
         raise ChunkValidationError("INVALID_CHUNK_DIMENSIONS")
+    bounds = chunk_bounds(ChunkKey(key["x"], key["z"]), descriptor["chunk_width"], descriptor["chunk_depth"])
+    landmark_records = descriptor.get("landmark_descriptors", [])
+    landmark_ids = [item.get("landmark_id", "") for item in landmark_records]
+    if landmark_ids != sorted(set(landmark_ids)) or any(not identity for identity in landmark_ids):
+        raise ChunkValidationError("NONCANONICAL_CHUNK_LANDMARK_ORDER")
+    min_x, min_z, max_x, max_z = bounds
+    for landmark in landmark_records:
+        position = landmark.get("position", [])
+        if (not landmark.get("district_id") or not landmark.get("archetype_id") or len(position) != 2
+            or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in position)
+            or not (min_x <= position[0] < max_x and min_z <= position[1] < max_z)):
+            raise ChunkValidationError("INVALID_CHUNK_LANDMARK", (landmark.get("landmark_id", ""),))
     feature_ids = [item["feature_id"] for item in descriptor.get("feature_descriptors", [])]
     seam_ids = [item["connector_id"] for item in descriptor.get("seam_connectors", [])]
     if feature_ids != sorted(set(feature_ids)) or seam_ids != sorted(set(seam_ids)):
