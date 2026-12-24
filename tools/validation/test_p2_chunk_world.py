@@ -56,6 +56,22 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertEqual({k: v["descriptor_hash"] for k, v in forward.items()},
                          {k: v["descriptor_hash"] for k, v in reverse.items()})
 
+    def test_landmark_descriptor_has_exactly_one_half_open_owner(self):
+        landmark = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial",
+                    "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
+        macro = generate_macro_world("landmark-world", SEED, landmarks=(landmark,))
+        owner = generate_chunk_descriptor(macro, ChunkKey(2, 0), 4, 4)
+        neighbor = generate_chunk_descriptor(macro, ChunkKey(1, 0), 4, 4)
+        self.assertEqual(owner["landmark_descriptors"], [{
+            "landmark_id": "landmark_municipal_hall",
+            "district_id": "district_commercial",
+            "archetype_id": "building.municipal_hall",
+            "position": [8.0, 1.5],
+        }])
+        self.assertEqual(neighbor["landmark_descriptors"], [])
+        self.assertTrue(owner["feature_descriptors"])
+        self.assertEqual(owner["descriptor_hash"], generate_chunk_descriptor(macro, ChunkKey(2, 0), 4, 4)["descriptor_hash"])
+
     def test_descriptor_features_have_unique_stable_ids(self):
         descriptor = generate_chunk_descriptor(self.macro, ChunkKey(0, 0), 4, 4)
         ids = [item["feature_id"] for item in descriptor["feature_descriptors"]]
