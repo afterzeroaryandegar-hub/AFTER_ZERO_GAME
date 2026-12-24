@@ -24,6 +24,7 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
             "WorldSessionCoordinator.process_distant_world_events_for_current_step(",
             handler,
         )
+        self.assertIn("if chunk_runtime == null or not world_runtime_ready:", handler)
         frame_start = self.bootstrap.index("func _process")
         frame_end = self.bootstrap.find("\n\nfunc ", frame_start + 1)
         frame_process = self.bootstrap[frame_start:frame_end if frame_end >= 0 else None]
