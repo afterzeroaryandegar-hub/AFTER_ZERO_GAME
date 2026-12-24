@@ -415,7 +415,7 @@ class P2WorldEventQueue:
 
     @staticmethod
     def _receipt_key(consumer_id: str, event_id: str) -> str:
-        return consumer_id + "|" + event_id
+        return canonical_json([consumer_id, event_id]).decode("utf-8")
 
     def schedule(self, event: dict[str, Any]) -> dict[str, Any]:
         candidate = deepcopy(event)
@@ -518,9 +518,10 @@ class P2WorldEventQueue:
         return {
             "envelope_schema_version": self.ENVELOPE_SCHEMA_VERSION,
             "events": [deepcopy(self.events[key]) for key in sorted(self.events)],
-            "inbox_receipts": [
-                deepcopy(self.inbox_receipts[key]) for key in sorted(self.inbox_receipts)
-            ],
+            "inbox_receipts": sorted(
+                (deepcopy(receipt) for receipt in self.inbox_receipts.values()),
+                key=lambda item: (item["consumer_id"], item["event_id"]),
+            ),
         }
 
     @classmethod
@@ -539,7 +540,8 @@ class P2WorldEventQueue:
                 raise ChunkValidationError("NONCANONICAL_EVENT_ORDER")
             previous_id = event_id
             queue.events[event_id] = deepcopy(event)
-        previous_key = ""
+        previous_consumer = ""
+        previous_event = ""
         for receipt in receipt_records:
             if not isinstance(receipt, dict):
                 raise ChunkValidationError("INVALID_STORED_INBOX_RECEIPT")
@@ -550,10 +552,10 @@ class P2WorldEventQueue:
                 not isinstance(consumer_id, str) or not consumer_id or not isinstance(event_id, str) or not event_id
                 or not isinstance(resolution_id, str) or not resolution_id or not isinstance(result_hash, str) or len(result_hash) != 64 or any(ch not in "0123456789abcdef" for ch in result_hash)
                 or event_id not in queue.events or queue.events[event_id]["consumer_id"] != consumer_id
-                or key <= previous_key
+                or (previous_consumer and (consumer_id < previous_consumer or (consumer_id == previous_consumer and event_id <= previous_event)))
             ):
                 raise ChunkValidationError("INVALID_STORED_INBOX_RECEIPT")
-            previous_key = key
+            previous_consumer, previous_event = consumer_id, event_id
             event = queue.events[event_id]
             if event["status"] not in {"dispatched", "resolved"} or (
                 event["status"] == "resolved" and event.get("resolution_id") != resolution_id
