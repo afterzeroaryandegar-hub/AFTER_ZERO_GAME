@@ -3,9 +3,14 @@ extends SceneTree
 
 var failures: int = 0
 var save_manager: Node
+var original_save_existed: bool = false
+var original_backup_existed: bool = false
+var original_temp_existed: bool = false
 var original_save_moved: bool = false
 var original_backup_moved: bool = false
+var original_temp_moved: bool = false
 const SAVE_PATH: String = "user://after_zero_save.json"
+const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
 
 
@@ -587,34 +592,54 @@ func _has_physical_key_binding(action_name: StringName, keycode: Key) -> bool:
 
 func _preserve_existing_save_files() -> bool:
 	var save_path: String = SAVE_PATH
+	var temp_path: String = TEMP_PATH
 	var backup_path: String = BACKUP_PATH
-	if FileAccess.file_exists(save_path):
+	original_save_existed = FileAccess.file_exists(save_path)
+	original_temp_existed = FileAccess.file_exists(temp_path)
+	original_backup_existed = FileAccess.file_exists(backup_path)
+	if original_save_existed:
 		original_save_moved = DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(save_path),
 			ProjectSettings.globalize_path(save_path + ".test-preserved")
 		) == OK
-	if FileAccess.file_exists(backup_path):
+		if not original_save_moved:
+			return false
+	if original_temp_existed:
+		original_temp_moved = DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(temp_path),
+			ProjectSettings.globalize_path(temp_path + ".test-preserved")
+		) == OK
+		if not original_temp_moved:
+			return false
+	if original_backup_existed:
 		original_backup_moved = DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(backup_path),
 			ProjectSettings.globalize_path(backup_path + ".test-preserved")
 		) == OK
-	if FileAccess.file_exists(save_path) and not original_save_moved:
-		return false
-	if FileAccess.file_exists(backup_path) and not original_backup_moved:
-		return false
+		if not original_backup_moved:
+			return false
 	return true
 
 
 func _restore_existing_save_files() -> void:
 	var save_path: String = SAVE_PATH
+	var temp_path: String = TEMP_PATH
 	var backup_path: String = BACKUP_PATH
-	for path in [save_path, save_path + ".tmp", backup_path]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if FileAccess.file_exists(save_path) and (not original_save_existed or original_save_moved):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	if FileAccess.file_exists(temp_path) and (not original_temp_existed or original_temp_moved):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+	if FileAccess.file_exists(backup_path) and (not original_backup_existed or original_backup_moved):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
 	if original_save_moved:
 		DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(save_path + ".test-preserved"),
 			ProjectSettings.globalize_path(save_path)
+		)
+	if original_temp_moved:
+		DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(temp_path + ".test-preserved"),
+			ProjectSettings.globalize_path(temp_path)
 		)
 	if original_backup_moved:
 		DirAccess.rename_absolute(
