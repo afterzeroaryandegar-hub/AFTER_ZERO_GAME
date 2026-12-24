@@ -672,6 +672,11 @@ func _run() -> void:
 					if str(child.name).begins_with("LocalStreet_"):
 						local_street_nodes.append(child)
 				_check(not local_street_nodes.is_empty(), "P2-D chunk scene contains clipped secondary local-street meshes")
+				var district_surface_nodes: Array = []
+				for child in six_runtime_activation["node"].get_children():
+					if str(child.name).begins_with("DistrictSurface_"):
+						district_surface_nodes.append(child)
+				_check(not district_surface_nodes.is_empty() and district_surface_nodes[0].mesh.get_surface_count() == 1, "P2-D materializes clipped district-family placeholder surface meshes")
 				_check(six_runtime.release_chunk(street_chunk_key, int(six_runtime_activation["token"])).get("ok", false), "P2-D local-street chunk releases through the persistence lifecycle")
 
 				six_runtime.set_district_content(six_world_content)
