@@ -135,6 +135,82 @@ func release_chunk(key: Dictionary, token: int) -> Dictionary:
 	return {"ok": true}
 
 
+
+func set_district_content(district_content: Dictionary) -> Dictionary:
+	active_district_content = district_content.duplicate(true)
+	validated_district_content_hash = ""
+	validated_local_street_hash = ""
+	return {"ok": true}
+
+
+func update_streaming(
+	player_position: Vector2,
+	movement_velocity: Vector2,
+	candidate_keys: Array = [],
+	route_relevance_keys: Array = [],
+	safety_priority_keys: Array = []
+) -> Dictionary:
+	if candidate_keys.is_empty():
+		candidate_keys = P2ChunkScalePolicy.candidate_keys(player_position)
+	if candidate_keys.is_empty():
+		return _failure("EMPTY_STREAMING_CANDIDATE_SET")
+	var active_states: Array = []
+	for identity in active_nodes:
+		var active_record: Dictionary = active_nodes[identity]
+		var key: Dictionary = active_record.get("chunk_key", {})
+		active_states.append({
+			"chunk_key": key.duplicate(true),
+			"dirty": world_store.dirty_chunks.has(identity),
+			"authoritative_ownership": false,
+			"save_in_flight": false,
+			"capture_in_flight": false,
+			"lifecycle_token_valid": lifecycle.state(key) == "ACTIVE" and int(active_record.get("token", 0)) > 0
+		})
+	var plan: Dictionary = P2ChunkStreamingPlanner.plan(
+		player_position, movement_velocity,
+		P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH,
+		P2ChunkScalePolicy.ENTER_RADIUS, P2ChunkScalePolicy.RELEASE_RADIUS,
+		candidate_keys, active_states, route_relevance_keys, safety_priority_keys,
+		P2ChunkScalePolicy.MAX_LOADS_PER_PASS, P2ChunkScalePolicy.MAX_UNLOADS_PER_PASS
+	)
+	if not plan.get("ok", false):
+		return plan
+	var loaded: Array = []
+	var unloaded: Array = []
+	var failures: Array = []
+	for key in plan["load_now"]:
+		var activation: Dictionary = activate_chunk(
+			key, P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH,
+			[], {}, active_district_content
+		)
+		if activation.get("ok", false):
+			loaded.append({"chunk_key": key.duplicate(true), "token": int(activation["token"])})
+		else:
+			failures.append({"chunk_key": key.duplicate(true), "error": str(activation.get("error", "CHUNK_LOAD_FAILED"))})
+	for key in plan["unload_now"]:
+		var identity: String = _identity(key)
+		if not active_nodes.has(identity):
+			continue
+		var active_record: Dictionary = active_nodes[identity]
+		var release: Dictionary = release_chunk(key, int(active_record.get("token", 0)))
+		if release.get("ok", false):
+			unloaded.append(key.duplicate(true))
+		else:
+			failures.append({"chunk_key": key.duplicate(true), "error": str(release.get("error", "CHUNK_UNLOAD_FAILED"))})
+	return {
+		"ok": failures.is_empty(),
+		"plan": plan,
+		"loaded": loaded,
+		"unloaded": unloaded,
+		"failures": failures,
+		"active_chunk_count": active_nodes.size()
+	}
+
+
+static func _identity(key: Dictionary) -> String:
+	return "%d,%d" % [int(key.get("x", 0)), int(key.get("z", 0))]
+
+
 func _abort_activation(key: Dictionary, token: int, identity: String, code: String) -> Dictionary:
 	if world_store != null and world_store.loaded_chunks.has(identity) and not world_store.dirty_chunks.has(identity):
 		world_store.unload_chunk(key)
