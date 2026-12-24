@@ -79,7 +79,7 @@ Dependency rules:
 ## 5. Immediate work packages
 
 ### AZ-START-002 — Documentation and decision reconciliation
-<badge>Completed 2026-12-24</badge>
+**Status:** COMPLETED — 2026-12-24  
 **Priority:** Critical  
 **Purpose:** Remove stale status statements without changing approved decisions.
 
@@ -193,4 +193,4 @@ Routine fixes within approved contracts may proceed with small diffs, regression
 
 ## 8. Next active workstream
 
-**AZ-START-003 — Exact-revision validation readiness** is the next active work package. The documentation reconciliation is complete and read-back verified. Existing source and design artifacts remain intact; no test result is inferred from documentation work.
+**AZ-START-003 — Exact-revision validation readiness** is ACTIVE. Documentation reconciliation is complete and read-back verified. The exact branch revision is to be pinned before execution; Python/Godot tests remain NOT RUN until executed against that revision. Existing source and design artifacts remain intact.
