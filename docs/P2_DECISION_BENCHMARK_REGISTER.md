@@ -297,3 +297,16 @@ The selected logical hysteresis and safety policy is now implemented as a pure-d
 ## DB-19 exact-version retention policy — 2026-12-24
 
 **Disposition: CLOSED.** A saved world always restores its stored macro snapshot and generator provenance; it is never regenerated with the current generator. Content compatibility is exact-version only: each released content-catalog version must remain addressable in P2ContentCatalogRegistry while any supported save references it. Stable archetype IDs are not implicitly renamed or substituted. If a required catalog version or archetype set is unavailable, restore fails closed, leaves the original save untouched and blocks world activation. Any future remap must be a separately versioned, explicit migration with an auditable ID mapping and preservation fixtures; no implicit fallback or destructive cleanup is permitted. Save/catalog retention inventory and storage-growth review remain maintenance obligations.
+
+
+## Authoritative decision reconciliation — 2026-12-24
+
+For avoidance of conflicting historical checkpoints, the latest explicit v1 decisions in this register supersede earlier interim entries:
+
+- DB-04: 40×40 world units is the initial P2 source baseline (P2ChunkScalePolicy v1). It is not a measured performance winner; runtime calibration remains a release acceptance gate.
+- DB-09: candidate A, one canonical P2 snapshot embedded in the existing atomic SaveManager artifact, is the selected P2 v1 physical layout. The earlier candidate-C journal entry was only an experiment reference and is superseded; no journal is part of v1.
+- DB-11: the source baseline uses 60-unit enter / 80-unit release radii, a 24-active-chunk cap and at most two loads/two unloads per pass. These are explicit engineering limits, not measured optimums.
+- DB-15: the 24-hour day and v1 presentation curve are selected; renderer readability/performance remain acceptance gates.
+- DB-17: the six-family, 120-unit anchor-spacing / 112×112 region connected sample is the selected source baseline; full-city scale remains outside this sample.
+
+Earlier paragraphs describing these items as unselected, partial, or awaiting logical-policy choice are historical evidence only. No runtime benchmark or Godot acceptance is implied by these source-level decisions.
