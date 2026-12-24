@@ -61,7 +61,11 @@ A zombie scene node is materialized from a validated canonical record. Runtime c
 - Duplicate scene nodes for one entity ID are an activation error, not two zombies.
 - A scene node must never resurrect a record whose canonical lifecycle state is dead/despawned/archived.
 
-### 3.3 Near/far does not change entity identity
+### 3.3 Group record persistence
+
+A group is not a zombie entity and must not be inserted into the zombie entity registry as a fake member. Persist group membership/shared-alert state as a P3-owned versioned record inside the P2 world snapshot's supported `optional_records` collection (or a future explicitly approved P2 domain-record collection). The stable key must include the P3 namespace and group ID; the record must carry `schema_version` and monotonic `revision`. P2's current optional-record validator checks only generic schema/revision shape, so P3 must validate the full group payload. A P2 staged transaction/update API for optional records is required before P3-C implementation; do not write optional_records directly from an active runtime node.
+
+### 3.4 Near/far does not change entity identity
 
 For individually persistent zombies, near/far is a change in simulation detail/ownership of work, not a transfer of canonical entity ownership:
 
@@ -228,6 +232,7 @@ The current combined aggregate/event APIs do not include canonical entity-regist
 Before P3-D implementation, P2 must provide and validate a generic staged transaction that can include any required subset of:
 
 - entity-registry insert/update/lifecycle transition with expected entity revision;
+- P3 optional-record insert/update/delete (including group state) with expected record revision;
 - one or more region-aggregate updates with expected aggregate revisions;
 - outbox event creation;
 - inbox receipt creation and event resolution;
@@ -287,10 +292,10 @@ All fixtures begin as **NOT RUN** until executed against a recorded commit and e
 
 ## 12. Package exit dependencies
 
-- **P3-A:** Must settle sensor sampling boundary, canonical observation format, sound event mapping, memory schema and deterministic reducer inputs. It may proceed with recorded-observation fixtures; no cross-platform physics determinism claim.
+- **P3-A:** Must settle sensor sampling boundary, canonical observation format, sound event mapping, memory schema and deterministic reducer inputs. Its runtime implementation is blocked until P2 exposes a staged canonical entity-payload update with expected revision; threat memory cannot live only in a Node or a second SaveManager map. It may proceed with recorded-observation fixtures; no cross-platform physics determinism claim.
 - **P3-B:** Must settle movement/physics adapter ordering, attack-intent/result contract, unique attack IDs, encounter mapping and the P1 DEC-031/DEC-037 source discrepancy. No direct damage from AI.
-- **P3-C:** Must use the stateless group coordinator model and provenance-preserving shared alerts. No leader-election mechanic is required.
-- **P3-D:** Blocked until canonical zombie Save migration and generic P2 entity+aggregate+event transaction capability are specified and tested. No identity collapse into anonymous cohorts in the first implementation.
+- **P3-C:** Must use the stateless group coordinator model and provenance-preserving shared alerts. No leader-election mechanic is required. Runtime implementation also requires a P2 staged optional-record transaction for group state.
+- **P3-D:** Blocked until canonical zombie Save migration and generic P2 entity+optional-record+aggregate+event transaction capability are specified and tested. No identity collapse into anonymous cohorts in the first implementation.
 - **P3-E:** Must build on P3 cohort schema and P2 aggregate catch-up; active/distant parity is defined over equivalent canonical inputs, with any approximation explicit and separately approved.
 
 ## 13. Specialist review lenses
