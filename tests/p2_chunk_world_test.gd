@@ -135,7 +135,9 @@ func _run() -> void:
 		"status": "scheduled",
 		"attempt_count": 0
 	}
-	_check(store.event_queue.schedule(event_record).get("ok", false), "World event queue accepts a validated event")
+	var revision_before_event: int = store.snapshot_revision
+	_check(store.schedule_event(event_record).get("ok", false), "World event queue accepts a validated event")
+	_check(store.snapshot_revision == revision_before_event + 1, "World event mutation advances the aggregate snapshot revision")
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
 	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
