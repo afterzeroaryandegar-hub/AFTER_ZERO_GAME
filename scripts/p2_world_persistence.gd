@@ -269,7 +269,7 @@ func snapshot() -> String:
 	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(entity_registry, world_id)
 	if not registry_validation.get("ok", false):
 		return ""
-	if not district_region_catalog.is_empty() and not _validate_region_catalog_envelope(district_region_catalog):
+	if not district_region_catalog.is_empty() and not _validate_region_catalog_envelope(district_region_catalog, macro_model):
 		return ""
 	var event_queue_snapshot: Dictionary = event_queue.snapshot()
 	if event_queue_snapshot.is_empty():
@@ -365,7 +365,7 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		var stored_region_catalog: Variant = parsed.get("district_region_catalog", null)
 		if not (stored_region_catalog is Dictionary):
 			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
-		if not stored_region_catalog.is_empty() and not _validate_region_catalog_envelope(stored_region_catalog):
+		if not stored_region_catalog.is_empty() and not _validate_region_catalog_envelope(stored_region_catalog, macro_model):
 			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
 		store.district_region_catalog = stored_region_catalog.duplicate(true)
 	if original_snapshot_version >= 2:
@@ -514,7 +514,24 @@ static func _sha256_hex(bytes: PackedByteArray) -> String:
 
 
 
-static func _validate_region_catalog_envelope(catalog: Dictionary) -> bool:
+static func _validate_region_catalog_envelope(catalog: Dictionary, macro: Dictionary) -> bool:
+	if str(catalog.get("content_catalog_version", "")) != str(macro.get("content_catalog_version", "")):
+		return false
+	var expected_ids: Array = []
+	for district in macro.get("districts", []):
+		expected_ids.append(str(district.get("district_id", "")))
+	expected_ids.sort()
+	var regions: Variant = catalog.get("regions", null)
+	if not (regions is Array):
+		return false
+	var actual_ids: Array = []
+	for region in regions:
+		if not (region is Dictionary):
+			return false
+		actual_ids.append(str(region.get("district_id", "")))
+	actual_ids.sort()
+	if actual_ids != expected_ids:
+		return false
 	var base: Dictionary = catalog.duplicate(true)
 	var digest: String = str(base.get("canonical_catalog_hash", ""))
 	base.erase("canonical_catalog_hash")
