@@ -1,0 +1,145 @@
+"""Deterministic P2 local-content composition over explicit authored candidate sites."""
+from __future__ import annotations
+
+import hashlib
+import math
+from typing import Any
+
+from p2_macro_world import MacroGenerationError, canonical_json, next_u32, stable_id, stream_state
+
+COMPOSITION_ALGORITHM_VERSION = 1
+DISTRICT_FAMILIES = {"residential", "commercial", "industrial", "medical", "military", "outskirts"}
+
+
+def _bounded_int(state: tuple[int, int, int, int], bound: int) -> int:
+    if type(bound) is not int or bound <= 0 or bound > 2**32:
+        raise MacroGenerationError("DISTRICT_SITE_OPTIONS_INVALID")
+    limit = 2**32 - (2**32 % bound)
+    current = state
+    while True:
+        value, current = next_u32(current)
+        if value < limit:
+            return value % bound
+
+
+def _weighted_choice(state: tuple[int, int, int, int], options: list[dict[str, Any]]) -> str:
+    if not isinstance(options, list) or not options:
+        raise MacroGenerationError("DISTRICT_SITE_CONTENT_OPTIONS_REQUIRED")
+    normalized = []
+    seen = set()
+    total = 0
+    for option in options:
+        if not isinstance(option, dict):
+            raise MacroGenerationError("DISTRICT_SITE_OPTIONS_INVALID")
+        identity, weight = option.get("id"), option.get("weight")
+        if not isinstance(identity, str) or not identity or identity in seen or type(weight) is not int or weight <= 0:
+            raise MacroGenerationError("DISTRICT_SITE_OPTIONS_INVALID")
+        seen.add(identity)
+        total += weight
+        if total > 2**32:
+            raise MacroGenerationError("DISTRICT_SITE_OPTIONS_INVALID")
+        normalized.append((identity, weight))
+    roll = _bounded_int(state, total)
+    cumulative = 0
+    for identity, weight in sorted(normalized):
+        cumulative += weight
+        if roll < cumulative:
+            return identity
+    raise MacroGenerationError("DISTRICT_SITE_OPTIONS_INVALID")
+
+
+def compose_district(
+    world_seed: str,
+    generator_version: str,
+    content_catalog_version: str,
+    district_id: str,
+    family: str,
+    candidate_sites: list[dict[str, Any]],
+) -> dict[str, Any]:
+    if not all(isinstance(value, str) and value for value in
+               (world_seed, generator_version, content_catalog_version, district_id)):
+        raise MacroGenerationError("INVALID_DISTRICT_COMPOSITION_PROVENANCE")
+    if len(world_seed) != 32 or world_seed.lower() != world_seed:
+        raise MacroGenerationError("INVALID_WORLD_SEED")
+    try:
+        seed_bytes = bytes.fromhex(world_seed)
+    except ValueError as exc:
+        raise MacroGenerationError("INVALID_WORLD_SEED") from exc
+    if len(seed_bytes) != 16:
+        raise MacroGenerationError("INVALID_WORLD_SEED")
+    if family not in DISTRICT_FAMILIES:
+        raise MacroGenerationError("UNSUPPORTED_DISTRICT_FAMILY", (family,))
+    if not isinstance(candidate_sites, list):
+        raise MacroGenerationError("INVALID_DISTRICT_SITE")
+
+    sites = sorted(candidate_sites, key=lambda item: str(item.get("site_id", "")) if isinstance(item, dict) else "")
+    seen: set[str] = set()
+    placements = []
+    for site in sites:
+        if not isinstance(site, dict):
+            raise MacroGenerationError("INVALID_DISTRICT_SITE")
+        site_id = site.get("site_id")
+        if not isinstance(site_id, str) or not site_id or site_id in seen:
+            raise MacroGenerationError("DUPLICATE_OR_INVALID_DISTRICT_SITE", (str(site_id or ""),))
+        seen.add(site_id)
+        if site.get("district_id") != district_id or site.get("family") != family:
+            raise MacroGenerationError("DISTRICT_SITE_SCOPE_MISMATCH", (site_id,))
+        position = site.get("position")
+        if (not isinstance(position, list) or len(position) != 2
+                or any(type(value) not in (int, float) or not math.isfinite(value) for value in position)):
+            raise MacroGenerationError("INVALID_DISTRICT_SITE_POSITION", (site_id,))
+        options = site.get("content_options")
+        if not isinstance(options, list) or not options:
+            raise MacroGenerationError("DISTRICT_SITE_CONTENT_OPTIONS_REQUIRED", (site_id,))
+        state = stream_state(world_seed, generator_version, content_catalog_version,
+                             "district_detail", f"{district_id}/{site_id}")
+        archetype_id = _weighted_choice(state, options)
+        placements.append({
+            "placement_id": stable_id("placement", district_id, site_id),
+            "site_id": site_id,
+            "district_id": district_id,
+            "family": family,
+            "archetype_id": archetype_id,
+            "position": [float(position[0]), float(position[1])],
+        })
+    composition = {
+        "composition_algorithm_version": COMPOSITION_ALGORITHM_VERSION,
+        "world_seed": world_seed,
+        "generator_version": generator_version,
+        "content_catalog_version": content_catalog_version,
+        "district_id": district_id,
+        "family": family,
+        "placements": placements,
+    }
+    composition["composition_hash"] = hashlib.sha256(canonical_json(composition)).hexdigest()
+    return composition
+
+
+def validate_composition(composition: dict[str, Any]) -> None:
+    if not isinstance(composition, dict):
+        raise MacroGenerationError("INVALID_DISTRICT_COMPOSITION")
+    digest = composition.get("composition_hash")
+    base = dict(composition)
+    base.pop("composition_hash", None)
+    if not isinstance(digest, str) or len(digest) != 64 or hashlib.sha256(canonical_json(base)).hexdigest() != digest:
+        raise MacroGenerationError("DISTRICT_COMPOSITION_HASH_MISMATCH")
+    if composition.get("composition_algorithm_version") != COMPOSITION_ALGORITHM_VERSION:
+        raise MacroGenerationError("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION")
+    if composition.get("family") not in DISTRICT_FAMILIES:
+        raise MacroGenerationError("UNSUPPORTED_DISTRICT_FAMILY")
+    placements = composition.get("placements")
+    if not isinstance(placements, list):
+        raise MacroGenerationError("INVALID_DISTRICT_PLACEMENTS")
+    previous = ""
+    for placement in placements:
+        if not isinstance(placement, dict):
+            raise MacroGenerationError("INVALID_DISTRICT_PLACEMENT")
+        site_id = placement.get("site_id")
+        if not isinstance(site_id, str) or not site_id or (previous and site_id <= previous):
+            raise MacroGenerationError("NONCANONICAL_DISTRICT_PLACEMENT_ORDER", (str(site_id or ""),))
+        previous = site_id
+        if (placement.get("district_id") != composition.get("district_id")
+                or placement.get("family") != composition.get("family")
+                or not isinstance(placement.get("archetype_id"), str)
+                or not placement["archetype_id"]):
+            raise MacroGenerationError("DISTRICT_PLACEMENT_SCOPE_MISMATCH", (site_id,))
