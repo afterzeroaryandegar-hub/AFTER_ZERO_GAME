@@ -151,7 +151,6 @@ static func _valid_polygon(polygon: Array) -> bool:
 			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 				return false
 		points.append(Vector2(float(point[0]), float(point[1])))
-	var area: float = 0.0
 	for index in range(points.size()):
 		var previous: Vector2 = points[(index - 1 + points.size()) % points.size()]
 		var current: Vector2 = points[index]
