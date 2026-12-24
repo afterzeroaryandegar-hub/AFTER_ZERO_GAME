@@ -403,6 +403,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
 
     def test_event_queue_snapshot_rejects_unrestorable_live_receipts(self):
         snapshot = function_body(self.event_queue, "snapshot")
+        self.assertIn("typeof(event_id) != TYPE_STRING", snapshot)
         self.assertIn("if not (event is Dictionary)", snapshot)
         self.assertLess(snapshot.index("validate_event(event)"), snapshot.index("event_records.sort_custom"))
         self.assertIn("if not (receipt is Dictionary)", snapshot)
