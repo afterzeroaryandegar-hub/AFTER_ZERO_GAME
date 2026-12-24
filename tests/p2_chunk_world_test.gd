@@ -841,6 +841,54 @@ func _run() -> void:
 	var rebuilt_index: Dictionary = entity_restored.rebuild_entity_index(10.0, 10.0)
 	_check(rebuilt_index.has("10,0") or rebuilt_index.has("1,0"), "Spatial index rebuilds from canonical entity registry after restore")
 
+	var entity_position_before_payload: Array = store.entity_registry["persistent_zombie"]["position"].duplicate(true)
+	var entity_payload_result: Dictionary = store.update_entity_domain_payload(
+		"persistent_zombie", 1,
+		{"namespace": "p3.zombie_ecology", "schema_version": 1, "data": {"health": 75}},
+		10.0, 10.0
+	)
+	_check(entity_payload_result.get("ok", false) and int(entity_payload_result.get("state_revision", -1)) == 2, "P2 entity payload update advances the canonical entity revision once")
+	_check(store.entity_registry["persistent_zombie"]["position"] == entity_position_before_payload, "Entity payload update preserves canonical position")
+	_check(str(store.entity_registry["persistent_zombie"]["entity_type_id"]) == "zombie", "Entity payload update preserves canonical entity type")
+	var entity_payload_revision_before_stale: int = store.snapshot_revision
+	_check(not store.update_entity_domain_payload(
+		"persistent_zombie", 1,
+		{"namespace": "p3.zombie_ecology", "schema_version": 1, "data": {"health": 10}},
+		10.0, 10.0
+	).get("ok", true), "Stale entity payload update fails closed")
+	_check(store.snapshot_revision == entity_payload_revision_before_stale, "Rejected entity payload update leaves world revision unchanged")
+
+	var optional_create: Dictionary = store.create_optional_record({
+		"world_id": "fixture-world",
+		"domain_namespace": "p3.zombie_ecology",
+		"record_id": "cohort_fixture",
+		"record_type_id": "zombie_cohort",
+		"schema_version": 1,
+		"payload": {"members": ["persistent_zombie"]}
+	})
+	_check(optional_create.get("ok", false) and int(optional_create.get("record", {}).get("revision", -1)) == 1, "P2 optional record create starts at revision one")
+	var optional_update: Dictionary = store.update_optional_record(
+		"p3.zombie_ecology", "cohort_fixture", 1, {"members": ["persistent_zombie"], "size": 1}
+	)
+	_check(optional_update.get("ok", false) and int(optional_update.get("record", {}).get("revision", -1)) == 2, "P2 optional record update uses expected-revision CAS")
+	var optional_delete: Dictionary = store.delete_optional_record("p3.zombie_ecology", "cohort_fixture", 2)
+	_check(optional_delete.get("ok", false) and bool(optional_delete.get("record", {}).get("is_deleted", false)) and int(optional_delete.get("record", {}).get("revision", -1)) == 3, "P2 optional record delete publishes a versioned tombstone")
+	var optional_revision_after_delete: int = store.snapshot_revision
+	_check(str(store.delete_optional_record("p3.zombie_ecology", "cohort_fixture", 2).get("error", "")) == "OPTIONAL_RECORD_REVISION_CONFLICT", "Stale optional record delete cannot replay over a tombstone")
+	_check(str(store.update_optional_record("p3.zombie_ecology", "cohort_fixture", 3, {"members": []}).get("error", "")) == "OPTIONAL_RECORD_DELETED", "Deleted optional record cannot be updated")
+	_check(str(store.create_optional_record({
+		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+		"record_id": "cohort_fixture", "record_type_id": "zombie_cohort",
+		"schema_version": 1, "payload": {"members": []}
+	}).get("error", "")) == "OPTIONAL_RECORD_ID_RESERVED", "Tombstoned optional record identity cannot be reused")
+	_check(store.snapshot_revision == optional_revision_after_delete + 0, "Rejected tombstone operations do not mutate world revision")
+	var tombstone_snapshot: String = store.snapshot()
+	var tombstone_restore: Dictionary = P2WorldPersistence.restore_snapshot(tombstone_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
+	_check(tombstone_restore.get("ok", false), "Versioned optional-record tombstone survives schema-v5 snapshot restore")
+	if tombstone_restore.get("ok", false):
+		var restored_tombstone: Dictionary = tombstone_restore["store"].get_optional_record("p3.zombie_ecology", "cohort_fixture")
+		_check(bool(restored_tombstone.get("is_deleted", false)) and int(restored_tombstone.get("revision", -1)) == 3, "Restored tombstone preserves deletion state and revision")
+
 	_finish()
 
 
