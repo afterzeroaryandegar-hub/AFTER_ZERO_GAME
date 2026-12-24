@@ -200,7 +200,8 @@ static func restore_snapshot(snapshot_data: Dictionary) -> Dictionary:
 			return _failure("NONCANONICAL_EVENT_ORDER")
 		prior_event_id = event_id
 		queue.events[event_id] = event.duplicate(true)
-	var prior_receipt_key: String = ""
+	var prior_receipt_consumer: String = ""
+	var prior_receipt_event: String = ""
 	for receipt in receipt_records:
 		if not (receipt is Dictionary):
 			return _failure("INVALID_STORED_INBOX_RECEIPT")
@@ -213,9 +214,10 @@ static func restore_snapshot(snapshot_data: Dictionary) -> Dictionary:
 		if consumer_id.is_empty() or event_id.is_empty() or resolution_id.is_empty() or not _is_lowercase_hex_digest(result_hash) or not queue.events.has(event_id) or str(queue.events[event_id]["consumer_id"]) != consumer_id:
 			return _failure("INVALID_STORED_INBOX_RECEIPT")
 		var key: String = _receipt_key(consumer_id, event_id)
-		if not prior_receipt_key.is_empty() and key <= prior_receipt_key:
+		if not prior_receipt_consumer.is_empty() and (consumer_id < prior_receipt_consumer or (consumer_id == prior_receipt_consumer and event_id <= prior_receipt_event)):
 			return _failure("NONCANONICAL_INBOX_ORDER")
-		prior_receipt_key = key
+		prior_receipt_consumer = consumer_id
+		prior_receipt_event = event_id
 		if str(queue.events[event_id]["status"]) not in ["dispatched", "resolved"] or (str(queue.events[event_id]["status"]) == "resolved" and str(queue.events[event_id].get("resolution_id", "")) != resolution_id):
 			return _failure("INBOX_EVENT_STATE_MISMATCH")
 		queue.inbox_receipts[key] = receipt.duplicate(true)
@@ -235,7 +237,7 @@ static func _immutable_event_hash(event: Dictionary) -> String:
 
 
 static func _receipt_key(consumer_id: String, event_id: String) -> String:
-	return consumer_id + "|" + event_id
+	return _canonical_json([consumer_id, event_id])
 
 
 static func _is_lowercase_hex_digest(value: String) -> bool:
