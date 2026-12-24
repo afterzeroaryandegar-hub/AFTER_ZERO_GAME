@@ -340,6 +340,8 @@ func _run() -> void:
 	EncounterCoordinator.reset()
 
 	ZombieInfectionSystem.reset()
+	_check(not ZombieInfectionSystem.register_bite("p1_bite_negative_encounter", -1), "Negative encounter identity is rejected before mutating infection state")
+	_check(ZombieInfectionSystem.infection_case.is_empty(), "Rejected encounter identity leaves infection state unchanged")
 	_check(ZombieInfectionSystem.register_bite("p1_bite_1"), "First bite creates an unresolved infection case")
 	_check(ZombieInfectionSystem.get_stage() == &"suspicious", "One bite remains in suspicious infection stage")
 	_check(ZombieInfectionSystem.register_bite("p1_bite_2"), "Second distinct bite is recorded")
