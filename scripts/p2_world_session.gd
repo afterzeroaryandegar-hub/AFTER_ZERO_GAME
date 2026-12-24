@@ -67,6 +67,8 @@ func is_valid() -> bool:
 		return false
 	if not P2MacroWorld.validate_model(macro_model).get("ok", false):
 		return false
+	if distant_simulation.world_store != persistence:
+		return false
 	return str(persistence.macro_model.get("canonical_model_hash", "")) == str(macro_model.get("canonical_model_hash", ""))
 
 
