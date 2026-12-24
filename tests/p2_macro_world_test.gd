@@ -67,6 +67,10 @@ func _run() -> void:
 	var invalid_polygon_regions: Array = district_regions.duplicate(true)
 	invalid_polygon_regions[0]["polygon"] = [[-20.0, -20.0], [20.0, 20.0], [20.0, -20.0], [-20.0, 20.0]]
 	_check(str(P2DistrictSiteGenerator.generate(first, site_content_catalog, invalid_polygon_regions, 2.0, 1.0, 1.0, 1000).get("error", "")) == "INVALID_DISTRICT_REGION_POLYGON", "P2-C rejects degenerate or self-intersecting district polygons")
+	var self_touching_polygon: Array = [[0.0, 0.0], [4.0, 0.0], [2.0, 2.0], [4.0, 4.0], [0.0, 4.0], [2.0, 2.0]]
+	var adjacent_backtracking_polygon: Array = [[0.0, 0.0], [4.0, 0.0], [2.0, 0.0], [4.0, 4.0], [0.0, 4.0]]
+	_check(not P2DistrictSiteGenerator._valid_polygon(self_touching_polygon), "P2-C rejects non-adjacent district polygon edges touching at a repeated vertex")
+	_check(not P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C rejects adjacent collinear district polygon backtracking")
 	var concave_region: Array = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0], [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
 	var crossing_parcel: Array = [[1.0, 3.0], [5.0, 3.0], [5.0, 5.0], [1.0, 5.0]]
 	var crossing_corners_inside: bool = true
