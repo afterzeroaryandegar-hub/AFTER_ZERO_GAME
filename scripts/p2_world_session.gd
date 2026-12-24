@@ -92,10 +92,22 @@ func unregister_distant_catch_up_adapter(domain_namespace: String) -> bool:
 	return distant_simulation != null and distant_simulation.unregister_catch_up_adapter(domain_namespace)
 
 
+func reconcile_distant_region_default(domain_namespace: String, region_id: String, target_time_usec: int) -> Dictionary:
+	if distant_coordinator == null:
+		return {"ok": false, "error": "DISTANT_COORDINATOR_NOT_READY"}
+	return distant_coordinator.reconcile_region_default(domain_namespace, region_id, target_time_usec)
+
+
 func reconcile_distant_region(domain_namespace: String, region_id: String, target_time_usec: int, max_steps: int) -> Dictionary:
 	if distant_simulation == null:
 		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
 	return distant_simulation.reconcile_region(domain_namespace, region_id, target_time_usec, max_steps)
+
+
+func process_distant_events_default(simulation_time_usec: int) -> Dictionary:
+	if distant_coordinator == null:
+		return {"ok": false, "error": "DISTANT_COORDINATOR_NOT_READY"}
+	return distant_coordinator.process_due_events_default(simulation_time_usec)
 
 
 func process_distant_events(simulation_time_usec: int, max_events: int) -> Dictionary:
