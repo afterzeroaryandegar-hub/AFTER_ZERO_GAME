@@ -153,3 +153,22 @@ static func compose_candidate_sites(
 	}
 	result["world_composition_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(result).to_utf8_buffer())
 	return result
+
+
+
+static func validate_candidate_world_composition(
+	district_content: Dictionary,
+	macro_model: Dictionary,
+	content_catalog: Dictionary,
+	district_regions: Array
+) -> Dictionary:
+	var site_generation: Variant = district_content.get("site_generation", null)
+	var world_composition: Variant = district_content.get("world_composition", null)
+	if not (site_generation is Dictionary) or not (world_composition is Dictionary):
+		return _failure("INVALID_DISTRICT_CONTENT_ENVELOPE")
+	var expected: Dictionary = compose_candidate_sites(macro_model, content_catalog, site_generation, district_regions)
+	if expected.has("error"):
+		return expected
+	if P2MacroWorld._canonical_json(expected) != P2MacroWorld._canonical_json(world_composition):
+		return _failure("DISTRICT_CONTENT_DERIVATION_MISMATCH")
+	return {"ok": true, "district_content_hash": str(world_composition.get("world_composition_hash", ""))}
