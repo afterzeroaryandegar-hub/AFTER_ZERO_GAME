@@ -2,7 +2,7 @@ class_name P2WorldPersistence
 extends RefCounted
 ## In-memory world snapshot reference. Physical record packing remains DB-09 benchmark-open.
 
-const SNAPSHOT_SCHEMA_VERSION: int = 2
+const SNAPSHOT_SCHEMA_VERSION: int = 3
 
 var world_id: String = ""
 var macro_model: Dictionary = {}
@@ -11,6 +11,7 @@ var chunk_deltas: Dictionary = {}
 var entity_registry: Dictionary = {}
 var entity_spatial_index: Dictionary = {}
 var event_queue: P2WorldEventQueue = P2WorldEventQueue.new()
+var region_aggregate_store: P2RegionAggregateStore = P2RegionAggregateStore.new()
 var loaded_chunks: Dictionary = {}
 var dirty_chunks: Dictionary = {}
 var snapshot_revision: int = 0
@@ -19,6 +20,7 @@ var snapshot_revision: int = 0
 func _init(initial_world_id: String = "", initial_macro_model: Dictionary = {}) -> void:
 	world_id = initial_world_id
 	macro_model = initial_macro_model.duplicate(true)
+	region_aggregate_store = P2RegionAggregateStore.new(initial_world_id)
 
 
 func load_chunk(key: Dictionary, width: float, depth: float) -> Dictionary:
@@ -119,6 +121,18 @@ func rebuild_entity_index(width: float, depth: float) -> Dictionary:
 
 
 
+
+func commit_region_aggregate(candidate: Dictionary, expected_revision: int) -> Dictionary:
+	var result: Dictionary = region_aggregate_store.commit(candidate, expected_revision)
+	if result.get("ok", false):
+		snapshot_revision += 1
+	return result
+
+
+func get_region_aggregate(domain_namespace: String, region_id: String) -> Dictionary:
+	return region_aggregate_store.get_aggregate(domain_namespace, region_id)
+
+
 func schedule_event(event: Dictionary) -> Dictionary:
 	var result: Dictionary = event_queue.schedule(event)
 	if result.get("ok", false) and result.get("created", false):
@@ -180,6 +194,9 @@ func snapshot() -> String:
 	var event_queue_snapshot: Dictionary = event_queue.snapshot()
 	if event_queue_snapshot.is_empty():
 		return ""
+	var region_aggregate_snapshot: Dictionary = region_aggregate_store.snapshot_records()
+	if not region_aggregate_snapshot.get("ok", false):
+		return ""
 	var base := {
 		"snapshot_schema_version": SNAPSHOT_SCHEMA_VERSION,
 		"world_id": world_id,
@@ -189,7 +206,8 @@ func snapshot() -> String:
 		"chunk_descriptors": descriptor_records,
 		"chunk_deltas": delta_records,
 		"entity_registry": _dictionary_sorted(entity_registry),
-		"event_queue": event_queue_snapshot
+		"event_queue": event_queue_snapshot,
+		"region_aggregates": region_aggregate_snapshot["records"]
 	}
 	var canonical_base: String = _canonical_json(base)
 	if canonical_base.is_empty():
@@ -201,7 +219,7 @@ func snapshot() -> String:
 
 static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
+	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, 2, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
 		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	if _canonical_json(parsed) != raw_text:
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
@@ -256,7 +274,7 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
 		return _failure("NONCANONICAL_WORLD_CHUNK_ORDER")
 	var store := P2WorldPersistence.new(stored_world_id, macro_model)
-	if original_snapshot_version == SNAPSHOT_SCHEMA_VERSION:
+	if original_snapshot_version >= 2:
 		var event_queue_data: Variant = parsed.get("event_queue", null)
 		if not (event_queue_data is Dictionary):
 			return _failure("INVALID_STORED_EVENT_QUEUE")
@@ -267,6 +285,16 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	else:
 		# Schema v1 predates the generic event queue; preserve the verified source and migrate in memory.
 		store.event_queue = P2WorldEventQueue.new()
+	if original_snapshot_version >= 3:
+		var region_records: Variant = parsed.get("region_aggregates", null)
+		if not (region_records is Array):
+			return _failure("INVALID_STORED_REGION_AGGREGATES")
+		var restored_region_store: Dictionary = P2RegionAggregateStore.restore_records(region_records, stored_world_id)
+		if not restored_region_store.get("ok", false):
+			return _failure("INVALID_STORED_REGION_AGGREGATES", [str(restored_region_store.get("error", ""))])
+		store.region_aggregate_store = restored_region_store["store"]
+	else:
+		store.region_aggregate_store = P2RegionAggregateStore.new(stored_world_id)
 	for descriptor in descriptor_records:
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
