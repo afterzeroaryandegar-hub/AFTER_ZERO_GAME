@@ -7,7 +7,7 @@
 
 ## 1. Executive result
 
-The logical architecture and major technical contracts are documented across Sections 1–33 of `TECHNICAL_ARCHITECTURE_PLAN.md`. Godot 4.8 is the approved engine baseline. Compatibility / GL Compatibility is selected as the initial MVP validation renderer. The architecture, MVP boundaries, persistence, content pipeline, graphics-profile policy, performance targets and risk mitigations are now documented. Runtime and benchmark evidence is intentionally separated into the remaining Godot validation gate.
+The logical architecture and major technical contracts are documented across Sections 1–33 of `TECHNICAL_ARCHITECTURE_PLAN.md`. Godot 4.8 is the approved engine baseline under DEC-066. Compatibility / GL Compatibility is the currently configured provisional validation candidate, not a final renderer selection; the final renderer remains OPEN pending representative exported-build comparison. Runtime and benchmark evidence remains a separate validation gate.
 
 Production is authorized under DEC-065 and proceeds in the approved bounded MVP scope. This review's remaining Stage 3 evidence is a parallel technical workstream, not a blocker that reverses production authorization. Existing implementation and source artifacts are present in `AFTER_ZERO_GAME`; their runtime correctness is not implied by their presence.
 
@@ -16,7 +16,7 @@ Production is authorized under DEC-065 and proceeds in the approved bounded MVP 
 | Stage 3 exit criterion | Current evidence | Status | Required closure evidence |
 |---|---|---|---|
 | Engine recommendation separated from final selection and accepted | Godot 4.8 is the approved MVP engine baseline under the current production decisions | **APPROVED FOR MVP** | Keep the exact 4.8 baseline and validate the toolchain; any engine change requires a new decision |
-| Renderer baseline selected and recorded | Compatibility / GL Compatibility selected for the initial MVP validation baseline; not represented as benchmark-proven | **DESIGN DECISION COMPLETE** | Godot validation must confirm suitability; change only if measured evidence requires it |
+| Renderer validation candidate | Compatibility / GL Compatibility is configured as a provisional initial candidate; final renderer remains OPEN | **PROVISIONAL / NOT FINAL** | Compare supported renderers on representative exported builds and record the final decision |
 | Logical architecture, scene ownership, data flow and system boundaries documented | Sections 5, 12, 29 and 31 plus final baseline addendum | **COMPLETE FOR MVP** | Runtime behavior is verified in the Godot gate |
 | MVP world, navigation, interiors and persistence approach defined | Sections 6, 13–16 and 28–30 | **DEFINED / PROPOSED** | Confirm remaining product-facing save/time/pause semantics; validate engine APIs later |
 | Graphics profiles and Auto-Detect mapped without invented thresholds | Four tiers, scalable setting groups, user-confirmed conservative Auto-Detect; numeric thresholds explicitly deferred to measurements | **DESIGN COMPLETE** | Measure and tune during Godot exported-build validation |
@@ -28,7 +28,7 @@ Production is authorized under DEC-065 and proceeds in the approved bounded MVP 
 
 The official Godot Windows download page lists Godot 4.8 dated 10 December 2026. The versioned 4.8 system-requirements documentation states that the native editor minimum for a simple project is 4 GB RAM and recommends 8 GB; exported-project requirements are separate and vary substantially with project scope, renderer, resolution and settings.
 
-The known development laptop has 4 GB RAM (3.8 GB usable), an Intel Core i3-1005G1 and integrated Intel UHD graphics on Windows 10 Pro. It is therefore at the documented editor RAM minimum for a simple project, below the recommended editor RAM, and is not a representative mainstream player-target benchmark machine. No conclusion about shipped-game minimum specifications can be inferred from this workstation.
+The known laptop has 4 GB RAM (3.8 GB usable), an Intel Core i3-1005G1 and integrated Intel UHD graphics on Windows 10 Pro. Under DEC-062 it is the weakest required product target as well as the known development/test workstation. It is not a representative mainstream-PC benchmark machine, but it is a binding low-end target; DEC-063 sets 40 FPS as the ordinary-scene floor and 50 FPS as the preferred target. These are goals, not measured results, and exact acceptance conditions remain open.
 
 Official references:
 - Godot 4.8 Windows release/download page: https://godotengine.org/download/windows/
@@ -76,7 +76,7 @@ Therefore:
 
 ## 7. Gate decision
 
-**Stage 3 design is COMPLETE.** Godot 4.8 and Compatibility are the selected MVP validation baseline. No performance pass is claimed. The only remaining technical gate is actual Godot 4.8 import/parser, runtime, smoke, Windows export and exported-build performance validation. This is a verification gate, not an open architecture-planning stage.
+**Stage 3 design is COMPLETE.** Godot 4.8 is the approved MVP engine baseline. Compatibility is the provisional configured validation candidate; the final renderer remains OPEN pending measured comparison. No performance pass is claimed. The remaining technical gates include Godot 4.8 import/parser, runtime, smoke, Windows export and exported-build performance validation. This is a verification gate, not a reversal of DEC-065 production authorization.
 
 
 
@@ -98,3 +98,12 @@ Godot 4.8 is the approved engine baseline for the MVP. The project is configured
 Stage 3's non-runtime exit criteria are closed by the final baseline recorded in `TECHNICAL_ARCHITECTURE_PLAN.md`: Godot 4.8 engine, Compatibility validation renderer, bounded MVP architecture, schema-v4 persistence boundary, Blender/glTF content pipeline, four graphics profiles with user-confirmed Auto-Detect, DEC-062/063/064 hardware and performance policy, and documented risks/mitigations.
 
 **Stage 3: DESIGN COMPLETE.** The only remaining technical work is Godot 4.8 validation. Import/parser, scene launch, 153 smoke assertions, save/migration runtime, Windows export and minimum-target performance remain **NOT RUN / NOT VERIFIED**. No result is presumed.
+
+## Decision reconciliation addendum — 2026-12-24
+
+This review's older hardware and renderer wording is superseded by the current approved decisions:
+
+- DEC-062: the user's fixed laptop is the weakest required product target; stronger PCs should scale quality/performance upward.
+- DEC-063: 40 FPS ordinary-scene floor and 50 FPS preferred target; neither is an achieved benchmark result.
+- DEC-066: Godot 4.8 is the approved MVP engine baseline. Compatibility is provisional/configured for validation only; final renderer selection remains OPEN.
+- DEC-065: production is authorized within approved scope while management stages 4–8 continue. Runtime validation remains mandatory but does not reverse that authorization.
