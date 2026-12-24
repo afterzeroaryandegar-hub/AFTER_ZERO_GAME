@@ -300,6 +300,7 @@ func snapshot() -> String:
 		"event_queue": event_queue_snapshot,
 		"region_aggregates": region_aggregate_snapshot["records"]
 	}
+	base["record_manifest"] = _build_record_manifest(base)
 	var canonical_base: String = _canonical_json(base)
 	if canonical_base.is_empty():
 		return ""
@@ -533,12 +534,12 @@ static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 	var macro_model: Dictionary = macro_envelope.get("model", {}) if macro_envelope is Dictionary else {}
 	_append_manifest_entry(entries, "macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)) if macro_envelope is Dictionary else 0, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("macro_snapshot", ""))
 	_append_manifest_entry(entries, "district_region_catalog", "region_catalog", 1, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("district_region_catalog", {}))
-	_append_dictionary_manifest_entries(entries, "chunk_descriptors", snapshot_data.get("chunk_descriptors", {}), "descriptor_schema_version", int(snapshot_data.get("world_revision", 0)))
-	_append_dictionary_manifest_entries(entries, "chunk_deltas", snapshot_data.get("chunk_deltas", {}), "delta_schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_array_manifest_entries(entries, "chunk_descriptors", snapshot_data.get("chunk_descriptors", []), "chunk_key", "descriptor_schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_array_manifest_entries(entries, "chunk_deltas", snapshot_data.get("chunk_deltas", []), "chunk_key", "delta_schema_version", int(snapshot_data.get("world_revision", 0)))
 	_append_dictionary_manifest_entries(entries, "entity_registry", snapshot_data.get("entity_registry", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
 	var event_queue: Dictionary = snapshot_data.get("event_queue", {})
 	_append_manifest_entry(entries, "event_queue", "event_queue", int(event_queue.get("schema_version", 1)), int(snapshot_data.get("world_revision", 0)), event_queue)
-	_append_dictionary_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_array_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", []), "district_id", "schema_version", int(snapshot_data.get("world_revision", 0)))
 	_append_dictionary_manifest_entries(entries, "optional_records", snapshot_data.get("optional_records", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
 	var metadata := {
 		"snapshot_schema_version": int(snapshot_data.get("snapshot_schema_version", SNAPSHOT_SCHEMA_VERSION)),
@@ -581,6 +582,28 @@ static func _append_dictionary_manifest_entries(
 		var schema_version: int = int(record.get(schema_field, 1)) if record is Dictionary else 1
 		var revision: int = int(record.get("revision", default_revision)) if record is Dictionary else default_revision
 		_append_manifest_entry(entries, record_type, str(stable_key), schema_version, revision, record)
+
+
+
+
+static func _append_array_manifest_entries(
+	entries: Array, record_type: String, records: Variant,
+	key_field: String, schema_field: String, default_revision: int
+) -> void:
+	if not (records is Array):
+		_append_manifest_entry(entries, record_type, "$collection", 1, default_revision, records)
+		return
+	if records.is_empty():
+		_append_manifest_entry(entries, record_type, "$collection", 1, default_revision, [])
+		return
+	for record in records:
+		if not (record is Dictionary):
+			_append_manifest_entry(entries, record_type, "$collection", 1, default_revision, records)
+			return
+		var stable_key: String = _canonical_json(record.get(key_field, {}))
+		var schema_version: int = int(record.get(schema_field, 1))
+		var revision: int = int(record.get("revision", default_revision))
+		_append_manifest_entry(entries, record_type, stable_key, schema_version, revision, record)
 
 
 static func _append_manifest_entry(
