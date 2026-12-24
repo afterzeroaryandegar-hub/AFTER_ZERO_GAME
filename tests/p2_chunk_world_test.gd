@@ -296,6 +296,7 @@ func _run() -> void:
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
 	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
 	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Active world session exposes bounded distant event processing")
+	_check(str(WorldSessionCoordinator.process_distant_world_events_for_current_step(1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant events cannot advance outside the authoritative SimulationClock step")
 	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
 	_check(str(WorldSessionCoordinator.process_distant_world_events(0, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD", "Snapshot quiescence freezes distant event dispatch")
 	var captured_world: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
