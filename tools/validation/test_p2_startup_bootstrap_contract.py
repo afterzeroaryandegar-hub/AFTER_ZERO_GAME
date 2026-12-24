@@ -11,6 +11,8 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.bootstrap = (ROOT / "scripts/p2_startup_bootstrap.gd").read_text(encoding="utf-8")
         cls.player = (ROOT / "scripts/player_controller.gd").read_text(encoding="utf-8")
+        cls.clock = (ROOT / "scripts/simulation_clock.gd").read_text(encoding="utf-8")
+        cls.coordinator = (ROOT / "scripts/world_session_coordinator.gd").read_text(encoding="utf-8")
 
     def test_distant_events_are_dispatched_from_authoritative_step_signal(self):
         self.assertIn(
@@ -54,6 +56,14 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         physics_end = self.player.find("\n\nfunc ", physics_start + 1)
         physics = self.player[physics_start:physics_end if physics_end >= 0 else None]
         self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
+
+    def test_authoritative_clock_waits_for_runtime_readiness(self):
+        process_start = self.clock.index("func _process")
+        process_end = self.clock.find("\n\nfunc ", process_start + 1)
+        clock_process = self.clock[process_start:process_end if process_end >= 0 else None]
+        self.assertIn("not WorldSessionCoordinator.is_world_runtime_ready()", clock_process)
+        self.assertIn("func set_world_runtime_ready(ready: bool) -> bool:", self.coordinator)
+        self.assertIn("func is_world_runtime_ready() -> bool:\\n\\treturn _world_runtime_ready", self.coordinator)
 
     def test_player_notifies_bootstrap_after_restore_returns(self):
         load_index = self.player.index("SaveManager.load_game(self)")
