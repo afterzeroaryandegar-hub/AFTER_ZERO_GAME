@@ -344,7 +344,7 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	var stored_macro_hash: String = str(parsed.get("macro_model_hash", ""))
 	if stored_world_id != str(macro_model.get("world_id", "")) or stored_macro_hash != original_macro_hash:
 		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
-	if legacy_macro_schema_version == P2MacroWorld.MACRO_SCHEMA_VERSION and stored_macro_hash != str(macro_envelope.get("canonical_model_hash", "")):
+	if legacy_macro_schema_version == P2MacroWorld.MACRO_SCHEMA_VERSION and stored_macro_hash != str(macro_envelope.get("canonical_model_hash", "")) if macro_envelope is Dictionary else "":
 		return _failure("WORLD_MACRO_IDENTITY_MISMATCH")
 	if legacy_macro_schema_version != 1 and legacy_macro_schema_version != P2MacroWorld.MACRO_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
