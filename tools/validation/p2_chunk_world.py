@@ -780,6 +780,40 @@ class WorldPersistenceStore:
         self.snapshot_revision += 1
         return result
 
+    def commit_region_aggregate_and_event(
+        self, candidate: dict[str, Any], expected_revision: int, event: dict[str, Any]
+    ) -> dict[str, Any]:
+        staged_aggregates = P2RegionAggregateStore.restore_records(
+            self.region_aggregate_store.snapshot_records(), self.world_id
+        )
+        staged_queue = P2WorldEventQueue.restore_snapshot(self.event_queue.snapshot())
+        aggregate_result = staged_aggregates.commit(candidate, expected_revision)
+        event_result = staged_queue.schedule(event)
+        if not event_result["created"]:
+            raise ChunkValidationError("DUPLICATE_EVENT_TRANSACTION")
+        self.region_aggregate_store = staged_aggregates
+        self.event_queue = staged_queue
+        self.snapshot_revision += 1
+        return {"aggregate": aggregate_result, "event": event_result["event"]}
+
+    def commit_region_aggregate_and_receipt(
+        self, candidate: dict[str, Any], expected_revision: int,
+        consumer_id: str, event_id: str, resolution_id: str,
+    ) -> dict[str, Any]:
+        staged_aggregates = P2RegionAggregateStore.restore_records(
+            self.region_aggregate_store.snapshot_records(), self.world_id
+        )
+        staged_queue = P2WorldEventQueue.restore_snapshot(self.event_queue.snapshot())
+        aggregate_result = staged_aggregates.commit(candidate, expected_revision)
+        receipt_result = staged_queue.record_inbox_receipt(
+            consumer_id, event_id, resolution_id, candidate.get("integrity_hash", "")
+        )
+        event_result = staged_queue.acknowledge_resolution(event_id)
+        self.region_aggregate_store = staged_aggregates
+        self.event_queue = staged_queue
+        self.snapshot_revision += 1
+        return {"aggregate": aggregate_result, "receipt": receipt_result["receipt"], "event": event_result}
+
     def get_region_aggregate(self, domain_namespace: str, region_id: str) -> dict[str, Any]:
         return self.region_aggregate_store.get_aggregate(domain_namespace, region_id)
 
