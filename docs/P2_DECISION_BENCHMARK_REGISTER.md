@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Decision and Benchmark Evidence Register
 
-**Status:** P2 technical baselines selected for the connected sample; runtime measurements and acceptance remain pending  
+**Status:** DB-01–DB-20 source/design decisions and P2-A–P2-G connected-sample implementation are recorded; Godot runtime and performance measurements remain pending.  
 **Date:** 2026-12-23  
 **Authority:** P2 City World Contract, P2 Architecture Design, P2 World Data Contract, P1 State/Clock Contract, Technical Architecture Plan and approved product decisions.
 
@@ -33,7 +33,7 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-11 | Streaming load/unload hysteresis | CLOSED (initial source policy): 40×40 chunks, 60-unit enter / 80-unit release, 24 active-chunk cap, max 2 loads / 2 unloads per pass, deterministic priority and dirty/ownership/save/capture gates | churn/stutter and frame-time remain unmeasured; values are explicit engineering caps, not measured optima | P2-D source baseline |
 | DB-12 | Distant simulation representation | CLOSED (framework contract): hybrid durable discrete events + domain-owned region aggregates + canonical unique entities | `P2_DISTANT_SIMULATION_CONTRACT.md`; P3/P4 semantics and parity/performance acceptance remain required | P2 with P3/P4 owners; before P2-E |
 | DB-13 | Distant update cadence | CLOSED (initial source policy): event-driven wakeups, max 8 due events per pass and max 4 domain-owned catch-up steps per region pass | step duration remains domain-owned; runtime frame-time and P3/P4 production parity remain later-stage acceptance | P2-E source baseline |
-| DB-14 | World event durable transport | CLOSED (logical contract): producer mutation+outbox commit together; consumer effect+inbox receipt commit atomically; at-least-once transport | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; physical snapshot/journal/hybrid layout, compaction and performance remain OPEN | P2 with P3/P4; before P2-F |
+| DB-14 | World event durable transport | CLOSED (source contract): producer mutation+outbox and consumer effect+inbox receipt commit atomically; at-least-once transport; queue/receipts persist in the canonical world snapshot embedded in SaveManager v7 | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; compaction, write amplification and runtime cost remain later measurements | P2 with P3/P4 |
 | DB-15 | Day/night presentation curve | CLOSED (v1 source policy): 86,400,000,000 simulation microseconds per in-game day; normalized Curve 0.15 night / 0.50 dawn-dusk / 1.0 noon; renderer-only scalar adapter | readability, lighting art and renderer cost remain unmeasured; gameplay timing unchanged | P2-F source baseline |
 | DB-16 | Macro layout authoring/procedural split | APPROVED: Option B — authored macro anchors/constraints + deterministic procedural connective road graph and local detail | P2-B macro fixtures: readability, route alternatives, seed variation, constraint satisfaction; approval recorded 2026-12-23 | Product owner approved; P2-B implementation authorized |
 | DB-17 | District/landmark density and city scale | CLOSED for the P2 connected sample: six district families, 120-unit nominal core anchor spacing, 112×112 district regions, explicit 10×8 parcels and 36/24/3.5 local-street policy; full-city expansion remains later content scaling | route traversal, final art scale and full-city performance remain unmeasured; 1×/2×/3× profiles stay test-only | P2-B/P2-C source baseline |
@@ -101,14 +101,14 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 
 ## 5. Current disposition
 
-- DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
-- DB-01 through DB-20 decisions required for the P2 connected sample are selected and documented. Source implementations are complete; automated/engine/visual/performance acceptance remains pending.
-- DB-09 is PARTIAL: logical record decomposition selected; physical packing/journal choice remains benchmark-open.
+- DB-18 is implemented at source level: coordinator-quiesced snapshot boundary, staged restore, participant preparation, rollback checkpoint and runtime readiness are integrated. Fault-injection acceptance remains pending Godot execution.
+- DB-01 through DB-20 decisions required for the P2 connected sample are selected and documented. P2-A through P2-G source implementations are integrated; latest-head Python execution and engine/visual/performance acceptance remain pending.
+- DB-09 is CLOSED for the connected sample: one canonical P2 world snapshot is embedded in the atomic SaveManager v7 artifact; no separate journal or chunk-file store is implemented. Latency, write amplification and platform durability remain measurement gates.
 - DB-04/07/09/10/11/13/15/16/17/19 source baselines are CLOSED for the P2 connected sample. Their runtime measurements or later full-city/product boundaries are explicitly identified in the table.
 - DB-20 safety behavior is CLOSED at logical level: preserve source, try verified backup, then block activation; user-facing recovery wording and any explicitly confirmed destructive-reset UX remain open.
-- No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or physical serialization layout is approved by this register.
+- Selected connected-sample engineering baselines are 40×40 chunk dimensions, 60/80-unit enter/release radii, 24 active chunks, 2 loads and 2 unloads per pass, 128 materialized nodes per chunk, 8 due events per pass, 4 region catch-up steps per pass, and the documented v2 six-district sample. These are approved source policies, not measured optima or final full-city/product scale.
 - Godot 4.8 runtime benchmarking and minimum-target profiling have not been executed in this environment.
-- P2-A remains IN PROGRESS; this register is a decision/measurement plan, not implementation or benchmark evidence.
+- P2-A through P2-G are SOURCE COMPLETE for the connected sample. This register remains the decision/measurement record; it does not certify latest-head Python execution, Godot runtime, navigation, visual quality, export or target-device performance.
 
 
 ## Version compatibility policy reference — 2026-12-23
@@ -310,3 +310,11 @@ For avoidance of conflicting historical checkpoints, the latest explicit v1 deci
 - DB-17: the six-family, 120-unit anchor-spacing / 112×112 region connected sample is the selected source baseline; full-city scale remains outside this sample.
 
 Earlier paragraphs describing these items as unselected, partial, or awaiting logical-policy choice are historical evidence only. No runtime benchmark or Godot acceptance is implied by these source-level decisions.
+
+
+## Current source/benchmark reconciliation — 2026-12-24
+
+- The 2026-12-23 entries below Section 5 that describe the SaveManager v5 deferred restore path, DB-09 physical storage as open, or DB-01/02/05 as proposal-only are historical snapshots. Current source uses SaveManager v7 with a P2WorldPersistence schema-v5 snapshot, exact catalog restore, staged coordinator restore/rollback, and the selected seed/RNG/coordinate contracts.
+- The single atomic SaveManager artifact is the selected P2 connected-sample persistence layout. The world snapshot contains canonical records/manifest, macro provenance, chunk descriptors/deltas, entity registry, event queue/inbox receipts and region aggregates. Runtime durability/performance still requires Godot execution and target-device measurement.
+- The 40×40 chunk and other numeric limits in this register are source-level engineering baselines for the connected sample. They are not measured winners and do not approve final physical scale, full-city footprint, art density or performance beyond the recorded target criteria.
+- P2 source implementation is complete for the connected sample; the current Python inventory is 181 test methods plus RNG vectors across 10 files, but latest-head execution is NOT RUN. Godot runtime and performance acceptance remain pending.
