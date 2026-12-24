@@ -75,7 +75,7 @@ P2-A may exit only when:
 - P2-A: **IN PROGRESS**.
 - P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog/startup and navigation acceptance gates remain open; an explicit-input, unparented chunk scene materializer now exists.
 - P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
-- P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks exist; no P3/P4 domain simulation, catch-up adapter or active/distant parity proof exists.
+- P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks and a bounded event-driven dispatcher exist; no P3/P4 domain handlers, continuous catch-up formulas or active/distant parity proof exist.
 - P2-C, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
 - No P2 runtime implementation or Godot test is claimed.
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
@@ -225,3 +225,8 @@ The GDScript fixture is authored/read back but NOT RUN. This is a source impleme
 ## P2-E aggregate/event transaction hooks — 2026-12-24
 
 Added staged aggregate-plus-outbox and aggregate-plus-inbox transaction APIs. Each operation validates on isolated copies, then publishes aggregate/event state under one world snapshot revision; failures leave the original in-memory store unchanged. This establishes a reusable P2 boundary for P3/P4 region adapters, but no domain formulas, active/distant handoff, bounded catch-up scheduler or disk durability is implemented. P2-E remains IN PROGRESS.
+
+
+## P2-E bounded event dispatcher checkpoint — 2026-12-24
+
+Added a generic coordinator that processes due and unreceipted events under an explicit caller-supplied budget, orders by simulation time and stable ID, defers remaining work, quarantines unknown required adapters, and retries transient failures through the existing at-least-once queue. Successful handlers commit aggregate + inbox receipt + resolution atomically. No P3/P4 handler or continuous catch-up formula is supplied. P2-E remains IN PROGRESS; tests are authored/read back but NOT RUN.
