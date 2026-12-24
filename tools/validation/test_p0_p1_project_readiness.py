@@ -171,6 +171,12 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         declaration = next(line for line in gdscript.splitlines() if "var existing: Array" in line)
         self.assertEqual(len(accepted_append) - len(accepted_append.lstrip("\t")),
                          len(declaration) - len(declaration.lstrip("\t")))
+        chunk_gd = read("scripts/p2_chunk_world.gd")
+        chunk_py = read("tools/validation/p2_chunk_world.py")
+        self.assertIn("P2DistrictLocalStreetGenerator.GENERATION_VERSION", chunk_gd)
+        self.assertIn("LOCAL_STREET_GENERATION_VERSION", chunk_py)
+        self.assertIn('"local_street_generation_version": 2', read("tests/p2_chunk_world_test.gd"))
+        self.assertIn('"local_street_generation_version": 2', read("tools/validation/test_p2_chunk_world.py"))
 
     def test_godot_fixture_locals_are_declared_before_their_first_use(self):
         macro_fixture = read("tests/p2_macro_world_test.gd")
