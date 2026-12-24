@@ -55,7 +55,7 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
             generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1)
 
     def test_rehashed_site_forgery_fails_derivation_check(self):
-        result = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
+        result = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1000)
         forged = copy.deepcopy(result)
         forged["candidate_sites"][0]["position"][0] += 0.25
         from p2_macro_world import canonical_json
