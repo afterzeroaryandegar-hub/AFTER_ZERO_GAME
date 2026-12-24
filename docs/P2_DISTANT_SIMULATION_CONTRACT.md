@@ -117,3 +117,8 @@ Added `P2WorldTimeAdapter` as a read-only adapter over the authoritative `Simula
 ## Atomic transaction failure fixtures — 2026-12-24
 
 Extended the producer/consumer transaction fixtures to force failure after the staged aggregate update has succeeded: a duplicate outbox event must leave the original aggregate and world revision unchanged; an inbox consumer mismatch must leave the aggregate unchanged and the event dispatched for retry. The positive path then commits the consumer aggregate, receipt and resolution. Both Python and GDScript fixtures are authored/read back but NOT RUN.
+
+
+## Invalidated adapter dispatch guard — 2026-12-24
+
+The GDScript coordinator now validates the registered Callable immediately before changing an event from scheduled to dispatched. A Callable that becomes invalid after registration is reported as INVALID_DOMAIN_ADAPTER without incrementing attempt_count or moving the event into dispatched/redelivery state. A regression fixture explicitly invalidates the registered adapter and verifies the event remains scheduled with zero attempts. This guard preserves retry semantics and avoids manufacturing a failed delivery for a handler that was never invoked. Fixture authored/readback only; Godot execution remains NOT RUN.
