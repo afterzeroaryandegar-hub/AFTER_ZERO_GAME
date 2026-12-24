@@ -73,6 +73,8 @@ func _run() -> void:
 	_check(crossing_corners_inside and not P2DistrictSiteGenerator._polygon_inside_polygon(crossing_parcel, concave_region), "P2-C rejects a parcel crossing a concave district notch even when all four corners are inside")
 	var contained_parcel: Array = [[0.5, 3.0], [1.5, 3.0], [1.5, 5.0], [0.5, 5.0]]
 	_check(P2DistrictSiteGenerator._polygon_inside_polygon(contained_parcel, concave_region), "P2-C accepts a parcel fully contained in one concave district arm")
+	_check(not P2DistrictLocalStreetGenerator._polygon_inside_polygon(crossing_parcel, concave_region), "P2-C rejects a local-street corridor crossing a concave district notch")
+	_check(P2DistrictLocalStreetGenerator._polygon_inside_polygon(contained_parcel, concave_region), "P2-C accepts a local-street corridor fully contained in a concave district arm")
 	var forged_sites: Dictionary = generated_sites.duplicate(true)
 	if not forged_sites.get("candidate_sites", []).is_empty():
 		forged_sites["candidate_sites"][0]["position"][0] += 0.25
