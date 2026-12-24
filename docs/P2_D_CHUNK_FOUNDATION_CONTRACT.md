@@ -175,7 +175,7 @@ Added P2ChunkStreamingPlanner and a Python reference. It applies the selected DB
 P2ChunkWorld.project_district_placements now validates each canonical P2DistrictComposer composition and assigns each placement to exactly one chunk using the existing half-open world-global X/Z ownership rule. P2ChunkMaterializer accepts the canonical compositions, revalidates their hashes, projects only the owning placements, preflights exact archetype PackedScenes and stable IDs, then instantiates Node3D content with placement/site/district metadata. P2ChunkSceneRuntime.activate_chunk carries the same composition input through the existing lifecycle barrier. Python projection fixtures and GDScript projection/materialization/runtime fixtures are authored/readback only and NOT RUN.
 
 
-## Snapshot schema v4 — authored district-region catalog
+## Snapshot schema v5 — authored district-region catalog
 
 P2WorldPersistence snapshot schema v4 now carries the exact versioned district-region catalog alongside the stored macro snapshot. The catalog's canonical hash, content-catalog version and exact district coverage are validated before snapshot publication and again through P2WorldSession restore. Schema v1/v2/v3 snapshots migrate in memory with an empty optional region catalog; no legacy snapshot is rewritten until the normal SaveManager save boundary. The six-district authored sample catalog v2 supplies six non-overlapping authored region polygons and explicit frontage spacing/offset/output budget. Tests are authored/readback only and NOT RUN.
 
@@ -185,3 +185,8 @@ P2WorldPersistence snapshot schema v4 now carries the exact versioned district-r
 The six-family authored region catalog now includes explicit frontage spacing, road half-width, setback, parcel frontage/depth, local-street spacing/length/width and bounded generation budgets. P2DistrictSiteGenerator creates geometry-derived frontage sites, rejects parcels outside their district or overlapping another parcel/local-street corridor, and preserves parcel polygons in deterministic placements. P2DistrictLocalStreetGenerator creates connected perpendicular local-street spurs from macro road edges, clips each corridor to its authored district region, and rejects overlapping street corridors. The generated local-street set and region catalog identity are included in the canonical site-generation hash.
 
 P2DistrictWorldComposer validates the complete site-generation envelope and emits a canonical world composition containing district placements and local streets. P2ChunkWorld clips local street centerlines into chunk bounds; P2ChunkMaterializer creates the local-street meshes and stable placement nodes; P2ChunkSceneRuntime validates and caches the full district-content derivation before activating chunks. Python/GDScript conformance fixtures are authored/readback only and NOT RUN.
+
+
+## Record manifest v5
+
+World snapshots now carry a sorted per-record SHA-256 manifest and manifest root. The inventory covers chunk descriptors/deltas, entity records, event queue, region aggregates, macro snapshot, authored region catalog and opaque optional records. Chunk runtime validation is cached per complete district-content hash so the expensive site/local-street derivation check runs once per runtime content version, not on every chunk activation.
