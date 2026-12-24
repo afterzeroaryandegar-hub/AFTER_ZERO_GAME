@@ -92,6 +92,32 @@ func _run() -> void:
 	)
 	_check(not persisted_snapshot.is_empty() and restored_persistence.get("ok", false), "Current-schema world snapshot restores against the exact canonical macro-model hash")
 
+	var aggregate_persistence := P2WorldPersistence.new(str(first.get("world_id", "")), first)
+	var aggregate_store := P2RegionAggregateStore.new(str(first.get("world_id", "")))
+	for domain_namespace in ["p3.zombie_ecology", "p4.community"]:
+		var aggregate_record: Dictionary = P2RegionAggregateStore.seal_aggregate({
+			"world_id": str(first.get("world_id", "")),
+			"domain_namespace": domain_namespace,
+			"region_id": "shared-region",
+			"aggregate_schema_version": 1,
+			"revision": 1,
+			"last_simulation_time_usec": 100,
+			"payload": {"value": domain_namespace}
+		})
+		var aggregate_commit: Dictionary = aggregate_store.commit(aggregate_record, 0)
+		_check(aggregate_commit.get("ok", false), "Domain aggregate fixture commits with an independent namespace")
+	aggregate_persistence.region_aggregate_store = aggregate_store
+	var aggregate_snapshot: String = aggregate_persistence.snapshot()
+	var aggregate_payload: Variant = JSON.parse_string(aggregate_snapshot)
+	var aggregate_manifest: Dictionary = aggregate_payload.get("record_manifest", {}) if aggregate_payload is Dictionary else {}
+	var aggregate_manifest_keys: Array[String] = []
+	for entry in aggregate_manifest.get("records", []):
+		if str(entry.get("record_type", "")) == "region_aggregates":
+			aggregate_manifest_keys.append(str(entry.get("stable_key", "")))
+	var expected_zombie_key: String = P2WorldPersistence._canonical_json(["p3.zombie_ecology", "shared-region"])
+	var expected_community_key: String = P2WorldPersistence._canonical_json(["p4.community", "shared-region"])
+	_check(aggregate_manifest_keys.size() == 2 and aggregate_manifest_keys.has(expected_zombie_key) and aggregate_manifest_keys.has(expected_community_key), "World record manifest preserves composite region aggregate identity across domains")
+
 	var production_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v1.json", FileAccess.READ)
 	_check(production_catalog_file != null, "P2-B authored connected-city catalog asset is present")
 	if production_catalog_file != null:
