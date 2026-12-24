@@ -394,6 +394,13 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 				return _failure("LEGACY_CHUNK_DESCRIPTOR_MIGRATION_FAILED")
 		elif not descriptor.has("landmark_descriptors"):
 			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
+		if legacy_macro_schema_version == P2MacroWorld.MACRO_SCHEMA_VERSION:
+			var regenerated: Dictionary = P2ChunkWorld.generate_chunk_descriptor(
+				macro_model, descriptor["chunk_key"],
+				float(descriptor["chunk_width"]), float(descriptor["chunk_depth"])
+			)
+			if regenerated.is_empty() or _canonical_json(regenerated) != _canonical_json(descriptor):
+				return _failure("STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", [_key_string(descriptor["chunk_key"])])
 		var descriptor_identity: String = _key_string(descriptor["chunk_key"])
 		if store.chunk_descriptors.has(descriptor_identity):
 			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [descriptor_identity])
