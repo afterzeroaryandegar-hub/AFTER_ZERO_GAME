@@ -153,7 +153,7 @@ P2WorldPersistence schema v5 persists this exact region catalog; P2WorldSession 
 
 ## Six-family city content generation — 2026-12-24
 
-The v2 authored catalog is the active startup asset. Its region catalog now specifies: 12-unit frontage spacing, 2.5-unit road half-width, 2-unit setback, 10×8-unit parcels, 36-unit local-street spacing, 24-unit local-street spur length, 3.5-unit local road width, 512 candidate-site attempts and 512 local-street attempts. These are explicit initial sample policy values. Parcel geometry is rejected when it escapes its district polygon, overlaps another parcel, or intersects a generated local-street corridor. The local street network is deterministic and connected to the authored macro road graph; all outputs are versioned and hashed.
+The v2 authored catalog is the active startup asset. Its region catalog now specifies: 12-unit frontage spacing, 2.5-unit road half-width, 2-unit setback, 10×8-unit parcels, 36-unit local-street spacing, 24-unit local-street spur length, 3.5-unit local road width, 2048 candidate-site attempts and 512 local-street attempts. These are explicit initial sample policy values. Parcel geometry is rejected when it escapes its district polygon, overlaps another parcel, or intersects a generated local-street corridor. The local street network is deterministic and connected to the authored macro road graph; all outputs are versioned and hashed.
 
 P2WorldSession.compose_district_content regenerates the complete content from the persisted macro model and exact region catalog after restore. P2ChunkSceneRuntime accepts the full district-content envelope, verifies its derivation against the stored macro/catalog and caches the validation hash before chunk materialization.
 
