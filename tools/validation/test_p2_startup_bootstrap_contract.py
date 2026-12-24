@@ -73,6 +73,9 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         ready = self.bootstrap[ready_start:ready_end if ready_end >= 0 else None]
         self.assertNotIn("_initialize_world_runtime()", ready)
         self.assertIn("PlayerController notifies this bootstrap after SaveManager restore returns.", ready)
+        self.assertIn("SaveManager.SAVE_PATH", ready)
+        self.assertIn("SaveManager.BACKUP_PATH", ready)
+        self.assertIn("SaveManager.TEMP_PATH", ready)
 
     def test_player_notifies_bootstrap_after_restore_returns(self):
         load_index = self.player.index("SaveManager.load_game(self)")
