@@ -1,0 +1,41 @@
+name: P2 Python Pre-Godot Validation
+
+on:
+  push:
+    branches:
+      - work/p2-b-catalog-integration
+    paths:
+      - ".github/workflows/p2-python-validation.yml"
+      - "tools/validation/**"
+      - "data/**"
+      - "scripts/**"
+      - "tests/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/p2-python-validation.yml"
+      - "tools/validation/**"
+      - "data/**"
+      - "scripts/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  python-pre-godot:
+    name: Full Python source/data contract suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validation modules
+        run: python -m compileall -q tools/validation
+      - name: Run complete P0/P1/Persistence/P2 pre-Godot validation
+        run: python tools/validation/run_project_python_validation.py
