@@ -162,7 +162,7 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 		return _failure("INVALID_EXPECTED_SNAPSHOT_REVISION")
 	var chunk_width: float = float(request["chunk_width"])
 	var chunk_depth: float = float(request["chunk_depth"])
-	if not is_finite(chunk_width) or not is_finite(chunk_depth) or chunk_width <= 0.0 or chunk_depth <= 0.0:
+	if (typeof(request["chunk_width"]) != TYPE_INT and typeof(request["chunk_width"]) != TYPE_FLOAT) or (typeof(request["chunk_depth"]) != TYPE_INT and typeof(request["chunk_depth"]) != TYPE_FLOAT) or not is_finite(chunk_width) or not is_finite(chunk_depth) or chunk_width <= 0.0 or chunk_depth <= 0.0:
 		return _failure("INVALID_TRANSACTION_CHUNK_DIMENSIONS")
 	for field in ["entity_updates", "optional_record_operations", "aggregate_updates", "outbox_events", "inbox_resolutions"]:
 		if not (request[field] is Array):
@@ -257,9 +257,11 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 				return _failure("OPTIONAL_RECORD_WORLD_MISMATCH")
 			domain_namespace = str(record["domain_namespace"])
 			record_id = str(record["record_id"])
-			if typeof(record["record_type_id"]) != TYPE_STRING or str(record["record_type_id"]).is_empty() or typeof(record["schema_version"]) != TYPE_INT or int(record["schema_version"]) < 1 or not (record["payload"] is Dictionary) or _canonical_json(record["payload"]).is_empty():
+			if typeof(record["domain_namespace"]) != TYPE_STRING or str(record["domain_namespace"]).is_empty() or typeof(record["record_id"]) != TYPE_STRING or str(record["record_id"]).is_empty() or typeof(record["record_type_id"]) != TYPE_STRING or str(record["record_type_id"]).is_empty() or typeof(record["schema_version"]) != TYPE_INT or int(record["schema_version"]) < 1 or not (record["payload"] is Dictionary) or _canonical_json(record["payload"]).is_empty():
 				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_RECORD")
 			identity = _optional_record_identity(domain_namespace, record_id)
+			if optional_targets.has(identity):
+				return _failure("DUPLICATE_OPTIONAL_RECORD_TARGET", [record_id])
 			if domain_namespace == TRANSACTION_RECEIPT_NAMESPACE or candidate_optional_records.has(identity):
 				return _failure("OPTIONAL_RECORD_ID_RESERVED", [record_id])
 			var created_record: Dictionary = record.duplicate(true)
@@ -274,9 +276,11 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_OPERATION")
 			domain_namespace = str(operation["domain_namespace"])
 			record_id = str(operation["record_id"])
-			if domain_namespace.is_empty() or record_id.is_empty() or domain_namespace == TRANSACTION_RECEIPT_NAMESPACE or typeof(operation["expected_revision"]) != TYPE_INT or int(operation["expected_revision"]) < 1:
+			if typeof(operation["domain_namespace"]) != TYPE_STRING or typeof(operation["record_id"]) != TYPE_STRING or domain_namespace.is_empty() or record_id.is_empty() or domain_namespace == TRANSACTION_RECEIPT_NAMESPACE or typeof(operation["expected_revision"]) != TYPE_INT or int(operation["expected_revision"]) < 1:
 				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_OPERATION")
 			identity = _optional_record_identity(domain_namespace, record_id)
+			if optional_targets.has(identity):
+				return _failure("DUPLICATE_OPTIONAL_RECORD_TARGET", [record_id])
 			if not candidate_optional_records.has(identity):
 				return _failure("OPTIONAL_RECORD_NOT_FOUND", [record_id])
 			var current_record: Dictionary = candidate_optional_records[identity]
@@ -295,8 +299,6 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 			candidate_optional_records[identity] = next_record
 		else:
 			return _failure("UNKNOWN_OPTIONAL_RECORD_OPERATION", [action])
-		if optional_targets.has(identity):
-			return _failure("DUPLICATE_OPTIONAL_RECORD_TARGET", [record_id])
 		optional_targets[identity] = true
 	if not _validate_optional_records(candidate_optional_records):
 		return _failure("INVALID_OPTIONAL_RECORD_STATE")
@@ -344,7 +346,7 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 		if not (resolution is Dictionary) or not _transaction_has_exact_fields(
 			resolution, ["consumer_id", "event_id", "resolution_id", "result_hash"],
 			["consumer_id", "event_id", "resolution_id", "result_hash"]
-		):
+		) or typeof(resolution["consumer_id"]) != TYPE_STRING or typeof(resolution["event_id"]) != TYPE_STRING or typeof(resolution["resolution_id"]) != TYPE_STRING or typeof(resolution["result_hash"]) != TYPE_STRING:
 			return _failure("INVALID_INBOX_RESOLUTION_OPERATION")
 		var inbox_key: String = _canonical_json([str(resolution["consumer_id"]), str(resolution["event_id"])])
 		if inbox_targets.has(inbox_key):
@@ -365,6 +367,10 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 	var candidate_queue_snapshot: Dictionary = candidate_queue.snapshot()
 	if not candidate_aggregate_snapshot.get("ok", false) or candidate_queue_snapshot.is_empty():
 		return _failure("TRANSACTION_PARTICIPANT_VALIDATION_FAILED")
+	for staged_event_id in candidate_queue.events:
+		var staged_event_scope: Dictionary = candidate_queue.events[staged_event_id].get("scope", {})
+		if staged_event_scope.has("world_id") and str(staged_event_scope["world_id"]) != world_id:
+			return _failure("TRANSACTION_EVENT_WORLD_MISMATCH", [str(staged_event_id)])
 	var candidate_state: Dictionary = {
 		"entity_registry": candidate_entities,
 		"optional_records": candidate_optional_records,
