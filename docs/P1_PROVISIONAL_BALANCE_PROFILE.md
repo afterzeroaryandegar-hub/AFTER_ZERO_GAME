@@ -8,7 +8,7 @@ Approved decisions in `P1_NEEDS_CONTRACT.md` and `P1_SURVIVAL_SYSTEM_SPEC.md` ta
 
 ## Provisional values currently used by source
 
-| System | Current source value | Status / notes |
+| System | Current [PLACEHOLDER] source value | Status / notes |
 |---|---|---|
 | Hunger depletion | 1.0 need point per in-game hour | Provisional implementation value; exact depletion rate remains open. |
 | Thirst depletion | 2.0 need points per in-game hour | Provisional implementation value; exact depletion rate remains open. |
