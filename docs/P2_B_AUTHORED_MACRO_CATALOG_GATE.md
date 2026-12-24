@@ -164,3 +164,8 @@ The authored region catalog is carried as a separately hashed record inside the 
 ## Current P2-B completion record — 2026-12-24
 
 The main scene's `P2StartupBootstrap` validates the placeholder content catalog, creates a new six-family authored world only when the save file is absent, waits for the player restore path when a save exists, and refuses to replace an existing save after restore failure. Once a valid session exists it composes deterministic district content, creates `P2ChunkSceneRuntime`, supplies the authored district regions and archetype scenes, and starts bounded streaming. The runtime materializes clipped district-family surface meshes, macro road segments, landmarks, parcel placements and local-street spurs. Save restore uses exact catalog version/ID resolution. This closes P2-B source integration; collision/navigation and final art remain outside the P2 source gate. Tests are authored but not executed.
+
+
+## Startup/restore ordering handshake — 2026-12-24
+
+A main-scene lifecycle audit identified an ordering race: the bootstrap and player both resumed after process_frame, so startup runtime initialization could observe no active session before the player's SaveManager restore had completed. The bootstrap now initializes immediately only when a new/restored session already exists; the player explicitly notifies it after SaveManager.load_game returns. Initialization is idempotently guarded against duplicate calls. Existing saves are therefore not treated as failed merely because restore has not yet run, and a failed restore still cannot trigger a replacement world. Source integration is readback-verified; Godot execution remains NOT RUN.
