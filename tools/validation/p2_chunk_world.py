@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from p2_chunk_benchmark import chunk_key, split_segment_geometry
 from p2_macro_world import (MacroGenerationError, canonical_json, restore_macro_snapshot, serialize_macro_snapshot, stable_id, validate_model)
+from p2_district_local_street_generator import GENERATION_VERSION as LOCAL_STREET_GENERATION_VERSION
 
 
 class ChunkValidationError(ValueError):
@@ -194,7 +195,7 @@ def project_local_streets(
     digest = base.pop("local_street_generation_hash", None)
     if not isinstance(digest, str) or len(digest) != 64 or _digest(base) != digest:
         raise ChunkValidationError("LOCAL_STREET_GENERATION_HASH_MISMATCH")
-    if (generation.get("local_street_generation_version") != 1
+    if (generation.get("local_street_generation_version") != LOCAL_STREET_GENERATION_VERSION
             or generation.get("macro_model_hash") != expected_macro_hash):
         raise ChunkValidationError("LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH")
     projected = []
