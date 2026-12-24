@@ -736,7 +736,7 @@ class ChunkWorldFixtures(unittest.TestCase):
         migrated = WorldPersistenceStore.restore_snapshot(canonical_json(legacy))
         self.assertEqual(migrated.event_queue.events, {})
         self.assertEqual(migrated.region_aggregate_store.aggregates, {})
-        self.assertEqual(json.loads(migrated.snapshot().decode("utf-8"))["snapshot_schema_version"], 3)
+        self.assertEqual(json.loads(migrated.snapshot().decode("utf-8"))["snapshot_schema_version"], 4)
 
         legacy_v2 = json.loads(raw.decode("utf-8"))
         legacy_v2["snapshot_schema_version"] = 2
