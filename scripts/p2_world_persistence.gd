@@ -686,7 +686,10 @@ static func _validate_region_catalog_envelope(catalog: Dictionary, macro: Dictio
 	var catalog_version: String = str(catalog.get("catalog_version", ""))
 	if catalog_version == "district_regions_v2":
 		for field in ["parcel_frontage_width", "parcel_depth", "local_street_spacing", "local_street_length", "local_road_width"]:
-			var value: float = float(catalog.get(field, 0.0))
+			var raw_value: Variant = catalog.get(field, null)
+			if typeof(raw_value) != TYPE_INT and typeof(raw_value) != TYPE_FLOAT:
+				return false
+			var value: float = float(raw_value)
 			if not is_finite(value) or value <= 0.0:
 				return false
 		if int(catalog.get("max_candidate_sites", 0)) <= 0 or int(catalog.get("max_local_street_segments", 0)) <= 0:
