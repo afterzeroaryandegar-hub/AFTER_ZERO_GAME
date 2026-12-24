@@ -37,8 +37,8 @@ func _run() -> void:
 	_check(materialized.get("ok", false), "Validated chunk descriptors materialize into an isolated scene root")
 	if materialized.get("ok", false):
 		var materialized_root: Node3D = materialized["node"]
-		var landmark_node: Node3D = materialized_root.get_node_or_null("Landmark_landmark_municipal_hall")
-		_check(landmark_node != null and landmark_node.position == Vector3(8.0, 0.0, 1.5), "Landmark scene uses the stable descriptor identity and authored world position")
+		var landmark_node: Node = materialized_root.get_node_or_null("Landmark_landmark_municipal_hall")
+		_check(landmark_node is Node3D and (landmark_node as Node3D).position == Vector3(8.0, 0.0, 1.5), "Landmark scene uses the stable descriptor identity and authored world position")
 		materialized_root.free()
 	_check(not P2ChunkMaterializer.materialize(landmark_owner, 2.0, 0.2, {}).get("ok", true), "Missing landmark scene mapping fails before scene publication")
 	_check(not P2ChunkMaterializer.materialize(landmark_owner, 0.0, 0.2, {"building.municipal_hall": landmark_scene}).get("ok", true), "Materializer requires explicit positive road dimensions")
