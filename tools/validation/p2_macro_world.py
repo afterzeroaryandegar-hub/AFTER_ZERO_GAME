@@ -186,6 +186,7 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
         edge_id=stable_id("road",*pair)
         edges[edge_id]={"edge_id":edge_id,"start_node_id":pair[0],"end_node_id":pair[1],"road_class":"district_connector","points":points,"constraint_ids":[]}
         adjacency[pair[0]].append(edge_id); adjacency[pair[1]].append(edge_id)
+        selected_pairs.add(pair)
         network_anchors.append(secondary_anchor)
     for a,b in selected:
         pair=tuple(sorted((a.anchor_id,b.anchor_id))); edge_id=stable_id("road",*pair)
@@ -346,7 +347,10 @@ def validate_model(model:MacroWorldModel)->None:
     expansion_id=model.expansion_anchors[0]["anchor_id"]
     if expansion_id not in nodes or not nodes[expansion_id].get("connected_edge_ids"):
         raise MacroGenerationError("EXPANSION_ANCHOR_UNCONNECTED")
+    supported_families = {"residential", "commercial", "industrial", "medical", "military", "outskirts"}
     for district in model.districts:
+        if district.get("family") not in supported_families:
+            raise MacroGenerationError("UNSUPPORTED_DISTRICT_FAMILY", (district.get("district_id", ""),))
         anchor_id=district["anchor_id"]
         if anchor_id not in nodes or nodes[anchor_id]["x"]!=district["x"] or nodes[anchor_id]["z"]!=district["z"]:
             raise MacroGenerationError("DISTRICT_ANCHOR_MISMATCH",(district["district_id"],))
