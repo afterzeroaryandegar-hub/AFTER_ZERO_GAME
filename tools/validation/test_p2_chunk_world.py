@@ -81,6 +81,12 @@ class ChunkWorldFixtures(unittest.TestCase):
         right = project_local_streets(generation, ChunkKey(1, 0), 40.0, 40.0, "fixture-macro-hash")
         self.assertEqual(left["streets"][0]["points"], [[35.0, 5.0], [40.0, 5.0]])
         self.assertEqual(right["streets"][0]["points"], [[40.0, 5.0], [45.0, 5.0]])
+        legacy_generation = copy.deepcopy(generation)
+        legacy_generation["local_street_generation_version"] = 1
+        legacy_generation.pop("local_street_generation_hash")
+        legacy_generation["local_street_generation_hash"] = hashlib.sha256(canonical_json(legacy_generation)).hexdigest()
+        with self.assertRaisesRegex(ChunkValidationError, "LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH"):
+            project_local_streets(legacy_generation, ChunkKey(0, 0), 40.0, 40.0, "fixture-macro-hash")
 
     def test_district_placements_project_to_exact_half_open_chunk_owner(self):
         sites = [
