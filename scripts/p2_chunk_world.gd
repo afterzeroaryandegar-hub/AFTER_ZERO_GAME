@@ -154,6 +154,95 @@ static func project_district_placements(
 	return {"ok": true, "chunk_key": key.duplicate(true), "placements": placements}
 
 
+
+
+static func project_local_streets(
+	generation: Dictionary,
+	key: Dictionary,
+	width: float,
+	depth: float,
+	expected_macro_hash: String
+) -> Dictionary:
+	var bounds_result: Dictionary = chunk_bounds(key, width, depth)
+	if not bounds_result.get("ok", false):
+		return bounds_result
+	if generation.is_empty():
+		return {"ok": true, "chunk_key": key.duplicate(true), "streets": []}
+	var base: Dictionary = generation.duplicate(true)
+	var digest: String = str(base.get("local_street_generation_hash", ""))
+	base.erase("local_street_generation_hash")
+	if digest.length() != 64 or _sha256_hex(_canonical_json(base).to_utf8_buffer()) != digest:
+		return _failure("LOCAL_STREET_GENERATION_HASH_MISMATCH")
+	if int(generation.get("local_street_generation_version", -1)) != 1 or str(generation.get("macro_model_hash", "")) != expected_macro_hash:
+		return _failure("LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH")
+	var bounds: Array = bounds_result["bounds"]
+	var projected: Array = []
+	for street in generation.get("local_streets", []):
+		if not (street is Dictionary):
+			return _failure("INVALID_LOCAL_STREET_RECORD")
+		var points: Array = street.get("points", [])
+		var road_width: float = float(street.get("road_width", 0.0))
+		if str(street.get("street_id", "")).is_empty() or str(street.get("district_id", "")).is_empty() or points.size() != 2 or not is_finite(road_width) or road_width <= 0.0:
+			return _failure("INVALID_LOCAL_STREET_RECORD")
+		for point in points:
+			if not (point is Array) or point.size() != 2:
+				return _failure("INVALID_LOCAL_STREET_RECORD")
+			for coordinate in point:
+				if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+					return _failure("INVALID_LOCAL_STREET_RECORD")
+		var clipped: Variant = _clip_segment_to_bounds(points[0], points[1], bounds)
+		if clipped == null:
+			continue
+		var start: Array = clipped["start"]
+		var finish: Array = clipped["end"]
+		var delta := Vector2(float(finish[0]) - float(start[0]), float(finish[1]) - float(start[1]))
+		if delta.length() <= 0.000000001:
+			continue
+		var record: Dictionary = street.duplicate(true)
+		record["points"] = [start, finish]
+		record["chunk_segment_length"] = delta.length()
+		projected.append(record)
+	projected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if str(a["street_id"]) == str(b["street_id"]):
+			return _canonical_json(a["points"]) < _canonical_json(b["points"])
+		return str(a["street_id"]) < str(b["street_id"])
+	)
+	return {"ok": true, "chunk_key": key.duplicate(true), "streets": projected}
+
+
+static func _clip_segment_to_bounds(start: Array, finish: Array, bounds: Array) -> Variant:
+	var x0: float = float(start[0])
+	var z0: float = float(start[1])
+	var dx: float = float(finish[0]) - x0
+	var dz: float = float(finish[1]) - z0
+	var t_min: float = 0.0
+	var t_max: float = 1.0
+	var p_values: Array[float] = [-dx, dx, -dz, dz]
+	var q_values: Array[float] = [x0 - float(bounds[0]), float(bounds[2]) - x0, z0 - float(bounds[1]), float(bounds[3]) - z0]
+	for index in range(4):
+		var p_value: float = p_values[index]
+		var q_value: float = q_values[index]
+		if absf(p_value) <= 0.000000001:
+			if q_value < -0.000000001:
+				return null
+			continue
+		var ratio: float = q_value / p_value
+		if p_value < 0.0:
+			if ratio > t_max:
+				return null
+			t_min = maxf(t_min, ratio)
+		else:
+			if ratio < t_min:
+				return null
+			t_max = minf(t_max, ratio)
+		if t_min > t_max:
+			return null
+	return {
+		"start": [x0 + dx * t_min, z0 + dz * t_min],
+		"end": [x0 + dx * t_max, z0 + dz * t_max]
+	}
+
+
 static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 	var base: Dictionary = descriptor.duplicate(true)
 	var digest: String = str(base.get("descriptor_hash", ""))
