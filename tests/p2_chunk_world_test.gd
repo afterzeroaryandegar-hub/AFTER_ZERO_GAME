@@ -55,6 +55,22 @@ func _run() -> void:
 	var landmark_scene := PackedScene.new()
 	_check(landmark_scene.pack(landmark_scene_root) == OK, "Fixture landmark scene packs for explicit catalog binding")
 	landmark_scene_root.free()
+	var runtime_parent := Node3D.new()
+	root.add_child(runtime_parent)
+	var runtime_store := P2WorldPersistence.new("fixture-world", macro)
+	var chunk_runtime := P2ChunkSceneRuntime.new(runtime_store, runtime_parent, 2.0, 0.2)
+	var runtime_activation: Dictionary = chunk_runtime.activate_chunk({"x": 0, "z": 0}, 4.0, 4.0)
+	_check(runtime_activation.get("ok", false) and chunk_runtime.lifecycle.is_active({"x": 0, "z": 0}), "P2-D scene runtime joins persisted descriptor, lifecycle and SceneTree publication")
+	if runtime_activation.get("ok", false):
+		_check(chunk_runtime.release_chunk({"x": 0, "z": 0}, int(runtime_activation["token"])).get("ok", false), "P2-D scene runtime unloads a clean chunk through the lifecycle barrier")
+		_check(not runtime_store.loaded_chunks.has("0,0") and chunk_runtime.lifecycle.state({"x": 0, "z": 0}) == "UNLOADED", "P2-D clean unload releases persistence and scene ownership together")
+	var dirty_activation: Dictionary = chunk_runtime.activate_chunk({"x": 0, "z": 0}, 4.0, 4.0)
+	if dirty_activation.get("ok", false):
+		runtime_store.mark_chunk_dirty({"x": 0, "z": 0})
+		_check(not chunk_runtime.release_chunk({"x": 0, "z": 0}, int(dirty_activation["token"])).get("ok", true), "P2-D scene runtime refuses to unload uncommitted chunk mutations")
+		_check(chunk_runtime.lifecycle.is_active({"x": 0, "z": 0}), "Rejected dirty unload leaves the chunk active")
+	runtime_parent.queue_free()
+
 	var materialized := P2ChunkMaterializer.materialize(landmark_owner, 2.0, 0.2, {"building.municipal_hall": landmark_scene})
 	_check(materialized.get("ok", false), "Validated chunk descriptors materialize into an isolated scene root")
 	if materialized.get("ok", false):
