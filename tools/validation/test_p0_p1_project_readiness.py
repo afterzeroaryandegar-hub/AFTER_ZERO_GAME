@@ -171,9 +171,6 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
                 self.assertTrue((ROOT / fixture).is_file())
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
 class ProjectPythonSyntaxContracts(unittest.TestCase):
     def test_every_project_python_source_parses(self):
         import ast
@@ -188,4 +185,9 @@ class ProjectPythonSyntaxContracts(unittest.TestCase):
             relative = path.relative_to(ROOT)
             with self.subTest(source=str(relative)):
                 ast.parse(path.read_text(encoding="utf-8"), filename=str(relative))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
+
 
