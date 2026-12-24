@@ -789,3 +789,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Targeted read-only source inspection passed 23/23 assertions across GDScript, Python reference and regression coverage. This is not execution of the Python suite or Godot fixtures; both remain NOT RUN. No fresh PASS is claimed.
 - Exact GitHub readback verified. Latest game code/test HEAD: ec317e16a3012383a2e6a593e49c64c0d89f7a84. Changes are persistence integrity hardening only; no product decision or final city/chunk scale was made. No merge/PR.
 - Agency profile lenses applied: Database Reliability Engineer, Software Architect, Code Reviewer, Codebase Archaeologist, Godot Gameplay Scripter, GIS QA Engineer, Test Automation Engineer, Evidence Collector and Reality Checker. No autonomous parallel agent execution is claimed.
+
+
+### P2 world-session distant-event coordinator reference — 2026-12-24
+- Cross-system source review found a stale identifier in `P2WorldSession.process_distant_events_default`: the method checked/called `distant_coordinator`, but the session owns and initializes `distant_simulation`. Corrected the null guard and delegation to the actual owned coordinator, using the same fail-closed error convention as adjacent session methods.
+- Added a static Python source contract that checks the exact owner reference and rejects the stale identifier. Both changed files were read back from GitHub and their exact content/blob hashes verified.
+- This is a source correction plus an unexecuted static test. The Python runner and Godot runtime fixture have NOT RUN; no PASS is claimed. No P0/P1/P2 design or scale decision changed. No merge/PR.
+- Agency profile lenses consulted for this review: Code Reviewer, Godot Gameplay Scripter, Software Architect, Test Automation Engineer, GIS QA Engineer, Performance Benchmarker and Reality Checker. They were used as specialist review guides, not autonomous background agents.
+- Current branch HEAD at this checkpoint: 1e2838bac948b6e359d6a0525a6cc3ab591880d2.
