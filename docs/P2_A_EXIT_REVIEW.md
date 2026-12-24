@@ -1,11 +1,13 @@
 # AFTER ZERO — P2-A Exit Review and Execution Gates
 
-**Review date:** 2026-12-23  
+**Review date:** 2026-12-24  
 **Active work branch:** `work/p2-b-catalog-integration` (review observations from the production base remain historical unless re-read on this branch)  
-**Disposition:** **P2-A NOT EXITED — architecture definition is mature, but source-integration and evidence gates remain open.**  
+**Disposition:** **P2-A source implementation is integrated; runtime/evidence acceptance remains pending.**  
 **Scope:** This review consolidates the latest source inspection and prevents documentation progress from being mistaken for runtime acceptance.
 
-## 1. Verified source facts
+## 1. Historical P1 baseline (superseded by the current source reconciliation below)
+
+The following findings describe the pre-integration baseline observed on 2026-12-23. They are retained as history and must not be read as the current branch state.
 
 The following files were fetched from the active P2 branch:
 
@@ -22,13 +24,12 @@ Findings:
 4. SimulationClock exposes direct restore/reset/progression controls. Exclusive mutation authority is not currently enforced by a coordinator.
 5. The project targets Godot 4.8 and GL Compatibility.
 
-## 2. Validation environment
+## 2. Validation status
 
-- The current execution container was checked for `godot` and `godot4`; neither executable is installed.
-- Godot 4.8 parser/import, main-scene launch, automated suites, save/restore fault injection, export, and performance benchmarks therefore remain **NOT RUN / NOT VERIFIED** in this environment.
-- Static source review and contract/fixture design are not represented as runtime acceptance. Use free local tooling and source-level checks where available; do not infer runtime success from documentation.
+The committed unified runners are the authoritative validation entry points. Neither runner has been executed in this checkpoint; no Python-suite, Godot parser, SceneTree, runtime, export, storage-durability or performance pass is claimed.
 
-## 3. P2-A architecture baseline now specified
+
+## 3. P2-A architecture baseline and source implementation
 
 The linked P2 documents define the following architectural constraints:
 
@@ -44,7 +45,7 @@ The linked P2 documents define the following architectural constraints:
 - P2 owns generic infrastructure only; P3/P4 own their domain event types and rules;
 - fail-closed compatibility and preservation of the last valid save.
 
-These are architectural requirements/proposals, not implemented capabilities.
+The current branch now integrates the coordinator, staged SaveManager restore and rollback checkpoint, world persistence snapshot/manifest, entity and event records, and readiness/activation barriers at source level. Execution and platform durability remain unverified.
 
 ## 4. Mandatory evidence gates
 
@@ -70,19 +71,18 @@ P2-A may exit only when:
 4. A free local Godot 4.8 validation path is available and can actually run; otherwise runtime-dependent gates stay blocked.
 5. All documents and cross-references are read back from GitHub after updates.
 
-## 6. Current status
+## 6. Current status — authoritative source reconciliation (2026-12-24)
 
-- P2-A: **IN PROGRESS**.
-- P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog asset, main.tscn bootstrap and navigation acceptance gates remain open; a reusable authored-catalog startup API and explicit-input, unparented chunk scene materializer now exist.
-- P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle, world snapshot v3, explicit-input materializer and `P2ChunkSceneRuntime` lifecycle-to-SceneTree bridge exist; main-scene bootstrap, Navigation proof and numeric budgets remain open.
-- P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks and a bounded event-driven dispatcher exist; no P3/P4 domain handlers, continuous catch-up formulas or active/distant parity proof exist.
-- P2-C: **IN PROGRESS** — deterministic explicit-site local content composer exists; parcel/site generation, production content and district expansion remain open.
-- P2-F: **IN PROGRESS at adapter source level** — explicit day-phase/Curve adapter exists; DB-15 presentation approval and event integration remain open.
-- P2-G: **NOT STARTED / NOT ACCEPTED** — benchmark and runtime evidence gates remain open.
-- P2 source implementations and regression fixtures exist; no current P2 GDScript/Godot engine/runtime test has been executed or claimed. The new P2-C Python module and test file passed AST parsing; a separate in-memory logic harness exercised its five fixture cases, but the committed Python suite itself has not been run. New P2-C, P2-D and DB-19 GDScript fixtures remain NOT RUN.
-- P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
-- P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
-- User manual testing remains reserved for the first deliverable build.
+- **P2-A:** source integration complete: staged SaveManager restore, coordinator lifecycle/snapshot barrier, schema-v5 world snapshot and record manifest, exact compatibility registry, entity/event/aggregate records, rollback checkpoint and runtime-readiness gate. Runtime fault-injection, migration, disk durability and Godot acceptance remain pending.
+- **P2-B:** source integration complete: versioned six-family authored macro catalog v2, exact-version catalog registry, landmark archetype validation, v1-to-v2 migration, startup/restore handshake and replaceable primitive placeholder archetypes. Runtime catalog/SceneTree/navigation acceptance remains pending.
+- **P2-C:** source integration complete: geometry-derived frontage sites, bounded parcel generation, connected local-street spurs, six-family deterministic composition and canonical content envelope. Python/GDScript execution and geometry acceptance remain pending.
+- **P2-D:** source integration complete: chunk provenance/semantic validation, half-open projections, persistent-delta handoff, SceneTree runtime bridge, typed-key streaming planner and lifecycle/readiness barriers. Godot SceneTree/navigation/seam acceptance remains pending.
+- **P2-E:** source integration complete: versioned aggregates, outbox/inbox transaction hooks, bounded event dispatch/reconciliation, retry-safe adapter validation and fixture reducer parity. P3/P4 domain handlers are outside P2 scope. Execution remains pending.
+- **P2-F:** source integration complete: read-only authoritative-clock adapter, cached presentation curve, renderer controller and startup integration. Visual/readability and runtime acceptance remain pending.
+- **P2-G:** initial engineering scale baselines and comparative fixtures are integrated; no runtime performance benchmark is claimed. Target-device frame-time, memory, Navigation, streaming and persistence measurements remain pending.
+- The Python and Godot unified runners are committed but **NOT RUN**. No P2 section is runtime-accepted.
+- P0/P1 runtime acceptance remains separate and open; user manual testing remains reserved for the first deliverable build.
+
 
 
 ## Restore coordinator design update — 2026-12-23
