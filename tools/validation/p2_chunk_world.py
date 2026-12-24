@@ -1037,6 +1037,7 @@ class WorldPersistenceStore:
             "event_queue": event_queue_snapshot,
             "region_aggregates": self.region_aggregate_store.snapshot_records(),
         }
+        base["record_manifest"] = self._build_record_manifest(base)
         envelope = {**base, "integrity_hash": _digest(base)}
         return canonical_json(envelope)
 
@@ -1141,7 +1142,7 @@ class WorldPersistenceStore:
         if not isinstance(envelope, dict) or canonical_json(envelope) != raw:
             raise ChunkValidationError("NONCANONICAL_WORLD_SNAPSHOT")
         snapshot_version = envelope.get("snapshot_schema_version", 1)
-        if type(snapshot_version) is not int or snapshot_version not in {1, 2, 3, 4}:
+        if type(snapshot_version) is not int or snapshot_version not in {1, 2, 3, 4, 5}:
             raise ChunkValidationError("UNSUPPORTED_WORLD_SNAPSHOT")
         base = deepcopy(envelope)
         digest = base.pop("integrity_hash", None)
