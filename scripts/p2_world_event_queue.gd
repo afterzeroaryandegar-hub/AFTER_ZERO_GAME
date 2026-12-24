@@ -171,7 +171,7 @@ func snapshot() -> Dictionary:
 	var event_records: Array = []
 	for event_id in events:
 		var event: Variant = events[event_id]
-		if not (event is Dictionary) or str(event.get("event_id", "")) != str(event_id) or not validate_event(event).get("ok", false):
+		if typeof(event_id) != TYPE_STRING or not (event is Dictionary) or str(event.get("event_id", "")) != str(event_id) or not validate_event(event).get("ok", false):
 			return {}
 		event_records.append(event.duplicate(true))
 	event_records.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
