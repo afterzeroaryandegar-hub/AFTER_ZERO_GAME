@@ -3,7 +3,7 @@ extends RefCounted
 ## Deterministically composes district content from explicit macro anchors and authored candidate sites.
 ## It never invents geometry, density, or site positions.
 
-const WORLD_COMPOSITION_VERSION: int = 1
+const WORLD_COMPOSITION_VERSION: int = 2
 
 
 static func compose_authored_landmarks(macro_model: Dictionary, content_catalog: Dictionary) -> Dictionary:
