@@ -543,10 +543,10 @@ static func _pair_key(left: String, right: String) -> String:
 	return str(pair[0]) + "|" + str(pair[1])
 
 
-static func _stable_id(namespace: String, parts: Array) -> String:
-	var values: Array = [namespace]
+static func _stable_id(namespace_key: String, parts: Array) -> String:
+	var values: Array = [namespace_key]
 	values.append_array(parts)
-	return namespace + "_" + _sha256_hex(_canonical_json(values).to_utf8_buffer()).substr(0, 20)
+	return namespace_key + "_" + _sha256_hex(_canonical_json(values).to_utf8_buffer()).substr(0, 20)
 
 
 static func _dictionary_values_sorted(source: Dictionary) -> Array:
