@@ -58,6 +58,64 @@ def _point_in_polygon_closed(point: tuple[float, float], polygon: list[list[floa
     return _point_in_polygon(point, polygon)
 
 
+def _polygon_inside_polygon(inner: list[list[float]], outer: list[list[float]]) -> bool:
+    """Return true only when every edge segment of inner stays in outer."""
+    if len(inner) < 3 or len(outer) < 3:
+        return False
+    for index, raw_start in enumerate(inner):
+        raw_finish = inner[(index + 1) % len(inner)]
+        start = (float(raw_start[0]), float(raw_start[1]))
+        finish = (float(raw_finish[0]), float(raw_finish[1]))
+        if (not _point_in_polygon_closed(start, outer)
+                or not _segment_inside_polygon(start, finish, outer)):
+            return False
+    return True
+
+
+def _segment_inside_polygon(start: tuple[float, float], finish: tuple[float, float],
+                            polygon: list[list[float]]) -> bool:
+    if not _point_in_polygon_closed(finish, polygon):
+        return False
+    direction = (finish[0] - start[0], finish[1] - start[1])
+    length_squared = direction[0] ** 2 + direction[1] ** 2
+    if length_squared <= BOUNDARY_EPSILON:
+        return False
+    parameters = [0.0, 1.0]
+    for index, raw_edge_start in enumerate(polygon):
+        raw_edge_finish = polygon[(index + 1) % len(polygon)]
+        edge_start = (float(raw_edge_start[0]), float(raw_edge_start[1]))
+        edge_finish = (float(raw_edge_finish[0]), float(raw_edge_finish[1]))
+        edge = (edge_finish[0] - edge_start[0], edge_finish[1] - edge_start[1])
+        offset = (edge_start[0] - start[0], edge_start[1] - start[1])
+        denominator = direction[0] * edge[1] - direction[1] * edge[0]
+        if abs(denominator) > BOUNDARY_EPSILON:
+            t = (offset[0] * edge[1] - offset[1] * edge[0]) / denominator
+            u = (offset[0] * direction[1] - offset[1] * direction[0]) / denominator
+            if (-BOUNDARY_EPSILON <= t <= 1.0 + BOUNDARY_EPSILON
+                    and -BOUNDARY_EPSILON <= u <= 1.0 + BOUNDARY_EPSILON):
+                parameters.append(min(1.0, max(0.0, t)))
+        elif abs(offset[0] * direction[1] - offset[1] * direction[0]) <= BOUNDARY_EPSILON:
+            first_t = (offset[0] * direction[0] + offset[1] * direction[1]) / length_squared
+            finish_offset = (edge_finish[0] - start[0], edge_finish[1] - start[1])
+            second_t = (finish_offset[0] * direction[0] + finish_offset[1] * direction[1]) / length_squared
+            if -BOUNDARY_EPSILON <= first_t <= 1.0 + BOUNDARY_EPSILON:
+                parameters.append(min(1.0, max(0.0, first_t)))
+            if -BOUNDARY_EPSILON <= second_t <= 1.0 + BOUNDARY_EPSILON:
+                parameters.append(min(1.0, max(0.0, second_t)))
+    parameters.sort()
+    previous_t = -1.0
+    for parameter in parameters:
+        if previous_t >= 0.0 and parameter - previous_t > BOUNDARY_EPSILON:
+            midpoint = (
+                start[0] + direction[0] * (previous_t + parameter) * 0.5,
+                start[1] + direction[1] * (previous_t + parameter) * 0.5,
+            )
+            if not _point_in_polygon_closed(midpoint, polygon):
+                return False
+        previous_t = parameter
+    return True
+
+
 def _polygons_overlap(left: list[list[float]], right: list[list[float]]) -> bool:
     for polygon in (left, right):
         for index, start in enumerate(polygon):
@@ -262,7 +320,7 @@ def generate_candidate_sites(
                                  parcel_center[1] - tangent[1] * half_frontage + normal[1] * half_depth),
                             ]
                             parcel_polygon = [[point[0], point[1]] for point in corners]
-                            if not all(_point_in_polygon_closed(point, polygon) for point in corners):
+                            if not _polygon_inside_polygon(parcel_polygon, polygon):
                                 rejected_sites.append({"site_id": site_id, "district_id": district_id,
                                                        "reason": "PARCEL_OUTSIDE_DISTRICT_REGION"})
                                 continue
