@@ -5,12 +5,78 @@ const GENERATOR_VERSION: String = "macro_ref_v1"
 const AUTHORED_CATALOG_PATH: String = "res://data/p2_authored_macro_catalog_v2.json"
 
 var content_catalog: Dictionary = {}
+var chunk_runtime: P2ChunkSceneRuntime
+var _runtime_update_elapsed: float = 0.0
+const RUNTIME_UPDATE_INTERVAL_SEC: float = 0.25
 
 
 func _ready() -> void:
 	content_catalog = P2PlaceholderContentCatalog.content_catalog()
 	if not _validate_placeholder_catalog():
 		push_error("P2StartupBootstrap: placeholder content catalog failed validation.")
+		return
+	if not FileAccess.file_exists(SaveManager.SAVE_PATH):
+		var created: Dictionary = create_authored_sample_world()
+		if not created.get("ok", false):
+			push_error("P2StartupBootstrap: new authored world creation failed: " + str(created.get("error", "")))
+			return
+	await get_tree().process_frame
+	_initialize_world_runtime()
+
+
+func _process(delta: float) -> void:
+	if chunk_runtime == null:
+		return
+	_runtime_update_elapsed += delta
+	if _runtime_update_elapsed < RUNTIME_UPDATE_INTERVAL_SEC:
+		return
+	_runtime_update_elapsed = 0.0
+	var player: CharacterBody3D = get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if player == null:
+		return
+	var player_position := Vector2(player.global_position.x, player.global_position.z)
+	var player_velocity := Vector2(player.velocity.x, player.velocity.z)
+	var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
+	if not streaming.get("ok", false):
+		push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
+	var event_pass: Dictionary = WorldSessionCoordinator.process_distant_world_events(
+		SimulationClock.simulation_time_usec,
+		P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS
+	)
+	if not event_pass.get("ok", false):
+		push_warning("P2StartupBootstrap: distant event pass failed: " + str(event_pass.get("error", "")))
+	var directional_light: DirectionalLight3D = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	if directional_light != null:
+		var presentation: Dictionary = P2WorldTimePresentationController.apply_current(null, directional_light)
+		if not presentation.get("ok", false):
+			push_warning("P2StartupBootstrap: world-time presentation failed: " + str(presentation.get("error", "")))
+
+
+func _initialize_world_runtime() -> void:
+	var session: P2WorldSession = WorldSessionCoordinator.get_active_world_session()
+	if session == null or not session.is_valid():
+		push_error("P2StartupBootstrap: no valid world session is available; existing saves are never replaced automatically.")
+		return
+	var parent_node: Node3D = get_parent() as Node3D
+	var player: CharacterBody3D = get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if parent_node == null or player == null:
+		push_error("P2StartupBootstrap: scene root or player is unavailable for chunk runtime.")
+		return
+	var district_content: Dictionary = session.compose_district_content()
+	if not district_content.get("ok", false):
+		push_error("P2StartupBootstrap: district content composition failed: " + str(district_content.get("error", "")))
+		return
+	chunk_runtime = P2ChunkSceneRuntime.new(
+		session.persistence, parent_node, 5.0, 0.2,
+		content_catalog.get("archetype_scenes", {})
+	)
+	chunk_runtime.set_district_content(district_content)
+	var initial_stream: Dictionary = chunk_runtime.update_streaming(
+		Vector2(player.global_position.x, player.global_position.z),
+		Vector2(player.velocity.x, player.velocity.z)
+	)
+	if not initial_stream.get("ok", false):
+		push_warning("P2StartupBootstrap: initial chunk streaming reported failures: " + str(initial_stream.get("failures", [])))
 
 
 func load_authored_catalog() -> Dictionary:
