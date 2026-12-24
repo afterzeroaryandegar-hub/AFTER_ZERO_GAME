@@ -515,6 +515,24 @@ class P2WorldEventQueue:
         return True
 
     def snapshot(self) -> dict[str, Any]:
+        for event_id, event in self.events.items():
+            self.validate_event(event)
+            if event.get("event_id") != event_id:
+                raise ChunkValidationError("EVENT_IDENTITY_INDEX_MISMATCH")
+        for key, receipt in self.inbox_receipts.items():
+            event_id = receipt.get("event_id")
+            event = self.events.get(event_id)
+            if (
+                event is None or self._receipt_key(receipt.get("consumer_id", ""), event_id) != key
+                or event["consumer_id"] != receipt.get("consumer_id")
+                or event["status"] not in {"dispatched", "resolved"}
+                or (event["status"] == "resolved" and event.get("resolution_id") != receipt.get("resolution_id"))
+            ):
+                raise ChunkValidationError("INBOX_EVENT_STATE_MISMATCH")
+        for event_id, event in self.events.items():
+            key = self._receipt_key(event["consumer_id"], event_id)
+            if event["status"] == "resolved" and key not in self.inbox_receipts:
+                raise ChunkValidationError("RESOLVED_EVENT_MISSING_INBOX_RECEIPT")
         return {
             "envelope_schema_version": self.ENVELOPE_SCHEMA_VERSION,
             "events": [deepcopy(self.events[key]) for key in sorted(self.events)],
