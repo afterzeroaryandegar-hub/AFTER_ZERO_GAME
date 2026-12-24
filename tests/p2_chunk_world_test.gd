@@ -494,6 +494,29 @@ func _run() -> void:
 			var restored_six_content: Dictionary = restored_six_session.compose_district_content()
 			_check(restored_six_content.get("ok", false) and str(restored_six_content["world_composition"]["world_composition_hash"]) == str(six_world_content["world_composition"]["world_composition_hash"]), "P2-C district composition regenerates byte-identically after world restore")
 			_check(str(restored_six_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")) == str(six_world_session.persistence.district_region_catalog.get("canonical_catalog_hash", "")), "P2-A schema v4 preserves the exact region catalog version and hash")
+
+			var first_local_street: Dictionary = six_world_content["site_generation"]["local_street_generation"]["local_streets"][0]
+			var street_points: Array = first_local_street["points"]
+			var street_midpoint := Vector2(
+				(float(street_points[0][0]) + float(street_points[1][0])) * 0.5,
+				(float(street_points[0][1]) + float(street_points[1][1])) * 0.5
+			)
+			var street_chunk_key: Dictionary = P2ChunkWorld.chunk_key_for_position(street_midpoint.x, street_midpoint.y, 40.0, 40.0)["key"]
+			var retained_content_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
+			var six_runtime := P2ChunkSceneRuntime.new(six_world_session.persistence, runtime_parent, 2.0, 0.2, retained_content_catalog["archetype_scenes"])
+			var six_runtime_activation: Dictionary = six_runtime.activate_chunk(
+				street_chunk_key, 40.0, 40.0,
+				six_world_content["world_composition"]["district_compositions"],
+				six_world_content["site_generation"]["local_street_generation"]
+			)
+			_check(six_runtime_activation.get("ok", false), "P2-D runtime materializes persisted district placements and validated local streets")
+			if six_runtime_activation.get("ok", false):
+				var local_street_nodes: Array = []
+				for child in six_runtime_activation["node"].get_children():
+					if str(child.name).begins_with("LocalStreet_"):
+						local_street_nodes.append(child)
+				_check(not local_street_nodes.is_empty(), "P2-D chunk scene contains clipped secondary local-street meshes")
+				_check(six_runtime.release_chunk(street_chunk_key, int(six_runtime_activation["token"])).get("ok", false), "P2-D local-street chunk releases through the persistence lifecycle")
 		_check(WorldSessionCoordinator.clear_active_world_session(), "Six-district authored startup session detaches cleanly")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
