@@ -30,13 +30,13 @@ Select the following logical record classes, independent of their eventual physi
 
 This decomposition is the logical baseline for DB-09. It does **not** select one file per record, one file per chunk, a monolithic container, a journal, or a specific binary/JSON encoding. Those physical alternatives must be benchmarked against the same fixtures.
 
-### 2.1 Physical layout candidates retained for benchmark
+### 2.1 Selected v1 physical layout
 
-- **A — monolithic world container:** one snapshot container with an internal index.
-- **B — manifest plus partitioned records:** manifest, macro snapshot, chunk/entity/event partitions.
-- **C — hybrid snapshot plus append journal:** periodic committed snapshots plus ordered mutation/event journal, with bounded compaction.
+**Candidate A — one atomic world snapshot container — is selected for P2 v1.** The P2 world snapshot is embedded in the existing SaveManager save artifact as one canonical nested value. Logical ownership remains decomposed inside that snapshot (macro model, chunk deltas, entity registry, event queue, region aggregates and recovery metadata), but v1 does not split these into independent physical files and does not add an append journal.
 
-Candidate C is the initial benchmark reference because it can reduce repeated rewriting of sparse mutations while preserving snapshot recovery semantics. It is not approved as the final physical layout until write amplification, compaction, crash recovery, file-count and save/load latency are measured. Candidate B remains the simpler fallback if journal complexity or recovery cost outweighs write savings. Candidate A remains a baseline for small-world comparison.
+The selection reuses the existing quiesced save boundary, temporary write, flush, exact read-back, schema/integrity verification, last-known-good backup rotation and final rename. It avoids multi-file manifest publication and journal replay/compaction before measured write amplification demonstrates a need. Static generated geometry remains derived from the stored macro model and deterministic chunk descriptors rather than being persisted per object.
+
+Candidate B (manifest plus partitioned records) and C (snapshot plus append journal) remain future migration alternatives only. Any move away from A requires a versioned migration and evidence from target-device save size, latency, corruption isolation and recovery measurements. This is a v1 engineering decision, not a measured performance result.
 
 ## 3. Integrity algorithm — DB-10
 
