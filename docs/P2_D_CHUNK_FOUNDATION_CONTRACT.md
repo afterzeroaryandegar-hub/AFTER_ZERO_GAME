@@ -1,6 +1,6 @@
 # AFTER ZERO — P2-D Chunk Foundation Contract
 
-**Status:** Engine-independent data/persistence reference in progress, with an explicit-input GDScript materializer and lifecycle-to-SceneTree runtime bridge; scene publication is source-integrated, while engine/navigation validation remains NOT RUN. Physical chunk dimensions remain OPEN under DB-04. This contract does not select a production chunk size, load radius, vertical layer policy, save-file partitioning or frame budget.
+**Status:** P2-D source integration complete: chunk data/persistence, explicit-input materializer, lifecycle-to-SceneTree runtime bridge, startup handshake, typed-key streaming planner and selected initial scale policy are integrated. DB-04 baseline is 40×40 world units; enter/release radii are 60/80 units. These are engineering baselines, not measured winners. Godot SceneTree/Navigation/seam and target-device performance validation remain NOT RUN.
 
 ## 1. Scope and authority
 
@@ -224,3 +224,8 @@ The earlier runtime-bridge checkpoint's open startup/numeric-budget note is supe
 
 
 The readiness gate is owned by WorldSessionCoordinator and is included in the captured world-persistence restore checkpoint, so a failed staged restore cannot accidentally mark a prior or candidate runtime ready. SimulationClock checks the coordinator flag before advancing; P2 runtime failure therefore freezes authoritative fixed-step progression as well as player physics until a successful streaming pass reopens the gate.
+
+
+## Source-baseline disposition — 2026-12-24
+
+The previous introductory statement that physical dimensions remain OPEN is superseded. The selected source baseline is 40×40 world units, 60/80-unit enter/release hysteresis, a 24-active-chunk cap, a 128-node materialization cap, and at most two loads/two unloads per streaming pass. These values are selected engineering limits only; they are not measured performance guarantees or final city-scale/product decisions. The normative implementation is wired through `P2ChunkScalePolicy`; runtime calibration remains pending.
