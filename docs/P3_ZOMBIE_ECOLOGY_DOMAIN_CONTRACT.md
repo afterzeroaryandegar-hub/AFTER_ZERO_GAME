@@ -50,14 +50,14 @@ P3 domain adapters must declare stable consumer IDs, supported event types and s
 
 ### 3.1 Vision evidence
 
-A vision observation is valid only when all required checks succeed:
+A vision observation is sampled at a defined physics synchronization boundary and is valid only when all required checks succeed:
 
 - observer and candidate target are valid, alive/eligible entities in the same world;
 - the target is within the configured vision envelope (range and any angle/cone policy remain placeholders);
-- a deterministic line-of-sight query reports no blocking occluder under the approved collision/visibility layer policy;
-- the observation is evaluated at a defined simulation-step boundary, not from an arbitrary render-frame callback.
+- a line-of-sight query reports no blocking occluder under the versioned collision/visibility layer policy;
+- the observation is evaluated as part of the P3 fixed-step pipeline, not from an arbitrary render-frame callback. Candidate targets are enumerated and sorted by stable entity ID before query/reduction.
 
-A vision observation may identify the target entity. The result records target stable ID, observed position, simulation timestamp and the version of the perception rules that produced it. A failed line-of-sight check is not a new positive observation.
+A vision observation may identify the target entity. The result records target stable ID, observed position, simulation timestamp and the version of the perception rules that produced it. A failed line-of-sight check is not a new positive observation. Pure reducer replay consumes recorded canonical observations; runtime physics-query determinism is tested against a pinned Godot build and fixture geometry. Cross-platform bitwise-identical physics results are not assumed.
 
 ### 3.2 Hearing stimulus record
 
@@ -257,15 +257,20 @@ Profiles reviewed as task-specific role guides from the live `msitarzewski/agenc
 - Game Designer — player-facing purpose, mechanic clarity and balance placeholders.
 - Level Designer — sightline/occlusion readability, encounter fairness, spatial fallback opportunities and navigation affordances.
 - Software Architect — bounded contexts, ownership, transaction boundaries and versioned contracts.
-- AI Engineer — deterministic reducers, evidence provenance and scalable processing; no ML dependency is implied.
+- Database Reliability Engineer — save migration, backup/restore and crash-recovery requirements.
+- Code Reviewer — duplicate authority, validation, failure handling and regression coverage.
 - Godot Gameplay Scripter — typed GDScript, composition, SceneTree lifecycle and main-thread boundaries.
-- Game Audio Engineer — separation of gameplay stimulus data from playback/middleware.
+- Game Audio Engineer — separation of gameplay stimulus data from playback/middleware; FMOD/Wwise assumptions are not adopted because the project's zero-cost/offline constraint remains authoritative.
 - Performance Benchmarker — measurement-first workload and no invented budgets.
 - Test Automation Engineer and Test Results Analyzer — layered fixtures, reproducible execution and result analysis.
 - Reality Checker — no pass/production-readiness claim without execution evidence.
 
 These are review lenses, not autonomous workers or persistent agents. Profiles do not override the project's approved decisions, source contracts, zero-cost rule or product-owner authority.
 
-## 13. Change history
+## 13. Companion contracts
 
-- 2026-12-24: Product owner approved Option B, S2 and P3-A through P3-E sequence. This contract records the approved architecture and defines the first cross-cutting domain boundaries. Implementation and numerical balance remain unapproved. Identity preservation versus anonymous regional population aggregation is explicitly left as a pre-implementation design gate.
+- `docs/P3_RUNTIME_PERSISTENCE_AND_INTEGRATION_CONTRACT.md` — source-grounded canonical zombie persistence, Save v7 migration, simulation-step/physics boundary, attack integration, group semantics and P2 transaction capability gates.
+
+## 14. Change history
+
+- 2026-12-24: Product owner approved Option B, S2 and P3-A through P3-E sequence. Initial contract baseline recorded. Follow-up integration contract now defines canonical entity/save migration, fixed-step/physics boundaries, cohort identity policy and transaction gates. Implementation and numerical balance remain unapproved.
