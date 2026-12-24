@@ -119,3 +119,12 @@ Added `P2WorldSession`, a validated aggregate owning the macro model and the mat
 `WorldSessionCoordinator` now retains one active WorldSession aggregate, with explicit create/attach/get/clear operations. Snapshot capture remains QUIESCING-only; restore preparation remains PREPARING-only; publication remains COMMITTING-only; rollback restores the exact prior aggregate reference. SaveManager's schema-v7 P2 snapshot path now flows through this aggregate rather than exposing a bare persistence store as the session owner.
 
 The main-scene startup path is not yet connected: no authoritative production world seed/catalog creation source is present, and fixture values are not used as a runtime fallback. GDScript fixtures were updated/read back but NOT RUN; Godot 4.8 parser/import/runtime NOT RUN.
+
+
+## Generic event transport and snapshot schema v2 — 2026-12-24
+
+Added `P2WorldEventQueue` in GDScript and a matching engine-independent Python reference. The queue validates the generic envelope and simulation-time bounds, makes identical event submissions idempotent, rejects conflicting event-ID reuse, returns deterministic due batches ordered by event ID, tracks dispatch attempts, exposes pending redelivery until an inbox receipt exists, and requires that receipt before terminal resolution. Cancellation is limited to pre-dispatch events; unsupported records can be quarantined and retained.
+
+The consumer adapter must call `record_inbox_receipt` only after atomically committing its domain effect and durable receipt. The generic queue does not implement P3/P4 domain effects or claim exactly-once delivery. Inbox/outbox physical durability, retention and compaction remain open under DB-09/DB-14.
+
+The aggregate world snapshot is now schema v2 and includes the canonical event-queue snapshot. Schema-v1 world snapshots are integrity-verified before migration and receive an explicit empty event queue; legacy macro-v1 descriptor hash migration remains integrity-first. Python and GDScript source/test fixtures have been added and read back. They have NOT RUN; Godot 4.8 parser/import/runtime and physical disk durability remain NOT RUN.
