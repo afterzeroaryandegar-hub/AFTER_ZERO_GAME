@@ -18,7 +18,10 @@ func register_adapter(consumer_id: String, handler: Callable) -> bool:
 
 
 func unregister_adapter(consumer_id: String) -> bool:
-	return adapters.erase(consumer_id)
+	if not adapters.has(consumer_id):
+		return false
+	adapters.erase(consumer_id)
+	return true
 
 
 func process_due_events(simulation_time_usec: int, max_events: int) -> Dictionary:
