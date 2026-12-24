@@ -1,0 +1,67 @@
+import copy
+import unittest
+
+from p2_district_site_generator import generate_candidate_sites, validate_generation
+from p2_macro_world import MacroGenerationError, generate_macro_world, sample_authored_catalog
+
+SEED = "00000000000000000000000000000001"
+
+
+class P2DistrictSiteGeneratorTests(unittest.TestCase):
+    def setUp(self):
+        anchors, constraints, version, _ = sample_authored_catalog()
+        self.model = generate_macro_world("world_sites", SEED, "macro_ref_v1", "catalog_v1",
+                                          anchors, constraints, version)
+        self.catalog = {"catalog_version": "catalog_v1", "archetype_ids": ["building.home", "building.shop"]}
+        self.regions = [{
+            "district_id": "district_residential", "family": "residential",
+            "polygon": [[-20.0, -20.0], [20.0, -20.0], [20.0, 20.0], [-20.0, 20.0]],
+            "content_options": [{"id": "building.home", "weight": 3}, {"id": "building.shop", "weight": 1}],
+        }]
+
+    def test_geometry_derived_sites_are_repeatable_and_inside_authored_polygon(self):
+        first = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
+        second = generate_candidate_sites(self.model, self.catalog, list(reversed(self.regions)), 2.0, 1.0, 1.0)
+        self.assertEqual(first, second)
+        validate_generation(first, self.model, self.catalog, self.regions)
+        self.assertTrue(first["candidate_sites"])
+        polygon = self.regions[0]["polygon"]
+        for site in first["candidate_sites"]:
+            x, z = site["position"]
+            self.assertGreaterEqual(x, -20.0)
+            self.assertLessEqual(x, 20.0)
+            self.assertGreaterEqual(z, -20.0)
+            self.assertLessEqual(z, 20.0)
+
+    def test_explicit_spacing_changes_site_set(self):
+        dense = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
+        sparse = generate_candidate_sites(self.model, self.catalog, self.regions, 4.0, 1.0, 1.0)
+        self.assertNotEqual([s["site_id"] for s in dense["candidate_sites"]],
+                            [s["site_id"] for s in sparse["candidate_sites"]])
+
+    def test_bad_catalog_region_and_dimensions_fail_closed(self):
+        with self.assertRaises(MacroGenerationError):
+            generate_candidate_sites(self.model, dict(self.catalog, catalog_version="wrong"),
+                                     self.regions, 2.0, 1.0, 1.0)
+        bad_region = copy.deepcopy(self.regions)
+        bad_region[0]["district_id"] = "district_unknown"
+        with self.assertRaises(MacroGenerationError):
+            generate_candidate_sites(self.model, self.catalog, bad_region, 2.0, 1.0, 1.0)
+        with self.assertRaises(MacroGenerationError):
+            generate_candidate_sites(self.model, self.catalog, self.regions, 0.0, 1.0, 1.0)
+
+    def test_rehashed_site_forgery_fails_derivation_check(self):
+        result = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0)
+        forged = copy.deepcopy(result)
+        forged["candidate_sites"][0]["position"][0] += 0.25
+        from p2_macro_world import canonical_json
+        import hashlib
+        forged["site_generation_hash"] = hashlib.sha256(canonical_json(
+            {k: v for k, v in forged.items() if k != "site_generation_hash"}
+        )).hexdigest()
+        with self.assertRaises(MacroGenerationError):
+            validate_generation(forged, self.model, self.catalog, self.regions)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
