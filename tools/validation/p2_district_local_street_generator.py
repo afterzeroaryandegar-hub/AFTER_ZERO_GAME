@@ -21,6 +21,12 @@ def generate_local_streets(
             or type(max_segments) is not int or max_segments <= 0):
         raise MacroGenerationError("INVALID_LOCAL_STREET_POLICY")
     edges = sorted(macro_model.road_edges, key=lambda item: item["edge_id"])
+    if not isinstance(district_regions, list):
+        raise MacroGenerationError("INVALID_LOCAL_STREET_REGION")
+    for region in district_regions:
+        if (not isinstance(region, dict) or not isinstance(region.get("district_id"), str)
+                or not region["district_id"] or not _valid_polygon(region.get("polygon"))):
+            raise MacroGenerationError("INVALID_LOCAL_STREET_REGION")
     regions = sorted(district_regions, key=lambda item: item["district_id"])
     streets, rejected, corridors = [], [], {}
     attempts = 0
@@ -107,9 +113,10 @@ def validate_local_streets(
 
 
 
-def _valid_polygon(polygon: list[list[float]]) -> bool:
-    if len(polygon) < 3:
+def _valid_polygon(polygon: Any) -> bool:
+    if not isinstance(polygon, list) or len(polygon) < 3:
         return False
+    points = []
     area = 0.0
     for index, point in enumerate(polygon):
         next_point = polygon[(index + 1) % len(polygon)]
@@ -117,8 +124,34 @@ def _valid_polygon(polygon: list[list[float]]) -> bool:
                 or not isinstance(next_point, list) or len(next_point) != 2
                 or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)):
             return False
-        area += point[0] * next_point[1] - next_point[0] * point[1]
-    return abs(area) > EPSILON
+        current, following = (float(point[0]), float(point[1])), (float(next_point[0]), float(next_point[1]))
+        if math.dist(current, following) <= EPSILON:
+            return False
+        points.append(current)
+        area += current[0] * following[1] - following[0] * current[1]
+    if abs(area) <= EPSILON:
+        return False
+    for left_index in range(len(points)):
+        left_next = (left_index + 1) % len(points)
+        for right_index in range(left_index + 1, len(points)):
+            right_next = (right_index + 1) % len(points)
+            if left_next == right_index or right_next == left_index:
+                continue
+            if _segments_intersect(points[left_index], points[left_next], points[right_index], points[right_next]):
+                return False
+    return True
+
+
+def _segments_intersect(a: tuple[float, float], b: tuple[float, float],
+                        c: tuple[float, float], d: tuple[float, float]) -> bool:
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    ab_c, ab_d = orient(a, b, c), orient(a, b, d)
+    cd_a, cd_b = orient(c, d, a), orient(c, d, b)
+    return (((ab_c > EPSILON and ab_d < -EPSILON)
+             or (ab_c < -EPSILON and ab_d > EPSILON))
+            and ((cd_a > EPSILON and cd_b < -EPSILON)
+                 or (cd_a < -EPSILON and cd_b > EPSILON)))
 
 
 def _polygon_inside_polygon(inner: list[list[float]], outer: list[list[float]]) -> bool:
