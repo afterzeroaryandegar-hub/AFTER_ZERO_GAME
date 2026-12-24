@@ -1,0 +1,104 @@
+class_name P2ChunkSceneRuntime
+extends RefCounted
+## Main-thread bridge joining persisted chunk data, lifecycle tokens and explicit scene materialization.
+
+var world_store: P2WorldPersistence
+var scene_parent: Node3D
+var road_width: float
+var road_thickness: float
+var archetype_scenes: Dictionary
+var lifecycle := P2ChunkLifecycleCoordinator.new()
+var active_nodes: Dictionary = {}
+
+
+func _init(
+	store: P2WorldPersistence,
+	parent: Node3D,
+	initial_road_width: float,
+	initial_road_thickness: float,
+	initial_archetype_scenes: Dictionary = {}
+) -> void:
+	world_store = store
+	scene_parent = parent
+	road_width = initial_road_width
+	road_thickness = initial_road_thickness
+	archetype_scenes = initial_archetype_scenes.duplicate()
+
+
+func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float) -> Dictionary:
+	if world_store == null or not is_instance_valid(scene_parent) or not scene_parent.is_inside_tree():
+		return _failure("CHUNK_SCENE_RUNTIME_NOT_READY")
+	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
+		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
+	var token: int = lifecycle.request_load(key)
+	if token < 0:
+		return _failure("CHUNK_LOAD_REQUEST_REJECTED")
+	var identity: String = _key_string(key)
+	if not lifecycle.transition(key, token, "GENERATING_DATA"):
+		return _abort_activation(key, token, identity, "CHUNK_GENERATION_TRANSITION_FAILED")
+	var effective: Dictionary = world_store.load_chunk(key, chunk_width, chunk_depth)
+	if not effective.get("ok", false):
+		return _abort_activation(key, token, identity, str(effective.get("error", "CHUNK_DATA_GENERATION_FAILED")))
+	if not lifecycle.transition(key, token, "VALIDATING_DATA"):
+		return _abort_activation(key, token, identity, "CHUNK_VALIDATION_TRANSITION_FAILED")
+	var descriptor: Dictionary = world_store.chunk_descriptors.get(identity, {})
+	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
+	if not validation.get("ok", false):
+		return _abort_activation(key, token, identity, str(validation.get("error", "INVALID_CHUNK_DESCRIPTOR")))
+	if not lifecycle.transition(key, token, "INSTANTIATING"):
+		return _abort_activation(key, token, identity, "CHUNK_INSTANTIATION_TRANSITION_FAILED")
+	var materialized: Dictionary = P2ChunkMaterializer.materialize(
+		descriptor, road_width, road_thickness, archetype_scenes
+	)
+	if not materialized.get("ok", false):
+		return _abort_activation(key, token, identity, str(materialized.get("error", "CHUNK_MATERIALIZATION_FAILED")))
+	if not lifecycle.transition(key, token, "APPLYING_PERSISTENT_DELTA"):
+		materialized["node"].free()
+		return _abort_activation(key, token, identity, "CHUNK_DELTA_TRANSITION_FAILED")
+	var chunk_root: Node3D = materialized["node"]
+	chunk_root.set_meta("persistent_delta_revision", int(effective.get("revision", 0)))
+	scene_parent.add_child(chunk_root)
+	if not lifecycle.transition(key, token, "ACTIVE"):
+		scene_parent.remove_child(chunk_root)
+		chunk_root.free()
+		return _abort_activation(key, token, identity, "CHUNK_ACTIVATION_TRANSITION_FAILED")
+	active_nodes[identity] = {"token": token, "node": chunk_root}
+	return {"ok": true, "token": token, "node": chunk_root, "descriptor_hash": descriptor["descriptor_hash"]}
+
+
+func release_chunk(key: Dictionary, token: int) -> Dictionary:
+	var identity: String = _key_string(key)
+	if not active_nodes.has(identity) or int(active_nodes[identity]["token"]) != token:
+		return _failure("CHUNK_SCENE_TOKEN_MISMATCH")
+	if world_store.dirty_chunks.has(identity):
+		return _failure("CHUNK_HAS_UNCOMMITTED_MUTATIONS")
+	if not lifecycle.request_unload(key, token):
+		return _failure("CHUNK_UNLOAD_REQUEST_REJECTED")
+	if not lifecycle.transition(key, token, "CAPTURING_DELTA"):
+		return _failure("CHUNK_DELTA_CAPTURE_TRANSITION_FAILED")
+	if not lifecycle.transition(key, token, "SAVING"):
+		return _failure("CHUNK_SAVE_TRANSITION_FAILED")
+	if not world_store.unload_chunk(key):
+		return _failure("CHUNK_PERSISTENCE_UNLOAD_REJECTED")
+	var chunk_root: Node3D = active_nodes[identity]["node"]
+	active_nodes.erase(identity)
+	if is_instance_valid(chunk_root):
+		chunk_root.queue_free()
+	if not lifecycle.transition(key, token, "UNLOADED"):
+		return _failure("CHUNK_UNLOAD_FINALIZATION_FAILED")
+	return {"ok": true}
+
+
+func _abort_activation(key: Dictionary, token: int, identity: String, code: String) -> Dictionary:
+	if world_store != null and world_store.loaded_chunks.has(identity) and not world_store.dirty_chunks.has(identity):
+		world_store.unload_chunk(key)
+	lifecycle.cancel_load(key, token)
+	return _failure(code, [identity])
+
+
+func _key_string(key: Dictionary) -> String:
+	return "%d,%d" % [int(key.get("x", 0)), int(key.get("z", 0))]
+
+
+static func _failure(code: String, refs: Array = []) -> Dictionary:
+	return {"ok": false, "error": code, "refs": refs}
