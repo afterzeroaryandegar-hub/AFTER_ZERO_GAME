@@ -4,6 +4,7 @@ extends RefCounted
 
 const SNAPSHOT_SCHEMA_VERSION: int = 5
 const RECORD_MANIFEST_SCHEMA_VERSION: int = 2
+const TRANSACTION_RECEIPT_NAMESPACE: String = "p2.transaction_receipts"
 
 var world_id: String = ""
 var macro_model: Dictionary = {}
@@ -141,7 +142,282 @@ func update_entity_domain_payload(
 	return {"ok": true, "entity_id": entity_id, "state_revision": expected_revision + 1}
 
 
+
+
+func commit_composite_transaction(request: Dictionary) -> Dictionary:
+	var required_fields: Array = [
+		"world_id", "transaction_id", "expected_snapshot_revision",
+		"chunk_width", "chunk_depth", "entity_updates",
+		"optional_record_operations", "aggregate_updates", "outbox_events",
+		"inbox_resolutions"
+	]
+	if not _transaction_has_exact_fields(request, required_fields, required_fields):
+		return _failure("INVALID_TRANSACTION_REQUEST_FIELDS")
+	if world_id.is_empty() or typeof(request["world_id"]) != TYPE_STRING or str(request["world_id"]) != world_id:
+		return _failure("TRANSACTION_WORLD_MISMATCH")
+	var transaction_id: String = str(request["transaction_id"])
+	if transaction_id.is_empty() or typeof(request["transaction_id"]) != TYPE_STRING:
+		return _failure("INVALID_TRANSACTION_ID")
+	if typeof(request["expected_snapshot_revision"]) != TYPE_INT or int(request["expected_snapshot_revision"]) < 0:
+		return _failure("INVALID_EXPECTED_SNAPSHOT_REVISION")
+	var chunk_width: float = float(request["chunk_width"])
+	var chunk_depth: float = float(request["chunk_depth"])
+	if not is_finite(chunk_width) or not is_finite(chunk_depth) or chunk_width <= 0.0 or chunk_depth <= 0.0:
+		return _failure("INVALID_TRANSACTION_CHUNK_DIMENSIONS")
+	for field in ["entity_updates", "optional_record_operations", "aggregate_updates", "outbox_events", "inbox_resolutions"]:
+		if not (request[field] is Array):
+			return _failure("INVALID_TRANSACTION_OPERATION_LIST", [field])
+	var canonical_request: String = _canonical_json(request)
+	if canonical_request.is_empty():
+		return _failure("NONCANONICAL_TRANSACTION_REQUEST")
+	var request_hash: String = _sha256_hex(canonical_request.to_utf8_buffer())
+	if request_hash.is_empty():
+		return _failure("TRANSACTION_REQUEST_HASH_FAILED")
+	var receipt_identity: String = _optional_record_identity(TRANSACTION_RECEIPT_NAMESPACE, transaction_id)
+	if optional_records.has(receipt_identity):
+		var stored_receipt_record: Dictionary = optional_records[receipt_identity]
+		var stored_receipt: Variant = stored_receipt_record.get("payload", {})
+		if not (stored_receipt is Dictionary) or str(stored_receipt.get("transaction_id", "")) != transaction_id:
+			return _failure("TRANSACTION_RECEIPT_STORE_CONFLICT", [transaction_id])
+		if str(stored_receipt.get("request_hash", "")) != request_hash:
+			return _failure("TRANSACTION_ID_CONTENT_CONFLICT", [transaction_id])
+		return {
+			"ok": true,
+			"replayed": true,
+			"receipt": stored_receipt.duplicate(true),
+			"snapshot_revision": int(stored_receipt.get("committed_snapshot_revision", -1))
+		}
+	if int(request["expected_snapshot_revision"]) != snapshot_revision:
+		return _failure("WORLD_SNAPSHOT_REVISION_CONFLICT", [str(snapshot_revision)])
+	if not dirty_chunks.is_empty():
+		return _failure("DIRTY_CHUNKS_BLOCK_TRANSACTION")
+	var entity_updates: Array = request["entity_updates"]
+	var optional_operations: Array = request["optional_record_operations"]
+	var aggregate_updates: Array = request["aggregate_updates"]
+	var outbox_events: Array = request["outbox_events"]
+	var inbox_resolutions: Array = request["inbox_resolutions"]
+	if entity_updates.is_empty() and optional_operations.is_empty() and aggregate_updates.is_empty() and outbox_events.is_empty() and inbox_resolutions.is_empty():
+		return _failure("EMPTY_TRANSACTION")
+	var candidate_entities: Dictionary = entity_registry.duplicate(true)
+	var candidate_optional_records: Dictionary = optional_records.duplicate(true)
+	var candidate_entity_index: Dictionary = entity_spatial_index.duplicate(true)
+	var entity_targets: Dictionary = {}
+	for operation in entity_updates:
+		if not (operation is Dictionary) or not _transaction_has_exact_fields(
+			operation, ["entity_id", "expected_revision", "payload_envelope"],
+			["entity_id", "expected_revision", "payload_envelope"]
+		):
+			return _failure("INVALID_ENTITY_TRANSACTION_OPERATION")
+		var entity_id: String = str(operation["entity_id"])
+		if entity_id.is_empty() or entity_targets.has(entity_id):
+			return _failure("DUPLICATE_OR_INVALID_ENTITY_TARGET", [entity_id])
+		entity_targets[entity_id] = true
+		if not candidate_entities.has(entity_id):
+			return _failure("UNKNOWN_ENTITY", [entity_id])
+		if typeof(operation["expected_revision"]) != TYPE_INT or int(operation["expected_revision"]) < 0:
+			return _failure("INVALID_EXPECTED_ENTITY_REVISION", [entity_id])
+		var current_entity: Dictionary = candidate_entities[entity_id]
+		var expected_entity_revision: int = int(operation["expected_revision"])
+		if int(current_entity.get("state_revision", -1)) != expected_entity_revision:
+			return _failure("ENTITY_REVISION_CONFLICT", [entity_id])
+		var payload_envelope: Variant = operation["payload_envelope"]
+		if not (payload_envelope is Dictionary) or typeof(payload_envelope.get("namespace", null)) != TYPE_STRING or str(payload_envelope.get("namespace", "")).is_empty():
+			return _failure("INVALID_ENTITY_DOMAIN_PAYLOAD", [entity_id])
+		if typeof(payload_envelope.get("schema_version", null)) != TYPE_INT or int(payload_envelope["schema_version"]) <= 0 or not (payload_envelope.get("data", null) is Dictionary) or _canonical_json(payload_envelope).is_empty():
+			return _failure("INVALID_ENTITY_DOMAIN_PAYLOAD", [entity_id])
+		var candidate_entity: Dictionary = current_entity.duplicate(true)
+		candidate_entity["domain_payload"] = payload_envelope.duplicate(true)
+		candidate_entity["state_revision"] = expected_entity_revision + 1
+		candidate_entities[entity_id] = candidate_entity
+	if not entity_updates.is_empty():
+		var entity_validation: Dictionary = P2ChunkWorld.validate_entity_registry(candidate_entities, world_id)
+		if not entity_validation.get("ok", false):
+			return entity_validation
+		candidate_entity_index = P2ChunkWorld.build_entity_spatial_index(candidate_entities, world_id, chunk_width, chunk_depth)
+		if candidate_entity_index.has("ok") and not candidate_entity_index.get("ok", false):
+			return candidate_entity_index
+	var optional_targets: Dictionary = {}
+	for operation in optional_operations:
+		if not (operation is Dictionary) or typeof(operation.get("operation", null)) != TYPE_STRING:
+			return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_OPERATION")
+		var action: String = str(operation["operation"])
+		var domain_namespace: String = ""
+		var record_id: String = ""
+		var identity: String = ""
+		if action == "create":
+			if not _transaction_has_exact_fields(operation, ["operation", "record"], ["operation", "record"]) or not (operation["record"] is Dictionary):
+				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_OPERATION")
+			var record: Dictionary = operation["record"]
+			for field in ["world_id", "domain_namespace", "record_id", "record_type_id", "schema_version", "payload"]:
+				if not record.has(field):
+					return _failure("INVALID_OPTIONAL_RECORD_IDENTITY", [field])
+			if not _transaction_has_exact_fields(record, ["world_id", "domain_namespace", "record_id", "record_type_id", "schema_version", "payload"], ["world_id", "domain_namespace", "record_id", "record_type_id", "schema_version", "payload"]):
+				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_RECORD")
+			if typeof(record["world_id"]) != TYPE_STRING or str(record["world_id"]) != world_id:
+				return _failure("OPTIONAL_RECORD_WORLD_MISMATCH")
+			domain_namespace = str(record["domain_namespace"])
+			record_id = str(record["record_id"])
+			if typeof(record["record_type_id"]) != TYPE_STRING or str(record["record_type_id"]).is_empty() or typeof(record["schema_version"]) != TYPE_INT or int(record["schema_version"]) < 1 or not (record["payload"] is Dictionary) or _canonical_json(record["payload"]).is_empty():
+				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_RECORD")
+			identity = _optional_record_identity(domain_namespace, record_id)
+			if domain_namespace == TRANSACTION_RECEIPT_NAMESPACE or candidate_optional_records.has(identity):
+				return _failure("OPTIONAL_RECORD_ID_RESERVED", [record_id])
+			var created_record: Dictionary = record.duplicate(true)
+			created_record["revision"] = 1
+			created_record["is_deleted"] = false
+			candidate_optional_records[identity] = created_record
+		elif action == "update" or action == "delete":
+			var expected_fields: Array = ["operation", "domain_namespace", "record_id", "expected_revision"]
+			if action == "update":
+				expected_fields.append("payload")
+			if not _transaction_has_exact_fields(operation, expected_fields, expected_fields):
+				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_OPERATION")
+			domain_namespace = str(operation["domain_namespace"])
+			record_id = str(operation["record_id"])
+			if domain_namespace.is_empty() or record_id.is_empty() or domain_namespace == TRANSACTION_RECEIPT_NAMESPACE or typeof(operation["expected_revision"]) != TYPE_INT or int(operation["expected_revision"]) < 1:
+				return _failure("INVALID_OPTIONAL_RECORD_TRANSACTION_OPERATION")
+			identity = _optional_record_identity(domain_namespace, record_id)
+			if not candidate_optional_records.has(identity):
+				return _failure("OPTIONAL_RECORD_NOT_FOUND", [record_id])
+			var current_record: Dictionary = candidate_optional_records[identity]
+			if int(current_record.get("revision", -1)) != int(operation["expected_revision"]):
+				return _failure("OPTIONAL_RECORD_REVISION_CONFLICT", [record_id])
+			if bool(current_record.get("is_deleted", false)):
+				return _failure("OPTIONAL_RECORD_DELETED", [record_id])
+			var next_record: Dictionary = current_record.duplicate(true)
+			if action == "update":
+				if not (operation["payload"] is Dictionary) or _canonical_json(operation["payload"]).is_empty():
+					return _failure("INVALID_OPTIONAL_RECORD_PAYLOAD", [record_id])
+				next_record["payload"] = operation["payload"].duplicate(true)
+			else:
+				next_record["is_deleted"] = true
+			next_record["revision"] = int(operation["expected_revision"]) + 1
+			candidate_optional_records[identity] = next_record
+		else:
+			return _failure("UNKNOWN_OPTIONAL_RECORD_OPERATION", [action])
+		if optional_targets.has(identity):
+			return _failure("DUPLICATE_OPTIONAL_RECORD_TARGET", [record_id])
+		optional_targets[identity] = true
+	if not _validate_optional_records(candidate_optional_records):
+		return _failure("INVALID_OPTIONAL_RECORD_STATE")
+	var aggregate_snapshot: Dictionary = region_aggregate_store.snapshot_records()
+	if region_aggregate_store.world_id != world_id or not aggregate_snapshot.get("ok", false):
+		return _failure("INVALID_REGION_AGGREGATE_STATE")
+	var restored_aggregates: Dictionary = P2RegionAggregateStore.restore_records(aggregate_snapshot["records"], world_id)
+	if not restored_aggregates.get("ok", false):
+		return _failure("AGGREGATE_TRANSACTION_PREPARE_FAILED")
+	var candidate_aggregate_store: P2RegionAggregateStore = restored_aggregates["store"]
+	var aggregate_targets: Dictionary = {}
+	for operation in aggregate_updates:
+		if not (operation is Dictionary) or not _transaction_has_exact_fields(operation, ["record", "expected_revision"], ["record", "expected_revision"]) or not (operation["record"] is Dictionary) or typeof(operation["expected_revision"]) != TYPE_INT:
+			return _failure("INVALID_AGGREGATE_TRANSACTION_OPERATION")
+		var aggregate_record: Dictionary = operation["record"]
+		var aggregate_identity: String = P2RegionAggregateStore._identity(aggregate_record)
+		if aggregate_targets.has(aggregate_identity):
+			return _failure("DUPLICATE_AGGREGATE_TARGET", [str(aggregate_record.get("region_id", ""))])
+		aggregate_targets[aggregate_identity] = true
+		var aggregate_result: Dictionary = candidate_aggregate_store.commit(aggregate_record, int(operation["expected_revision"]))
+		if not aggregate_result.get("ok", false):
+			return aggregate_result
+	var queue_snapshot: Dictionary = event_queue.snapshot()
+	if queue_snapshot.is_empty():
+		return _failure("EVENT_QUEUE_TRANSACTION_PREPARE_FAILED")
+	var restored_queue: Dictionary = P2WorldEventQueue.restore_snapshot(queue_snapshot)
+	if not restored_queue.get("ok", false):
+		return _failure("EVENT_QUEUE_TRANSACTION_PREPARE_FAILED")
+	var candidate_queue: P2WorldEventQueue = restored_queue["queue"]
+	var event_targets: Dictionary = {}
+	for event in outbox_events:
+		if not (event is Dictionary) or typeof(event.get("event_id", null)) != TYPE_STRING or str(event["event_id"]).is_empty():
+			return _failure("INVALID_OUTBOX_EVENT")
+		var event_id: String = str(event["event_id"])
+		if event_targets.has(event_id):
+			return _failure("DUPLICATE_OUTBOX_EVENT_TARGET", [event_id])
+		event_targets[event_id] = true
+		var scheduled: Dictionary = candidate_queue.schedule(event)
+		if not scheduled.get("ok", false):
+			return scheduled
+		if not scheduled.get("created", false):
+			return _failure("DUPLICATE_OUTBOX_EVENT", [event_id])
+	var inbox_targets: Dictionary = {}
+	for resolution in inbox_resolutions:
+		if not (resolution is Dictionary) or not _transaction_has_exact_fields(
+			resolution, ["consumer_id", "event_id", "resolution_id", "result_hash"],
+			["consumer_id", "event_id", "resolution_id", "result_hash"]
+		):
+			return _failure("INVALID_INBOX_RESOLUTION_OPERATION")
+		var inbox_key: String = _canonical_json([str(resolution["consumer_id"]), str(resolution["event_id"])])
+		if inbox_targets.has(inbox_key):
+			return _failure("DUPLICATE_INBOX_RESOLUTION_TARGET", [str(resolution["event_id"])])
+		inbox_targets[inbox_key] = true
+		var inbox_result: Dictionary = candidate_queue.record_inbox_receipt(
+			str(resolution["consumer_id"]), str(resolution["event_id"]),
+			str(resolution["resolution_id"]), str(resolution["result_hash"])
+		)
+		if not inbox_result.get("ok", false):
+			return inbox_result
+		if inbox_result.get("duplicate", false):
+			return _failure("DUPLICATE_INBOX_RECEIPT", [str(resolution["event_id"])])
+		var resolved: Dictionary = candidate_queue.acknowledge_resolution(str(resolution["event_id"]))
+		if not resolved.get("ok", false):
+			return resolved
+	var candidate_aggregate_snapshot: Dictionary = candidate_aggregate_store.snapshot_records()
+	var candidate_queue_snapshot: Dictionary = candidate_queue.snapshot()
+	if not candidate_aggregate_snapshot.get("ok", false) or candidate_queue_snapshot.is_empty():
+		return _failure("TRANSACTION_PARTICIPANT_VALIDATION_FAILED")
+	var candidate_state: Dictionary = {
+		"entity_registry": candidate_entities,
+		"optional_records": candidate_optional_records,
+		"region_aggregates": candidate_aggregate_snapshot["records"],
+		"event_queue": candidate_queue_snapshot
+	}
+	var canonical_state: String = _canonical_json(candidate_state)
+	if canonical_state.is_empty():
+		return _failure("NONCANONICAL_TRANSACTION_STATE")
+	var next_snapshot_revision: int = snapshot_revision + 1
+	var receipt: Dictionary = {
+		"transaction_id": transaction_id,
+		"request_hash": request_hash,
+		"committed_snapshot_revision": next_snapshot_revision,
+		"state_hash": _sha256_hex(canonical_state.to_utf8_buffer())
+	}
+	if str(receipt["state_hash"]).is_empty():
+		return _failure("TRANSACTION_RECEIPT_HASH_FAILED")
+	candidate_optional_records[receipt_identity] = {
+		"world_id": world_id,
+		"domain_namespace": TRANSACTION_RECEIPT_NAMESPACE,
+		"record_id": transaction_id,
+		"record_type_id": "p2_transaction_receipt",
+		"schema_version": 1,
+		"revision": 1,
+		"is_deleted": false,
+		"payload": receipt.duplicate(true)
+	}
+	if not _validate_optional_records(candidate_optional_records) or _canonical_json(candidate_optional_records).is_empty():
+		return _failure("TRANSACTION_RECEIPT_VALIDATION_FAILED")
+	# Publication is deliberately limited to synchronous reference swaps and one revision increment.
+	entity_registry = candidate_entities
+	entity_spatial_index = candidate_entity_index
+	optional_records = candidate_optional_records
+	region_aggregate_store = candidate_aggregate_store
+	event_queue = candidate_queue
+	snapshot_revision = next_snapshot_revision
+	return {"ok": true, "replayed": false, "receipt": receipt, "snapshot_revision": snapshot_revision}
+
+
+func _transaction_has_exact_fields(value: Dictionary, allowed: Array, required: Array) -> bool:
+	for key in value.keys():
+		if typeof(key) != TYPE_STRING or not allowed.has(key):
+			return false
+	for field in required:
+		if not value.has(field):
+			return false
+	return true
+
+
 func create_optional_record(record: Dictionary) -> Dictionary:
+	if str(record.get("domain_namespace", "")) == TRANSACTION_RECEIPT_NAMESPACE:
+		return _failure("OPTIONAL_RECORD_NAMESPACE_RESERVED")
 	if world_id.is_empty():
 		return _failure("INVALID_WORLD_ID")
 	for field in ["world_id", "domain_namespace", "record_id", "record_type_id"]:
@@ -173,6 +449,8 @@ func create_optional_record(record: Dictionary) -> Dictionary:
 func update_optional_record(
 	domain_namespace: String, record_id: String, expected_revision: int, payload: Dictionary
 ) -> Dictionary:
+	if domain_namespace == TRANSACTION_RECEIPT_NAMESPACE:
+		return _failure("OPTIONAL_RECORD_NAMESPACE_RESERVED")
 	if domain_namespace.is_empty() or record_id.is_empty() or expected_revision < 1:
 		return _failure("INVALID_OPTIONAL_RECORD_UPDATE")
 	var identity: String = _optional_record_identity(domain_namespace, record_id)
@@ -200,6 +478,8 @@ func update_optional_record(
 func delete_optional_record(
 	domain_namespace: String, record_id: String, expected_revision: int
 ) -> Dictionary:
+	if domain_namespace == TRANSACTION_RECEIPT_NAMESPACE:
+		return _failure("OPTIONAL_RECORD_NAMESPACE_RESERVED")
 	if domain_namespace.is_empty() or record_id.is_empty() or expected_revision < 1:
 		return _failure("INVALID_OPTIONAL_RECORD_DELETE")
 	var identity: String = _optional_record_identity(domain_namespace, record_id)
