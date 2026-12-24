@@ -407,6 +407,21 @@ func _run() -> void:
 	tampered_manifest_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(tampered_manifest_snapshot).to_utf8_buffer())
 	var tampered_manifest_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(tampered_manifest_snapshot))
 	_check(not tampered_manifest_restore.get("ok", true) and tampered_manifest_restore.get("error", "") == "WORLD_RECORD_MANIFEST_MISMATCH", "Per-record manifest detects mutation even after outer envelope rehash")
+
+	var missing_manifest_snapshot: Dictionary = JSON.parse_string(manifest_snapshot)
+	var manifest_records: Array = missing_manifest_snapshot["record_manifest"]["records"]
+	var retained_manifest_records: Array = []
+	for record in manifest_records:
+		if str(record["record_type"]) != "event_queue":
+			retained_manifest_records.append(record)
+	missing_manifest_snapshot["record_manifest"]["records"] = retained_manifest_records
+	missing_manifest_snapshot["record_manifest"]["header"]["record_count"] = retained_manifest_records.size()
+	var missing_root_payload := {"header": missing_manifest_snapshot["record_manifest"]["header"], "records": retained_manifest_records}
+	missing_manifest_snapshot["record_manifest"]["manifest_root"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(missing_root_payload).to_utf8_buffer())
+	missing_manifest_snapshot.erase("integrity_hash")
+	missing_manifest_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(missing_manifest_snapshot).to_utf8_buffer())
+	var missing_manifest_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(missing_manifest_snapshot))
+	_check(not missing_manifest_restore.get("ok", true) and missing_manifest_restore.get("error", "") == "WORLD_RECORD_MANIFEST_MISMATCH", "Record manifest rejects missing required inventory types even after root and envelope rehash")
 	var manifest_order_left := P2WorldPersistence.new("fixture-world", macro)
 	var manifest_order_right := P2WorldPersistence.new("fixture-world", macro)
 	manifest_order_left.optional_records = {"future_z": {"schema_version": 9, "payload": {"z": 1}}, "future_a": {"schema_version": 3, "payload": {"a": 2}}}
