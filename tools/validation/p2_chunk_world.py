@@ -802,7 +802,7 @@ class P2RegionAggregateStore:
 
 
 class WorldPersistenceStore:
-    """In-memory reference for the v5 record-manifest snapshot inside the atomic SaveManager artifact."""
+    """In-memory reference for the v5 DB-10 record-manifest snapshot inside the DB-09 atomic artifact."""
 
     def __init__(self, world_id: str, macro_model: Any, district_region_catalog: dict[str, Any] | None = None):
         validate_model(macro_model)
