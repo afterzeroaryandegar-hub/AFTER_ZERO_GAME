@@ -685,7 +685,7 @@ Implemented after the previous status snapshot:
 ## Consolidated P0–P2 source-readiness checkpoint — 2026-12-24
 
 **Verified branch:** `work/p2-b-catalog-integration`  
-**Verified code/test HEAD (before this status-only documentation commit):** `03d71ab3f71caecde94ac3eb239d80d884ad1071`
+**Verified code/test HEAD (before this status-only documentation commit):** `df233677ad2f119ac5cc8dd10f77941cae0b8c9b`
 
 This checkpoint supersedes earlier status snapshots in this file when they conflict with the current source tree and the later reconciliation sections.
 
@@ -736,3 +736,5 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - SimulationClock now handles Godot application-paused notifications as well as application/window focus loss. Focus-in and application-resumed notifications intentionally do not auto-resume simulation.
 - Added Godot foundation fixture checks for focus loss, focus regain, OS pause and OS resume; added Python source-contract regression coverage.
 - Source and test changes were read back and SHA-verified. Python and Godot fixtures remain **NOT RUN**.
+
+- Follow-up test-source hardening: lifecycle notification constants in the SceneTree fixture are explicitly qualified through `Node.NOTIFICATION_*` to avoid relying on Node constants being implicitly in scope. Read-back verified; fixture remains NOT RUN.
