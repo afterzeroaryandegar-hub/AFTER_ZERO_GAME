@@ -831,3 +831,12 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - These are source-level corrections and authored regression fixtures only. The full Python runner and Godot 4.8 parser/runtime fixtures remain NOT RUN; no fresh PASS claim. No city/chunk scale or gameplay decision changed; no merge/PR.
 - Agency profile lenses applied: GIS QA Engineer, Spatial Data Engineer, Code Reviewer, Godot Gameplay Scripter, Software Architect, Test Automation Engineer, Evidence Collector and Reality Checker.
 - Code/test checkpoint before this documentation update: 19d0b6eac865d426912eed26cb7a69a5f18a7f9d.
+
+
+### P2 district polygon topology validation — 2026-12-24
+- Follow-up GIS QA found the simple-polygon validator used proper crossings only and skipped adjacent edge pairs; it could accept collinear backtracking edges or non-adjacent repeated-vertex touches despite nonzero area.
+- Hardened both district-site and local-street validators in GDScript/Python: validate polygon shape and finite coordinates, reject adjacent collinear backtracking, and treat non-adjacent endpoint/collinear contact as an intersection. Local-street validation now rejects malformed geometry before attempting corridor generation.
+- Added Python and Godot regression cases for adjacent backtracking, non-adjacent repeated-vertex touches, malformed regions, and concave corridor/parcel containment. Static cross-language contracts cover both validators and both containment paths.
+- Exact readback verified for all changed source and fixture files. Current Python validation inventory: 10 modules / 195 test methods. These tests have not been executed; Python runner and all eight Godot fixtures remain NOT RUN.
+- Latest game branch HEAD: 0360153bcea95a93f247819e34de68392362290b. No city footprint, density, chunk dimension, or other product decision changed; no merge/PR.
+- Agency profiles applied: GIS QA Engineer, Spatial Data Engineer, Code Reviewer, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker. Profile-guided review only; no autonomous parallel agent execution.
