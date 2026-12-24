@@ -319,3 +319,10 @@ Earlier paragraphs describing these items as unselected, partial, or awaiting lo
 - The 40×40 chunk and other numeric limits in this register are source-level engineering baselines for the connected sample. They are not measured winners and do not approve final physical scale, full-city footprint, art density or performance beyond the recorded target criteria.
 - Earlier 2026-12-23 notes that say DB-04 has no selected chunk size are historical. The initial connected-sample geometry baseline is now 40×40 world units (with 1 unit = 1 metre approved); this closes the initial source-policy choice, not Godot seam/navigation calibration or target-device benchmark acceptance.
 - P2 source implementation is complete for the connected sample; the current Python inventory is 197 test methods plus RNG vectors across 10 files, but latest-head execution is NOT RUN. Godot runtime and performance acceptance remain pending.
+
+
+
+
+## Latest P2 snapshot identity parity addendum — 2026-12-24
+
+GDScript `P2WorldPersistence.snapshot()` now rejects a store world ID that differs from the authoritative macro model ID, matching the Python reference constructor and restore-time identity check. GDScript and Python regression coverage was added. The current Python source inventory is 198 unittest methods across 10 modules plus the RNG verifier. Latest-head execution remains NOT RUN because the isolated GitHub Actions jobs fail before the first step. P2 source implementation remains complete for the approved connected sample; runtime and performance acceptance are separate pending gates.
