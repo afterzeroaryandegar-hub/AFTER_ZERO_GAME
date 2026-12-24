@@ -230,7 +230,7 @@ A static code review found that source segment index was part of seam connector 
 
 ### DB-04 current verification reconciliation — 2026-12-23
 
-The current committed chunk benchmark test file contains 17 test methods. Earlier 12/12 PASS records refer to a previous suite revision and do not verify the current 17-test revision. The exact current committed suite has not been run from a checkout in this environment. Independent reconstructed Python checks covered 100,000 segment partition cases and 5,000 adjacent-polyline shared-vertex seam cases; these are not a committed-suite PASS.
+The current committed chunk benchmark test file contains 18 test methods. Earlier 12/12 PASS records refer to a previous suite revision and do not verify the current 18-test revision. The exact current committed suite has not been run from a checkout in this environment. Independent reconstructed Python checks covered 100,000 segment partition cases and 5,000 adjacent-polyline shared-vertex seam cases; these are not a committed-suite PASS.
 
 Source inspection confirms the current blockout uses Godot spatial-unit dimensions, but no validated real-world scale calibration exists in the project contracts. The abstract macro/geometry fixture cannot resolve that calibration. Runtime/navigation/performance evidence is still NOT RUN. DB-04 remains OPEN; no candidate is approved.
 
@@ -325,4 +325,4 @@ Earlier paragraphs describing these items as unselected, partial, or awaiting lo
 
 ## Latest P2 snapshot identity parity addendum — 2026-12-24
 
-GDScript `P2WorldPersistence.snapshot()` now rejects a store world ID that differs from the authoritative macro model ID, matching the Python reference constructor and restore-time identity check. GDScript and Python regression coverage was added. The current Python source inventory is 198 unittest methods across 10 modules plus the RNG verifier. Latest-head execution remains NOT RUN because the isolated GitHub Actions jobs fail before the first step. P2 source implementation remains complete for the approved connected sample; runtime and performance acceptance are separate pending gates.
+GDScript `P2WorldPersistence.snapshot()` now rejects a store world ID that differs from the authoritative macro model ID, matching the Python reference constructor and restore-time identity check. GDScript and Python regression coverage was added. The current Python source inventory is 198 unittest methods across 10 modules plus the RNG verifier. Latest-head execution remains NOT RUN in the current source-review environment; the committed local runner remains the authoritative execution entry point. P2 source implementation remains complete for the approved connected sample; runtime and performance acceptance are separate pending gates.
