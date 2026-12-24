@@ -505,9 +505,7 @@ func _run() -> void:
 			var retained_content_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
 			var six_runtime := P2ChunkSceneRuntime.new(six_world_session.persistence, runtime_parent, 2.0, 0.2, retained_content_catalog["archetype_scenes"])
 			var six_runtime_activation: Dictionary = six_runtime.activate_chunk(
-				street_chunk_key, 40.0, 40.0,
-				six_world_content["world_composition"]["district_compositions"],
-				six_world_content["site_generation"]["local_street_generation"]
+				street_chunk_key, 40.0, 40.0, [], {}, six_world_content
 			)
 			_check(six_runtime_activation.get("ok", false), "P2-D runtime materializes persisted district placements and validated local streets")
 			if six_runtime_activation.get("ok", false):
