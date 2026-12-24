@@ -23,7 +23,7 @@ P2 owns city structure, reproducible world construction, district composition, c
 4. **Per-world seed:** each world has an independent seed and can be reconstructed reproducibly.
 5. **Connected six-family P2 sample:** residential, commercial, industrial, medical, military and outskirts regions share one deterministic macro graph; the original residential/commercial/industrial core remains connected.
 6. **Conceptual sample orientation:** industrial north, residential west, commercial east, and southern routes reserved for exits/future expansion. This is a conceptual arrangement, not a final map or scale.
-7. **Alternative routes:** the street/path network must provide meaningful route alternatives; exact topology remains open.
+7. **Alternative routes:** the P2 core graph preserves an alternate commercial↔industrial path through the residential hub while intentionally forbidding a direct bypass. Additional loops and street hierarchy beyond the connected sample remain later scaling work.
 8. **Chunk streaming:** load and save incrementally. Chunk boundaries do not need to align with district boundaries.
 9. **Distant-world persistence:** important remote-region state must survive unloading. Distant simulation may be cheaper than active-region simulation without losing consequential state.
 10. **Dynamic time/world:** day/night affects lighting and visibility, threat conditions, zombie behavior, community activity, and events. Night increases risk but never categorically forbids travel.
