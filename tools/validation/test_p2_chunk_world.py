@@ -521,6 +521,16 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertEqual(migrated.region_aggregate_store.aggregates, {})
         self.assertEqual(json.loads(migrated.snapshot().decode("utf-8"))["snapshot_schema_version"], 3)
 
+        legacy_v2 = json.loads(raw.decode("utf-8"))
+        legacy_v2["snapshot_schema_version"] = 2
+        legacy_v2.pop("region_aggregates")
+        legacy_v2.pop("integrity_hash")
+        legacy_v2["integrity_hash"] = hashlib.sha256(canonical_json(legacy_v2)).hexdigest()
+        migrated_v2 = WorldPersistenceStore.restore_snapshot(canonical_json(legacy_v2))
+        self.assertIn("persisted-event", migrated_v2.event_queue.events)
+        self.assertEqual(migrated_v2.region_aggregate_store.aggregates, {})
+        self.assertEqual(json.loads(migrated_v2.snapshot().decode("utf-8"))["snapshot_schema_version"], 3)
+
 
 
 if __name__ == "__main__":
