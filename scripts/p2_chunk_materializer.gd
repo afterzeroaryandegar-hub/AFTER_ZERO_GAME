@@ -27,6 +27,14 @@ static func materialize(
 	if not local_street_projection.get("ok", false):
 		return _failure("INVALID_LOCAL_STREET_CHUNK_PROJECTION", [str(local_street_projection.get("error", ""))])
 	var local_streets: Array = local_street_projection.get("streets", [])
+	var materialized_node_count: int = (
+		descriptor.get("feature_descriptors", []).size()
+		+ descriptor.get("landmark_descriptors", []).size()
+		+ district_placements.size()
+		+ local_streets.size()
+	)
+	if materialized_node_count > P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK:
+		return _failure("CHUNK_SCENE_NODE_BUDGET_EXCEEDED", [str(materialized_node_count)])
 	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 	if not validation.get("ok", false):
 		return _failure("INVALID_CHUNK_DESCRIPTOR", [str(validation.get("error", ""))])
