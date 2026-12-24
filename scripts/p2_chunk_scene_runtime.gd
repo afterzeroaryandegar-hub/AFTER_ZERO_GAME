@@ -76,6 +76,9 @@ func release_chunk(key: Dictionary, token: int) -> Dictionary:
 		return _failure("CHUNK_NOT_ACTIVE_IN_PERSISTENCE")
 	if world_store.dirty_chunks.has(identity):
 		return _failure("CHUNK_HAS_UNCOMMITTED_MUTATIONS")
+	var captured_delta: Dictionary = world_store.capture_chunk_delta(key)
+	if not captured_delta.get("ok", false):
+		return _failure(str(captured_delta.get("error", "CHUNK_DELTA_CAPTURE_FAILED")))
 	if not lifecycle.request_unload(key, token):
 		return _failure("CHUNK_UNLOAD_REQUEST_REJECTED")
 	if not lifecycle.transition(key, token, "CAPTURING_DELTA"):
