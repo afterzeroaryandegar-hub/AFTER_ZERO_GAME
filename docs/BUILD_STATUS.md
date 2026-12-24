@@ -937,3 +937,12 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 ### Exact Python test inventory reconciliation — 2026-12-24
 
 A fresh read-only count of the ten committed `tools/validation/test_*.py` modules at source/test baseline `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3` found **198 `unittest` test methods**. Older 197-method references are historical inventory snapshots and are superseded by this exact count. This is a static declaration count, not an executed test result. Documentation-only reconciliation commits follow this source/test baseline; the Python runner and eight Godot 4.8 SceneTree fixtures remain NOT RUN on that source/test baseline.
+
+
+### Smoke-test save-artifact preservation hardening — 2026-12-24
+
+- Source review found that the smoke fixture did not preserve `after_zero_save.tmp` and its cleanup could delete original primary/backup files if an initial rename failed.
+- Updated `tests/smoke_test.gd` to track original existence and successful moves independently for the primary, temporary and backup artifacts; abort safely on failed moves; remove only test-generated replacements; and restore all successfully moved originals.
+- Added a Python source-contract regression for all three artifacts and the non-destructive rollback guards.
+- Latest code fix: `085712c0f77384e63a0ba3beb0f5f60d40c0e3e4`. Latest test-harness/source-contract update: `0b18b0649344a1811b65a815e956da00d3b0c9c7`.
+- Exact static inventory: **200 Python unittest methods across 10 modules**, plus the separate RNG verifier. This is not an execution result. The Python runner and eight Godot 4.8 SceneTree fixtures remain NOT RUN.
