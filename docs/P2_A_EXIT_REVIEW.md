@@ -77,7 +77,7 @@ P2-A may exit only when:
 - P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
 - P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks and a bounded event-driven dispatcher exist; no P3/P4 domain handlers, continuous catch-up formulas or active/distant parity proof exist.
 - P2-C, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
-- No P2 runtime implementation or Godot test is claimed.
+- P2 source implementations and regression fixtures exist; no P2 engine/runtime test has been executed or claimed.
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
 - P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
 - User manual testing remains reserved for the first deliverable build.
