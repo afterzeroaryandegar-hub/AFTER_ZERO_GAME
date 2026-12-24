@@ -15,7 +15,7 @@ func _ready() -> void:
 	if not _validate_placeholder_catalog():
 		push_error("P2StartupBootstrap: placeholder content catalog failed validation.")
 		return
-	if not FileAccess.file_exists(SaveManager.SAVE_PATH):
+	if WorldSessionCoordinator.get_active_world_session() == null and not FileAccess.file_exists(SaveManager.SAVE_PATH):
 		var created: Dictionary = create_authored_sample_world()
 		if not created.get("ok", false):
 			push_error("P2StartupBootstrap: new authored world creation failed: " + str(created.get("error", "")))
