@@ -50,6 +50,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if SaveManager.load_game(self):
 		interaction_message = "SAVE LOADED"
+	var startup_bootstrap: Node = get_parent().get_node_or_null("P2StartupBootstrap")
+	if startup_bootstrap != null and startup_bootstrap.has_method("on_player_restore_finished"):
+		startup_bootstrap.call("on_player_restore_finished")
 	if health <= 0:
 		_die()
 
