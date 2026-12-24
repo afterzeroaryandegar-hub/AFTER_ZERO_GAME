@@ -156,6 +156,47 @@ static func validate_generation(
 	return {"ok": true}
 
 
+
+
+static func validate_region_catalog(
+	region_catalog: Dictionary,
+	macro_model: Dictionary,
+	content_catalog: Dictionary
+) -> Dictionary:
+	var base: Dictionary = region_catalog.duplicate(true)
+	var digest: String = str(base.get("canonical_catalog_hash", ""))
+	base.erase("canonical_catalog_hash")
+	if str(region_catalog.get("catalog_version", "")).is_empty() or digest.length() != 64 or P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(base).to_utf8_buffer()) != digest:
+		return _failure("DISTRICT_REGION_CATALOG_HASH_MISMATCH")
+	if str(region_catalog.get("content_catalog_version", "")) != str(content_catalog.get("catalog_version", "")) or str(region_catalog.get("content_catalog_version", "")) != str(macro_model.get("content_catalog_version", "")):
+		return _failure("DISTRICT_REGION_CATALOG_CONTENT_VERSION_MISMATCH")
+	var regions: Variant = region_catalog.get("regions", null)
+	if not (regions is Array):
+		return _failure("INVALID_DISTRICT_REGION_CATALOG")
+	var expected_ids: Array = []
+	for district in macro_model.get("districts", []):
+		expected_ids.append(str(district.get("district_id", "")))
+	expected_ids.sort()
+	var actual_ids: Array = []
+	for region in regions:
+		if not (region is Dictionary):
+			return _failure("INVALID_DISTRICT_REGION_CATALOG")
+		actual_ids.append(str(region.get("district_id", "")))
+	actual_ids.sort()
+	if actual_ids != expected_ids:
+		return _failure("DISTRICT_REGION_CATALOG_COVERAGE_MISMATCH")
+	var generated: Dictionary = generate(
+		macro_model, content_catalog, regions,
+		float(region_catalog.get("frontage_spacing", 0.0)),
+		float(region_catalog.get("road_half_width", -1.0)),
+		float(region_catalog.get("setback", -1.0)),
+		int(region_catalog.get("max_candidate_sites", 0))
+	)
+	if generated.has("error"):
+		return _failure("DISTRICT_REGION_CATALOG_INVALID", [str(generated.get("error", ""))])
+	return {"ok": true, "candidate_site_count": generated["candidate_sites"].size(), "catalog_hash": digest}
+
+
 static func _valid_polygon(polygon: Array) -> bool:
 	var twice_area: float = 0.0
 	for index in range(polygon.size()):
