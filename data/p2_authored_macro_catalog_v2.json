@@ -145,7 +145,7 @@
     "frontage_spacing": 12,
     "road_half_width": 2.5,
     "setback": 2,
-    "max_candidate_sites": 512,
+    "max_candidate_sites": 2048,
     "regions": [
       {
         "district_id": "district_commercial",
@@ -316,7 +316,7 @@
         ]
       }
     ],
-    "canonical_catalog_hash": "83d8e779f98a0cf83a986a43a92c0f6c7673ee8d2cdc444f9d9557ed76370bb4",
+    "canonical_catalog_hash": "27e4b9ceba3e7e616d5b1584a2395e6544f725da17a329c99030409b4ff45239",
     "parcel_frontage_width": 10,
     "parcel_depth": 8,
     "local_street_spacing": 36,
