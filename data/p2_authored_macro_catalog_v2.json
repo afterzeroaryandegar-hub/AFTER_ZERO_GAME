@@ -316,6 +316,8 @@
         ]
       }
     ],
-    "canonical_catalog_hash": "7e7f54d7895ede5fab61b64b7ba96fe6bd5e8178040f6c2be18441f7cfde4698"
+    "canonical_catalog_hash": "0778ac487295777369d3363f20cc4a71f81b218a7774dd1d8d92b2fb76db3d56",
+    "parcel_frontage_width": 10,
+    "parcel_depth": 8
   }
 }
