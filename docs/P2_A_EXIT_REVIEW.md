@@ -241,7 +241,7 @@ Bounded distant event processing is now owned by each P2WorldSession and routed 
 
 ## P2-F world time adapter checkpoint — 2026-12-24
 
-Added a read-only adapter that derives normalized day phase from the authoritative SimulationClock timestamp and explicit caller-supplied day duration, then samples an explicit Curve. It does not select DB-15's presentation curve or day length, and does not implement world-event behavior. The regression fixture is authored/read back but NOT RUN. P2-F is source-started, not accepted.
+Added `P2WorldTimeAdapter` and `docs/P2_WORLD_TIME_PRESENTATION_CONTRACT.md`: a read-only adapter that derives normalized day phase from the authoritative SimulationClock timestamp and explicit caller-supplied day duration, then samples an explicit Curve. It does not select DB-15's presentation curve or day length, and does not implement world-event behavior. The regression fixture is authored/read back but NOT RUN. P2-F is source-started, not accepted.
 
 
 ## P2-C seeded local composition checkpoint — 2026-12-24
