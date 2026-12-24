@@ -685,7 +685,7 @@ Implemented after the previous status snapshot:
 ## Consolidated P0–P2 source-readiness checkpoint — 2026-12-24
 
 **Verified branch:** `work/p2-b-catalog-integration`  
-**Verified HEAD:** `f7f60fa4ad58f5c62c81acc627d191b1a80ceadf`
+**Verified HEAD:** `a6b8afc7237fab529a71641deb782e00151f543b`
 
 This checkpoint supersedes earlier status snapshots in this file when they conflict with the current source tree and the later reconciliation sections.
 
@@ -720,3 +720,9 @@ This checkpoint supersedes earlier status snapshots in this file when they confl
 6. Windows x86_64 export, clean exported launch, and target-device performance/stability.
 
 No runtime pass or deliverable executable is claimed. The first personal user test remains deferred until the integrated deliverable build is ready.
+
+### Follow-up fixture correction — current HEAD
+- A Godot smoke fixture called the v1→v6 migration helper but incorrectly expected schema version 5. The implementation correctly returns intermediate schema v6; v7 normalization is a separate subsequent step.
+- Corrected the fixture expectation to v6 and added a Python source-contract regression test so the mismatch is detected by the unified pre-Godot runner.
+- Both modified files were fetched after writing and exact content/blob SHA read-back was verified. The new Python test has been authored but **NOT RUN** in this environment.
+- This is a test-fixture correction only; no SaveManager production behavior was changed.
