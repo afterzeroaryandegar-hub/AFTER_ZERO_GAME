@@ -36,6 +36,31 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
             self.assertGreaterEqual(z, -20.0)
             self.assertLessEqual(z, 20.0)
 
+    def test_generated_local_street_corridors_have_the_authored_width_and_area(self):
+        from types import SimpleNamespace
+        from p2_district_local_street_generator import generate_local_streets
+
+        model = SimpleNamespace(
+            road_edges=[{"edge_id": "road_horizontal", "points": [[0.0, 0.0], [20.0, 0.0]]}],
+            canonical_model_hash="a" * 64,
+        )
+        regions = [{
+            "district_id": "district_fixture",
+            "polygon": [[-5.0, -15.0], [25.0, -15.0], [25.0, 15.0], [-5.0, 15.0]],
+        }]
+        generated = generate_local_streets(model, regions, 10.0, 5.0, 4.0, 8)
+        self.assertEqual(generated["local_street_generation_version"], 2)
+        self.assertEqual(len(generated["local_streets"]), 4)
+        for street in generated["local_streets"]:
+            corridor = street["corridor_polygon"]
+            width = ((corridor[1][0] - corridor[0][0]) ** 2
+                     + (corridor[1][1] - corridor[0][1]) ** 2) ** 0.5
+            length = ((corridor[2][0] - corridor[1][0]) ** 2
+                      + (corridor[2][1] - corridor[1][1]) ** 2) ** 0.5
+            self.assertAlmostEqual(width, 4.0)
+            self.assertAlmostEqual(length, 5.0)
+            self.assertTrue(_local_polygon_inside_polygon(corridor, regions[0]["polygon"]))
+
     def test_local_street_corridor_containment_rejects_concave_notch_crossing(self):
         concave = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0],
                    [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
