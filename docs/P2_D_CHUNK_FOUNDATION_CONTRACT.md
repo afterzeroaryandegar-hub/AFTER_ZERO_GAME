@@ -221,3 +221,6 @@ P2StartupBootstrap publishes world_runtime_ready only after a successful initial
 ## P2-D source-baseline reconciliation — 2026-12-24
 
 The earlier runtime-bridge checkpoint's open startup/numeric-budget note is superseded for source integration: main-scene startup/restore handshake, runtime readiness gating, 40×40 chunk dimensions, 60/80-unit enter/release radii, 24-active-chunk cap, 128-node materialization cap and two-load/two-unload per-pass limits are now selected and wired through P2ChunkScalePolicy. These are first-playable engineering baselines, not measured performance winners. Godot SceneTree/Navigation and target-device performance acceptance remain pending.
+
+
+The readiness gate is owned by WorldSessionCoordinator and is included in the captured world-persistence restore checkpoint, so a failed staged restore cannot accidentally mark a prior or candidate runtime ready. SimulationClock checks the coordinator flag before advancing; P2 runtime failure therefore freezes authoritative fixed-step progression as well as player physics until a successful streaming pass reopens the gate.
