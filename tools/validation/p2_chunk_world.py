@@ -744,13 +744,24 @@ class P2WorldEventQueue:
             if event.get("event_id") != event_id:
                 raise ChunkValidationError("EVENT_IDENTITY_INDEX_MISMATCH")
         for key, receipt in self.inbox_receipts.items():
-            event_id = receipt.get("event_id")
+            if not isinstance(receipt, dict):
+                raise ChunkValidationError("INVALID_INBOX_RECEIPT")
+            consumer_id, event_id = receipt.get("consumer_id"), receipt.get("event_id")
+            resolution_id, result_hash = receipt.get("resolution_id"), receipt.get("result_hash")
+            if (
+                not isinstance(consumer_id, str) or not consumer_id
+                or not isinstance(event_id, str) or not event_id
+                or not isinstance(resolution_id, str) or not resolution_id
+                or not isinstance(result_hash, str) or len(result_hash) != 64
+                or any(character not in "0123456789abcdef" for character in result_hash)
+            ):
+                raise ChunkValidationError("INVALID_INBOX_RECEIPT")
             event = self.events.get(event_id)
             if (
-                event is None or self._receipt_key(receipt.get("consumer_id", ""), event_id) != key
-                or event["consumer_id"] != receipt.get("consumer_id")
+                event is None or self._receipt_key(consumer_id, event_id) != key
+                or event["consumer_id"] != consumer_id
                 or event["status"] not in {"dispatched", "resolved"}
-                or (event["status"] == "resolved" and event.get("resolution_id") != receipt.get("resolution_id"))
+                or (event["status"] == "resolved" and event.get("resolution_id") != resolution_id)
             ):
                 raise ChunkValidationError("INBOX_EVENT_STATE_MISMATCH")
         for event_id, event in self.events.items():
