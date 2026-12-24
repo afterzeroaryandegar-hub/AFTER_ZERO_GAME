@@ -1230,7 +1230,9 @@ class WorldPersistenceStore:
         return True
 
     @staticmethod
-    def _build_record_manifest(snapshot_data: dict[str, Any]) -> dict[str, Any]:
+    def _build_record_manifest(snapshot_data: dict[str, Any], manifest_schema_version: int = 2) -> dict[str, Any]:
+        if type(manifest_schema_version) is not int or manifest_schema_version not in {1, 2}:
+            raise ChunkValidationError("UNSUPPORTED_WORLD_RECORD_MANIFEST")
         try:
             macro_envelope = json.loads(snapshot_data.get("macro_snapshot", "{}"))
         except (TypeError, ValueError):
@@ -1270,7 +1272,7 @@ class WorldPersistenceStore:
                 if not isinstance(record, dict):
                     append(record_type, "$collection", 1, default_revision, records)
                     return
-                if record_type == "region_aggregates":
+                if record_type == "region_aggregates" and manifest_schema_version == 2:
                     stable_key = canonical_json([
                         str(record.get("domain_namespace", "")), str(record.get("region_id", ""))
                     ]).decode("utf-8")
@@ -1310,7 +1312,7 @@ class WorldPersistenceStore:
         append("metadata", "world", 5, world_revision, metadata)
         entries.sort(key=lambda item: (item["record_type"], item["stable_key"]))
         header = {
-            "manifest_schema_version": 1,
+            "manifest_schema_version": manifest_schema_version,
             "world_id": str(snapshot_data.get("world_id", "")),
             "snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
             "world_revision": world_revision,
@@ -1348,7 +1350,11 @@ class WorldPersistenceStore:
             if (not isinstance(envelope.get("optional_records"), dict)
                     or not cls._validate_optional_records(envelope["optional_records"])):
                 raise ChunkValidationError("INVALID_STORED_OPTIONAL_RECORDS")
-            if cls._build_record_manifest(envelope) != envelope.get("record_manifest"):
+            stored_manifest = envelope.get("record_manifest")
+            manifest_header = stored_manifest.get("header") if isinstance(stored_manifest, dict) else None
+            manifest_version = manifest_header.get("manifest_schema_version") if isinstance(manifest_header, dict) else None
+            if (type(manifest_version) is not int or manifest_version not in {1, 2}
+                    or cls._build_record_manifest(envelope, manifest_version) != stored_manifest):
                 raise ChunkValidationError("WORLD_RECORD_MANIFEST_MISMATCH")
         try:
             macro_envelope = json.loads(str(envelope["macro_snapshot"]))
