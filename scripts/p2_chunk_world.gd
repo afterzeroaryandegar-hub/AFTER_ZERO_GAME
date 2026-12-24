@@ -145,8 +145,16 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 		var piece_index: int = int(feature.get("piece_index", -1))
 		var expected_id: String = _stable_id("chunk_road_piece", [source_road_id, str(segment_index), str(piece_index), str(descriptor["chunk_key"]["x"]), str(descriptor["chunk_key"]["z"])])
 		var geometry: Array = feature.get("geometry", [])
-		if feature_id != expected_id or source_road_id.is_empty() or geometry.size() != 2 or geometry[0] == geometry[1]:
+		if feature_id != expected_id or source_road_id.is_empty() or str(feature.get("road_class", "")).is_empty() or geometry.size() != 2 or geometry[0] == geometry[1]:
 			return _failure("INVALID_CHUNK_FEATURE", [feature_id])
+		for point in geometry:
+			if not (point is Array) or point.size() != 2:
+				return _failure("INVALID_CHUNK_FEATURE_GEOMETRY", [feature_id])
+			for coordinate in point:
+				if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+					return _failure("INVALID_CHUNK_FEATURE_GEOMETRY", [feature_id])
+			if not (float(bounds[0]) <= float(point[0]) and float(point[0]) <= float(bounds[2]) and float(bounds[1]) <= float(point[1]) and float(point[1]) <= float(bounds[3])):
+				return _failure("CHUNK_FEATURE_OUT_OF_BOUNDS", [feature_id])
 	if feature_ids != _sorted_unique_strings(feature_ids):
 		return _failure("NONCANONICAL_CHUNK_FEATURE_ORDER")
 	var connector_ids: Array = []
@@ -159,6 +167,11 @@ static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 		for coordinate in seam_position:
 			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 				return _failure("INVALID_SEAM_CONNECTOR", [seam_id])
+		var seam_x: float = float(seam_position[0])
+		var seam_z: float = float(seam_position[1])
+		var on_chunk_boundary: bool = is_equal_approx(seam_x, float(bounds[0])) or is_equal_approx(seam_x, float(bounds[2])) or is_equal_approx(seam_z, float(bounds[1])) or is_equal_approx(seam_z, float(bounds[3]))
+		if not on_chunk_boundary or seam_x < float(bounds[0]) or seam_x > float(bounds[2]) or seam_z < float(bounds[1]) or seam_z > float(bounds[3]):
+			return _failure("SEAM_CONNECTOR_OUT_OF_BOUNDS", [seam_id])
 	if connector_ids != _sorted_unique_strings(connector_ids):
 		return _failure("NONCANONICAL_SEAM_ORDER")
 	return {"ok": true, "error": "", "refs": []}
