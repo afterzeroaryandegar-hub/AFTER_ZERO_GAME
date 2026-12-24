@@ -751,6 +751,9 @@ class ChunkWorldFixtures(unittest.TestCase):
         legacy["snapshot_schema_version"] = 1
         legacy.pop("event_queue")
         legacy.pop("region_aggregates")
+        legacy.pop("district_region_catalog", None)
+        legacy.pop("optional_records", None)
+        legacy.pop("record_manifest", None)
         legacy.pop("integrity_hash")
         legacy["integrity_hash"] = hashlib.sha256(canonical_json(legacy)).hexdigest()
         migrated = WorldPersistenceStore.restore_snapshot(canonical_json(legacy))
@@ -761,6 +764,9 @@ class ChunkWorldFixtures(unittest.TestCase):
         legacy_v2 = json.loads(raw.decode("utf-8"))
         legacy_v2["snapshot_schema_version"] = 2
         legacy_v2.pop("region_aggregates")
+        legacy_v2.pop("district_region_catalog", None)
+        legacy_v2.pop("optional_records", None)
+        legacy_v2.pop("record_manifest", None)
         legacy_v2.pop("integrity_hash")
         legacy_v2["integrity_hash"] = hashlib.sha256(canonical_json(legacy_v2)).hexdigest()
         migrated_v2 = WorldPersistenceStore.restore_snapshot(canonical_json(legacy_v2))
@@ -775,6 +781,8 @@ class ChunkWorldFixtures(unittest.TestCase):
         envelope = json.loads(store.snapshot().decode("utf-8"))
         envelope["snapshot_schema_version"] = 3
         envelope.pop("district_region_catalog", None)
+        envelope.pop("optional_records", None)
+        envelope.pop("record_manifest", None)
         base = {key: value for key, value in envelope.items() if key != "integrity_hash"}
         envelope["integrity_hash"] = hashlib.sha256(canonical_json(base)).hexdigest()
         restored = WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
