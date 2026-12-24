@@ -848,3 +848,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Current source and fixture files were read back and exact-content verified. Tests remain authored but NOT RUN; no PASS claim. This closes a source integration mismatch, not the Godot runtime gate. No gameplay or scale decision changed; no merge/PR.
 - Agency profile lenses applied: Codebase Archaeologist, Code Reviewer, Godot Gameplay Scripter, Software Architect, Test Automation Engineer, Evidence Collector and Reality Checker.
 - Code/test checkpoint before this documentation update: 77eaede01b96e357bd93c92ebfe45f0f52742083.
+
+
+### P2 local-street polygon validator parity and repeated-vertex coverage — 2026-12-24
+- Completed the second half of polygon-topology hardening for the standalone local-street generator. Its own region validator now validates point shape/types/finiteness, rejects zero-length edges and adjacent collinear backtracking, and uses inclusive non-adjacent segment intersection checks rather than proper crossings only.
+- Python reference mirrors the GDScript validator. Added direct Python and Godot cases for malformed polygons, adjacent backtracking and non-adjacent repeated-vertex touches in both district-site and local-street validators. Static contracts verify both implementations.
+- Read-only source checks passed 13/13 assertions for geometry helper wiring and validator parity; equivalent geometry cases were independently checked against the expected valid/invalid outcomes. This is not a run of repository tests.
+- Current Python validation inventory: 10 modules / 196 test methods. Full Python runner and all eight Godot fixtures remain NOT RUN; no PASS claim.
+- Latest game branch HEAD: 6f3d366cf5b71a27c443b54c4747c5f1885dd0a5. No product/scale decisions or merge/PR. Agency profile lenses: GIS QA Engineer, Spatial Data Engineer, Code Reviewer, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker.
