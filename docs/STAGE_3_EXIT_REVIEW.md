@@ -42,7 +42,7 @@ Official Godot guidance distinguishes:
 - **Mobile:** reduced feature set and simpler-scene performance orientation; supports desktop as well as mobile.
 - **Compatibility:** broadest support for older/low-end hardware, with a different feature and scaling trade-off.
 
-These descriptions are not a performance benchmark for AFTER ZERO. The primary audience is mainstream/mid-range Windows PC at 1080p, but numerical minimum/recommended CPU, GPU, RAM, VRAM and frame-time targets are still open. The developer laptop is not a substitute for that target class.
+These descriptions are not a performance benchmark for AFTER ZERO. Under DEC-062, the user's fixed laptop is the weakest required product target; DEC-063 sets 40 FPS as the ordinary-scene floor and 50 FPS as the preferred target. Stronger mainstream/mid-range PCs remain an additional quality-scaling target. Resolution is flexible on the minimum laptop under DEC-064. Exact memory, frametime, 1% low, scene and renderer acceptance conditions remain open pending exported-build measurements.
 
 Therefore:
 - Renderer remains **OPEN**.
@@ -55,7 +55,7 @@ Therefore:
 
 1. Confirm the exact Godot 4.8 build already installed on the development laptop and verify that the editor launches reliably under the available memory conditions. This is a workstation-feasibility check, not a player-target benchmark.
 2. Preserve Godot 4.8 as the approved MVP engine baseline; validate the installed build and toolchain when the development environment is available.
-3. Identify a zero-cost way to access at least one representative mainstream 1080p Windows PC for renderer comparison; do not assume cloud hardware or paid services.
+3. Identify a zero-cost way to access an additional representative stronger Windows PC for renderer/quality-scaling comparison; the DEC-062 laptop remains the mandatory minimum target. Do not assume cloud hardware or paid services.
 4. Run the same representative benchmark scene and exported build across candidate renderers on that hardware; record drivers, API, settings, warm-up, repeated measurements, memory and visual captures.
 5. Approve numerical player hardware and performance acceptance targets from measured evidence.
 6. Close remaining technical choices: save trigger/player-facing policy, pause/focus/quit behavior, exact engine mapping, graphics settings, content toolchain and diagnostics retention defaults.
