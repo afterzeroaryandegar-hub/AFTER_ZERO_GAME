@@ -79,6 +79,7 @@ class MacroFixtures(unittest.TestCase):
             region_catalog["parcel_frontage_width"], region_catalog["parcel_depth"],
             region_catalog["local_street_spacing"], region_catalog["local_street_length"],
             region_catalog["local_road_width"], region_catalog["max_local_street_segments"],
+            region_catalog["catalog_version"], region_catalog["canonical_catalog_hash"],
         )
         composition = compose_candidate_sites(model, content_catalog, sites, region_catalog["regions"])
         self.assertEqual(len(composition["district_compositions"]), 6)
