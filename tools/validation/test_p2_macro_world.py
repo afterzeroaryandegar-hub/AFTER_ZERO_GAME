@@ -22,6 +22,26 @@ SEED = "00000000000000000000000000000001"
 
 
 class MacroFixtures(unittest.TestCase):
+    def test_authored_city_catalog_asset_hash_and_macro_generation(self):
+        catalog_path = Path(__file__).resolve().parents[2] / "data" / "p2_authored_macro_catalog_v1.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        payload = {key: catalog[key] for key in ("anchors", "constraints", "landmarks")}
+        digest = hashlib.sha256(canonical_json(payload)).hexdigest()
+        self.assertEqual(digest, catalog["canonical_catalog_hash"])
+        anchors = tuple(Anchor(**item) for item in catalog["anchors"])
+        constraints = tuple(RouteConstraint(**item) for item in catalog["constraints"])
+        model = generate_macro_world(
+            "p2-catalog-fixture", SEED, "macro_ref_v1", "placeholder_content_v1",
+            anchors, constraints, catalog["catalog_version"], digest, catalog["landmarks"],
+        )
+        validate_model(model)
+        validate_content_catalog_references(
+            model, "placeholder_content_v1",
+            ["placeholder.residential.v1", "placeholder.commercial.v1", "placeholder.industrial.v1",
+             "placeholder.medical.v1", "placeholder.military.v1", "placeholder.outskirts.v1"],
+        )
+        self.assertEqual(len(model.landmark_anchors), 3)
+
     def test_MAC001_reproducible_bytes(self):
         a = generate_macro_world("w", SEED)
         b = generate_macro_world("w", SEED)
