@@ -799,7 +799,8 @@ class WorldPersistenceStore:
         if self.region_aggregate_store.world_id != self.world_id:
             raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
         result = self.region_aggregate_store.commit(candidate, expected_revision)
-        self.snapshot_revision += 1
+        if result.get("ok", False):
+            self.snapshot_revision += 1
         return result
 
     def commit_region_aggregate_and_event(
@@ -1168,7 +1169,7 @@ class P2DistantSimulationCoordinator:
         P2RegionAggregateStore.validate_aggregate(candidate, self.world_store.world_id)
         committed = self.world_store.commit_region_aggregate(candidate, current["revision"])
         return {
-            "committed": True, "deferred": next_time < target_simulation_time_usec,
+            "ok": True, "committed": True, "deferred": next_time < target_simulation_time_usec,
             "steps_processed": steps, "next_time_usec": next_time,
             "aggregate": committed["aggregate"],
         }
