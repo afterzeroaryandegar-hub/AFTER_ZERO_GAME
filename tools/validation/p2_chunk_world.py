@@ -1118,11 +1118,31 @@ class WorldPersistenceStore:
                 raise ChunkValidationError("EVENT_WORLD_MISMATCH", (event_id,))
         if self.dirty_chunks:
             raise ChunkValidationError("UNCOMMITTED_CHUNK_MUTATIONS", tuple(self.dirty_chunks))
-        for descriptor in self.descriptors.values():
+        for identity, descriptor in self.descriptors.items():
+            if not isinstance(identity, str) or not isinstance(descriptor, dict):
+                raise ChunkValidationError("INVALID_CHUNK_DESCRIPTOR_STATE")
             validate_chunk_descriptor(descriptor)
+            key_data = descriptor.get("chunk_key")
+            if (not isinstance(key_data, dict) or type(key_data.get("x")) is not int
+                    or type(key_data.get("z")) is not int):
+                raise ChunkValidationError("INVALID_CHUNK_DESCRIPTOR_STATE", (identity,))
+            key = ChunkKey(key_data["x"], key_data["z"])
+            if identity != self._identity(key):
+                raise ChunkValidationError("CHUNK_DESCRIPTOR_IDENTITY_INDEX_MISMATCH", (identity,))
+            regenerated = generate_chunk_descriptor(
+                self.macro_model, key, descriptor["chunk_width"], descriptor["chunk_depth"]
+            )
+            if regenerated != descriptor:
+                raise ChunkValidationError("CHUNK_DESCRIPTOR_MACRO_MISMATCH", (identity,))
         for identity, delta in self.deltas.items():
+            if not isinstance(identity, str) or not isinstance(delta, dict):
+                raise ChunkValidationError("INVALID_CHUNK_DELTA_STATE")
             validate_chunk_delta(delta)
-            if identity not in self.descriptors or identity != self._identity(ChunkKey(**delta["chunk_key"])):
+            key_data = delta.get("chunk_key")
+            if (not isinstance(key_data, dict) or type(key_data.get("x")) is not int
+                    or type(key_data.get("z")) is not int):
+                raise ChunkValidationError("INVALID_CHUNK_DELTA_STATE", (identity,))
+            if identity not in self.descriptors or identity != self._identity(ChunkKey(key_data["x"], key_data["z"])):
                 raise ChunkValidationError("ORPHAN_OR_MISMATCHED_CHUNK_DELTA", (identity,))
         validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
