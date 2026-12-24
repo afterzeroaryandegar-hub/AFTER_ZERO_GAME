@@ -13,8 +13,12 @@ func _init(model: Dictionary = {}, store: P2WorldPersistence = null) -> void:
 	persistence = store
 
 
-static func create_from_macro_model(model: Dictionary) -> Dictionary:
-	var validation: Dictionary = P2MacroWorld.validate_model(model)
+static func create_from_macro_model(model: Dictionary, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
+	var validation: Dictionary
+	if model.get("landmark_anchors", []).is_empty() and catalog_version.is_empty() and archetype_ids.is_empty():
+		validation = P2MacroWorld.validate_model(model)
+	else:
+		validation = P2MacroWorld.validate_content_catalog_references(model, catalog_version, archetype_ids)
 	if not validation.get("ok", false):
 		return {"ok": false, "error": str(validation.get("error", "INVALID_MACRO_MODEL"))}
 	var world_id: String = str(model.get("world_id", ""))
