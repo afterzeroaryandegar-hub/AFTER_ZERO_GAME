@@ -190,3 +190,6 @@ P2DistrictWorldComposer validates the complete site-generation envelope and emit
 ## Record manifest v5
 
 World snapshots now carry a sorted per-record SHA-256 manifest and manifest root. The inventory covers chunk descriptors/deltas, entity records, event queue, region aggregates, macro snapshot, authored region catalog and opaque optional records. Chunk runtime validation is cached per complete district-content hash so the expensive site/local-street derivation check runs once per runtime content version, not on every chunk activation.
+
+
+The selected initial materialization policy rejects any chunk whose combined macro-road, landmark, district-placement and clipped local-street scene-node count exceeds 128. Streaming activates at most two chunks and releases at most two chunks per pass, with a hard cap of 24 active chunks. These are deterministic workload limits, not measured frame-time guarantees.
