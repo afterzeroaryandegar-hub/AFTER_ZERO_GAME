@@ -123,8 +123,12 @@ def validate_composition(composition: dict[str, Any]) -> None:
     base.pop("composition_hash", None)
     if not isinstance(digest, str) or len(digest) != 64 or hashlib.sha256(canonical_json(base)).hexdigest() != digest:
         raise MacroGenerationError("DISTRICT_COMPOSITION_HASH_MISMATCH")
-    if composition.get("composition_algorithm_version") != COMPOSITION_ALGORITHM_VERSION:
+    if type(composition.get("composition_algorithm_version")) is not int or composition["composition_algorithm_version"] != COMPOSITION_ALGORITHM_VERSION:
         raise MacroGenerationError("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION")
+    seed = composition.get("world_seed")
+    if (not isinstance(seed, str) or len(seed) != 32 or seed.lower() != seed
+            or any(character not in "0123456789abcdef" for character in seed)):
+        raise MacroGenerationError("INVALID_DISTRICT_COMPOSITION_SEED")
     family = composition.get("family")
     district_id = composition.get("district_id")
     if family not in DISTRICT_FAMILIES:
