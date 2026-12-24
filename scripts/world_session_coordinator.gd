@@ -30,6 +30,41 @@ func create_and_attach_world_session(macro_model: Dictionary, catalog_version: S
 
 
 
+
+func create_and_attach_from_authored_catalog(
+	world_id: String,
+	seed_hex: String,
+	generator_version: String,
+	authored_catalog: Dictionary,
+	content_catalog: Dictionary
+) -> Dictionary:
+	if lifecycle != Lifecycle.ACTIVE:
+		return {"ok": false, "error": "WORLD_SESSION_ATTACH_REQUIRES_ACTIVE"}
+	var catalog_version: String = str(authored_catalog.get("catalog_version", ""))
+	var catalog_hash: String = str(authored_catalog.get("canonical_catalog_hash", ""))
+	var content_version: String = str(content_catalog.get("catalog_version", ""))
+	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
+	if catalog_version.is_empty() or catalog_hash.length() != 64 or content_version.is_empty():
+		return {"ok": false, "error": "INVALID_AUTHORED_CATALOG_ENVELOPE"}
+	if not (authored_catalog.get("anchors", null) is Array) or not (authored_catalog.get("constraints", null) is Array) or not (authored_catalog.get("landmarks", null) is Array) or not (archetype_ids is Array):
+		return {"ok": false, "error": "INVALID_AUTHORED_CATALOG_COLLECTIONS"}
+	var model: Dictionary = P2MacroWorld.generate(
+		world_id, seed_hex, generator_version, content_version, catalog_version,
+		authored_catalog["anchors"], authored_catalog["constraints"], catalog_hash,
+		authored_catalog["landmarks"]
+	)
+	if not model.get("ok", false):
+		return model
+	var resolution: Dictionary = P2MacroWorld.validate_content_catalog_references(model, content_version, archetype_ids)
+	if not resolution.get("ok", false):
+		return resolution
+	var attached: Dictionary = create_and_attach_world_session(model, content_version, archetype_ids)
+	if not attached.get("ok", false):
+		return attached
+	attached["macro_model"] = model
+	return attached
+
+
 func process_distant_world_events(simulation_time_usec: int, max_events: int) -> Dictionary:
 	if lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
