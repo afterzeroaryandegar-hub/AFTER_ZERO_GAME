@@ -253,6 +253,7 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         cls.persistence = read("scripts/p2_world_persistence.gd")
         cls.py_chunk = read("tools/validation/p2_chunk_world.py")
         cls.site_generator = read("scripts/p2_district_site_generator.gd")
+        cls.local_street_generator = read("scripts/p2_district_local_street_generator.gd")
         cls.runtime = read("scripts/p2_chunk_scene_runtime.gd")
         cls.events = read("scripts/p2_distant_simulation_coordinator.gd")
         cls.bootstrap = read("scripts/p2_startup_bootstrap.gd")
@@ -403,6 +404,22 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("test_parcel_containment_rejects_concave_notch_crossing_with_all_corners_inside", python_tests)
         godot_fixture = read("tests/p2_macro_world_test.gd")
         self.assertIn("P2DistrictSiteGenerator._polygon_inside_polygon(crossing_parcel, concave_region)", godot_fixture)
+
+    def test_local_street_corridor_containment_is_exact_and_python_parity_is_present(self):
+        gd_generate = function_body(self.local_street_generator, "generate")
+        gd_containment = function_body(self.local_street_generator, "_polygon_inside_polygon")
+        gd_segment = function_body(self.local_street_generator, "_segment_inside_polygon")
+        self.assertIn("_polygon_inside_polygon(corridor, polygon)", gd_generate)
+        self.assertIn("_segment_inside_polygon(start, finish, outer_polygon)", gd_containment)
+        self.assertIn("parameters.sort()", gd_segment)
+        self.assertIn("_point_in_polygon_closed(midpoint, polygon)", gd_segment)
+        python_generator = read("tools/validation/p2_district_local_street_generator.py")
+        self.assertIn("inside = _polygon_inside_polygon(corridor, polygon)", python_generator)
+        self.assertIn("def _polygon_inside_polygon(", python_generator)
+        python_tests = read("tools/validation/test_p2_district_site_generator.py")
+        self.assertIn("test_local_street_corridor_containment_rejects_concave_notch_crossing", python_tests)
+        godot_fixture = read("tests/p2_macro_world_test.gd")
+        self.assertIn("P2DistrictLocalStreetGenerator._polygon_inside_polygon(crossing_parcel, concave_region)", godot_fixture)
 
     def test_district_composition_is_seeded_canonical_and_versioned(self):
         compose = function_body(self.district, "compose")
