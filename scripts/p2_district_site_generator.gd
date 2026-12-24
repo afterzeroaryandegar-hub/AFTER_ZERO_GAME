@@ -1,0 +1,167 @@
+class_name P2DistrictSiteGenerator
+extends RefCounted
+## Geometry-derived frontage candidate sites. All geometry, spacing and offsets are explicit inputs.
+
+const GENERATION_VERSION: int = 1
+const BOUNDARY_EPSILON: float = 0.000000001
+
+
+static func generate(
+	macro_model: Dictionary,
+	content_catalog: Dictionary,
+	district_regions: Array,
+	frontage_spacing: float,
+	road_half_width: float,
+	setback: float
+) -> Dictionary:
+	var macro_validation: Dictionary = P2MacroWorld.validate_model(macro_model)
+	if not macro_validation.get("ok", false):
+		return _failure("INVALID_MACRO_MODEL", [str(macro_validation.get("error", ""))])
+	if str(content_catalog.get("catalog_version", "")) != str(macro_model.get("content_catalog_version", "")):
+		return _failure("CONTENT_CATALOG_VERSION_MISMATCH")
+	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0:
+		return _failure("INVALID_SITE_GENERATION_DIMENSIONS")
+	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
+	if not (archetype_ids is Array) or archetype_ids.is_empty():
+		return _failure("INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
+	var allowed: Dictionary = {}
+	for value in archetype_ids:
+		var archetype_id: String = str(value)
+		if archetype_id.is_empty() or allowed.has(archetype_id):
+			return _failure("INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
+		allowed[archetype_id] = true
+	var macro_districts: Dictionary = {}
+	for district in macro_model.get("districts", []):
+		macro_districts[str(district.get("district_id", ""))] = str(district.get("family", ""))
+	var regions: Array = district_regions.duplicate(true)
+	regions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("district_id", "")) < str(b.get("district_id", ""))
+	)
+	var seen_districts: Dictionary = {}
+	var sites: Array = []
+	var road_edges: Array = macro_model.get("road_edges", []).duplicate(true)
+	road_edges.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("edge_id", "")) < str(b.get("edge_id", ""))
+	)
+	for region in regions:
+		if not (region is Dictionary):
+			return _failure("INVALID_DISTRICT_REGION")
+		var district_id: String = str(region.get("district_id", ""))
+		var family: String = str(region.get("family", ""))
+		var polygon: Variant = region.get("polygon", null)
+		var options: Variant = region.get("content_options", null)
+		if district_id.is_empty() or seen_districts.has(district_id) or str(macro_districts.get(district_id, "")) != family:
+			return _failure("DISTRICT_REGION_SCOPE_MISMATCH", [district_id])
+		seen_districts[district_id] = true
+		if not (polygon is Array) or polygon.size() < 3 or not (options is Array) or options.is_empty():
+			return _failure("INVALID_DISTRICT_REGION_GEOMETRY", [district_id])
+		for point in polygon:
+			if not (point is Array) or point.size() != 2:
+				return _failure("INVALID_DISTRICT_REGION_GEOMETRY", [district_id])
+			for coordinate in point:
+				if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+					return _failure("INVALID_DISTRICT_REGION_GEOMETRY", [district_id])
+		for option in options:
+			if not (option is Dictionary) or not allowed.has(str(option.get("id", ""))) or typeof(option.get("weight", null)) != TYPE_INT or int(option["weight"]) <= 0:
+				return _failure("DISTRICT_REGION_CONTENT_OPTIONS_INVALID", [district_id])
+		for edge in road_edges:
+			var points: Array = edge.get("points", [])
+			for segment_index in range(points.size() - 1):
+				var start: Array = points[segment_index]
+				var finish: Array = points[segment_index + 1]
+				var dx: float = float(finish[0]) - float(start[0])
+				var dz: float = float(finish[1]) - float(start[1])
+				var length: float = sqrt(dx * dx + dz * dz)
+				if not is_finite(length) or length <= BOUNDARY_EPSILON:
+					return _failure("INVALID_MACRO_ROAD_SEGMENT", [str(edge.get("edge_id", ""))])
+				var slot_count: int = int(floor(length / frontage_spacing))
+				for slot in range(slot_count):
+					var t: float = (float(slot) + 0.5) / float(slot_count)
+					var center_x: float = float(start[0]) + dx * t
+					var center_z: float = float(start[1]) + dz * t
+					for side in [-1, 1]:
+						var x: float = center_x + float(side) * (-dz / length) * (road_half_width + setback)
+						var z: float = center_z + float(side) * (dx / length) * (road_half_width + setback)
+						if _point_in_polygon(Vector2(x, z), polygon):
+							sites.append({
+								"site_id": P2MacroWorld._stable_id("district_site", [district_id, str(edge["edge_id"]), str(segment_index), str(side), str(slot)]),
+								"district_id": district_id,
+								"family": family,
+								"source_road_id": str(edge["edge_id"]),
+								"source_segment_index": segment_index,
+								"side": side,
+								"position": [x, z],
+								"content_options": options.duplicate(true)
+							})
+	sites.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["site_id"]) < str(b["site_id"])
+	)
+	var site_ids: Array = []
+	for site in sites:
+		site_ids.append(str(site["site_id"]))
+	if sites.is_empty() or site_ids.size() != _unique_count(site_ids):
+		return _failure("DISTRICT_SITE_SET_EMPTY_OR_DUPLICATED")
+	var result := {
+		"site_generation_version": GENERATION_VERSION,
+		"world_id": str(macro_model["world_id"]),
+		"macro_model_hash": str(macro_model["canonical_model_hash"]),
+		"content_catalog_version": str(content_catalog["catalog_version"]),
+		"frontage_spacing": frontage_spacing,
+		"road_half_width": road_half_width,
+		"setback": setback,
+		"candidate_sites": sites
+	}
+	result["site_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(result).to_utf8_buffer())
+	return result
+
+
+static func validate_generation(
+	generation: Dictionary,
+	macro_model: Dictionary,
+	content_catalog: Dictionary,
+	district_regions: Array
+) -> Dictionary:
+	var base: Dictionary = generation.duplicate(true)
+	var digest: String = str(base.get("site_generation_hash", ""))
+	base.erase("site_generation_hash")
+	if digest.length() != 64 or P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(base).to_utf8_buffer()) != digest:
+		return _failure("DISTRICT_SITE_GENERATION_HASH_MISMATCH")
+	if int(generation.get("site_generation_version", -1)) != GENERATION_VERSION:
+		return _failure("UNSUPPORTED_DISTRICT_SITE_GENERATION_VERSION")
+	var expected: Dictionary = generate(
+		macro_model, content_catalog, district_regions,
+		float(generation.get("frontage_spacing", 0.0)),
+		float(generation.get("road_half_width", -1.0)),
+		float(generation.get("setback", -1.0))
+	)
+	if expected.has("error"):
+		return expected
+	if P2MacroWorld._canonical_json(expected) != P2MacroWorld._canonical_json(generation):
+		return _failure("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
+	return {"ok": true}
+
+
+static func _point_in_polygon(point: Vector2, polygon: Array) -> bool:
+	var inside: bool = false
+	for index in range(polygon.size()):
+		var a: Vector2 = Vector2(float(polygon[index][0]), float(polygon[index][1]))
+		var b: Vector2 = Vector2(float(polygon[(index + 1) % polygon.size()][0]), float(polygon[(index + 1) % polygon.size()][1]))
+		var cross: float = (point.x - a.x) * (b.y - a.y) - (point.y - a.y) * (b.x - a.x)
+		if absf(cross) <= BOUNDARY_EPSILON and point.x >= minf(a.x, b.x) - BOUNDARY_EPSILON and point.x <= maxf(a.x, b.x) + BOUNDARY_EPSILON and point.y >= minf(a.y, b.y) - BOUNDARY_EPSILON and point.y <= maxf(a.y, b.y) + BOUNDARY_EPSILON:
+			return true
+		if (a.y > point.y) != (b.y > point.y):
+			var crossing_x: float = (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x
+			if point.x < crossing_x:
+				inside = not inside
+	return inside
+
+
+static func _unique_count(values: Array) -> int:
+	var seen: Dictionary = {}
+	for value in values:
+		seen[str(value)] = true
+	return seen.size()
+
+
+static func _failure(code: String, refs: Array = []) -> Dictionary:
+	return {"ok": false, "error": code, "refs": refs}
