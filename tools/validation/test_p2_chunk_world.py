@@ -820,5 +820,20 @@ class ChunkWorldFixtures(unittest.TestCase):
 
 
 
+    def test_record_manifest_rejects_missing_required_record_type(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        envelope = json.loads(store.snapshot().decode("utf-8"))
+        manifest = envelope["record_manifest"]
+        manifest["records"] = [item for item in manifest["records"] if item["record_type"] != "event_queue"]
+        manifest["header"]["record_count"] = len(manifest["records"])
+        root_payload = {"header": manifest["header"], "records": manifest["records"]}
+        manifest["manifest_root"] = hashlib.sha256(canonical_json(root_payload)).hexdigest()
+        base = {key: value for key, value in envelope.items() if key != "integrity_hash"}
+        envelope["integrity_hash"] = hashlib.sha256(canonical_json(base)).hexdigest()
+        with self.assertRaisesRegex(ChunkValidationError, "WORLD_RECORD_MANIFEST_MISMATCH"):
+            WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
