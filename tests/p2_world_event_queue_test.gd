@@ -56,6 +56,7 @@ func _run() -> void:
 
 	_check(queue.mark_dispatched("event-b").get("ok", false), "Scheduled event transitions to dispatched")
 	_check(queue.pending_redelivery_batch().size() == 1 and queue.pending_redelivery_batch()[0]["event_id"] == "event-b", "Unacknowledged dispatch is eligible for redelivery")
+	_check(queue.mark_dispatched("event-b").get("event", {}).get("attempt_count", 0) == 2, "Redelivery increments diagnostic attempts without changing event identity")
 	_check(not queue.cancel_before_dispatch("event-b"), "Dispatched event cannot be cancelled by pre-dispatch cancellation")
 	var receipt := queue.record_inbox_receipt("p2.world.adapter", "event-b", "resolution-b", "a".repeat(64))
 	_check(receipt.get("ok", false) and not receipt.get("duplicate", true), "Consumer inbox receipt is recorded")
