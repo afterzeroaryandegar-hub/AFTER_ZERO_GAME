@@ -114,7 +114,8 @@ func compose_district_content() -> Dictionary:
 	var site_generation: Dictionary = P2DistrictSiteGenerator.generate(
 		macro_model, resolved["catalog"], region_catalog["regions"],
 		float(region_catalog["frontage_spacing"]), float(region_catalog["road_half_width"]),
-		float(region_catalog["setback"]), int(region_catalog["max_candidate_sites"])
+		float(region_catalog["setback"]), int(region_catalog["max_candidate_sites"]),
+		float(region_catalog.get("parcel_frontage_width", 0.0)), float(region_catalog.get("parcel_depth", 0.0))
 	)
 	if site_generation.has("error"):
 		return site_generation
