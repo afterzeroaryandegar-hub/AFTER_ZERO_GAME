@@ -1,9 +1,39 @@
 # AFTER ZERO — Build Status
 
-**Current milestone:** P1 survival implementation — source integration in progress  
-**Engine baseline:** Godot 4.8 (user-confirmed installed version)  
-**Initial renderer:** Compatibility — provisional low-overhead choice; not yet benchmark-approved  
-**Production branch:** `production/first-playable-foundation`
+**Authoritative status:** 2026-12-24  
+**Active branch:** `work/p2-b-catalog-integration`  
+**Current source baseline:** `a04bd82cdca72a8d5719af4afbb4b7224a5f66b3`  
+**Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
+
+## Current project state
+
+- **P0:** project/configuration and source-level readiness checks completed; Godot import/runtime and Windows export remain unverified.
+- **P1:** survival, needs, injury, infection, treatment and staged persistence source integration is present; runtime acceptance remains pending.
+- **P2-A through P2-G:** source integration is present, including persistence, versioned authored macro catalog, six district families, deterministic district content, chunk streaming/materialization, distant event infrastructure, time presentation and initial scale policies. Runtime and engine acceptance remain pending.
+- **P3–P8:** later production phases; not represented as implemented by this status record.
+
+## Python pre-Godot validation
+
+The unified runner `python tools/validation/run_project_python_validation.py` was executed on the active branch on 2026-12-24. The observed exit code was **0**. It reported all discovered Python validation tests and P2 RNG golden vectors passed. The RNG reference SHA-256 was `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`.
+
+The supplied terminal excerpt did not include unittest's exact `Ran N tests` line; this record intentionally does not invent a test count. This Python gate does not certify GDScript execution or parity.
+
+## Remaining Godot-only acceptance
+
+1. Godot 4.8 project import and parser validation.
+2. Execute the eight-fixture combined P1/P2 Godot runner, including smoke, foundation, RNG, macro, chunk, event queue, time presentation and save-integrity tests.
+3. Verify actual GDScript/Python parity, including RNG, catalog generation, geometry and streaming contracts.
+4. Verify SceneTree startup, chunk activation/unload, navigation/collision, save/load, migrations, rollback, corruption recovery and storage durability.
+5. Export the Windows build and verify clean launch and core gameplay.
+6. Measure frame time, memory, streaming behavior and stability on the target hardware. No performance pass or target-device benchmark is claimed.
+
+These are unverified acceptance gates, not established failures. The user has deferred personal/manual playtesting until the complete deliverable is ready.
+
+## Historical status records
+
+The dated entries below preserve the project's development history. Their old milestone labels, branch names, test counts and environment/automation observations are historical snapshots and are superseded wherever they conflict with the authoritative status above. Do not use them as the current project status.
+
+---
 
 ## Implemented in source
 
