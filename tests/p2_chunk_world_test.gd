@@ -90,6 +90,16 @@ func _run() -> void:
 	_check(descriptor.get("descriptor_hash", "") == descriptor_again.get("descriptor_hash", ""), "Chunk descriptor is deterministic")
 	_check(P2ChunkWorld.validate_chunk_descriptor(descriptor).get("ok", false), "Chunk descriptor validates against its canonical hash")
 
+	var surface_projection: Dictionary = P2ChunkWorld.project_district_surfaces([
+		{"district_id": "district_inside", "family": "residential", "polygon": [[-10, -10], [10, -10], [10, 10], [-10, 10]]},
+		{"district_id": "district_outside", "family": "industrial", "polygon": [[20, 20], [30, 20], [30, 30], [20, 30]]}
+	], {"x": 0, "z": 0}, 4.0, 4.0)
+	_check(surface_projection.get("ok", false) and surface_projection.get("surfaces", []).size() == 1 and is_equal_approx(float(surface_projection["surfaces"][0]["area"]), 16.0), "P2-D clips authored district surfaces to exact chunk bounds")
+	var invalid_surface_projection: Dictionary = P2ChunkWorld.project_district_surfaces([
+		{"district_id": "district_bad", "family": "residential", "polygon": [[0, 0], [NAN, 1], [1, 0]]}
+	], {"x": 0, "z": 0}, 4.0, 4.0)
+	_check(not invalid_surface_projection.get("ok", true), "P2-D rejects non-finite district surface geometry")
+
 	var over_budget_streets: Array = []
 	for street_index in range(P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK + 1):
 		over_budget_streets.append({
