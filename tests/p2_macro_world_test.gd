@@ -90,6 +90,34 @@ func _run() -> void:
 			)
 			_check(production_model.get("ok", false), "P2-B authored catalog generates without fixture fallback")
 			_check(P2MacroWorld.validate_content_catalog_references(production_model, "placeholder_content_v1", P2PlaceholderContentCatalog.archetype_ids()).get("ok", false), "P2-B authored landmarks resolve against exact placeholder catalog version")
+
+	var six_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v2.json", FileAccess.READ)
+	_check(six_catalog_file != null, "P2-B six-family authored catalog asset is present")
+	if six_catalog_file != null:
+		var six_catalog: Variant = JSON.parse_string(six_catalog_file.get_as_text())
+		six_catalog_file.close()
+		if six_catalog is Dictionary:
+			var six_model: Dictionary = P2MacroWorld.generate(
+				"p2-six-district-fixture", "00000000000000000000000000000001", "macro_ref_v1",
+				"placeholder_content_v1", str(six_catalog["catalog_version"]),
+				six_catalog["anchors"], six_catalog["constraints"],
+				str(six_catalog["canonical_catalog_hash"]), six_catalog["landmarks"]
+			)
+			_check(six_model.get("ok", false) and six_model.get("districts", []).size() == 6, "P2-B authored sample generates all six connected district families")
+			var six_content_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
+			var region_catalog_validation: Dictionary = P2DistrictSiteGenerator.validate_region_catalog(six_catalog["district_region_catalog"], six_model, six_content_catalog)
+			_check(region_catalog_validation.get("ok", false), "P2-C exact region catalog validates against all six macro districts")
+			var six_site_generation: Dictionary = P2DistrictSiteGenerator.generate(
+				six_model, six_content_catalog, six_catalog["district_region_catalog"]["regions"],
+				float(six_catalog["district_region_catalog"]["frontage_spacing"]),
+				float(six_catalog["district_region_catalog"]["road_half_width"]),
+				float(six_catalog["district_region_catalog"]["setback"]),
+				int(six_catalog["district_region_catalog"]["max_candidate_sites"])
+			)
+			var six_composition: Dictionary = P2DistrictWorldComposer.compose_candidate_sites(
+				six_model, six_content_catalog, six_site_generation, six_catalog["district_region_catalog"]["regions"]
+			)
+			_check(not six_composition.has("error") and six_composition.get("district_compositions", []).size() == 6, "P2-C creates seeded content placements for all six authored district families")
 	if first.is_empty() or not first.has("canonical_model_hash"):
 		_finish()
 		return
