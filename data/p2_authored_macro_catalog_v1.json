@@ -1,6 +1,6 @@
 {
   "catalog_version": "p2_authored_city_sample_v1",
-  "canonical_catalog_hash": "34145ed6ca8f8994f9c6cae9c07b9c155f072b0b4da23e02678801c5bab07c3d",
+  "canonical_catalog_hash": "e48b6f71beb646d7c07ab8eee355d2609df39569e39e132cbe64b3c0e3e2f78a",
   "layout_profile": "initial_connected_city_sample",
   "coordinate_frame_id": "world_xz_origin_v1",
   "unit_note": "Initial sample uses the project's 1 world unit = 1 scene meter convention. This is a bounded first playable topology, not a final city footprint or density decision.",
