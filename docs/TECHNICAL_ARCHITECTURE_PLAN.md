@@ -448,7 +448,7 @@ All these are planned validation cases. They have NOT been run; no runtime or pe
 
 ## 22. Stage 3 decision status after this review
 
-- Engine: Godot 4.8 remains **RECOMMENDED, NOT APPROVED**.
+- Engine: Godot 4.8 is **APPROVED as the MVP baseline under DEC-066**.
 - Renderer: **OPEN**; Compatibility / Mobile / Forward+ require a controlled comparison against the approved target player hardware and visual benchmark.
 - Camera projection: orthographic is a hypothesis, **OPEN**.
 - Scene ownership and subsystem boundaries: **PROPOSED**.
@@ -475,7 +475,7 @@ The user confirmed that the available development laptop cannot be upgraded. Tre
 
 ### Consequences for Stage 3
 
-- This machine is the known development workstation and may be used for local smoke tests when feasible. It is not the product's minimum player target or a quality gate.
+- This machine is the known development workstation and, under DEC-062, the weakest required product target. Local runtime tests are product-feasibility evidence, not optional workstation-only checks.
 - Four gigabytes of RAM is the primary risk. Running the game editor, exported game, Blender, browser research, and other tools simultaneously must not be assumed feasible.
 - Prefer a low-overhead workflow: one major application at a time, small project files, compact textures, limited geometry/material complexity, restrained shadows and post-processing, small authored test scenes, and conservative background processes.
 - Blender remains a proposed tool, but complex modeling, sculpting, simulations, and large scenes are unsuitable assumptions for this machine. Asset work may need to be split into small tasks and performed with other genuinely free resources only if their licensing and access are verified.
@@ -483,7 +483,7 @@ The user confirmed that the available development laptop cannot be upgraded. Tre
 - Compatibility is now a higher-priority renderer candidate to evaluate because older/integrated graphics support is important; this is a test priority, not a renderer decision. Forward+ must not be presumed viable, and Mobile must not be presumed lightweight enough.
 - No numerical FPS promise, minimum playable settings, or claim of successful 3D production is justified yet.
 - Stage 3 must include a feasibility checkpoint on this machine: editor opens and remains stable; a minimal representative 3D scene imports/runs; memory use and paging are observed; exported build launches; a small gameplay loop is measured. Record exact OS build, GPU driver, renderer, scene contents, RAM/commit usage, FPS/frametime and failures.
-- If the editor or a representative exported build cannot operate acceptably on this laptop, record a workstation/tooling limitation and evaluate a genuinely accessible zero-cost workflow. This alone does not change the game's minimum player specification or justify reducing the approved quality target.
+- If the editor cannot run, record the editor/tooling limitation separately. If an exported game build cannot operate acceptably on this laptop, record a product-target failure against DEC-062/063 and conduct an evidence-based feasibility review. Do not silently downgrade the approved target; any material scope/quality change requires user approval.
 - The 4 GB constraint may require a reduced MVP presentation and production workflow, but any material reduction to approved game scope or visual identity requires the user's approval.
 
 **Status:** Hardware specifications are user-confirmed. No benchmark, engine launch, renderer test, editor stability test, or gameplay performance test has been run. All remain **NOT RUN**.
@@ -518,9 +518,9 @@ Corrections:
 - DEC-059 remains authoritative: Low / Medium / High / Ultra profiles; numerical values and benchmark thresholds remain open. Profile settings must not change simulation or gameplay behavior.
 
 Current conclusions:
-- Godot 4.8 remains RECOMMENDED, NOT APPROVED.
+- Godot 4.8 is the APPROVED MVP engine baseline under DEC-066.
 - Renderer remains OPEN. No benchmark, editor test or exported-build test has been run.
-- Next Stage 3 design work: define a defensible player hardware class and a renderer-neutral visual/performance acceptance matrix, then specify the controlled comparison to run after the production gate.
+- Remaining Stage 3 validation work: verify Godot 4.8 and measure exported builds against DEC-062/063 on the required laptop, then compare supported renderers and scalable quality profiles with repeatable scenes. Exact acceptance conditions remain evidence-driven and open.
 
 
 ## 26. Player hardware audience and provisional target classes — 2026-12-22
@@ -578,12 +578,12 @@ The user confirmed DEC-061: AFTER ZERO's primary audience target is mainstream /
 - Renderer remains OPEN. Re-evaluate Compatibility, Mobile and Forward+ against the confirmed mainstream target and the representative visual benchmark; do not select one by assumption.
 - Exact FPS/frametime thresholds, minimum OS, memory headroom and preset mappings remain OPEN pending evidence and benchmark.
 
-**Status:** audience class CONFIRMED (DEC-061); 1080p primary baseline CONFIRMED; numerical player hardware specifications OPEN; renderer OPEN; no runtime benchmark run.
+**Status:** DEC-061's mid-range/1080p priority is superseded by DEC-062/064. The user's laptop is the weakest required product target; resolution is flexible on that target. Exact player specs beyond the known laptop, benchmark conditions and final renderer remain OPEN; no runtime benchmark has run.
 
 
 ## 27. Renderer-neutral visual and performance acceptance matrix — 2026-12-22
 
-**Purpose:** establish a repeatable, renderer-neutral evaluation protocol for Compatibility, Mobile and Forward+ against the confirmed mainstream / mid-range Windows PC audience and 1920×1080 primary baseline (DEC-061). This section defines what must be measured; it does not approve a renderer, numerical hardware specification, FPS target, or production implementation.
+**Purpose:** establish a repeatable, renderer-neutral evaluation protocol for Compatibility, Mobile and Forward+ against both the DEC-062 minimum laptop target and a stronger representative Windows PC for scalable quality comparison. 1080p is not mandatory on the minimum target under DEC-064. This section defines what must be measured; it does not approve a renderer, numerical hardware specification, FPS target, or production implementation.
 
 ### 27.1 Comparison rules
 
@@ -940,7 +940,7 @@ At implementation time, add unit/integration tests around command validation, st
 - Exact tick rates, simulation values, AI cadence, population limits and combat rules: **OPEN / governed by product decisions and profiling**.
 - Godot-specific implementation/API validation: **NOT RUN**.
 - Unit, integration, performance and runtime tests: **NOT RUN**.
-- No implementation, scaffold or production assets are authorized by this section; Stage 0–8 gate and explicit production-plan approval remain mandatory.
+- Production is authorized within the approved scope under DEC-065 while management stages 4–8 continue. This does not authorize unresolved decisions or waive validation and acceptance gates.
 
 ## 30. World/session lifecycle, time model and simulation consistency (proposed) — 2026-12-22
 
@@ -1580,7 +1580,7 @@ The production save contract now captures player health/needs/position, inventor
 ### 1. Engine and renderer baseline
 
 - **Engine:** Godot 4.8 — CONFIRMED as the MVP engine baseline in the approved Stage 3 technical baseline. (DEC-066 refers to the later final-game personal playtest policy, not the engine choice.)
-- **Renderer:** Godot Compatibility / GL Compatibility — SELECTED as the initial MVP validation baseline. It is the lowest-risk starting configuration for the known Intel UHD integrated graphics target and is already configured in `project.godot`.
+- **Renderer:** Godot Compatibility / GL Compatibility — provisionally configured as the initial validation candidate. It is not a final renderer selection; suitability must be confirmed by import/runtime and exported-build comparison on the DEC-062 target and stronger representative hardware.
 - The Compatibility choice is a selected baseline for the first integrated build, not a benchmark pass. The Godot validation gate must check import, scene launch, rendering correctness, exported build and performance. Change renderer only if measured failure or a material visual requirement justifies it; record any change as a decision.
 - No parallel engine migration or renderer experimentation is authorized while the current baseline is being validated.
 
