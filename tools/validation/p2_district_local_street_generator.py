@@ -110,6 +110,21 @@ def validate_local_streets(
         raise MacroGenerationError("LOCAL_STREET_GENERATION_DERIVATION_MISMATCH")
 
 
+
+def _valid_polygon(polygon: list[list[float]]) -> bool:
+    if len(polygon) < 3:
+        return False
+    area = 0.0
+    for index, point in enumerate(polygon):
+        next_point = polygon[(index + 1) % len(polygon)]
+        if (not isinstance(point, list) or len(point) != 2
+                or not isinstance(next_point, list) or len(next_point) != 2
+                or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)):
+            return False
+        area += point[0] * next_point[1] - next_point[0] * point[1]
+    return abs(area) > EPSILON
+
+
 def _point_in_polygon_closed(point: tuple[float, float], polygon: list[list[float]]) -> bool:
     for index, start in enumerate(polygon):
         finish = polygon[(index + 1) % len(polygon)]
