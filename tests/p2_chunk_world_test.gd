@@ -13,6 +13,22 @@ func _run() -> void:
 	_check(P2ChunkScalePolicy.dimensions() == Vector2(40.0, 40.0), "P2-D uses the versioned 40x40 initial chunk geometry baseline")
 	_check(P2ChunkScalePolicy.validate_dimensions(P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH), "P2-D chunk scale policy validates positive finite dimensions")
 	_check(P2ChunkWorld.chunk_key_for_position(-0.1, 0.0, 10.0, 10.0)["key"] == {"x": -1, "z": 0}, "Negative fractional coordinates use mathematical floor")
+
+	var local_street_fixture: Dictionary = {
+		"local_street_generation_version": 1,
+		"macro_model_hash": "fixture-macro-hash",
+		"street_spacing": 10.0, "street_length": 10.0, "road_width": 3.5, "max_segments": 10,
+		"local_streets": [{
+			"street_id": "local_street_fixture", "district_id": "district_fixture",
+			"source_road_id": "road_fixture", "road_width": 3.5,
+			"points": [[35.0, 5.0], [45.0, 5.0]]
+		}]
+	}
+	local_street_fixture["local_street_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(local_street_fixture).to_utf8_buffer())
+	var local_street_left: Dictionary = P2ChunkWorld.project_local_streets(local_street_fixture, {"x": 0, "z": 0}, 40.0, 40.0, "fixture-macro-hash")
+	var local_street_right: Dictionary = P2ChunkWorld.project_local_streets(local_street_fixture, {"x": 1, "z": 0}, 40.0, 40.0, "fixture-macro-hash")
+	_check(local_street_left.get("ok", false) and local_street_left["streets"].size() == 1 and local_street_left["streets"][0]["points"] == [[35.0, 5.0], [40.0, 5.0]], "Local street geometry clips to the first half-open chunk")
+	_check(local_street_right.get("ok", false) and local_street_right["streets"].size() == 1 and local_street_right["streets"][0]["points"] == [[40.0, 5.0], [45.0, 5.0]], "Local street geometry continues in the adjacent chunk without overlap")
 	_check(P2ChunkWorld.chunk_key_for_position(-10.0, 10.0, 10.0, 10.0)["key"] == {"x": -1, "z": 1}, "Exact negative boundary maps to negative-side cell")
 	_check(not P2ChunkWorld.chunk_key_for_position(0.0, 0.0, 0.0, 10.0).get("ok", true), "Invalid chunk dimensions fail closed")
 	_check(P2ChunkWorld.chunk_bounds({"x": -1, "z": 2}, 10.0, 5.0)["bounds"] == [-10.0, 10.0, 0.0, 15.0], "Chunk bounds use the global origin")
