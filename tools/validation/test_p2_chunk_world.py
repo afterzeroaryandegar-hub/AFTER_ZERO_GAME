@@ -398,6 +398,41 @@ class ChunkWorldFixtures(unittest.TestCase):
         restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
         self.assertEqual(restored.get_region_aggregate("p3.zombie_ecology", "region_north"), candidate)
 
+    def test_region_aggregate_and_event_outbox_inbox_commit_atomically(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        aggregate_v1 = P2RegionAggregateStore.seal_aggregate({
+            "world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+            "region_id": "region_north", "aggregate_schema_version": 1,
+            "revision": 1, "last_simulation_time_usec": 100, "payload": {"stage": 1},
+        })
+        store.commit_region_aggregate(aggregate_v1, 0)
+        event = self._event("region-event", 200)
+        event["event_type_namespace"] = "p3.zombie_ecology"
+        event["consumer_id"] = "p3.region.adapter"
+        aggregate_v2 = P2RegionAggregateStore.seal_aggregate({
+            "world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+            "region_id": "region_north", "aggregate_schema_version": 1,
+            "revision": 2, "last_simulation_time_usec": 200, "payload": {"stage": 2},
+        })
+        revision_before = store.snapshot_revision
+        store.commit_region_aggregate_and_event(aggregate_v2, 1, event)
+        self.assertEqual(store.snapshot_revision, revision_before + 1)
+        store.mark_event_dispatched("region-event")
+        aggregate_v3 = P2RegionAggregateStore.seal_aggregate({
+            "world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+            "region_id": "region_north", "aggregate_schema_version": 1,
+            "revision": 3, "last_simulation_time_usec": 300, "payload": {"stage": 3},
+        })
+        revision_before = store.snapshot_revision
+        result = store.commit_region_aggregate_and_receipt(
+            aggregate_v3, 2, "p3.region.adapter", "region-event", "region-resolution"
+        )
+        self.assertEqual(store.snapshot_revision, revision_before + 1)
+        self.assertEqual(result["event"]["status"], "resolved")
+        restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
+        self.assertEqual(restored.get_region_aggregate("p3.zombie_ecology", "region_north"), aggregate_v3)
+        self.assertEqual(restored.event_queue.events["region-event"]["status"], "resolved")
+
 
     def test_legacy_macro_v1_snapshot_migrates_chunk_descriptor_hashes(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
