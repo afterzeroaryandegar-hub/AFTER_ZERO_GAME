@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Persistent City & Dynamic World Contract
 
-**Status:** P2 INITIATED — source implementation underway; P2-A/B/D/E remain IN PROGRESS and P2-C/F/G remain open  
+**Status:** P2-A through P2-G source implementation complete; automated/engine/visual/performance acceptance remains pending  
 **Started:** 2026-12-23  
 **Authority:** `docs/PRODUCT_SCOPE.md`, `docs/FINAL_PRODUCT_ROADMAP.md`, `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`, and approved decisions DEC-011, DEC-012, DEC-013.  
 **Engine baseline:** Godot 4.8  
@@ -21,7 +21,7 @@ P2 owns city structure, reproducible world construction, district composition, c
 2. **District families:** residential, commercial, industrial, medical, military, and outskirts.
 3. **Controlled macro-structure:** major city structure and landmark placement are logical and authored/controlled; suitable local details and contents may be procedural.
 4. **Per-world seed:** each world has an independent seed and can be reconstructed reproducibly.
-5. **Connected three-district sample first:** residential, commercial, and industrial areas must be connected and playable before city expansion.
+5. **Connected six-family P2 sample:** residential, commercial, industrial, medical, military and outskirts regions share one deterministic macro graph; the original residential/commercial/industrial core remains connected.
 6. **Conceptual sample orientation:** industrial north, residential west, commercial east, and southern routes reserved for exits/future expansion. This is a conceptual arrangement, not a final map or scale.
 7. **Alternative routes:** the street/path network must provide meaningful route alternatives; exact topology remains open.
 8. **Chunk streaming:** load and save incrementally. Chunk boundaries do not need to align with district boundaries.
@@ -126,9 +126,9 @@ Source edits or static inspection alone do not satisfy runtime acceptance.
 
 ## 8. Current status
 
-- P2 workstream: **IN PROGRESS**.
-- P2-A: **IN PROGRESS** — DB-09 v1 single-snapshot physical layout is selected and SaveManager quiescent capture/verify/backup/rename is integrated; DB-10 per-record integrity expansion, fault-injection and platform durability acceptance remain open.
-- P2-B: **IN PROGRESS** — versioned authored three-district sample catalog with canonical hash, explicit startup loader, six-family macro topology, landmark archetype resolver and placeholder scenes exist. Exact restore catalog gating is implemented; SaveManager catalog injection, full startup/materialization proof and executed conformance remain open.
+- P2 workstream: **SOURCE IMPLEMENTATION COMPLETE; EXECUTABLE ACCEPTANCE PENDING**.
+- P2-A: **SOURCE COMPLETE** — DB-09 single atomic artifact, DB-10 schema-v5 record manifest, per-record hashes/revisions/lengths, optional-record preservation and v1–v4 migrations are implemented; fault-injection fixtures are authored, not run.
+- P2-B: **SOURCE COMPLETE** — active v2 six-family authored macro/region catalog, canonical hashes, startup loader, archetype resolver, placeholder scene registry and exact restore catalog gating are implemented.
 - P2-C: **SOURCE IMPLEMENTATION COMPLETE; EXECUTABLE VALIDATION PENDING** — six-family authored macro/region catalogs, persisted schema-v5 region provenance, geometry-derived frontage sites, deterministic local-street spurs, non-overlapping parcel polygons, seeded compositions and exact candidate-to-chunk projection are implemented.
 - P2-D: **SOURCE IMPLEMENTATION COMPLETE; EXECUTABLE VALIDATION PENDING** — descriptors, sparse deltas, world entity registry, lifecycle, snapshot v5, SceneTree bridge, 40×40 chunks, 60/80-unit hysteresis, planner-to-runtime orchestration, 24-active-chunk cap, two loads/unloads per pass, district placement instantiation and clipped local-street meshes are implemented. Domain navigation adapters remain a P3 integration boundary.
 - P2-E: **SOURCE IMPLEMENTATION COMPLETE; EXECUTABLE VALIDATION PENDING** — opaque aggregates, atomic aggregate/event transactions, durable receipts, bounded 8-event/4-step defaults, active/distant fixture parity and schema-v5 persistence are implemented. P3/P4 production handlers remain later-stage integrations.
@@ -167,7 +167,7 @@ This is a static repository inspection only. Godot 4.8 import, parser, scene lau
 - Keep generated world data independent of scene-node lifetime. A world/chunk data model and stable deterministic identity layer must be designed before implementing streaming.
 - First technical prototype should prove deterministic macro-layout and connectivity on the three-district sample before adding high-volume props, interiors, or large-scale population.
 - Benchmark the minimum target and mainstream target using representative scenes before fixing city footprint, chunk dimensions, load radii, or procedural density.
-- P2-A remains **IN PROGRESS**. These findings are static source observations, not Godot validation results.
+- At this historical checkpoint, P2-A was **IN PROGRESS**. These findings are static source observations, not Godot validation results.
 
 
 ## 11. Architecture design update — 2026-12-23
@@ -176,7 +176,7 @@ This is a static repository inspection only. Godot 4.8 import, parser, scene lau
 - It defines ownership boundaries for world identity, macro generation, chunk generation/streaming, scene instantiation, persistent world state, world persistence, active/near/distant simulation, world time/events and presentation.
 - Recommended direction: data-first deterministic world model; global macro road/district graph; per-subsystem deterministic random streams; integer chunk coordinates; immutable generated base plus sparse persistent deltas; explicit chunk lifecycle; aggregate distant simulation; read-only time adapter over the P1 SimulationClock.
 - Chunk dimensions, final city scale, load/unload thresholds, threading strategy, persistence file layout, distant simulation cadence and day/night visual parameters remain OPEN pending prototypes/benchmarks and any required user approval.
-- P2-A remains IN PROGRESS. No P2 implementation or Godot runtime validation is claimed.
+- At this historical checkpoint, P2-A was IN PROGRESS. No P2 implementation or Godot runtime validation is claimed.
 
 
 ## 12. Detailed world data contract — 2026-12-23
@@ -197,7 +197,7 @@ Added companion proposal `docs/P2_WORLD_DATA_CONTRACT.md` defining world identit
 - Added `docs/P2_WORLD_EVENT_ENVELOPE.md` defining a generic versioned, data-only persistent event envelope; authoritative SimulationClock timestamps; stable ordering; at-least-once delivery with durable idempotent consumer receipts; quarantine and recovery semantics; staged save/restore; and explicit P3/P4 adapter ownership.
 - Added `docs/P2_DECISION_BENCHMARK_REGISTER.md` with 20 open decision records covering seed/RNG, macro persistence, chunk geometry/origin, threading, instantiation budgets, entity ownership, persistence/integrity layout, streaming policy, distant simulation/cadence, event transport, day/night presentation, city scale, snapshot boundaries, compatibility and recovery UX.
 - No P3/P4 gameplay event rules were invented. Their type catalogs, payload schemas and consequences remain owned by P3/P4.
-- All DB-01 through DB-20 remain OPEN; no numeric scale/size/radius/cadence or storage layout was approved.
+- At this historical checkpoint, DB-01 through DB-20 were open; subsequent 2026-12-24 decisions select DB-09/10/15/17 baselines.
 - P2-A remains IN PROGRESS; no implementation or benchmark run is claimed.
 
 
@@ -231,7 +231,7 @@ See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifec
 - `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`: DB-01 128-bit seed, DB-02 SHA-256 named streams + xoshiro128**, DB-05 world-global coordinate origin and negative floor mapping; logical contracts closed, GDScript conformance open.
 - `docs/P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`: DB-08 canonical world entity registry and DB-14 atomic producer outbox/consumer inbox boundaries; logical contracts closed, physical storage/implementation open.
 - `docs/P2_RESTORE_COORDINATOR_CONTRACT.md`: DB-18 coordinator-quiesced snapshot/restore barrier; logical contract closed, implementation/fault injection open.
-- DB-03 macro snapshot persistence and DB-06 conservative main-thread-first scheduling policies are also logically specified in the decision register. P2-A remains IN PROGRESS; P2-B has not started.
+- DB-03 macro snapshot persistence and DB-06 conservative main-thread-first scheduling policies are also logically specified in the decision register. P2-A remains IN PROGRESS; P2-B had not started at this historical checkpoint.
 
 
 ## Persistence and distant simulation framework references — 2026-12-23
@@ -244,7 +244,7 @@ See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifec
 
 ## P2-C source implementation boundary — 2026-12-24
 
-`P2DistrictComposer` and `tools/validation/p2_district_composer.py` implement deterministic content selection over explicit caller-authored candidate sites. Per-site RNG streams are isolated and stable; output placement IDs/order/hash are canonical. This is a reusable local-composition primitive only. It does not generate the candidate sites/parcels/secondary street geometry, author district catalogs or create production scene assets. No city footprint, district count, density or placement spacing is inferred. P2-C remains IN PROGRESS.
+`P2DistrictComposer` and `tools/validation/p2_district_composer.py` implement deterministic content selection over explicit caller-authored candidate sites. Per-site RNG streams are isolated and stable; output placement IDs/order/hash are canonical. This is a reusable local-composition primitive only. It does not generate the candidate sites/parcels/secondary street geometry, author district catalogs or create production scene assets. No city footprint, district count, density or placement spacing is inferred. At this historical checkpoint, P2-C was IN PROGRESS; subsequent source work added parcels and local streets.
 
 
 ## 2026-12-24 completion-gate reconciliation
@@ -293,4 +293,4 @@ The pure-data chunk streaming planner now applies asymmetric hysteresis, determi
 
 ### P2-C to P2-D content materialization bridge — 2026-12-24
 
-Seeded district compositions now project through half-open chunk ownership and can be materialized by P2ChunkMaterializer using exact catalog PackedScenes. P2ChunkSceneRuntime.activate_chunk accepts the canonical composition input and passes it through preflight before publishing the chunk root. This closes the source-level candidate-site → seeded placement → owning chunk → placeholder scene bridge. Secondary local streets, parcel geometry/overlap, domain visual adapters and executed tests remain open.
+Seeded district compositions now project through half-open chunk ownership and can be materialized by P2ChunkMaterializer using exact catalog PackedScenes. P2ChunkSceneRuntime.activate_chunk accepts the canonical composition input and passes it through preflight before publishing the chunk root. This closes the source-level candidate-site → seeded placement → owning chunk → placeholder scene bridge. This earlier bridge checkpoint predates local-street/parcel generation and materialization; those source paths are now implemented, while executed tests remain pending.
