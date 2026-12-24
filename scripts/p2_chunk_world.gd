@@ -173,7 +173,7 @@ static func project_local_streets(
 	base.erase("local_street_generation_hash")
 	if digest.length() != 64 or _sha256_hex(_canonical_json(base).to_utf8_buffer()) != digest:
 		return _failure("LOCAL_STREET_GENERATION_HASH_MISMATCH")
-	if int(generation.get("local_street_generation_version", -1)) != 1 or str(generation.get("macro_model_hash", "")) != expected_macro_hash:
+	if int(generation.get("local_street_generation_version", -1)) != P2DistrictLocalStreetGenerator.GENERATION_VERSION or str(generation.get("macro_model_hash", "")) != expected_macro_hash:
 		return _failure("LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH")
 	var bounds: Array = bounds_result["bounds"]
 	var projected: Array = []
