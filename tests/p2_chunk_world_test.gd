@@ -99,6 +99,11 @@ func _run() -> void:
 			"road_width": 0.5,
 			"points": [[0.5, 0.5], [1.5, 0.5]]
 		})
+	var budget_descriptor: Dictionary = descriptor.duplicate(true)
+	budget_descriptor["landmark_descriptors"] = []
+	var budget_descriptor_base: Dictionary = budget_descriptor.duplicate(true)
+	budget_descriptor_base.erase("descriptor_hash")
+	budget_descriptor["descriptor_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(budget_descriptor_base).to_utf8_buffer())
 	var over_budget_generation: Dictionary = {
 		"local_street_generation_version": 1,
 		"macro_model_hash": str(descriptor["macro_model_hash"]),
@@ -106,7 +111,7 @@ func _run() -> void:
 		"max_segments": 256, "local_streets": over_budget_streets
 	}
 	over_budget_generation["local_street_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(over_budget_generation).to_utf8_buffer())
-	var over_budget_materialization: Dictionary = P2ChunkMaterializer.materialize(descriptor, 4.0, 0.2, {}, [], over_budget_generation)
+	var over_budget_materialization: Dictionary = P2ChunkMaterializer.materialize(budget_descriptor, 4.0, 0.2, {}, [], over_budget_generation)
 	_check(not over_budget_materialization.get("ok", true) and str(over_budget_materialization.get("error", "")) == "CHUNK_SCENE_NODE_BUDGET_EXCEEDED", "P2-G chunk materializer enforces the per-chunk scene-node cap before instantiation")
 	var authored_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
 	var authored_landmark := {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
