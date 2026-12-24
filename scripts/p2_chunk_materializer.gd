@@ -7,7 +7,8 @@ static func materialize(
 	road_width: float,
 	road_thickness: float,
 	archetype_scenes: Dictionary,
-	district_compositions: Array = []
+	district_compositions: Array = [],
+	local_street_generation: Dictionary = {}
 ) -> Dictionary:
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
 		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
@@ -18,6 +19,14 @@ static func materialize(
 	if not projection.get("ok", false):
 		return _failure("INVALID_DISTRICT_COMPOSITION_PROJECTION", [str(projection.get("error", ""))])
 	var district_placements: Array = projection.get("placements", [])
+	var local_street_projection: Dictionary = P2ChunkWorld.project_local_streets(
+		local_street_generation, descriptor.get("chunk_key", {}),
+		float(descriptor.get("chunk_width", 0.0)), float(descriptor.get("chunk_depth", 0.0)),
+		str(descriptor.get("macro_model_hash", ""))
+	)
+	if not local_street_projection.get("ok", false):
+		return _failure("INVALID_LOCAL_STREET_CHUNK_PROJECTION", [str(local_street_projection.get("error", ""))])
+	var local_streets: Array = local_street_projection.get("streets", [])
 	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 	if not validation.get("ok", false):
 		return _failure("INVALID_CHUNK_DESCRIPTOR", [str(validation.get("error", ""))])
@@ -113,6 +122,22 @@ static func materialize(
 		placement_node.set_meta("frontage_position", placement.get("frontage_position", []))
 		placement_node.set_meta("parcel_polygon", placement.get("parcel_polygon", []))
 		root.add_child(instance)
+	for street in local_streets:
+		var points: Array = street["points"]
+		var start := Vector2(float(points[0][0]), float(points[0][1]))
+		var finish := Vector2(float(points[1][0]), float(points[1][1]))
+		var delta: Vector2 = finish - start
+		var street_mesh := BoxMesh.new()
+		street_mesh.size = Vector3(float(street["road_width"]), road_thickness, delta.length())
+		var street_node := MeshInstance3D.new()
+		street_node.name = "LocalStreet_%s" % str(street["street_id"])
+		street_node.mesh = street_mesh
+		street_node.position = Vector3((start.x + finish.x) * 0.5, 0.0, (start.y + finish.y) * 0.5)
+		street_node.rotation.y = atan2(delta.x, delta.y)
+		street_node.set_meta("stable_local_street_id", str(street["street_id"]))
+		street_node.set_meta("district_id", str(street["district_id"]))
+		street_node.set_meta("source_road_id", str(street["source_road_id"]))
+		root.add_child(street_node)
 	return {"ok": true, "node": root, "descriptor_hash": str(descriptor["descriptor_hash"])}
 
 
