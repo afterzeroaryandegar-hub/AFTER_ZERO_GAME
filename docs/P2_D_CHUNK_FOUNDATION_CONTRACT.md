@@ -206,3 +206,8 @@ A source audit found that the GDScript planner accepted route/safety priority ke
 
 
 The same audit also reconciled the load-priority calculation: movement direction is now compared against the normalized vector from the player to each candidate chunk center in both references, while route relevance remains the next tie-break before distance. GDScript sort comparisons use strict numeric ordering rather than approximate equality, avoiding a non-transitive comparator around near-equal scores. New paired fixtures assert route relevance wins over distance when movement-direction scores are equal. These are source-level parity corrections; fixtures remain NOT RUN.
+
+
+## Streaming quiescence barrier integration — 2026-12-24
+
+The main-scene bootstrap now skips chunk streaming while WorldSessionCoordinator is outside ACTIVE lifecycle. This prevents unload/activation SceneTree work from racing a snapshot capture or staged restore; the presentation-only time adapter continues independently. This enforces the existing save/capture safety gate at the production call site instead of passing false in-flight flags to the pure planner. Source readback verified; Godot lifecycle execution remains NOT RUN.
