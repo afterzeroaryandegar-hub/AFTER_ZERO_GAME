@@ -4,6 +4,7 @@ import unittest
 
 from p2_chunk_benchmark import split_segment_geometry
 from p2_macro_world import (
+    Anchor,
     MacroGenerationError,
     RouteConstraint,
     canonical_json,
@@ -265,6 +266,48 @@ class MacroFixtures(unittest.TestCase):
     def test_invalid_seed_rejected(self):
         with self.assertRaises(MacroGenerationError):
             generate_macro_world("w", "bad")
+
+
+    def test_DB17_provisional_scale_profiles_preserve_topology_and_single_landmark_ownership(self):
+        base_anchors, constraints, catalog_version, _ = sample_authored_catalog()
+        profiles = (
+            ("small", 1, 1),
+            ("medium", 2, 2),
+            ("large", 3, 3),
+        )
+        topology_signatures = []
+        for name, scale, landmark_count in profiles:
+            anchors = tuple(dataclasses.replace(anchor, x=anchor.x * scale, z=anchor.z * scale)
+                            for anchor in base_anchors)
+            landmarks = tuple({
+                "landmark_id": f"fixture_{name}_landmark_{index:02d}",
+                "district_id": "district_commercial",
+                "archetype_id": "fixture.landmark",
+                "x": 8.0 * scale,
+                "z": (index + 1) * 0.25 * scale,
+            } for index in range(landmark_count))
+            model = generate_macro_world(
+                f"db17-{name}", SEED, anchors=anchors, constraints=constraints,
+                authored_catalog_version=catalog_version, landmarks=landmarks,
+            )
+            validate_model(model)
+            self.assertEqual(len(model.landmark_anchors), landmark_count)
+            topology_signatures.append(tuple(
+                (edge["edge_id"], edge["start_node_id"], edge["end_node_id"])
+                for edge in model.road_edges
+            ))
+            width = depth = 4.0 * scale
+            ownership = {item["landmark_id"]: 0 for item in landmarks}
+            for chunk_x in range(1, 4):
+                for chunk_z in range(-1, 2):
+                    descriptor = generate_chunk_descriptor(
+                        model, ChunkKey(chunk_x, chunk_z), width, depth
+                    )
+                    for item in descriptor["landmark_descriptors"]:
+                        ownership[item["landmark_id"]] += 1
+            self.assertTrue(all(count == 1 for count in ownership.values()), name)
+        self.assertEqual(topology_signatures[0], topology_signatures[1])
+        self.assertEqual(topology_signatures[1], topology_signatures[2])
 
 
 if __name__ == "__main__":
