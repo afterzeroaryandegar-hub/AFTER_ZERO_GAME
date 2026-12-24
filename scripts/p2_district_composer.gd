@@ -56,14 +56,19 @@ static func compose(
 		var archetype_id: String = P2SeedRng.weighted_choice(stream, options)
 		if archetype_id.is_empty():
 			return _failure("DISTRICT_SITE_OPTIONS_INVALID", [site_id])
-		placements.append({
+		var placement: Dictionary = {
 			"placement_id": P2MacroWorld._stable_id("placement", [district_id, site_id]),
 			"site_id": site_id,
 			"district_id": district_id,
 			"family": family,
 			"archetype_id": archetype_id,
 			"position": [float(position[0]), float(position[1])]
-		})
+		}
+		if site.has("frontage_position"):
+			placement["frontage_position"] = site["frontage_position"].duplicate(true)
+		if site.has("parcel_polygon"):
+			placement["parcel_polygon"] = site["parcel_polygon"].duplicate(true)
+		placements.append(placement)
 	var composition := {
 		"composition_algorithm_version": COMPOSITION_ALGORITHM_VERSION,
 		"world_seed": world_seed,
