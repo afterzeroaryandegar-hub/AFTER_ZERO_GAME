@@ -5,6 +5,7 @@ from pathlib import Path
 
 from p2_district_site_generator import generate_candidate_sites, validate_region_catalog
 from p2_district_world_composer import compose_candidate_sites
+from p2_chunk_world import WorldPersistenceStore
 import unittest
 
 from p2_chunk_benchmark import split_segment_geometry
@@ -27,6 +28,23 @@ SEED = "00000000000000000000000000000001"
 
 
 class MacroFixtures(unittest.TestCase):
+
+
+    def test_world_snapshot_v4_roundtrips_exact_district_region_catalog(self):
+        root = Path(__file__).resolve().parents[2]
+        catalog = json.loads((root / "data" / "p2_authored_macro_catalog_v2.json").read_text(encoding="utf-8"))
+        anchors = tuple(Anchor(**item) for item in catalog["anchors"])
+        constraints = tuple(RouteConstraint(**item) for item in catalog["constraints"])
+        model = generate_macro_world(
+            "p2-persistence-region-fixture", SEED, "macro_ref_v1", "placeholder_content_v1",
+            anchors, constraints, catalog["catalog_version"], catalog["canonical_catalog_hash"],
+            catalog["landmarks"],
+        )
+        store = WorldPersistenceStore(model.world_id, model, catalog["district_region_catalog"])
+        raw = store.snapshot()
+        restored = WorldPersistenceStore.restore_snapshot(raw)
+        self.assertEqual(restored.district_region_catalog, catalog["district_region_catalog"])
+        self.assertEqual(json.loads(raw.decode("utf-8"))["snapshot_schema_version"], 4)
 
     def test_six_district_authored_catalog_and_persisted_region_contract(self):
         root = Path(__file__).resolve().parents[2]
