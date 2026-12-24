@@ -132,6 +132,34 @@ Threat memory and any pending evidence needed to reproduce a future decision are
 
 When a durable hearing stimulus is consumed, the memory/evidence mutation, P2 inbox receipt and event resolution must commit as one logical P2 transaction. When an accepted gameplay action produces a durable stimulus, the producer-side entity mutation and outbox event must likewise share one commit boundary. If the required staged P2 capability is unavailable, the adapter must retain the work durably or remain blocked; it must not publish memory first and acknowledge the event in a separate call.
 
+### 3.6 P3-A fixture catalogue
+
+The following fixture identities are required; they define expected behavior, not evidence that tests have run:
+
+| Fixture | Canonical input / condition | Required result |
+|---|---|---|
+| PER-001 Sample identity | Same observer, target, step and policy sample submitted twice | One canonical sample/evidence effect; no double memory refresh |
+| PER-002 Stable target order | Same candidate set supplied in different container orders | Identical canonical query order and reducer output |
+| PER-003 Negative visibility | Scheduled LOS result is occluded | No refresh of last-known position, evidence timestamp or confidence |
+| PER-004 Unavailable query | Physics query cannot be completed | Typed unavailable outcome; never silently converted to occlusion |
+| PER-005 Positive observation | Valid visible target at the synchronization boundary | Versioned observation with stable IDs, canonical position and simulation timestamp |
+| PER-006 Stimulus validation | Wrong world, unknown required schema/type, invalid position or invalid timestamp | Fail closed with typed diagnostic; no generic-noise fallback |
+| PER-007 Duplicate stimulus | Same stimulus ID and identical immutable payload redelivered | Idempotent; no duplicate evidence or investigation |
+| PER-008 Conflicting stimulus ID | Same stimulus ID reused with different immutable payload | Reject/quarantine as a content conflict |
+| PER-009 Expiry boundary | Stimulus expiry is at or before authoritative current simulation time | Expired; cannot create or refresh investigation |
+| PER-010 Late durable delivery | Valid durable stimulus arrives after expiry | No investigation; consumer receipt/resolution still follows the P2 transaction contract |
+| PER-011 Hearing uncertainty | Hearing stimulus has no source entity ID | Position-based evidence only; no source identity or omniscient tracking |
+| PER-012 Batch partition invariance | Same eligible stimuli delivered in different bounded batches/orders | Same selected candidate after canonical evidence-set reduction |
+| PER-013 Candidate supersession | A later-delivered, unexpired stimulus ranks higher under the same versioned policy | Higher-ranked candidate replaces the current candidate deterministically |
+| PER-014 Decay partition invariance | Same evidence and elapsed simulation time reduced in different step partitions | Same memory strength/eligibility result |
+| PER-015 Memory restore | Save/restore with pending evidence and consumed-event receipts | Same canonical memory; no duplicate effect after redelivery |
+| PER-016 Revision conflict | Candidate memory update uses stale entity/world revision | No overwrite; reducer reruns from latest canonical record |
+
+Python reference tests must cover the pure validation, evidence-set, ranking, expiry and decay fixtures. GDScript tests must use the same canonical inputs and expected outputs. Godot SceneTree tests are additionally required for synchronization-boundary sampling, actual LOS occlusion against pinned fixture geometry, stable candidate enumeration and proof that render-frame callbacks cannot create extra authoritative samples. P2 transaction conformance tests are a separate prerequisite and must prove entity mutation plus outbox/inbox atomicity.
+
+The exact expiry comparison above is normative: expires_at_sim_usec less than or equal to current_simulation_time_usec means expired. No real-time clock is consulted.
+
+
 
 ## 4. P3-B — Individual behavior state machine
 
