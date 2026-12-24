@@ -1003,7 +1003,7 @@ class WorldPersistenceStore:
                 raise ChunkValidationError("DUPLICATE_OR_INCOMPATIBLE_CHUNK_DESCRIPTOR", (identity,))
             else:
                 regenerated = generate_chunk_descriptor(
-                    macro_model, key,
+                    macro_model, ChunkKey(key["x"], key["z"]),
                     float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]),
                 )
                 if canonical_json(regenerated) != canonical_json(descriptor):
