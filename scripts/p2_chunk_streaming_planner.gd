@@ -58,9 +58,9 @@ static func plan(
 		var center := Vector2((float(key["x"]) + 0.5) * chunk_width, (float(key["z"]) + 0.5) * chunk_depth)
 		var offset: Vector2 = center - player_position
 		var distance_sq: float = offset.length_squared()
-		if distance_sq > enter_radius * enter_radius:
+		if distance_sq > enter_radius * enter_radius and not (int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z):
 			continue
-		var safety_rank: int = 0 if int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z else (1 if route_relevance_keys.has(identity) else 2)
+		var safety_rank: int = 0 if int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z else (1 if safety_priority_keys.has(identity) else 2)
 		var direction_score: float = offset.normalized().dot(direction) if velocity_length > VECTOR_EPSILON and distance_sq > VECTOR_EPSILON else 0.0
 		var explicit_safety_rank: int = safety_priority_keys.find(identity)
 		if explicit_safety_rank >= 0:
@@ -89,7 +89,7 @@ static func plan(
 		var key: Dictionary = state["chunk_key"]
 		var center := Vector2((float(key["x"]) + 0.5) * chunk_width, (float(key["z"]) + 0.5) * chunk_depth)
 		var distance_sq: float = center.distance_squared_to(player_position)
-		if distance_sq <= release_radius * release_radius:
+		if (int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z) or distance_sq <= release_radius * release_radius:
 			retained.append(key)
 			continue
 		var blocked: bool = bool(state.get("dirty", false)) or bool(state.get("authoritative_ownership", false)) or bool(state.get("save_in_flight", false)) or bool(state.get("capture_in_flight", false)) or not bool(state.get("lifecycle_token_valid", true))
