@@ -621,6 +621,12 @@ class WorldPersistenceStore:
         self.loaded_chunks.remove(identity)
         return True
 
+    def rebuild_entity_index(self, width: float, depth: float) -> dict[str, list[dict[str, Any]]]:
+        self.entity_spatial_index = build_entity_spatial_index(
+            self.entity_registry, self.world_id, width, depth
+        )
+        return deepcopy(self.entity_spatial_index)
+
     def move_entity(
         self, entity_id: str, expected_revision: int, new_position: list[float],
         width: float, depth: float
@@ -730,7 +736,7 @@ class WorldPersistenceStore:
         if not isinstance(records, dict):
             raise ChunkValidationError("INVALID_ENTITY_REGISTRY")
         store.entity_registry = deepcopy(records)
-        store.entity_spatial_index = build_entity_spatial_index(store.entity_registry, store.world_id, 1.0, 1.0) if store.entity_registry else {}
+        store.entity_spatial_index = {}
         store.snapshot_revision = envelope["snapshot_revision"]
         return store
 
