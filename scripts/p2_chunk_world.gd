@@ -672,10 +672,10 @@ static func _valid_key(key: Dictionary) -> bool:
 	return key.size() == 2 and typeof(key.get("x", null)) == TYPE_INT and typeof(key.get("z", null)) == TYPE_INT
 
 
-static func _stable_id(namespace: String, parts: Array) -> String:
-	var values: Array = [namespace]
+static func _stable_id(namespace_key: String, parts: Array) -> String:
+	var values: Array = [namespace_key]
 	values.append_array(parts)
-	return namespace + "_" + _sha256_hex(_canonical_json(values).to_utf8_buffer()).substr(0, 20)
+	return namespace_key + "_" + _sha256_hex(_canonical_json(values).to_utf8_buffer()).substr(0, 20)
 
 
 static func _dictionary_values_sorted(source: Dictionary) -> Array:
