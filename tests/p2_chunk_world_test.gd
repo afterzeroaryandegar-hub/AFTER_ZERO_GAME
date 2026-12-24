@@ -48,6 +48,11 @@ func _run() -> void:
 		[{"x": 1, "z": 0}, {"x": 2, "z": 0}], [], [{"x": 2, "z": 0}], [], 2, 2
 	)
 	_check(route_priority_plan.get("ok", false) and route_priority_plan["load_now"] == [{"x": 2, "z": 0}, {"x": 1, "z": 0}], "P2-D streaming planner applies route relevance before distance after equal movement direction")
+	var safety_priority_plan: Dictionary = P2ChunkStreamingPlanner.plan(
+		Vector2.ZERO, Vector2.RIGHT, 10.0, 10.0, 20.0, 30.0,
+		[{"x": 1, "z": 0}, {"x": 0, "z": 1}], [], [], [{"x": 0, "z": 1}], 2, 2
+	)
+	_check(safety_priority_plan.get("ok", false) and safety_priority_plan["load_now"][0] == {"x": 0, "z": 1}, "P2-D explicit safety priority precedes movement direction")
 	var unload_plan: Dictionary = P2ChunkStreamingPlanner.plan(
 		Vector2.ZERO, Vector2.ZERO, 10.0, 10.0, 15.0, 25.0, [],
 		[
