@@ -840,3 +840,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Exact readback verified for all changed source and fixture files. Current Python validation inventory: 10 modules / 195 test methods. These tests have not been executed; Python runner and all eight Godot fixtures remain NOT RUN.
 - Latest game branch HEAD: 0360153bcea95a93f247819e34de68392362290b. No city footprint, density, chunk dimension, or other product decision changed; no merge/PR.
 - Agency profiles applied: GIS QA Engineer, Spatial Data Engineer, Code Reviewer, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker. Profile-guided review only; no autonomous parallel agent execution.
+
+
+### P2 local-street generation provenance across chunk projection — 2026-12-24
+- Cross-system version audit found that the local-street generator had advanced to generation v2 for the corrected tangent-width corridor, while both chunk projection validators still hard-coded generation v1. That would reject every newly generated v2 street set at chunk projection.
+- Corrected GDScript and Python chunk projection to compare against the local-street generator's current exported generation constant. Updated both chunk projection fixtures to v2 and added stale-v1 rejection cases in Python and Godot. Added static source-contract coverage for the generator-to-projection version dependency.
+- Current source and fixture files were read back and exact-content verified. Tests remain authored but NOT RUN; no PASS claim. This closes a source integration mismatch, not the Godot runtime gate. No gameplay or scale decision changed; no merge/PR.
+- Agency profile lenses applied: Codebase Archaeologist, Code Reviewer, Godot Gameplay Scripter, Software Architect, Test Automation Engineer, Evidence Collector and Reality Checker.
+- Code/test checkpoint before this documentation update: 77eaede01b96e357bd93c92ebfe45f0f52742083.
