@@ -1,6 +1,6 @@
 class_name P2WorldPersistence
 extends RefCounted
-## In-memory world snapshot reference. Physical record packing remains DB-09 benchmark-open.
+## In-memory P2 state captured as one canonical world snapshot in the atomic SaveManager artifact (DB-09 v1).
 
 const SNAPSHOT_SCHEMA_VERSION: int = 4
 
