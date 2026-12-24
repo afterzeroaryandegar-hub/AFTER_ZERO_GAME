@@ -139,3 +139,6 @@ Added `P2DistantSimulationCoordinator.reconcile_region` in GDScript and the Pyth
 ## Startup fixed-step dispatch integration — 2026-12-24
 
 A startup source audit found that the main-scene bootstrap invoked the lower-level explicit-timestamp event API from its wall-frame streaming timer. Although that API remains useful for deterministic fixtures and controlled orchestration, it bypassed the fixed-step guard at the production call site. `P2StartupBootstrap` now subscribes to `SimulationClock.step_advanced` and dispatches the bounded event pass through `WorldSessionCoordinator.process_distant_world_events_for_current_step`. Wall-frame cadence remains limited to chunk streaming and renderer presentation. This aligns production dispatch with the authoritative simulation-step barrier; source readback is verified, but Godot signal/runtime execution remains NOT RUN.
+
+
+Distant event dispatch is also gated on successful P2 world-runtime readiness. If initial chunk materialization or a later streaming pass fails, the bounded event handler remains dormant until the runtime recovers; due events remain durable and are processed later under the existing per-step budget. This avoids advancing distant consequences while the playable world is not ready.
