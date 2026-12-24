@@ -141,3 +141,8 @@ No production WorldSession startup currently attaches a store, and no new GDScri
 ## DB-09 v1 layout decision — 2026-12-24
 
 Use the existing SaveManager artifact as the sole physical commit unit for P2 v1. The world snapshot remains a canonical nested record with its own schema, world/macro identity, revision and integrity hash; it is captured only at the coordinator quiescent boundary. SaveManager writes a temporary artifact, flushes, reopens and verifies exact bytes and schema, rotates the last-known-good backup, then renames the temporary file into place. The in-memory P2 store already provides compare-and-swap revisions and atomic aggregate/event transactions before this snapshot boundary. This avoids cross-file manifest publication and journal replay before any measured need exists. Static generated geometry is regenerated from the stored macro model and deterministic descriptors rather than serialized as per-object files. DB-09 is CLOSED for v1; save latency, size growth and platform durability remain runtime acceptance measurements.
+
+
+## Schema v4 region catalog persistence
+
+Snapshot schema v4 adds the canonical authored district-region catalog as an optional versioned field. Its canonical hash, content-catalog version and exact macro district coverage are validated before snapshot capture; P2WorldSession performs full polygon, content-option and generated-site validation using the retained content catalog before activation. v1/v2/v3 snapshots migrate in memory with an empty region catalog. The catalog is persisted in the existing single atomic SaveManager artifact; no separate physical record or journal is introduced.
