@@ -383,7 +383,7 @@ func _run_tests() -> void:
 		var valid_v4 := {"version": 4, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 1}, "searched_containers": {}, "collected_pickups": {}, "zombies": {"zombie_01": {"health": 70, "is_dead": false}}, "safehouse_level": 0, "objective_completed": false}
 		_check(bool(save_manager.call("_is_compatible_payload", valid_v4)), "Save schema version 4 remains readable before v6 migration")
 		var migrated_v1: Dictionary = save_manager.call("_migrate_to_v6", legacy_v1)
-		_check(int(migrated_v1["version"]) == 5 and bool(save_manager.call("_is_compatible_payload", migrated_v1)), "v1 migration reaches a valid v6 payload")
+		_check(int(migrated_v1["version"]) == 6 and bool(save_manager.call("_is_compatible_payload", migrated_v1)), "v1 migration reaches the valid intermediate v6 payload before v7 normalization")
 		_check(int(migrated_v1["simulation_time_usec"]) == 0 and int(migrated_v1["simulation_step_remainder_usec"]) == 0, "Legacy migration resets simulation time and remainder")
 		_check(migrated_v1["inventory"].is_empty() and int(migrated_v1["safehouse_level"]) == 0, "v1 migration adds deterministic defaults without losing legacy fields")
 		var migrated_v2: Dictionary = save_manager.call("_migrate_to_v6", legacy_v2)
