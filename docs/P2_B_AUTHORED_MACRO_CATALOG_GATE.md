@@ -119,3 +119,14 @@ This is a reusable startup API, not a production catalog asset or main-scene int
 
 
 World-session validity also retains the catalog version and stable archetype ID set used during creation/restore. A landmark-bearing session cannot remain valid if those exact references were never resolved; this prevents bypassing the catalog gate by constructing a session object directly. This source guard is not a substitute for loading and retaining actual production PackedScene resources.
+
+
+## Replaceable primitive content catalog and main-scene bootstrap — 2026-12-24
+
+Following explicit approval, added six primitive PackedScene placeholders for the six district families. P2PlaceholderContentCatalog exposes the exact content-catalog version placeholder_content_v1, stable placeholder archetype IDs, and the corresponding scene map. Every entry is marked as placeholder-only; these scenes are technical stand-ins and must be replaced by final authored assets.
+
+Added P2StartupBootstrap to scenes/main.tscn. It loads and validates the placeholder content catalog and exposes an explicit create_new_world(authored_catalog) entry point. That call generates a fresh 128-bit seed with the engine cryptographic API and forwards the caller-supplied authored catalog to WorldSessionCoordinator.create_and_attach_from_authored_catalog. It does not silently use sample_fixture_catalog(), invent macro anchors, or auto-create a world without an explicit authored macro catalog.
+
+SaveManager now supplies the exact placeholder content-catalog version and archetype-ID set to prepare_world_persistence_restore; landmark-bearing snapshots therefore remain fail-closed on catalog mismatch. GDScript conformance checks were added for the six catalog IDs and scene resources but are NOT RUN.
+
+**Remaining P2-B gate:** the authored macro-layout asset itself is still absent. The bootstrap is connected and callable, but no production world is auto-created until an authored catalog with approved anchor coordinates, route constraints, landmarks and canonical hash exists. The primitive scene approval does not approve city scale, anchor coordinates, topology, or landmark placement. Godot parser/import/runtime and all GDScript execution remain NOT RUN.
