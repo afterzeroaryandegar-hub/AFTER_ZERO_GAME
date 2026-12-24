@@ -97,12 +97,15 @@ Acceptance:
 - No source code, assets, branches or PR states are changed by this package.
 
 ### AZ-START-003 — Exact-revision validation readiness
+**Status:** BLOCKED / NOT RUN — environment lacks project checkout and Godot 4.8  
+**Pinned code/test snapshot reviewed:** `92c38fff9a3e9734a2c28306312f5f2211648951`  
 **Priority:** Critical  
 **Purpose:** Replace source-only confidence with reproducible test evidence.
 
 Tasks:
-1. Resolve the exact active branch HEAD and record it as the test target.
-2. Run `python tools/validation/run_project_python_validation.py` against that exact checkout.
+1. Snapshot reviewed for this validation attempt: `92c38fff9a3e9734a2c28306312f5f2211648951`. No source-code or test changes were made after that snapshot in this workstream.
+2. The current ChatGPT execution environment has Python 3.13.5 but no project checkout and no Godot/Godot 4.8 binary. Therefore neither the Python project runner nor the Godot runner can be executed here. No workflow run or commit status is attached to the snapshot.
+3. Run `python tools/validation/run_project_python_validation.py` only from a verified checkout of the exact target revision when an execution environment is available.
 3. Record per-suite counts, exit code, environment and captured output; diagnose and fix only reproducible failures within approved scope.
 4. Run `python tools/validation/run_p2_godot_validation.py` with the approved Godot 4.8 executable. The runner must perform import/parser validation and all eight SceneTree fixtures.
 5. If Godot cannot run in the available environment, record the exact blocker and required environment action; do not convert it to PASS.
@@ -115,6 +118,7 @@ Acceptance:
 - No manual user playtest is requested for intermediate builds.
 
 ### AZ-START-004 — P2/P3 interface closure
+**Status:** ACTIVE — source-grounded gap matrix recorded 2026-12-24  
 **Priority:** High  
 **Purpose:** Close explicit infrastructure blockers before P3 implementation is proposed.
 
@@ -193,4 +197,4 @@ Routine fixes within approved contracts may proceed with small diffs, regression
 
 ## 8. Next active workstream
 
-**AZ-START-003 — Exact-revision validation readiness** is ACTIVE. Documentation reconciliation is complete and read-back verified. The exact branch revision is to be pinned before execution; Python/Godot tests remain NOT RUN until executed against that revision. Existing source and design artifacts remain intact.
+**AZ-START-003 — Exact-revision validation readiness** is BLOCKED / NOT RUN because this environment has no project checkout or Godot 4.8 executable. The source/test snapshot reviewed is `92c38fff9a3e9734a2c28306312f5f2211648951`; no CI run/status is attached. No manual user playtest is requested. **AZ-START-004 — P2/P3 interface closure** is now the active workstream; its source-grounded gap matrix is recorded in `docs/AZ_START_004_P2_P3_INTERFACE_GAP_MATRIX.md`.
