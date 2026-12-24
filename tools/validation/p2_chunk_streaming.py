@@ -59,7 +59,7 @@ def plan_streaming(
         center = ((key.x + 0.5) * chunk_width, (key.z + 0.5) * chunk_depth)
         offset = (center[0] - player_position[0], center[1] - player_position[1])
         distance_sq = offset[0] ** 2 + offset[1] ** 2
-        if distance_sq > enter_radius ** 2:
+        if distance_sq > enter_radius ** 2 and key != player_key:
             continue
         safety_rank = 0 if key == player_key else (1 if identity in safety_ids else 2)
         direction_score = ((offset[0] / math.sqrt(distance_sq)) * direction[0]
@@ -78,7 +78,7 @@ def plan_streaming(
         key = state["chunk_key"]
         center = ((key.x + 0.5) * chunk_width, (key.z + 0.5) * chunk_depth)
         distance_sq = (center[0] - player_position[0]) ** 2 + (center[1] - player_position[1]) ** 2
-        if distance_sq <= release_radius ** 2:
+        if key == player_key or distance_sq <= release_radius ** 2:
             retained.append(key)
             continue
         blocked = (state.get("dirty", False) or state.get("authoritative_ownership", False)
