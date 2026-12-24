@@ -886,6 +886,32 @@ class ChunkWorldFixtures(unittest.TestCase):
         with self.assertRaisesRegex(ChunkValidationError, "WORLD_RECORD_MANIFEST_MISMATCH"):
             WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
 
+    def test_region_aggregate_manifest_keys_use_domain_and_region_identity(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        for namespace in ("p3.zombie_ecology", "p4.community"):
+            record = P2RegionAggregateStore.seal_aggregate({
+                "world_id": "fixture-world",
+                "domain_namespace": namespace,
+                "region_id": "shared-region",
+                "aggregate_schema_version": 1,
+                "revision": 1,
+                "last_simulation_time_usec": 100,
+                "payload": {"value": namespace},
+            })
+            store.region_aggregate_store.commit(record, 0)
+        envelope = json.loads(store.snapshot().decode("utf-8"))
+        entries = [
+            item for item in envelope["record_manifest"]["records"]
+            if item["record_type"] == "region_aggregates"
+        ]
+        expected = sorted(
+            canonical_json([namespace, "shared-region"]).decode("utf-8")
+            for namespace in ("p3.zombie_ecology", "p4.community")
+        )
+        actual = [item["stable_key"] for item in entries]
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(set(actual)), 2)
+
     def test_unknown_optional_records_roundtrip_and_manifest_order_is_canonical(self):
         left = WorldPersistenceStore("fixture-world", self.macro)
         right = WorldPersistenceStore("fixture-world", self.macro)
