@@ -76,10 +76,13 @@ class MacroFixtures(unittest.TestCase):
             model, content_catalog, region_catalog["regions"],
             region_catalog["frontage_spacing"], region_catalog["road_half_width"],
             region_catalog["setback"], region_catalog["max_candidate_sites"],
+            region_catalog["parcel_frontage_width"], region_catalog["parcel_depth"],
         )
         composition = compose_candidate_sites(model, content_catalog, sites, region_catalog["regions"])
         self.assertEqual(len(composition["district_compositions"]), 6)
         self.assertGreater(sum(len(item["placements"]) for item in composition["district_compositions"]), 0)
+        all_placements = [placement for district in composition["district_compositions"] for placement in district["placements"]]
+        self.assertTrue(all(len(placement.get("parcel_polygon", [])) == 4 for placement in all_placements))
 
     def test_authored_city_catalog_asset_hash_and_macro_generation(self):
         catalog_path = Path(__file__).resolve().parents[2] / "data" / "p2_authored_macro_catalog_v1.json"
