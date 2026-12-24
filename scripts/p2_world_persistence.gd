@@ -134,6 +134,9 @@ func snapshot() -> String:
 	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(entity_registry, world_id)
 	if not registry_validation.get("ok", false):
 		return ""
+	var event_queue_snapshot: Dictionary = event_queue.snapshot()
+	if event_queue_snapshot.is_empty():
+		return ""
 	var base := {
 		"snapshot_schema_version": SNAPSHOT_SCHEMA_VERSION,
 		"world_id": world_id,
@@ -143,7 +146,7 @@ func snapshot() -> String:
 		"chunk_descriptors": descriptor_records,
 		"chunk_deltas": delta_records,
 		"entity_registry": _dictionary_sorted(entity_registry),
-		"event_queue": event_queue.snapshot()
+		"event_queue": event_queue_snapshot
 	}
 	var canonical_base: String = _canonical_json(base)
 	if canonical_base.is_empty():
