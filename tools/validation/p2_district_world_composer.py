@@ -132,3 +132,17 @@ def compose_candidate_sites(
     }
     result["world_composition_hash"] = hashlib.sha256(canonical_json(result)).hexdigest()
     return result
+
+
+
+def validate_candidate_world_composition(
+    district_content: dict[str, Any], macro_model: Any,
+    content_catalog: dict[str, Any], district_regions: list[dict[str, Any]],
+) -> None:
+    site_generation = district_content.get("site_generation")
+    world_composition = district_content.get("world_composition")
+    if not isinstance(site_generation, dict) or not isinstance(world_composition, dict):
+        raise MacroGenerationError("INVALID_DISTRICT_CONTENT_ENVELOPE")
+    expected = compose_candidate_sites(macro_model, content_catalog, site_generation, district_regions)
+    if canonical_json(expected) != canonical_json(world_composition):
+        raise MacroGenerationError("DISTRICT_CONTENT_DERIVATION_MISMATCH")
