@@ -26,7 +26,7 @@ Non-negotiable invariants:
 - A zombie may be authoritative as an individual entity OR as a member of a distant aggregate at a given committed world snapshot boundary, never both.
 - Event delivery is at-least-once. P3 effects must be idempotent through the P2-compatible inbox/domain transaction boundary; exactly-once transport must not be claimed.
 - P3 pure domain reducers, event ordering, memory ranking, state transitions, group decisions and aggregate reducers must produce identical canonical results for identical canonical input records, recorded sensor observations, seed streams, simulation timestamps and ordered events. Godot physics sensor-query outputs are external runtime observations and are not assumed bitwise-identical across engine versions or CPU architectures unless separately proven.
-- Existing approved encounter, bite, infection, injury, Health and safe-close semantics remain unchanged, including DEC-029, DEC-037 and DEC-075. P3 may call those systems through their approved interfaces but may not redefine them.
+- Existing approved encounter, bite, infection, injury, Health and safe-close semantics remain unchanged, including DEC-029, DEC-037, DEC-040 and DEC-041. P3 may call those systems through their approved interfaces but may not redefine them. The 10-second encounter safe-close behavior is preserved from the current `EncounterCoordinator.SAFE_EXIT_USEC` source pending recovery of the standalone DEC-075 record.
 - No final perception radius, hearing threshold, memory lifetime, decay coefficient, group capacity, migration rate, population cap, spawn rate or performance budget is selected here. Such values remain `[PLACEHOLDER]` until separately justified, approved where required, and measured.
 - Multiplayer remains outside current scope. No online dependency, paid middleware or paid service may be introduced.
 
@@ -223,7 +223,7 @@ Each package requires all applicable layers; authored tests are not evidence of 
 - **GRP-***: stable membership, stateless coordinator service output, shared memory provenance, bounded alert propagation, conflict resolution, merge/split, stale revision and duplicate events.
 - **MIG-***: individual-to-aggregate and aggregate-to-individual round-trip, stable IDs, interrupted pre/post commit, duplicate request, chunk unload, Save/Load, no double ownership/counting and no lost/deferred work.
 - **REG-***: deterministic regional reducers, time partition equivalence, event/catch-up ordering, seed-stream stability, active/distant parity and world-response boundaries.
-- **INT-***: DEC-029/037/075 regressions, P1 clock pause/stall behavior, P2 envelope/receipt behavior, P2 aggregate revision/CAS behavior and unknown adapter/schema fail-closed behavior.
+- **INT-***: DEC-029/037/040/041 regressions plus the source-backed 10-second safe-close behavior, P1 clock pause/stall behavior, P2 envelope/receipt behavior, P2 aggregate revision/CAS behavior and unknown adapter/schema fail-closed behavior.
 
 No test is claimed executed by this contract. Every fixture starts as **NOT RUN** until a recorded run proves otherwise.
 
