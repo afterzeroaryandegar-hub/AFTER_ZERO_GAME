@@ -65,6 +65,14 @@ func _run() -> void:
 	var invalid_polygon_regions: Array = district_regions.duplicate(true)
 	invalid_polygon_regions[0]["polygon"] = [[-20.0, -20.0], [20.0, 20.0], [20.0, -20.0], [-20.0, 20.0]]
 	_check(str(P2DistrictSiteGenerator.generate(first, site_content_catalog, invalid_polygon_regions, 2.0, 1.0, 1.0, 1000).get("error", "")) == "INVALID_DISTRICT_REGION_POLYGON", "P2-C rejects degenerate or self-intersecting district polygons")
+	var concave_region: Array = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0], [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
+	var crossing_parcel: Array = [[1.0, 3.0], [5.0, 3.0], [5.0, 5.0], [1.0, 5.0]]
+	var crossing_corners_inside: bool = true
+	for corner in crossing_parcel:
+		crossing_corners_inside = crossing_corners_inside and P2DistrictSiteGenerator._point_in_polygon_closed(Vector2(float(corner[0]), float(corner[1])), concave_region)
+	_check(crossing_corners_inside and not P2DistrictSiteGenerator._polygon_inside_polygon(crossing_parcel, concave_region), "P2-C rejects a parcel crossing a concave district notch even when all four corners are inside")
+	var contained_parcel: Array = [[0.5, 3.0], [1.5, 3.0], [1.5, 5.0], [0.5, 5.0]]
+	_check(P2DistrictSiteGenerator._polygon_inside_polygon(contained_parcel, concave_region), "P2-C accepts a parcel fully contained in one concave district arm")
 	var forged_sites: Dictionary = generated_sites.duplicate(true)
 	if not forged_sites.get("candidate_sites", []).is_empty():
 		forged_sites["candidate_sites"][0]["position"][0] += 0.25
