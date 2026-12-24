@@ -51,6 +51,8 @@ func _run() -> void:
 	var generated_sites: Dictionary = P2DistrictSiteGenerator.generate(first, site_content_catalog, district_regions, 2.0, 1.0, 1.0, 1000)
 	_check(P2DistrictSiteGenerator.validate_generation(generated_sites, first, site_content_catalog, district_regions).get("ok", false), "P2-C road-frontage site generation validates against exact macro and polygon inputs")
 	_check(generated_sites.get("candidate_sites", []).size() > 0, "P2-C geometry generator creates explicit candidate sites from road frontage")
+	var generated_composition: Dictionary = P2DistrictWorldComposer.compose_candidate_sites(first, site_content_catalog, generated_sites, district_regions)
+	_check(not generated_composition.has("error") and generated_composition.get("district_compositions", []).size() == 1, "P2-C geometry-derived sites compose into a district content catalog")
 	var site_budget_failure: Dictionary = P2DistrictSiteGenerator.generate(first, site_content_catalog, district_regions, 2.0, 1.0, 1.0, 1)
 	_check(str(site_budget_failure.get("error", "")) == "DISTRICT_SITE_BUDGET_EXCEEDED", "P2-C candidate site generation enforces an explicit output budget")
 	var forged_sites: Dictionary = generated_sites.duplicate(true)
