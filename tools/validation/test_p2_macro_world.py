@@ -44,7 +44,7 @@ class MacroFixtures(unittest.TestCase):
         raw = store.snapshot()
         restored = WorldPersistenceStore.restore_snapshot(raw)
         self.assertEqual(restored.district_region_catalog, catalog["district_region_catalog"])
-        self.assertEqual(json.loads(raw.decode("utf-8"))["snapshot_schema_version"], 4)
+        self.assertEqual(json.loads(raw.decode("utf-8"))["snapshot_schema_version"], 5)
 
     def test_six_district_authored_catalog_and_persisted_region_contract(self):
         root = Path(__file__).resolve().parents[2]
