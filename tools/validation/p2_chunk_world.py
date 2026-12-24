@@ -590,6 +590,93 @@ class P2WorldEventQueue:
 
 
 
+
+class P2RegionAggregateStore:
+    """Opaque domain-owned aggregate envelopes; P2 does not interpret payload semantics."""
+
+    DOMAIN_NAMESPACES = {"p3.zombie_ecology", "p4.community"}
+
+    def __init__(self, world_id: str):
+        self.world_id = world_id
+        self.aggregates: dict[str, dict[str, Any]] = {}
+
+    @staticmethod
+    def _identity(record: dict[str, Any]) -> str:
+        return canonical_json([str(record.get("domain_namespace", "")), str(record.get("region_id", ""))]).decode("utf-8")
+
+    @classmethod
+    def seal_aggregate(cls, record: dict[str, Any]) -> dict[str, Any]:
+        candidate = deepcopy(record)
+        candidate.pop("integrity_hash", None)
+        candidate["integrity_hash"] = _digest(candidate)
+        return candidate
+
+    @classmethod
+    def validate_aggregate(cls, record: dict[str, Any], expected_world_id: str = "") -> None:
+        if not isinstance(record, dict):
+            raise ChunkValidationError("INVALID_REGION_AGGREGATE")
+        for field in ("world_id", "domain_namespace", "region_id"):
+            if not isinstance(record.get(field), str) or not record[field]:
+                raise ChunkValidationError("INVALID_REGION_AGGREGATE_IDENTITY", (field,))
+        if expected_world_id and record["world_id"] != expected_world_id:
+            raise ChunkValidationError("REGION_AGGREGATE_WORLD_MISMATCH")
+        if record["domain_namespace"] not in cls.DOMAIN_NAMESPACES:
+            raise ChunkValidationError("UNKNOWN_REGION_AGGREGATE_DOMAIN")
+        for field in ("aggregate_schema_version", "revision", "last_simulation_time_usec"):
+            minimum = 1 if field == "aggregate_schema_version" else 0
+            if type(record.get(field)) is not int or record[field] < minimum:
+                raise ChunkValidationError("INVALID_REGION_AGGREGATE_VERSION_OR_REVISION", (field,))
+        if not isinstance(record.get("payload"), dict):
+            raise ChunkValidationError("INVALID_REGION_AGGREGATE_PAYLOAD")
+        base = deepcopy(record)
+        digest = base.pop("integrity_hash", None)
+        if not isinstance(digest, str) or _digest(base) != digest:
+            raise ChunkValidationError("REGION_AGGREGATE_INTEGRITY_MISMATCH")
+
+    def commit(self, candidate: dict[str, Any], expected_revision: int) -> dict[str, Any]:
+        self.validate_aggregate(candidate, self.world_id)
+        identity = self._identity(candidate)
+        current = self.aggregates.get(identity, {})
+        current_revision = int(current.get("revision", 0))
+        if expected_revision != current_revision:
+            raise ChunkValidationError("REGION_AGGREGATE_REVISION_CONFLICT", (candidate["region_id"],))
+        if candidate["revision"] != expected_revision + 1:
+            raise ChunkValidationError("REGION_AGGREGATE_REVISION_NOT_NEXT", (candidate["region_id"],))
+        if candidate["last_simulation_time_usec"] < int(current.get("last_simulation_time_usec", 0)):
+            raise ChunkValidationError("REGION_AGGREGATE_TIME_REGRESSION", (candidate["region_id"],))
+        self.aggregates[identity] = deepcopy(candidate)
+        return deepcopy(candidate)
+
+    def get_aggregate(self, domain_namespace: str, region_id: str) -> dict[str, Any]:
+        identity = self._identity({"domain_namespace": domain_namespace, "region_id": region_id})
+        return deepcopy(self.aggregates.get(identity, {}))
+
+    def snapshot_records(self) -> list[dict[str, Any]]:
+        records = []
+        for identity in sorted(self.aggregates):
+            record = self.aggregates[identity]
+            self.validate_aggregate(record, self.world_id)
+            if self._identity(record) != identity:
+                raise ChunkValidationError("REGION_AGGREGATE_IDENTITY_INDEX_MISMATCH")
+            records.append(deepcopy(record))
+        return records
+
+    @classmethod
+    def restore_records(cls, records: list[dict[str, Any]], expected_world_id: str) -> "P2RegionAggregateStore":
+        if not isinstance(records, list):
+            raise ChunkValidationError("INVALID_STORED_REGION_AGGREGATES")
+        store = cls(expected_world_id)
+        previous_identity = ""
+        for record in records:
+            cls.validate_aggregate(record, expected_world_id)
+            identity = cls._identity(record)
+            if previous_identity and identity <= previous_identity:
+                raise ChunkValidationError("NONCANONICAL_REGION_AGGREGATE_ORDER")
+            previous_identity = identity
+            store.aggregates[identity] = deepcopy(record)
+        return store
+
+
 class WorldPersistenceStore:
     """In-memory reference store; physical disk layout remains a separate DB-09 decision."""
 
@@ -607,6 +694,7 @@ class WorldPersistenceStore:
         self.dirty_chunks: set[str] = set()
         self.snapshot_revision = 0
         self.event_queue = P2WorldEventQueue()
+        self.region_aggregate_store = P2RegionAggregateStore(world_id)
 
     @staticmethod
     def _identity(key: ChunkKey) -> str:
@@ -685,6 +773,14 @@ class WorldPersistenceStore:
         self.entity_spatial_index = index
         self.snapshot_revision += 1
 
+    def commit_region_aggregate(self, candidate: dict[str, Any], expected_revision: int) -> dict[str, Any]:
+        result = self.region_aggregate_store.commit(candidate, expected_revision)
+        self.snapshot_revision += 1
+        return result
+
+    def get_region_aggregate(self, domain_namespace: str, region_id: str) -> dict[str, Any]:
+        return self.region_aggregate_store.get_aggregate(domain_namespace, region_id)
+
     def schedule_event(self, event: dict[str, Any]) -> dict[str, Any]:
         result = self.event_queue.schedule(event)
         if result["created"]:
@@ -733,7 +829,7 @@ class WorldPersistenceStore:
         validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
         base = {
-            "snapshot_schema_version": 2,
+            "snapshot_schema_version": 3,
             "world_id": self.world_id,
             "macro_model_hash": self.macro_model.canonical_model_hash,
             "macro_snapshot": macro_bytes.decode("utf-8"),
@@ -742,6 +838,7 @@ class WorldPersistenceStore:
             "chunk_deltas": [self.deltas[key] for key in sorted(self.deltas)],
             "entity_registry": {key: self.entity_registry[key] for key in sorted(self.entity_registry)},
             "event_queue": self.event_queue.snapshot(),
+            "region_aggregates": self.region_aggregate_store.snapshot_records(),
         }
         envelope = {**base, "integrity_hash": _digest(base)}
         return canonical_json(envelope)
@@ -758,7 +855,7 @@ class WorldPersistenceStore:
         if not isinstance(envelope, dict) or canonical_json(envelope) != raw:
             raise ChunkValidationError("NONCANONICAL_WORLD_SNAPSHOT")
         snapshot_version = envelope.get("snapshot_schema_version", 1)
-        if type(snapshot_version) is not int or snapshot_version not in {1, 2}:
+        if type(snapshot_version) is not int or snapshot_version not in {1, 2, 3}:
             raise ChunkValidationError("UNSUPPORTED_WORLD_SNAPSHOT")
         base = deepcopy(envelope)
         digest = base.pop("integrity_hash", None)
@@ -791,13 +888,20 @@ class WorldPersistenceStore:
         if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
         store = cls(str(envelope["world_id"]), macro_model)
-        if snapshot_version == 2:
+        if snapshot_version >= 2:
             event_queue_data = envelope.get("event_queue")
             if not isinstance(event_queue_data, dict):
                 raise ChunkValidationError("INVALID_STORED_EVENT_QUEUE")
             store.event_queue = P2WorldEventQueue.restore_snapshot(event_queue_data)
         else:
             store.event_queue = P2WorldEventQueue()
+        if snapshot_version >= 3:
+            region_records = envelope.get("region_aggregates")
+            if not isinstance(region_records, list):
+                raise ChunkValidationError("INVALID_STORED_REGION_AGGREGATES")
+            store.region_aggregate_store = P2RegionAggregateStore.restore_records(region_records, store.world_id)
+        else:
+            store.region_aggregate_store = P2RegionAggregateStore(store.world_id)
         descriptor_records = envelope.get("chunk_descriptors", [])
         delta_records = envelope.get("chunk_deltas", [])
         if not isinstance(descriptor_records, list) or not isinstance(delta_records, list):
