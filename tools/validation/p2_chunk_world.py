@@ -453,9 +453,11 @@ class P2WorldEventQueue:
         event = self.events.get(event_id)
         if event is None:
             raise ChunkValidationError("UNKNOWN_EVENT")
-        if event["status"] != "scheduled":
-            raise ChunkValidationError("EVENT_NOT_SCHEDULED")
-        event["status"] = "dispatched"
+        receipt_key = self._receipt_key(event["consumer_id"], event_id)
+        if event["status"] == "scheduled":
+            event["status"] = "dispatched"
+        elif event["status"] != "dispatched" or receipt_key in self.inbox_receipts:
+            raise ChunkValidationError("EVENT_NOT_DISPATCHABLE")
         event["attempt_count"] += 1
         return deepcopy(event)
 
@@ -469,7 +471,7 @@ class P2WorldEventQueue:
         ):
             raise ChunkValidationError("INVALID_INBOX_RECEIPT")
         event = self.events.get(event_id)
-        if event is None or event["consumer_id"] != consumer_id:
+        if event is None or event["consumer_id"] != consumer_id or event["status"] != "dispatched":
             raise ChunkValidationError("INBOX_EVENT_CONSUMER_MISMATCH")
         key = self._receipt_key(consumer_id, event_id)
         receipt = {
@@ -505,6 +507,8 @@ class P2WorldEventQueue:
     def quarantine(self, event_id: str, error_code: str) -> bool:
         event = self.events.get(event_id)
         if event is None or not error_code or event["status"] in {"resolved", "cancelled"}:
+            return False
+        if self._receipt_key(event["consumer_id"], event_id) in self.inbox_receipts:
             return False
         event["status"] = "quarantined"
         event["last_error_code"] = error_code
@@ -550,7 +554,16 @@ class P2WorldEventQueue:
             ):
                 raise ChunkValidationError("INVALID_STORED_INBOX_RECEIPT")
             previous_key = key
+            event = queue.events[event_id]
+            if event["status"] not in {"dispatched", "resolved"} or (
+                event["status"] == "resolved" and event.get("resolution_id") != resolution_id
+            ):
+                raise ChunkValidationError("INBOX_EVENT_STATE_MISMATCH")
             queue.inbox_receipts[key] = deepcopy(receipt)
+        for event_id, event in queue.events.items():
+            key = cls._receipt_key(event["consumer_id"], event_id)
+            if event["status"] == "resolved" and key not in queue.inbox_receipts:
+                raise ChunkValidationError("RESOLVED_EVENT_MISSING_INBOX_RECEIPT")
         return queue
 
 
