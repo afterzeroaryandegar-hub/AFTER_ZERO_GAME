@@ -42,6 +42,23 @@ class P2DistrictComposerTests(unittest.TestCase):
                          ["site_hospital", "site_pharmacy"])
         validate_composition(first)
 
+    def test_seed_changes_local_content_choice_without_changing_site_identity(self):
+        site = [{
+            "site_id": "site_a", "district_id": "district_medical", "family": "medical",
+            "position": [1.0, 2.0],
+            "content_options": [
+                {"id": "building.clinic", "weight": 1},
+                {"id": "building.hospital", "weight": 1},
+            ],
+        }]
+        first = compose_district(SEED, "macro_ref_v1", "catalog_v1", "district_medical", "medical", site)
+        changed = compose_district(
+            "00000000000000000000000000000004", "macro_ref_v1", "catalog_v1",
+            "district_medical", "medical", site,
+        )
+        self.assertNotEqual(first["placements"][0]["archetype_id"], changed["placements"][0]["archetype_id"])
+        self.assertEqual(first["placements"][0]["placement_id"], changed["placements"][0]["placement_id"])
+
     def test_placement_identity_is_seed_independent_and_scope_preserving(self):
         first = compose_district(SEED, "macro_ref_v1", "catalog_v1",
                                  "district_medical", "medical", self.sites)
