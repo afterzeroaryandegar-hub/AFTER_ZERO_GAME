@@ -370,6 +370,35 @@ class ChunkWorldFixtures(unittest.TestCase):
             "attempt_count": 0,
         }
 
+
+    def test_legacy_macro_v1_snapshot_migrates_chunk_descriptor_hashes(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.load_chunk(ChunkKey(0, 0), 4, 4)
+        envelope = json.loads(store.snapshot().decode("utf-8"))
+        macro_envelope = json.loads(envelope["macro_snapshot"])
+        legacy_model = macro_envelope["model"]
+        legacy_model["macro_schema_version"] = 1
+        legacy_model.pop("canonical_model_hash")
+        legacy_hash = hashlib.sha256(canonical_json(legacy_model)).hexdigest()
+        legacy_model["canonical_model_hash"] = legacy_hash
+        macro_envelope["macro_schema_version"] = 1
+        envelope["macro_snapshot"] = canonical_json(macro_envelope).decode("utf-8")
+        envelope["macro_model_hash"] = legacy_hash
+        for descriptor in envelope["chunk_descriptors"]:
+            descriptor["macro_model_hash"] = legacy_hash
+            descriptor.pop("descriptor_hash")
+            descriptor["descriptor_hash"] = hashlib.sha256(canonical_json(descriptor)).hexdigest()
+        envelope.pop("integrity_hash")
+        envelope["integrity_hash"] = hashlib.sha256(canonical_json(envelope)).hexdigest()
+        migrated = WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
+        self.assertEqual(migrated.macro_model.macro_schema_version, 2)
+        self.assertEqual(
+            migrated.descriptors["0,0"]["macro_model_hash"],
+            migrated.macro_model.canonical_model_hash,
+        )
+        self.assertEqual(migrated.descriptors["0,0"]["landmark_descriptors"], [])
+
+
     def test_event_envelope_rejects_unknown_versions_and_invalid_time(self):
         bad_namespace = self._event("bad-namespace")
         bad_namespace["event_type_namespace"] = "p9.unknown"
