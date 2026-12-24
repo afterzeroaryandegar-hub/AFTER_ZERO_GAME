@@ -247,3 +247,6 @@ Added a read-only adapter that derives normalized day phase from the authoritati
 Added `P2DistrictComposer` and an independent Python reference. The composer consumes caller-authored site candidates (stable site ID, district/family, explicit X/Z position and weighted content options), derives an isolated deterministic `district_detail` RNG stream per site, selects a stable archetype ID, and emits canonical placement records with an integrity hash. It supports the six approved district families and rejects invalid scope, duplicate sites, invalid weights, non-finite positions and tampered output. Regression fixtures are authored/read back but NOT RUN.
 
 This is a local content-selection primitive, not a production district generator: it does not create parcels, candidate-site geometry, secondary streets, content assets or density targets. DB-17 remains OPEN; P2-C remains IN PROGRESS.
+
+
+P2-C source files: `scripts/p2_district_composer.gd`, `tools/validation/p2_district_composer.py`; regression fixtures: `tests/p2_macro_world_test.gd`, `tools/validation/test_p2_district_composer.py`. Python AST parsing was performed on the new reference module in this checkpoint; its unit suite and GDScript fixtures have NOT RUN.
