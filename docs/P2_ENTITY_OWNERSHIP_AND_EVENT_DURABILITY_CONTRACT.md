@@ -1,6 +1,6 @@
 # AFTER ZERO — Persistent Entity Ownership and Event Durability Contract
 
-**Status:** P2-A logical architecture contract; runtime implementation and physical storage benchmarks remain open.  
+**Status:** P2 entity ownership and event durability source implementation is integrated; Godot/runtime and performance acceptance remain pending. Earlier contract decisions remain normative; current source reconciliation is recorded at the end.  
 **Scope:** Persistent dynamic entity identity/ownership, spatial indexing, cross-chunk movement, durable event dispatch and consumer receipts.  
 **Dependencies:** P2 World Data Contract, World Event Envelope, Restore Coordinator Contract, Version Compatibility Policy.
 
@@ -161,3 +161,12 @@ The P2-D Python reference now validates world-scoped canonical entity records, d
 ### World-level entity snapshot implementation — 2026-12-24
 
 P2WorldPersistence now includes the canonical world-level entity registry in the aggregate world snapshot and deliberately omits derived chunk spatial indexes. Restore validates entity identity/schema/revision/position and leaves the index empty until the caller supplies the approved chunk dimensions and requests a rebuild. Cross-chunk moves increment the entity revision once and are persisted in the next world snapshot. This is reference implementation only; disk durability, event inbox/outbox integration and crash recovery remain open.
+
+
+## Current source implementation reconciliation — 2026-12-24
+
+- `P2ChunkWorld` owns the canonical world-level entity registry and derives chunk spatial indexes; chunk load/unload does not transfer canonical entity ownership.
+- `P2WorldEventQueue` provides versioned durable event envelopes, deterministic ordering, deduplication, quarantine and inbox receipts. Region aggregate updates and consumer receipt/event acknowledgement are staged and published through a single validated transaction in `P2WorldPersistence`.
+- World snapshots persist the entity registry, event queue, region aggregates, chunk descriptors/deltas and exact macro/catalog provenance under schema v5 with per-record integrity and a canonical manifest.
+- The physical storage decision is the single canonical P2 world snapshot embedded in the atomic SaveManager v7 artifact. No journal or independent chunk-file store is implemented or claimed.
+- Source-level regression coverage is present in Python and Godot fixtures. Latest-head Python execution and all Godot runtime/fault-injection acceptance remain pending; performance/write-amplification measurements remain a later Godot/target-device gate.
