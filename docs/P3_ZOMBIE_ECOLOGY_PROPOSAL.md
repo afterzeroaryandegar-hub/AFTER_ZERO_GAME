@@ -1,6 +1,6 @@
 # AFTER ZERO — P3 Zombie Ecology Architecture Proposal
 
-**Status:** PROPOSAL — NOT APPROVED; no P3 implementation is authorized by this document.
+**Status:** ARCHITECTURE APPROVED — DOMAIN CONTRACT BASELINE RECORDED; IMPLEMENTATION NOT AUTHORIZED BY THIS DOCUMENT.
 **Prepared:** 2026-12-24
 **Source baseline reviewed:** `84fdd33c7d8d350d9828287f3d687c4aa97d2779`
 **Authority:** `docs/FINAL_PRODUCT_ROADMAP.md`, `docs/PRODUCT_SCOPE.md`, approved decision log DEC-021, DEC-029, DEC-037, DEC-068–075, and the P2 distant-simulation/event contracts.
@@ -46,7 +46,7 @@ Represent nearly all zombies as regional/group aggregates and instantiate indivi
 
 **Disposition:** viable fallback if Option B cannot meet the measured performance budget.
 
-## 3. Proposed P3 work packages (sequence, not approved mechanics)
+## 3. Approved P3 work-package sequence (mechanics remain subject to their contracts)
 
 1. **P3-A — Local perception and threat memory:** deterministic sight/line-of-sight and hearing stimuli; explicit last-known-position and forgetting semantics; no numerical ranges or decay rates selected here.
 2. **P3-B — Pursuit and encounter behavior:** readable pursuit/search/attack transitions, obstacle-aware movement integration, fair warning and fallback opportunities; preserve current encounter and bite contracts.
@@ -56,7 +56,7 @@ Represent nearly all zombies as regional/group aggregates and instantiate indivi
 
 Each package needs its own contract, Python reference/fixtures where useful, GDScript implementation, Godot SceneTree fixtures and measured acceptance. P3 domain events must be registered by P3 adapters; P2 remains domain-agnostic.
 
-## 4. Sensory model options requiring explicit decision
+## 4. Approved sensory model and deferred alternatives
 
 - **S1 — Vision only:** line-of-sight and visibility checks. Lowest complexity, but does not support the approved sound-sensitive world direction.
 - **S2 — Vision + hearing stimuli (recommended):** vision uses range/occlusion; hearing consumes discrete, typed sound stimuli with source, position, intensity class and simulation timestamp. This enables player choices around movement, combat and environmental noise without a continuous sound simulation.
@@ -74,13 +74,13 @@ No hearing radius, sound intensity threshold, memory duration, decay curve, grou
 - **Audio:** keep the architecture middleware-free and compatible with the project's zero-cost/offline constraint unless a separate tool/license decision is approved. Sound stimuli are gameplay data; audio playback/occlusion remains a presentation adapter.
 - **Testing:** test deterministic stimulus ordering, occlusion edge cases, duplicate event delivery, entity/aggregate handoff, save/load, stale generations, chunk-boundary transitions, encounter closure and infection regressions.
 
-## 6. Decisions requested from the product owner
+## 6. Product-owner decisions — APPROVED 2026-12-24
 
-1. **Primary ecology architecture:** Option A, B or C. Recommendation: **B — hierarchical near/far ecology**.
-2. **Local sensory model:** S1, S2 or S3. Recommendation: **S2 — vision + hearing stimuli**.
-3. **Implementation boundary:** approve the five work packages as the P3 sequence, while keeping all unapproved numeric parameters as placeholders and requiring separate approval for new gameplay rules.
+1. **Primary ecology architecture:** **APPROVED — Option B, hierarchical near/far ecology.**
+2. **Local sensory model:** **APPROVED — S2, vision + hearing stimuli.**
+3. **Implementation boundary:** **APPROVED — P3-A through P3-E in the sequence above.** Unapproved numeric parameters remain placeholders; new player-facing gameplay rules require separate approval.
 
-Until these decisions are approved, this document is a proposal only. No P3 source changes, balance values, event schemas or product decisions are authorized by it.
+The approved architecture and work-package sequence are recorded in `docs/P3_ZOMBIE_ECOLOGY_DOMAIN_CONTRACT.md`. This approval authorizes contract completion and review only. It does not authorize P3 gameplay implementation, numerical balance selection, or runtime claims. Each work package remains gated by its contract and acceptance evidence.
 
 ## 7. Review lenses consulted
 
