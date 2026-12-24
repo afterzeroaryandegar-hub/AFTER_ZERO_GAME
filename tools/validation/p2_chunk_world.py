@@ -732,7 +732,7 @@ class P2RegionAggregateStore:
 
 
 class WorldPersistenceStore:
-    """In-memory reference store; physical disk layout remains a separate DB-09 decision."""
+    """In-memory reference for the v4 world snapshot inside the atomic SaveManager artifact."""
 
     def __init__(self, world_id: str, macro_model: Any, district_region_catalog: dict[str, Any] | None = None):
         validate_model(macro_model)
