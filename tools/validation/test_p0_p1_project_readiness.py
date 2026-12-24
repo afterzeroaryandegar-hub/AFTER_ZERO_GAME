@@ -718,6 +718,9 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertEqual(restore.count("DirAccess.rename_absolute("), 3)
         self.assertEqual(restore.count("!= OK"), 6)
         self.assertIn("return restored", restore)
+        self.assertIn("original_save_existed and not original_save_moved", restore)
+        self.assertIn("original_temp_existed and not original_temp_moved", restore)
+        self.assertIn("original_backup_existed and not original_backup_moved", restore)
         self.assertIn("if not _restore_existing_save_files():", source)
 
 
