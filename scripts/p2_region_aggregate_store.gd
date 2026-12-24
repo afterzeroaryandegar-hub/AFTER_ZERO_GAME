@@ -39,10 +39,13 @@ func get_aggregate(domain_namespace: String, region_id: String) -> Dictionary:
 func snapshot_records() -> Dictionary:
 	var records: Array = []
 	var identities: Array = aggregates.keys()
+	for identity in identities:
+		if typeof(identity) != TYPE_STRING:
+			return _failure("INVALID_REGION_AGGREGATE_STATE")
 	identities.sort()
 	for identity in identities:
-		var record: Dictionary = aggregates[identity]
-		if not validate_aggregate(record, world_id).get("ok", false) or _identity(record) != str(identity):
+		var record: Variant = aggregates[identity]
+		if not (record is Dictionary) or not validate_aggregate(record, world_id).get("ok", false) or _identity(record) != identity:
 			return _failure("INVALID_REGION_AGGREGATE_STATE")
 		records.append(record.duplicate(true))
 	return {"ok": true, "records": records}
