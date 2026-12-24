@@ -304,3 +304,14 @@ Both runners are committed. Neither runner has been executed in this source-revi
 - Added a GDScript regression fixture proving the authoritative SimulationClock does not advance while the coordinator runtime-readiness gate is closed, and that restore rollback reinstates the prior readiness state.
 - Final startup ordering is now deterministic: P2StartupBootstrap only creates a new authored session in _ready; chunk runtime initialization is exclusively invoked by PlayerController after SaveManager.load_game returns.
 - First-world bootstrap now treats primary, backup and temporary SaveManager files as existing save artifacts; it cannot create a replacement world when only a recovery backup or interrupted temp artifact survives.
+
+## Combined P1/P2 Godot acceptance runner — 2026-12-24
+
+The single Godot 4.8 acceptance entry point is `tools/validation/run_p2_godot_validation.py`. Its fixture list now covers both prior P1 acceptance and P2:
+- `tests/smoke_test.gd` — P1 gameplay, persistence, save migration and survival-loop smoke coverage.
+- `tests/p1_foundation_test.gd` — P1 clock, needs, injury, infection, treatment, coordinator and restore-barrier fixtures.
+- Six P2 fixtures: seed/RNG, macro world, chunk world, event queue, time presentation and save integrity.
+
+Each fixture runs in a separate Godot process. The smoke fixture preserves/restores existing primary and backup save artifacts. The runner first performs the Godot 4.8 project import/parser stage.
+
+**Status:** runner scope integrated and its Python syntax independently checked; no Godot executable run is claimed. All eight SceneTree fixtures, project import, P1/P2 runtime acceptance, export, storage durability and target-device performance remain pending Godot 4.8 execution. P1 and P2 must not be marked runtime-accepted before those results are recorded.
