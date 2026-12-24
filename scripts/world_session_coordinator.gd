@@ -19,12 +19,12 @@ func set_active_world_session(session: P2WorldSession) -> bool:
 	return true
 
 
-func create_and_attach_world_session(macro_model: Dictionary, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
+func create_and_attach_world_session(macro_model: Dictionary, catalog_version: String = "", archetype_ids: Array = [], district_region_catalog: Dictionary = {}) -> Dictionary:
 	if lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "WORLD_SESSION_ATTACH_REQUIRES_ACTIVE"}
 	if _active_world_session != null and _active_world_session.is_valid():
 		return {"ok": false, "error": "WORLD_SESSION_ALREADY_ACTIVE"}
-	var created: Dictionary = P2WorldSession.create_from_macro_model(macro_model, catalog_version, archetype_ids)
+	var created: Dictionary = P2WorldSession.create_from_macro_model(macro_model, catalog_version, archetype_ids, district_region_catalog)
 	if not created.get("ok", false):
 		return created
 	var session: P2WorldSession = created["session"]
@@ -50,7 +50,7 @@ func create_and_attach_from_authored_catalog(
 	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
 	if catalog_version.is_empty() or catalog_hash.length() != 64 or content_version.is_empty():
 		return {"ok": false, "error": "INVALID_AUTHORED_CATALOG_ENVELOPE"}
-	if not (authored_catalog.get("anchors", null) is Array) or not (authored_catalog.get("constraints", null) is Array) or not (authored_catalog.get("landmarks", null) is Array) or not (archetype_ids is Array):
+	if not (authored_catalog.get("anchors", null) is Array) or not (authored_catalog.get("constraints", null) is Array) or not (authored_catalog.get("landmarks", null) is Array) or not (archetype_ids is Array) or not (authored_catalog.get("district_region_catalog", null) is Dictionary):
 		return {"ok": false, "error": "INVALID_AUTHORED_CATALOG_COLLECTIONS"}
 	var model: Dictionary = P2MacroWorld.generate(
 		world_id, seed_hex, generator_version, content_version, catalog_version,
@@ -62,7 +62,11 @@ func create_and_attach_from_authored_catalog(
 	var resolution: Dictionary = P2MacroWorld.validate_content_catalog_references(model, content_version, archetype_ids)
 	if not resolution.get("ok", false):
 		return resolution
-	var attached: Dictionary = create_and_attach_world_session(model, content_version, archetype_ids)
+	var region_catalog: Dictionary = authored_catalog["district_region_catalog"]
+	var region_validation: Dictionary = P2DistrictSiteGenerator.validate_region_catalog(region_catalog, model, content_catalog)
+	if not region_validation.get("ok", false):
+		return region_validation
+	var attached: Dictionary = create_and_attach_world_session(model, content_version, archetype_ids, region_catalog)
 	if not attached.get("ok", false):
 		return attached
 	attached["macro_model"] = model
