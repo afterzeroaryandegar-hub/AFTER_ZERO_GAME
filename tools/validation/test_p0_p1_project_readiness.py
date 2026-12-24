@@ -349,6 +349,12 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("P2ChunkScalePolicy.MAX_LOADS_PER_PASS", runtime)
         self.assertIn("P2ChunkScalePolicy.MAX_UNLOADS_PER_PASS", runtime)
 
+    def test_world_session_default_distant_event_dispatch_uses_its_owned_coordinator(self):
+        default_dispatch = function_body(self.session, "process_distant_events_default")
+        self.assertIn("if distant_simulation == null:", default_dispatch)
+        self.assertIn("distant_simulation.process_due_events_default(simulation_time_usec)", default_dispatch)
+        self.assertNotIn("distant_coordinator", default_dispatch)
+
     def test_distant_events_are_dispatched_only_on_fixed_steps_and_budgeted(self):
         coordinator = function_body(read("scripts/world_session_coordinator.gd"), "process_distant_world_events_for_current_step")
         self.assertIn("SimulationClock.is_dispatching_step()", coordinator)
