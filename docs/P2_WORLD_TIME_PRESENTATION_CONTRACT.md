@@ -56,4 +56,4 @@ This is a versioned engineering baseline selected under the delegated P2 decisio
 The main-scene bootstrap samples/applies the renderer-only time presentation on its bounded presentation cadence independently of whether the chunk runtime is currently available. Chunk streaming is conditional on an initialized runtime/player, but a chunk activation failure no longer suppresses daylight presentation updates. This is source integration only; renderer behavior remains NOT RUN.
 
 
-The immutable v1 daylight Curve resource is cached and reused by presentation sampling rather than reconstructed on every renderer update. The adapter remains read-only with respect to simulation time; the cached Curve is an authored presentation resource, not mutable gameplay state.
+The v1 daylight Curve resource is cached and reused by presentation sampling rather than reconstructed on every renderer update. The adapter remains read-only with respect to simulation time; the cached Curve is an authored presentation resource, not mutable gameplay state.
