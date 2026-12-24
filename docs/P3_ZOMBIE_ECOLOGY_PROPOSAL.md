@@ -3,7 +3,7 @@
 **Status:** ARCHITECTURE APPROVED — DOMAIN CONTRACT BASELINE RECORDED; IMPLEMENTATION NOT AUTHORIZED BY THIS DOCUMENT.
 **Prepared:** 2026-12-24
 **Source baseline reviewed:** `84fdd33c7d8d350d9828287f3d687c4aa97d2779`
-**Authority:** `docs/FINAL_PRODUCT_ROADMAP.md`, `docs/PRODUCT_SCOPE.md`, approved decision log DEC-021, DEC-029, DEC-031, DEC-037, DEC-068–073, and the P2 distant-simulation/event contracts. DEC-095 references DEC-075, but the currently inspected decision-log snapshot has no standalone DEC-075 section; the 10-second safe-close behavior is confirmed in `EncounterCoordinator.SAFE_EXIT_USEC` and is treated as a source compatibility invariant pending record reconciliation.
+**Authority:** `docs/FINAL_PRODUCT_ROADMAP.md`, `docs/PRODUCT_SCOPE.md`, approved decision log DEC-021, DEC-029, DEC-031, DEC-037, DEC-040, DEC-041, DEC-068–073, and the P2 distant-simulation/event contracts. DEC-095 references DEC-075, but the currently inspected decision-log snapshot has no standalone DEC-075 section; the 10-second safe-close behavior is confirmed in `EncounterCoordinator.SAFE_EXIT_USEC` and is treated as a source compatibility invariant pending record reconciliation.
 
 ## 1. Purpose and approved design boundary
 
@@ -11,7 +11,7 @@ P3 expands the existing single-target zombie prototype into a persistent zombie-
 
 Already-approved constraints carried forward:
 - Zombies are a defining threat, but avoidance, stealth, route choice and shelter planning must remain meaningful alongside combat (DEC-021).
-- Bite accumulation and encounter boundaries retain the approved rules in DEC-029 and DEC-037. The current source implements a continuous 10-second no-threat safe-close (`EncounterCoordinator.SAFE_EXIT_USEC`); P3 preserves that behavior pending recovery/reconciliation of the standalone DEC-075 decision record.
+- Bite accumulation and encounter boundaries retain the approved rules in DEC-029 and DEC-037; infection timing follows the latest DEC-040/041 decisions (24-hour active window plus a separate 48-hour critical rescue window). The current source implements a continuous 10-second no-threat safe-close (`EncounterCoordinator.SAFE_EXIT_USEC`); P3 preserves that behavior pending recovery/reconciliation of the standalone DEC-075 decision record.
 - All deadlines and world-time effects use the single authoritative SimulationClock (DEC-068–073).
 - P2 owns generic event transport, world identity, persistence and distant-simulation infrastructure. P3 owns zombie-specific event types, aggregate meaning, reducers and migration adapters.
 - Existing P2 near/active/distant simulation tiers, bounded catch-up, persistent entity ownership, deterministic seed streams and at-least-once delivery are the integration boundary. No second clock or per-frame simulation of the whole city is allowed.
