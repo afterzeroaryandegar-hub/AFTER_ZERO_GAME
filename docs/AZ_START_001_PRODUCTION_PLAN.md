@@ -118,15 +118,14 @@ Acceptance:
 - No manual user playtest is requested for intermediate builds.
 
 ### AZ-START-004 — P2/P3 interface closure
-**Status:** ACTIVE — source-grounded gap matrix recorded 2026-12-24  
+**Status:** PROPOSAL READY — awaiting product-owner approval before implementation  
 **Priority:** High  
 **Purpose:** Close explicit infrastructure blockers before P3 implementation is proposed.
 
 Tasks:
-1. Specify the canonical entity-payload update API required by P3-A.
-2. Specify staged optional-record/group-record updates required by P3-C.
-3. Specify a composite staged transaction for entity/optional records, aggregates, event outbox/inbox receipts and event resolution required by P3-D.
-4. Specify migration from the current SaveManager v7 zombie map without inventing missing transforms or silently overwriting conflicts.
+1. Review the source-grounded gap matrix in `docs/AZ_START_004_P2_P3_INTERFACE_GAP_MATRIX.md`.
+2. Review the proposed minimal P2WorldPersistence extension and transaction contract in `docs/P2_P3_TRANSACTION_API_PROPOSAL.md`.
+3. Obtain explicit product-owner approval of transaction placement, generic payload/optional-record semantics, composite atomicity and Save v7 migration policy before implementation.
 5. Add Python reference fixtures, GDScript parity fixtures, Godot SceneTree/fault-injection fixtures and read-back checks for each API.
 6. Complete P3 domain contract and package register with explicit pass/block/placeholder statuses.
 
@@ -197,4 +196,4 @@ Routine fixes within approved contracts may proceed with small diffs, regression
 
 ## 8. Next active workstream
 
-**AZ-START-003 — Exact-revision validation readiness** is BLOCKED / NOT RUN because this environment has no project checkout or Godot 4.8 executable. The source/test snapshot reviewed is `92c38fff9a3e9734a2c28306312f5f2211648951`; no CI run/status is attached. No manual user playtest is requested. **AZ-START-004 — P2/P3 interface closure** is now the active workstream; its source-grounded gap matrix is recorded in `docs/AZ_START_004_P2_P3_INTERFACE_GAP_MATRIX.md`.
+**AZ-START-003 — Exact-revision validation readiness** remains BLOCKED / NOT RUN because this environment has no project checkout or Godot 4.8 executable. The source/test snapshot reviewed is `92c38fff9a3e9734a2c28306312f5f2211648951`; no CI run/status is attached. No manual user playtest is requested. **AZ-START-004 — P2/P3 interface closure** has a source-grounded gap matrix and a transaction API proposal ready for product-owner review. Implementation is paused pending explicit approval.
