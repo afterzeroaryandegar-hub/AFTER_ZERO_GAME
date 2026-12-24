@@ -288,3 +288,4 @@ All changed source and contract files were fetched again from the branch after w
 
 - Renderer presentation sampling is now independent of chunk-runtime initialization, so a chunk activation failure does not suppress the DB-15 presentation adapter.
 - Main-scene chunk activation/unload now pauses whenever WorldSessionCoordinator is outside ACTIVE, preserving the snapshot/restore quiescence barrier while renderer-only time presentation continues.
+- Player physics is now gated by P2 world-runtime readiness: initial chunk materialization must succeed, and a later streaming failure revokes readiness until recovery.
