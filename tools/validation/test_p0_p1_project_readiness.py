@@ -1,0 +1,175 @@
+"""Static, source-level readiness contracts for P0/P1/Persistence.
+
+These checks intentionally do not claim GDScript parsing or Godot runtime success.
+"""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def read(relative: str) -> str:
+    path = ROOT / relative
+    if not path.is_file():
+        raise AssertionError(f"Required project file is missing: {relative}")
+    return path.read_text(encoding="utf-8")
+
+
+def function_body(source: str, function_name: str) -> str:
+    match = re.search(rf"^func {re.escape(function_name)}\b", source, re.MULTILINE)
+    if not match:
+        raise AssertionError(f"Missing function: {function_name}")
+    end = re.search(r"^func ", source[match.end():], re.MULTILINE)
+    return source[match.start(): match.end() + end.start()] if end else source[match.start():]
+
+
+class P0ProjectReadinessContracts(unittest.TestCase):
+    def test_project_engine_renderer_and_main_scene_are_pinned(self):
+        project = read("project.godot")
+        self.assertIn('config/features=PackedStringArray("4.8", "GL Compatibility")', project)
+        self.assertIn('renderer/rendering_method="gl_compatibility"', project)
+        self.assertIn('run/main_scene="res://scenes/main.tscn"', project)
+
+    def test_all_autoloads_resolve_to_tracked_gdscript_files(self):
+        project = read("project.godot")
+        section = project.split("[autoload]", 1)[1].split("\n[", 1)[0]
+        entries = re.findall(r'^(\w+)="\*res://([^"]+)"$', section, re.MULTILINE)
+        self.assertGreaterEqual(len(entries), 1)
+        for name, relative in entries:
+            with self.subTest(autoload=name):
+                self.assertTrue((ROOT / relative).is_file(), relative)
+                self.assertTrue(relative.endswith(".gd"), relative)
+
+    def test_every_scene_has_consistent_load_steps_and_resolvable_references(self):
+        scene_paths = sorted((ROOT / "scenes").rglob("*.tscn"))
+        self.assertGreaterEqual(len(scene_paths), 1)
+        for path in scene_paths:
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(scene=str(path.relative_to(ROOT))):
+                header = re.search(r"^\[gd_scene load_steps=(\d+)", source, re.MULTILINE)
+                self.assertIsNotNone(header, "missing gd_scene header")
+                external_count = len(re.findall(r"^\[ext_resource\b", source, re.MULTILINE))
+                sub_count = len(re.findall(r"^\[sub_resource\b", source, re.MULTILINE))
+                self.assertEqual(int(header.group(1)), external_count + sub_count + 1)
+                for resource in re.findall(r'path="res://([^"]+)"', source):
+                    self.assertTrue((ROOT / resource).is_file(), f"unresolved res://{resource}")
+                declared = set(re.findall(r'^\[sub_resource[^\]]*id="([^"]+)"', source, re.MULTILINE))
+                used = re.findall(r'SubResource\("([^"]+)"\)', source)
+                self.assertTrue(set(used).issubset(declared), f"unresolved SubResource IDs: {set(used)-declared}")
+
+    def test_windows_export_preset_matches_project_target(self):
+        preset = read("export_presets.cfg")
+        self.assertIn('platform="Windows Desktop"', preset)
+        self.assertIn('binary_format/architecture="x86_64"', preset)
+        self.assertIn("binary_format/embed_pck=true", preset)
+        self.assertIn('export_path="build/AFTER_ZERO.exe"', preset)
+        helper = read("tools/build_windows.bat")
+        self.assertIn('if not "%GODOT_VERSION:~0,3%"=="4.8"', helper)
+        self.assertIn('build\\AFTER_ZERO.exe', helper)
+
+
+class P1PersistenceReadinessContracts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.save = read("scripts/save_manager.gd")
+        cls.coordinator = read("scripts/world_session_coordinator.gd")
+        cls.player = read("scripts/player_controller.gd")
+        cls.clock = read("scripts/simulation_clock.gd")
+
+    def test_save_schema_and_supported_migration_versions_are_explicit(self):
+        self.assertRegex(self.save, r"const SAVE_VERSION:\s*int\s*=\s*7")
+        self.assertIn("func _migrate_to_v7(payload: Dictionary)", self.save)
+        self.assertIn("func _migrate_to_v6(payload: Dictionary)", self.save)
+        self.assertIn("[1, 2, 3, 4, 5, 6, SAVE_VERSION]", self.save)
+        migration = function_body(self.save, "_migrate_to_v6")
+        for token in ('if version == 1:', 'if version == 2:', 'if version == 3:', 'if version == 4:', 'if version == 5:'):
+            self.assertIn(token, migration)
+        self.assertIn('data["p2_world_snapshot"] = ""', function_body(self.save, "_migrate_to_v7"))
+
+    def test_save_integrity_envelope_and_primary_backup_fallback_exist(self):
+        for token in ("func _build_integrity_envelope", "func _decode_save_artifact",
+                      "func _canonical_json", "func _sha256_hex"):
+            self.assertIn(token, self.save)
+        load_body = function_body(self.save, "load_game")
+        self.assertLess(load_body.index("_read_normalized_payload(SAVE_PATH)"),
+                        load_body.index("_read_normalized_payload(BACKUP_PATH)"))
+        write_body = function_body(self.save, "_save_game_quiesced")
+        self.assertIn("TEMP_PATH", write_body)
+        self.assertIn("verified_text != serialized_payload", write_body)
+        self.assertIn("DirAccess.rename_absolute(temp_absolute, save_absolute)", write_body)
+
+    def test_restore_is_prepared_before_any_live_commit(self):
+        body = function_body(self.save, "load_game")
+        prepare_index = body.index("_prepare_restore_plan(data)")
+        checkpoint_index = body.index("_capture_live_restore_state(player)")
+        committing_index = body.index("Lifecycle.COMMITTING")
+        world_commit_index = body.index("commit_world_persistence_restore")
+        self.assertLess(prepare_index, checkpoint_index)
+        self.assertLess(checkpoint_index, committing_index)
+        self.assertLess(committing_index, world_commit_index)
+        self.assertIn("_rollback_restore(generation, prior, player)", body)
+
+    def test_all_p1_restore_participants_expose_prepare_commit_and_validation(self):
+        participants = {
+            "scripts/health_authority.gd": ("prepare_restore", "commit_prepared_restore", "is_valid_snapshot"),
+            "scripts/survival_state.gd": ("prepare_restore", "commit_prepared_restore", "is_valid_snapshot"),
+            "scripts/injury_system.gd": ("prepare_restore", "commit_prepared_restore", "is_valid_snapshot"),
+            "scripts/zombie_infection_system.gd": ("prepare_restore", "commit_prepared_restore", "is_valid_snapshot"),
+            "scripts/inventory_manager.gd": ("prepare_restore", "commit_prepared_restore", "is_valid_snapshot"),
+            "scripts/simulation_clock.gd": ("prepare_restore", "commit_prepared_restore", "is_valid_snapshot"),
+        }
+        for path, methods in participants.items():
+            source = read(path)
+            with self.subTest(participant=path):
+                for method in methods:
+                    self.assertRegex(source, rf"^func {re.escape(method)}\(", re.MULTILINE)
+        treatment = read("scripts/treatment_system.gd")
+        for method in ("prepare_treatments_restore", "commit_prepared_treatments_restore",
+                       "prepare_medical_restore", "commit_prepared_medical_restore",
+                       "is_valid_treatments", "is_valid_medical_state"):
+            self.assertIn(f"func {method}(", treatment)
+
+    def test_coordinator_enforces_generation_scoped_restore_lifecycle(self):
+        for method in ("begin_restore", "advance_restore", "complete_restore",
+                       "abort_restore", "complete_rollback"):
+            self.assertIn(f"func {method}(", self.coordinator)
+        begin = function_body(self.coordinator, "begin_restore")
+        self.assertIn("lifecycle != Lifecycle.ACTIVE", begin)
+        self.assertIn("SimulationClock.set_simulation_enabled(false)", begin)
+        advance = function_body(self.coordinator, "advance_restore")
+        for stage in ("READING", "NORMALIZING", "VALIDATING", "PREPARING", "COMMITTING"):
+            self.assertIn(f"Lifecycle.{stage}", advance)
+        rollback = function_body(self.coordinator, "complete_rollback")
+        self.assertIn("Lifecycle.NO_ACTIVE_WORLD", rollback)
+        self.assertIn("SimulationClock.set_simulation_enabled(false)", rollback)
+
+    def test_clock_and_player_are_gated_until_world_restore_and_startup(self):
+        clock_process = function_body(self.clock, "_process")
+        self.assertIn("not WorldSessionCoordinator.is_active()", clock_process)
+        self.assertIn("not WorldSessionCoordinator.is_world_runtime_ready()", clock_process)
+        ready = function_body(self.player, "_ready")
+        self.assertLess(ready.index("SaveManager.load_game(self)"),
+                        ready.index('startup_bootstrap.call("on_player_restore_finished")'))
+        physics = function_body(self.player, "_physics_process")
+        self.assertIn("not WorldSessionCoordinator.is_active()", physics)
+        self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
+
+    def test_required_godot_acceptance_fixtures_are_present(self):
+        fixtures = (
+            "tests/smoke_test.gd",
+            "tests/p1_foundation_test.gd",
+            "tests/p2_seed_rng_test.gd",
+            "tests/p2_macro_world_test.gd",
+            "tests/p2_chunk_world_test.gd",
+            "tests/p2_world_event_queue_test.gd",
+            "tests/p2_world_time_presentation_test.gd",
+            "tests/p2_save_integrity_test.gd",
+        )
+        for fixture in fixtures:
+            with self.subTest(fixture=fixture):
+                self.assertTrue((ROOT / fixture).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
