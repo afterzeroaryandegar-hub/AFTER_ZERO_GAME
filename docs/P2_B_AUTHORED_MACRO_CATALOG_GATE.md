@@ -182,3 +182,8 @@ The earlier checkpoint above stating that SaveManager supplied no catalog data i
 
 
 The readiness state is coordinator-owned and participates in restore rollback checkpoints. SimulationClock does not advance while the P2 runtime is unready, so a failed startup cannot continue P1 fixed-step progression behind the blocked player. Scenes without an active P2 runtime retain the coordinator's default ready state unless the main-scene bootstrap explicitly closes the gate.
+
+
+## Final startup sequencing correction — 2026-12-24
+
+Runtime initialization is now performed exclusively from PlayerController's post-SaveManager callback. P2StartupBootstrap may create a new authored session during _ready when no save exists, but it never initializes chunk runtime before the player's save-restore attempt has returned. This removes reliance on sibling _ready/process_frame continuation order for both new and existing worlds. The bootstrap callback is idempotent; readiness remains closed until initial streaming succeeds.
