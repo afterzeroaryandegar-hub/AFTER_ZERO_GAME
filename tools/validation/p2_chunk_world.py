@@ -349,6 +349,212 @@ def move_entity_transaction(
     }
 
 
+class P2WorldEventQueue:
+    """Generic deterministic at-least-once transport; adapters own atomic domain effects."""
+
+    ENVELOPE_SCHEMA_VERSION = 1
+    NAMESPACES = {"p2.world", "p3.zombie_ecology", "p4.community"}
+    STATUSES = {"scheduled", "dispatched", "resolved", "cancelled", "quarantined"}
+
+    def __init__(self) -> None:
+        self.events: dict[str, dict[str, Any]] = {}
+        self.inbox_receipts: dict[str, dict[str, Any]] = {}
+
+    @classmethod
+    def validate_event(cls, event: dict[str, Any]) -> None:
+        required = {
+            "event_id", "event_type_namespace", "event_type_id", "event_schema_version",
+            "envelope_schema_version", "producer_id", "consumer_id", "created_at_sim_usec",
+            "due_at_sim_usec", "scope", "payload", "status", "attempt_count",
+        }
+        if not isinstance(event, dict) or not required.issubset(event):
+            raise ChunkValidationError("EVENT_FIELD_MISSING")
+        for field in ("event_id", "event_type_id", "producer_id", "consumer_id"):
+            if not isinstance(event[field], str) or not event[field]:
+                raise ChunkValidationError("INVALID_EVENT_IDENTITY", (field,))
+        if event["event_type_namespace"] not in cls.NAMESPACES:
+            raise ChunkValidationError("UNKNOWN_EVENT_NAMESPACE")
+        if type(event["event_schema_version"]) is not int or event["event_schema_version"] <= 0:
+            raise ChunkValidationError("INVALID_EVENT_SCHEMA_VERSION")
+        if type(event["envelope_schema_version"]) is not int or event["envelope_schema_version"] != cls.ENVELOPE_SCHEMA_VERSION:
+            raise ChunkValidationError("UNSUPPORTED_EVENT_ENVELOPE_VERSION")
+        if (
+            type(event["created_at_sim_usec"]) is not int
+            or type(event["due_at_sim_usec"]) is not int
+            or event["created_at_sim_usec"] < 0
+            or event["due_at_sim_usec"] < event["created_at_sim_usec"]
+        ):
+            raise ChunkValidationError("INVALID_EVENT_TIME")
+        if not isinstance(event["scope"], dict) or not event["scope"]:
+            raise ChunkValidationError("INVALID_EVENT_SCOPE")
+        if event["status"] not in cls.STATUSES:
+            raise ChunkValidationError("INVALID_EVENT_STATUS")
+        if type(event["attempt_count"]) is not int or event["attempt_count"] < 0:
+            raise ChunkValidationError("INVALID_EVENT_ATTEMPT_COUNT")
+        if "resolution_id" in event and (not isinstance(event["resolution_id"], str) or not event["resolution_id"]):
+            raise ChunkValidationError("INVALID_EVENT_RESOLUTION_ID")
+        if event["status"] == "resolved" and "resolution_id" not in event:
+            raise ChunkValidationError("RESOLVED_EVENT_MISSING_RESOLUTION_ID")
+        if "causation_id" in event and not isinstance(event["causation_id"], str):
+            raise ChunkValidationError("INVALID_EVENT_CAUSATION_ID")
+        if "correlation_id" in event and not isinstance(event["correlation_id"], str):
+            raise ChunkValidationError("INVALID_EVENT_CORRELATION_ID")
+        if "last_error_code" in event and not isinstance(event["last_error_code"], str):
+            raise ChunkValidationError("INVALID_EVENT_ERROR_CODE")
+        try:
+            canonical_json(event)
+        except (TypeError, ValueError, MacroGenerationError) as exc:
+            raise ChunkValidationError("NONCANONICAL_EVENT_PAYLOAD") from exc
+
+    @staticmethod
+    def _immutable_event(event: dict[str, Any]) -> dict[str, Any]:
+        immutable = deepcopy(event)
+        for field in ("status", "attempt_count", "resolution_id", "last_error_code"):
+            immutable.pop(field, None)
+        return immutable
+
+    @staticmethod
+    def _receipt_key(consumer_id: str, event_id: str) -> str:
+        return consumer_id + "|" + event_id
+
+    def schedule(self, event: dict[str, Any]) -> dict[str, Any]:
+        candidate = deepcopy(event)
+        self.validate_event(candidate)
+        if candidate["status"] != "scheduled" or candidate["attempt_count"] != 0:
+            raise ChunkValidationError("NEW_EVENT_MUST_BE_SCHEDULED")
+        event_id = candidate["event_id"]
+        current = self.events.get(event_id)
+        if current is not None:
+            if canonical_json(self._immutable_event(current)) == canonical_json(self._immutable_event(candidate)):
+                return {"created": False, "event": deepcopy(current)}
+            raise ChunkValidationError("EVENT_ID_CONTENT_CONFLICT", (event_id,))
+        self.events[event_id] = candidate
+        return {"created": True, "event": deepcopy(candidate)}
+
+    def due_batch(self, simulation_time_usec: int) -> list[dict[str, Any]]:
+        if type(simulation_time_usec) is not int or simulation_time_usec < 0:
+            return []
+        return [
+            deepcopy(self.events[event_id])
+            for event_id in sorted(self.events)
+            if self.events[event_id]["status"] == "scheduled"
+            and self.events[event_id]["due_at_sim_usec"] <= simulation_time_usec
+        ]
+
+    def pending_redelivery_batch(self) -> list[dict[str, Any]]:
+        pending = []
+        for event_id, event in self.events.items():
+            key = self._receipt_key(event["consumer_id"], event_id)
+            if event["status"] == "dispatched" and key not in self.inbox_receipts:
+                pending.append(deepcopy(event))
+        return sorted(pending, key=lambda item: (item["due_at_sim_usec"], item["event_id"]))
+
+    def mark_dispatched(self, event_id: str) -> dict[str, Any]:
+        event = self.events.get(event_id)
+        if event is None:
+            raise ChunkValidationError("UNKNOWN_EVENT")
+        if event["status"] != "scheduled":
+            raise ChunkValidationError("EVENT_NOT_SCHEDULED")
+        event["status"] = "dispatched"
+        event["attempt_count"] += 1
+        return deepcopy(event)
+
+    def record_inbox_receipt(
+        self, consumer_id: str, event_id: str, resolution_id: str, result_hash: str
+    ) -> dict[str, Any]:
+        if (
+            not consumer_id or not event_id or not resolution_id
+            or not isinstance(result_hash, str) or len(result_hash) != 64
+            or any(character not in "0123456789abcdef" for character in result_hash)
+        ):
+            raise ChunkValidationError("INVALID_INBOX_RECEIPT")
+        event = self.events.get(event_id)
+        if event is None or event["consumer_id"] != consumer_id:
+            raise ChunkValidationError("INBOX_EVENT_CONSUMER_MISMATCH")
+        key = self._receipt_key(consumer_id, event_id)
+        receipt = {
+            "consumer_id": consumer_id, "event_id": event_id,
+            "resolution_id": resolution_id, "result_hash": result_hash,
+        }
+        current = self.inbox_receipts.get(key)
+        if current is not None:
+            if canonical_json(current) == canonical_json(receipt):
+                return {"duplicate": True, "receipt": deepcopy(current)}
+            raise ChunkValidationError("INBOX_RECEIPT_CONFLICT", (event_id,))
+        self.inbox_receipts[key] = receipt
+        return {"duplicate": False, "receipt": deepcopy(receipt)}
+
+    def acknowledge_resolution(self, event_id: str) -> dict[str, Any]:
+        event = self.events.get(event_id)
+        if event is None:
+            raise ChunkValidationError("UNKNOWN_EVENT")
+        key = self._receipt_key(event["consumer_id"], event_id)
+        if event["status"] != "dispatched" or key not in self.inbox_receipts:
+            raise ChunkValidationError("DURABLE_INBOX_RECEIPT_REQUIRED")
+        event["status"] = "resolved"
+        event["resolution_id"] = self.inbox_receipts[key]["resolution_id"]
+        return deepcopy(event)
+
+    def cancel_before_dispatch(self, event_id: str) -> bool:
+        event = self.events.get(event_id)
+        if event is None or event["status"] != "scheduled":
+            return False
+        event["status"] = "cancelled"
+        return True
+
+    def quarantine(self, event_id: str, error_code: str) -> bool:
+        event = self.events.get(event_id)
+        if event is None or not error_code or event["status"] in {"resolved", "cancelled"}:
+            return False
+        event["status"] = "quarantined"
+        event["last_error_code"] = error_code
+        return True
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "envelope_schema_version": self.ENVELOPE_SCHEMA_VERSION,
+            "events": [deepcopy(self.events[key]) for key in sorted(self.events)],
+            "inbox_receipts": [
+                deepcopy(self.inbox_receipts[key]) for key in sorted(self.inbox_receipts)
+            ],
+        }
+
+    @classmethod
+    def restore_snapshot(cls, data: dict[str, Any]) -> "P2WorldEventQueue":
+        if not isinstance(data, dict) or data.get("envelope_schema_version") != cls.ENVELOPE_SCHEMA_VERSION:
+            raise ChunkValidationError("UNSUPPORTED_EVENT_QUEUE_SNAPSHOT")
+        event_records, receipt_records = data.get("events"), data.get("inbox_receipts")
+        if not isinstance(event_records, list) or not isinstance(receipt_records, list):
+            raise ChunkValidationError("INVALID_EVENT_QUEUE_SNAPSHOT")
+        queue = cls()
+        previous_id = ""
+        for event in event_records:
+            cls.validate_event(event)
+            event_id = event["event_id"]
+            if event_id <= previous_id:
+                raise ChunkValidationError("NONCANONICAL_EVENT_ORDER")
+            previous_id = event_id
+            queue.events[event_id] = deepcopy(event)
+        previous_key = ""
+        for receipt in receipt_records:
+            if not isinstance(receipt, dict):
+                raise ChunkValidationError("INVALID_STORED_INBOX_RECEIPT")
+            consumer_id, event_id = str(receipt.get("consumer_id", "")), str(receipt.get("event_id", ""))
+            resolution_id, result_hash = str(receipt.get("resolution_id", "")), str(receipt.get("result_hash", ""))
+            key = cls._receipt_key(consumer_id, event_id)
+            if (
+                not consumer_id or not event_id or not resolution_id
+                or len(result_hash) != 64 or any(ch not in "0123456789abcdef" for ch in result_hash)
+                or event_id not in queue.events or queue.events[event_id]["consumer_id"] != consumer_id
+                or key <= previous_key
+            ):
+                raise ChunkValidationError("INVALID_STORED_INBOX_RECEIPT")
+            previous_key = key
+            queue.inbox_receipts[key] = deepcopy(receipt)
+        return queue
+
+
+
 class WorldPersistenceStore:
     """In-memory reference store; physical disk layout remains a separate DB-09 decision."""
 
@@ -365,6 +571,7 @@ class WorldPersistenceStore:
         self.loaded_chunks: set[str] = set()
         self.dirty_chunks: set[str] = set()
         self.snapshot_revision = 0
+        self.event_queue = P2WorldEventQueue()
 
     @staticmethod
     def _identity(key: ChunkKey) -> str:
@@ -449,6 +656,7 @@ class WorldPersistenceStore:
         validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
         base = {
+            "snapshot_schema_version": 2,
             "world_id": self.world_id,
             "macro_model_hash": self.macro_model.canonical_model_hash,
             "macro_snapshot": macro_bytes.decode("utf-8"),
@@ -456,6 +664,7 @@ class WorldPersistenceStore:
             "chunk_descriptors": [self.descriptors[key] for key in sorted(self.descriptors)],
             "chunk_deltas": [self.deltas[key] for key in sorted(self.deltas)],
             "entity_registry": {key: self.entity_registry[key] for key in sorted(self.entity_registry)},
+            "event_queue": self.event_queue.snapshot(),
         }
         envelope = {**base, "integrity_hash": _digest(base)}
         return canonical_json(envelope)
@@ -471,6 +680,9 @@ class WorldPersistenceStore:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_ENCODING") from exc
         if not isinstance(envelope, dict) or canonical_json(envelope) != raw:
             raise ChunkValidationError("NONCANONICAL_WORLD_SNAPSHOT")
+        snapshot_version = envelope.get("snapshot_schema_version", 1)
+        if type(snapshot_version) is not int or snapshot_version not in {1, 2}:
+            raise ChunkValidationError("UNSUPPORTED_WORLD_SNAPSHOT")
         base = deepcopy(envelope)
         digest = base.pop("integrity_hash", None)
         if not isinstance(digest, str) or _digest(base) != digest:
@@ -485,6 +697,13 @@ class WorldPersistenceStore:
         if type(envelope.get("snapshot_revision")) is not int or envelope["snapshot_revision"] < 0:
             raise ChunkValidationError("INVALID_WORLD_SNAPSHOT_REVISION")
         store = cls(str(envelope["world_id"]), macro_model)
+        if snapshot_version == 2:
+            event_queue_data = envelope.get("event_queue")
+            if not isinstance(event_queue_data, dict):
+                raise ChunkValidationError("INVALID_STORED_EVENT_QUEUE")
+            store.event_queue = P2WorldEventQueue.restore_snapshot(event_queue_data)
+        else:
+            store.event_queue = P2WorldEventQueue()
         descriptor_records = envelope.get("chunk_descriptors", [])
         delta_records = envelope.get("chunk_deltas", [])
         if not isinstance(descriptor_records, list) or not isinstance(delta_records, list):
