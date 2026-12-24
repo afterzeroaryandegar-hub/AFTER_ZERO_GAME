@@ -685,7 +685,7 @@ Implemented after the previous status snapshot:
 ## Consolidated P0–P2 source-readiness checkpoint — 2026-12-24
 
 **Verified branch:** `work/p2-b-catalog-integration`  
-**Verified HEAD:** `a6b8afc7237fab529a71641deb782e00151f543b`
+**Verified code/test HEAD (before this status-only documentation commit):** `a6b8afc7237fab529a71641deb782e00151f543b`
 
 This checkpoint supersedes earlier status snapshots in this file when they conflict with the current source tree and the later reconciliation sections.
 
