@@ -30,6 +30,13 @@ P3-A, P3-C and P3-D runtime persistence therefore remain blocked. The existing a
 | `scripts/save_manager.gd` — blob `1704f6a0f0adcd0870d2439a3ebb2ecff80ba3dd` | Save schema v7; stores `p2_world_snapshot` and a separate `zombies` map. Each zombie map entry stores only `health` and `is_dead`. | The legacy map is not a canonical entity record and does not contain zombie position/transform. |
 | `docs/P3_PACKAGE_CONTRACT_COMPLETION_REGISTER.md` — blob `20c0d09ca9fd11119740871115b2ebda1805825e` on P3 branch | P3-A requires staged entity mutation and atomic entity + event participation; P3-C requires staged optional-record updates; P3-D requires Save v7 migration and a transaction spanning entity/optional records, aggregates, outbox/inbox and event resolution. | These are explicit package gates, not speculative future enhancements. |
 
+Additional field-level inspection:
+
+- `P2ChunkWorld.validate_entity_registry` currently validates `entity_id`, `world_id`, `entity_type_id`, `entity_schema_version`, `state_revision` and a three-coordinate `position`. It does not define a generic domain-payload field.
+- `P2ChunkWorld.prepare_entity_move` clones the registry and updates only `position`, `owner_chunk` and `state_revision`; it is not a general entity-payload mutation primitive.
+- `P2WorldPersistence._validate_optional_records` checks a stable map key, dictionary value, positive `schema_version` and optional nonnegative `revision`. It does not expose a staged mutation API or validate a domain namespace/type contract.
+- `P2RegionAggregateStore.commit` validates an opaque domain aggregate envelope and uses expected-revision compare-and-swap. This is a useful generic pattern for the missing entity/optional-record APIs, but it does not supply their transaction boundary.
+
 The source references above were fetched from GitHub during this review. This is static source inspection only; no Python, GDScript or Godot tests were run.
 
 ## 3. Capability-by-capability gap
