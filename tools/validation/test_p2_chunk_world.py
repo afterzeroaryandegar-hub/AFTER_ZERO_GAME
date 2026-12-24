@@ -438,6 +438,7 @@ class ChunkWorldFixtures(unittest.TestCase):
         queue.schedule(self._event("event-a"))
         queue.mark_dispatched("event-a")
         self.assertEqual([item["event_id"] for item in queue.pending_redelivery_batch()], ["event-a"])
+        self.assertEqual(queue.mark_dispatched("event-a")["attempt_count"], 2)
         receipt = queue.record_inbox_receipt("p2.world.adapter", "event-a", "resolution-a", "a" * 64)
         self.assertFalse(receipt["duplicate"])
         self.assertTrue(queue.record_inbox_receipt("p2.world.adapter", "event-a", "resolution-a", "a" * 64)["duplicate"])
