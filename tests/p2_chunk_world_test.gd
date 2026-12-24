@@ -427,6 +427,9 @@ func _run() -> void:
 	var legacy_v2_world: Dictionary = JSON.parse_string(world_snapshot)
 	legacy_v2_world["snapshot_schema_version"] = 2
 	legacy_v2_world.erase("region_aggregates")
+	legacy_v2_world.erase("district_region_catalog")
+	legacy_v2_world.erase("optional_records")
+	legacy_v2_world.erase("record_manifest")
 	legacy_v2_world.erase("integrity_hash")
 	legacy_v2_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_v2_world).to_utf8_buffer())
 	var migrated_v2_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v2_world))
@@ -437,6 +440,8 @@ func _run() -> void:
 	var legacy_v3_world: Dictionary = JSON.parse_string(world_snapshot)
 	legacy_v3_world["snapshot_schema_version"] = 3
 	legacy_v3_world.erase("district_region_catalog")
+	legacy_v3_world.erase("optional_records")
+	legacy_v3_world.erase("record_manifest")
 	legacy_v3_world.erase("integrity_hash")
 	legacy_v3_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_v3_world).to_utf8_buffer())
 	var migrated_v3_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v3_world))
@@ -451,6 +456,9 @@ func _run() -> void:
 	legacy_world["snapshot_schema_version"] = 1
 	legacy_world.erase("event_queue")
 	legacy_world.erase("region_aggregates")
+	legacy_world.erase("district_region_catalog")
+	legacy_world.erase("optional_records")
+	legacy_world.erase("record_manifest")
 	legacy_world["macro_snapshot"] = P2MacroWorld._canonical_json(legacy_macro_envelope)
 	legacy_world["macro_model_hash"] = str(legacy_macro_model["canonical_model_hash"])
 	for legacy_descriptor in legacy_world["chunk_descriptors"]:
