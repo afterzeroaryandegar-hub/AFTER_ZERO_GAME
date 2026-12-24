@@ -191,6 +191,17 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn("data[\"version\"] = SAVE_VERSION", migration)
 
 
+    def test_focus_loss_and_os_suspension_are_fail_closed(self):
+        notification = function_body(self.clock, "_notification")
+        fixture = read("tests/p1_foundation_test.gd")
+        self.assertIn("NOTIFICATION_APPLICATION_FOCUS_OUT", notification)
+        self.assertIn("NOTIFICATION_APPLICATION_PAUSED", notification)
+        self.assertNotIn("NOTIFICATION_APPLICATION_RESUMED", notification)
+        self.assertIn("NOTIFICATION_APPLICATION_FOCUS_IN", fixture)
+        self.assertIn("NOTIFICATION_APPLICATION_RESUMED", fixture)
+        self.assertIn("OS application resume requires explicit player resumption", fixture)
+
+
 class ProjectPythonSyntaxContracts(unittest.TestCase):
     def test_every_project_python_source_parses(self):
         import ast
