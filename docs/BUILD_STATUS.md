@@ -797,3 +797,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - This is a source correction plus an unexecuted static test. The Python runner and Godot runtime fixture have NOT RUN; no PASS is claimed. No P0/P1/P2 design or scale decision changed. No merge/PR.
 - Agency profile lenses consulted for this review: Code Reviewer, Godot Gameplay Scripter, Software Architect, Test Automation Engineer, GIS QA Engineer, Performance Benchmarker and Reality Checker. They were used as specialist review guides, not autonomous background agents.
 - Current branch HEAD at this checkpoint: 1e2838bac948b6e359d6a0525a6cc3ab591880d2.
+
+
+### P2 region aggregate record-manifest identity — 2026-12-24
+- Persistence review found that the record manifest used a nonexistent `district_id` field as the stable key for region aggregates. Aggregate identity is actually the composite `(domain_namespace, region_id)`; records from different domains could therefore receive the same empty stable key.
+- Added a dedicated GDScript manifest path and matching Python-reference key derivation using canonical JSON of the composite identity. Added Python regression coverage with the same region ID in both supported domain namespaces, a Godot fixture, and static parity assertions.
+- Exact GitHub readback verified for both implementations and all three test files. Python validation and Godot fixtures have NOT RUN; no PASS is claimed. No schema version or gameplay/scale decision changed; manifest structure remains within the existing schema because this corrects stable-key derivation.
+- Agency profile lenses applied: Database Reliability Engineer, Code Reviewer, Software Architect, Godot Gameplay Scripter, Test Automation Engineer, GIS QA Engineer and Reality Checker. Profile-guided review only.
+- Code/test checkpoint before this documentation update: 45068f7fff512c4617c9edcda39a164310a425bf. No merge/PR.
