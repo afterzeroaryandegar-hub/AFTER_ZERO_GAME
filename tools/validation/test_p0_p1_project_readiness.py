@@ -123,7 +123,7 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
             source = read(path)
             with self.subTest(participant=path):
                 for method in methods:
-                    self.assertRegex(source, rf"^func {re.escape(method)}\(", re.MULTILINE)
+                    self.assertIsNotNone(re.search(rf"^func {re.escape(method)}\(", source, re.MULTILINE), method)
         treatment = read("scripts/treatment_system.gd")
         for method in ("prepare_treatments_restore", "commit_prepared_treatments_restore",
                        "prepare_medical_restore", "commit_prepared_medical_restore",
