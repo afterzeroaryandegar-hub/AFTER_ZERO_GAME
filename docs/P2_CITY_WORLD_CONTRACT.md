@@ -244,3 +244,21 @@ See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifec
 ## P2-C source implementation boundary — 2026-12-24
 
 `P2DistrictComposer` and `tools/validation/p2_district_composer.py` implement deterministic content selection over explicit caller-authored candidate sites. Per-site RNG streams are isolated and stable; output placement IDs/order/hash are canonical. This is a reusable local-composition primitive only. It does not generate the candidate sites/parcels/secondary street geometry, author district catalogs or create production scene assets. No city footprint, district count, density or placement spacing is inferred. P2-C remains IN PROGRESS.
+
+
+## 2026-12-24 completion-gate reconciliation
+
+The source progress above does not satisfy P2 acceptance. The remaining gates are explicitly:
+
+| Gate | Required completion evidence | Current disposition |
+|---|---|---|
+| P2-A / DB-09 | Complete save/session integration, choose physical persistence layout from measured write/read/recovery evidence | Logical record contract and embedded world snapshot exist; physical layout remains OPEN |
+| P2-B | Production authored macro/content catalogs, new-world seed/catalog source, main-scene bootstrap, representative district scenes, Navigation proof | Generator/resolver/startup API/materializer exist; production assets and bootstrap remain OPEN |
+| P2-C | Deterministic secondary-street and parcel generation, authored candidate-site source, connected medical/military/outskirts districts, production local content | Explicit-site seeded content selection exists; geometry, district expansion and production catalog remain OPEN |
+| P2-D / DB-04/07/11 | Runtime chunk publication/unload, seam and Navigation correctness, selected physical chunk size, measured instantiation/streaming budgets | Source bridge exists; engine evidence and numeric tuning remain OPEN |
+| P2-E / DB-12/13/14 | P3/P4-owned handlers, bounded catch-up/reconciliation, active-vs-distant outcome parity, persistence/replay fault injection | Generic aggregate/event transport exists; domain adapters and parity remain OPEN |
+| P2-F / DB-15 | Approved day length/Curve or formula, presentation integration and readability/renderer measurements, event integration | Explicit read-only adapter exists; presentation decisions and validation remain OPEN |
+| P2-G / DB-17 | Approved representative city footprints/density profiles and measured generation, memory, frame-time, streaming and save/load evidence | Test-only normalized profiles exist; production scale and performance acceptance remain OPEN |
+| DB-19 | Explicit old-generator retention/snapshot completeness policy, content remap governance and recovery behavior | Fail-closed current compatibility edges and preservation fixture exist; policy remains OPEN |
+
+No value, production asset, topology, storage layout, density, budget or compatibility policy is inferred from test fixtures. P2 must remain IN PROGRESS until these gates have evidence and any required product approvals. Source implementation, source review, automatic test execution, engine testing and user acceptance remain separate statuses.
