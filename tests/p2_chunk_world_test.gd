@@ -307,6 +307,13 @@ func _run() -> void:
 	var distant_pass_two: Dictionary = distant_coordinator.process_due_events(500, 1)
 	_check(distant_pass_two.get("quarantined", []).has("distant_event_b") and str(distant_store.event_queue.events["distant_event_b"]["status"]) == "quarantined", "Unknown required distant adapter is quarantined without discarding its event")
 	_check(str(distant_store.event_queue.events["distant_event_a"]["status"]) == "resolved" and distant_store.get_region_aggregate("p3.zombie_ecology", "region_distant").get("revision", -1) == 1, "Distant event commits its aggregate and inbox receipt as one resolution")
+	var stale_adapter_event: Dictionary = distant_event_a.duplicate(true)
+	stale_adapter_event["event_id"] = "distant_event_stale_adapter"
+	distant_store.schedule_event(stale_adapter_event)
+	distant_coordinator.adapters["p3.region.adapter"] = Callable()
+	var stale_adapter_pass: Dictionary = distant_coordinator.process_due_events(500, 1)
+	_check(stale_adapter_pass.get("errors", []).size() == 1 and stale_adapter_pass["errors"][0].get("error_code", "") == "INVALID_DOMAIN_ADAPTER", "Invalidated adapter is reported before event dispatch")
+	_check(str(distant_store.event_queue.events["distant_event_stale_adapter"]["status"]) == "scheduled" and int(distant_store.event_queue.events["distant_event_stale_adapter"]["attempt_count"]) == 0, "Invalidated adapter does not consume dispatch attempt or strand event in redelivery")
 
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
