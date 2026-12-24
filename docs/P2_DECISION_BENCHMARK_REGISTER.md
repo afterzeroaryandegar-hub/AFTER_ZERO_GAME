@@ -43,7 +43,7 @@ This register prevents provisional prototype settings from becoming accidental p
 `docs/P2_DB17_COMPARATIVE_FIXTURES.md` defines three normalized test-only profiles (1×, 2×, 3× abstract coordinate multipliers with matching provisional landmark-count multipliers). They preserve logical road topology and exercise landmark chunk ownership. These are not world-unit dimensions, production density targets, benchmark results, or a DB-17 decision. DB-17 remains OPEN pending representative content, Godot 4.8/runtime measurements, and product approval.
 
 | DB-18 | Save snapshot boundary | CLOSED (logical contract): coordinator-quiesced fixed-step boundary snapshot; mutation/event dispatch remain frozen through capture and durable commit | Defined in P2_RESTORE_COORDINATOR_CONTRACT.md; implementation fault-injection and latency measurements remain required | P1/P2 technical; implementation gate before P2-D |
-| DB-19 | Generator/content compatibility policy | OPEN: current code restores the stored macro snapshot, supports explicit schema migrations and exact content-catalog version/archetype resolution; no old-generator retention or catalog remap policy is selected | version fixture matrix, storage growth, maintenance cost, reproducibility | Product + P2 technical; before P2-D |
+| DB-19 | Generator/content compatibility policy | CLOSED (v1 policy): restore stored macro without regeneration; retain exact versioned content catalogs; never silently remap IDs; unavailable versions preserve the save and block activation | storage growth and long-term catalog maintenance remain operational review items | P2-B/P2-D compatibility contract |
 | DB-20 | Recovery UX for incompatible/corrupt world | CLOSED (safety behavior): preserve source, try verified backup, otherwise block activation; never auto-reset/overwrite. Presentation and explicit user recovery flow remain product-open | no-overwrite tests, backup recovery, clarity of failure diagnostics | Product approval; before P2-D |
 
 ## 3. Benchmark protocol
@@ -292,3 +292,8 @@ The selected logical hysteresis and safety policy is now implemented as a pure-d
 ## DB-11 logical streaming policy closure — 2026-12-24
 
 **Disposition: CLOSED at logical policy level.** Use asymmetric enter/release radii, never unload the player-occupied chunk, rank loads by safety, movement direction, route relevance, distance and signed ChunkKey, and block unload for dirty chunks, authoritative entity ownership, in-flight save/capture or invalid lifecycle tokens. All radii and per-pass quotas remain explicit configuration inputs; no unmeasured numeric defaults are embedded. Godot churn, visible-gap and frame-time acceptance remain open.
+
+
+## DB-19 exact-version retention policy — 2026-12-24
+
+**Disposition: CLOSED.** A saved world always restores its stored macro snapshot and generator provenance; it is never regenerated with the current generator. Content compatibility is exact-version only: each released content-catalog version must remain addressable in P2ContentCatalogRegistry while any supported save references it. Stable archetype IDs are not implicitly renamed or substituted. If a required catalog version or archetype set is unavailable, restore fails closed, leaves the original save untouched and blocks world activation. Any future remap must be a separately versioned, explicit migration with an auditable ID mapping and preservation fixtures; no implicit fallback or destructive cleanup is permitted. Save/catalog retention inventory and storage-growth review remain maintenance obligations.
