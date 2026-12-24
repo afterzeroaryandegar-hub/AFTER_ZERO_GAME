@@ -285,3 +285,5 @@ This section supersedes earlier checkpoint statements in this document where lat
 - Startup runtime initialization now waits for the player restore completion callback and is idempotent, preventing the main-scene startup/restore ordering race.
 
 All changed source and contract files were fetched again from the branch after writes. The Python/GDScript/Godot test suites are still NOT RUN in this checkpoint. No P2 section is marked runtime-accepted by this reconciliation.
+
+- Renderer presentation sampling is now independent of chunk-runtime initialization, so a chunk activation failure does not suppress the DB-15 presentation adapter.
