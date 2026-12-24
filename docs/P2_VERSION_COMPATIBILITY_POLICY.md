@@ -14,6 +14,7 @@ Persist and validate these axes independently:
 |---|---|---|
 | Save envelope | Outer container, transaction and top-level migration | Save/persistence layer |
 | World schema | Manifest, macro snapshot, chunk index and world records | P2 world persistence |
+| Record-manifest schema | Required-record inventory key semantics, per-record hashes and manifest root | P2 world persistence |
 | Generator version | Deterministic reconstruction of generated base world | P2 generator |
 | Content catalog version | Stable archetype IDs and content semantics | P2 content catalog |
 | Chunk/delta schema | Persisted mutations and chunk-owned entity records | P2 domain record owners |
@@ -117,9 +118,9 @@ These are required future tests, not implemented or executed evidence.
 DB-19 is CLOSED for the P2 baseline. Future content migrations may add explicit versioned maps but cannot weaken these rules. User-facing recovery wording remains outside the data contract. Godot parser/runtime, migration fixtures and performance have not been executed in this environment.
 
 
-## Deterministic generation conformance reference — 2026-12-23
+## Deterministic generation conformance reference — 2026-12-24
 
-See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform determinism contract: canonical input/seed encoding requirements, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order and thread-schedule independence, versioning triggers, and fixtures DG-001..DG-014. This narrows the semantic requirements for DB-01/DB-02 without selecting the seed width, PRNG, digest, numeric precision, or platform guarantee. It is a proposal; no generator implementation or runtime/cross-platform test is claimed.
+See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the implemented source contract: canonical seed/input encoding, isolated named RNG streams, stable ordering and IDs, numeric/hash constraints, chunk-order independence, versioning triggers and DG-001..DG-014. GDScript and independent Python reference implementations plus golden/property fixtures are present. The current Python golden-vector PASS recorded in BUILD_STATUS is historical relative to the latest source additions; latest-head Python execution, Godot/GDScript parity, thread-schedule independence and cross-platform runtime proof remain NOT RUN.
 
 ## Save schema v7 migration checkpoint — 2026-12-24
 
@@ -156,3 +157,11 @@ P2 world snapshot schema v5 carries an independently verifiable inventory of req
 ## District region catalog v1-to-v2 migration — 2026-12-24
 
 Verified `district_regions_v1` catalogs migrate deterministically to `district_regions_v2` after their original canonical hash and district membership are validated. The migration preserves every authored district ID, family and polygon, raises the bounded candidate-attempt budget to at least 2048, and adds the selected parcel/local-street defaults (10×8 parcels, 36 spacing, 24 length, 3.5 width, 512 segment attempts). The migrated catalog receives a new canonical hash. Unknown catalog versions or invalid source hashes fail closed. Site-generation and world-composition records are versioned as v2 to reflect the new parcel/local-street output.
+
+
+## Record-manifest v1-to-v2 and geometry generator compatibility — 2026-12-24
+
+- P2 world snapshot schema remains v5. Its independently versioned record-manifest schema is now v2. Version 2 identifies each region aggregate by the composite stable key `[domain_namespace, region_id]`, avoiding collisions where two domain namespaces use the same region ID. Restore accepts verified manifest v1 using its historical key rule, then re-snapshots using v2. The Python reference and GDScript implementation share the same canonical key semantics and fixtures.
+- District site generation is version 2; connected local-street generation is version 2. Version 2 fixes corridor width orientation (the corridor width axis is the source-road tangent, perpendicular to the generated spur direction), validates full polygon-edge containment for concave regions, rejects malformed/self-intersecting/adjacent-backtracking region polygons, and requires chunk projection to consume the exact current local-street generation version. The generator output embeds both algorithm versions and provenance in its canonical hash.
+- These changes do not alter P2 world snapshot schema v5 or the authored district-region catalog v2 data. They do alter deterministic derived geometry relative to the earlier defective local-street output; no prior generated site-generation output is persisted as authoritative world state.
+- Python and GDScript regression fixtures now cover corridor width/length/containment, malformed polygon rejection, version parity and manifest v1-to-v2 resnapshot. The new/updated tests are authored and read back; latest-head Python execution and all Godot fixtures remain NOT RUN.
