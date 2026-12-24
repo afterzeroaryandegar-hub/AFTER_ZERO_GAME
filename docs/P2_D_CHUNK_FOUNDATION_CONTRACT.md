@@ -198,3 +198,8 @@ The selected initial materialization policy rejects any chunk whose combined mac
 ## District surface materialization — 2026-12-24
 
 Authored district polygons are clipped against each chunk's closed geometric bounds using deterministic Sutherland–Hodgman clipping, deduplicated, area-checked and sorted by district ID. The materializer triangulates each clipped polygon into a placeholder family-colored mesh. Surfaces are below roads/buildings in the chunk scene, and each surface counts toward the 128-node materialization cap. The Python reference and geometry fixtures cover clipping, stable area and invalid non-finite polygons.
+
+
+## Streaming planner typed-key parity hardening — 2026-12-24
+
+A source audit found that the GDScript planner accepted route/safety priority keys as string identities while the Python reference accepted typed ChunkKey values. This made equivalent callers produce different validation behavior and allowed malformed priority entries to be silently ignored in GDScript. Both implementations now require typed chunk-key records for candidate, route-relevance and safety-priority collections; malformed entries fail closed with collection-specific diagnostics. Python candidate type validation now precedes set construction so malformed unhashable entries cannot escape as an incidental TypeError. Regression fixtures cover malformed candidate/route/safety keys and the GDScript fixture now uses the same typed-key contract. Changes are source-reviewed and readback-verified; Python/GDScript/Godot test execution remains NOT RUN.
