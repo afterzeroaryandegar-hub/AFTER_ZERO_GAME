@@ -138,12 +138,36 @@ func _run() -> void:
 	var revision_before_event: int = store.snapshot_revision
 	_check(store.schedule_event(event_record).get("ok", false), "World event queue accepts a validated event")
 	_check(store.snapshot_revision == revision_before_event + 1, "World event mutation advances the aggregate snapshot revision")
+	var aggregate_base := {
+		"world_id": "fixture-world",
+		"domain_namespace": "p3.zombie_ecology",
+		"region_id": "region_north",
+		"aggregate_schema_version": 1,
+		"revision": 1,
+		"last_simulation_time_usec": 100,
+		"payload": {"population_band": "opaque-domain-data"}
+	}
+	var aggregate_record: Dictionary = P2RegionAggregateStore.seal_aggregate(aggregate_base)
+	_check(store.commit_region_aggregate(aggregate_record, 0).get("ok", false), "Domain-owned region aggregate commits at the expected revision")
+	_check(store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 1, "Region aggregate is retrievable by stable domain and region identity")
+	var stale_aggregate: Dictionary = P2RegionAggregateStore.seal_aggregate(aggregate_base.duplicate(true))
+	_check(not store.commit_region_aggregate(stale_aggregate, 0).get("ok", true), "Region aggregate compare-and-swap rejects stale revision")
+	var time_regression_base: Dictionary = aggregate_base.duplicate(true)
+	time_regression_base["revision"] = 2
+	time_regression_base["last_simulation_time_usec"] = 99
+	var time_regression: Dictionary = P2RegionAggregateStore.seal_aggregate(time_regression_base)
+	_check(not store.commit_region_aggregate(time_regression, 1).get("ok", true), "Region aggregate rejects simulation-time regression")
+	var unknown_domain: Dictionary = aggregate_base.duplicate(true)
+	unknown_domain["domain_namespace"] = "p9.unknown"
+	unknown_domain["integrity_hash"] = ""
+	_check(not P2RegionAggregateStore.validate_aggregate(P2RegionAggregateStore.seal_aggregate(unknown_domain), "fixture-world").get("ok", true), "Unknown region domain fails closed")
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
 	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
 	var restored_store: P2WorldPersistence = restored_result["store"]
 	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
 	_check(restored_store.event_queue.events.has("event_world_checkpoint"), "World snapshot preserves scheduled event state and replay identity")
+	_check(restored_store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 1, "World snapshot preserves opaque region aggregate state")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var legacy_world: Dictionary = JSON.parse_string(world_snapshot)
 	var legacy_macro_envelope: Dictionary = JSON.parse_string(str(legacy_world["macro_snapshot"]))
@@ -154,6 +178,7 @@ func _run() -> void:
 	legacy_macro_envelope["macro_schema_version"] = 1
 	legacy_world["snapshot_schema_version"] = 1
 	legacy_world.erase("event_queue")
+	legacy_world.erase("region_aggregates")
 	legacy_world["macro_snapshot"] = P2MacroWorld._canonical_json(legacy_macro_envelope)
 	legacy_world["macro_model_hash"] = str(legacy_macro_model["canonical_model_hash"])
 	for legacy_descriptor in legacy_world["chunk_descriptors"]:
@@ -165,7 +190,8 @@ func _run() -> void:
 	var migrated_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_world))
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].event_queue.events.is_empty(), "Legacy world snapshot migrates with an explicit empty event queue")
-	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 2, "Migrated world snapshot upgrades to schema v2")
+	_check(migrated_world.get("ok", false) and migrated_world["store"].region_aggregate_store.aggregates.is_empty(), "Legacy world snapshot migrates with an empty domain aggregate registry")
+	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 3, "Migrated world snapshot upgrades to schema v3")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].snapshot().contains('"macro_schema_version":2'), "Migrated world reserializes as macro schema v2")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
 
@@ -208,7 +234,7 @@ func _run() -> void:
 	_check(WorldSessionCoordinator.complete_rollback(world_restore_generation, true, prior_clock_enabled), "World-session rollback completes the coordinator transaction")
 	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Successful rollback reinstates the exact prior P2 world session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Coordinator can detach the test world session after rollback")
-	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":1', '"snapshot_revision":2')
+	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":%d' % store.snapshot_revision, '"snapshot_revision":%d' % (store.snapshot_revision + 1))
 	_check(not P2WorldPersistence.restore_snapshot(tampered_snapshot).get("ok", true), "World snapshot integrity rejects payload tampering")
 
 	var entity_record := {"world_id": "fixture-world", "entity_id": "persistent_zombie", "entity_type_id": "zombie", "entity_schema_version": 1, "state_revision": 0, "position": [-0.1, 0.0, 0.0]}
