@@ -1,7 +1,7 @@
 # DB-17 Comparative Fixture Profiles — Test Only
 
-**Status:** provisional engineering fixtures; NOT a product decision, production catalog, world-size selection, or benchmark result.  
-**Decision:** DB-17 remains OPEN.  
+**Status:** comparative fixtures remain test-only; the selected P2 connected-sample baseline is documented in the decision section below.  
+**Decision:** DB-17 CLOSED for the P2 connected sample; full-city scale remains a later content-scaling decision.  
 **Branch:** `work/p2-b-catalog-integration`
 
 ## Purpose
@@ -41,7 +41,7 @@ Python and GDScript fixture assertions have been added to the existing macro tes
 
 ## P2-C composition fixture boundary — 2026-12-24
 
-The source now includes a deterministic local-content composer that selects weighted archetype IDs for explicit authored candidate sites using an isolated `district_detail` RNG stream per stable site. This can exercise medical, military and outskirts family inputs without selecting parcel geometry, candidate-site spacing, density, building counts or production content. Any site coordinates/options used in tests remain test fixtures, not production authored catalog data or DB-17 targets.
+The source now includes a deterministic local-content composer that selects weighted archetype IDs for explicit authored candidate sites using an isolated `district_detail` RNG stream per stable site. Historical checkpoint: this composer originally exercised explicit candidate-site fixtures without selecting production parcel geometry or density. The later selected P2 baseline is documented below; test-only site fixtures remain non-production.
 
 
 ## DB-17 selected initial sample baseline — 2026-12-24
