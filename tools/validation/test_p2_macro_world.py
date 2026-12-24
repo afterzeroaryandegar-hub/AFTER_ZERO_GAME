@@ -214,7 +214,7 @@ class MacroFixtures(unittest.TestCase):
             restore_macro_snapshot(canonical_json(envelope))
         self.assertEqual(error.exception.code, "UNSUPPORTED_MACRO_SCHEMA")
 
-    def test_MAC018_content_catalog_resolves_landmark_archetypes(self):
+    def test_MAC019_content_catalog_resolves_landmark_archetypes(self):
         landmark = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial",
                     "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
         model = generate_macro_world("w", SEED, landmarks=(landmark,))
