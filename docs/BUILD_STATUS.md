@@ -2,7 +2,7 @@
 
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
-**Current code/test source baseline:** `0b18b0649344a1811b65a815e956da00d3b0c9c7`  
+**Current code/test source baseline:** `2fbf09eaf58c64d8d2a89b21ef88f5ffb9803171`  
   
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
@@ -954,3 +954,8 @@ A fresh read-only count of the ten committed `tools/validation/test_*.py` module
 - Added a Python regression method and a readiness source-contract assertion; the Godot P2 chunk fixture already covers the mismatched-store identity case. Current `test_p2_chunk_world.py` inventory is 68 methods; the chunk benchmark fixture is 18 methods.
 - Current Python inventory is **200 unittest methods across 10 files** plus RNG vectors. Latest-head Python execution remains NOT RUN; Godot 4.8 parser/SceneTree execution remains NOT RUN.
 - Latest source commit: `085712c0f77384e63a0ba3beb0f5f60d40c0e3e4`; latest test-source baseline: `b3c56ce4291b54ea530c3de8d184382ff06dc711`.
+
+
+### Smoke-test restoration failure reporting — 2026-12-24
+
+The smoke fixture's restore helper now returns a success flag, checks each removal/rename operation for the primary, temporary and backup save artifacts, and causes the fixture to exit nonzero if cleanup or restoration fails. The Python source-contract test guards the three removals, three restoration renames and propagated failure status. Latest combined code/test source baseline: `2fbf09eaf58c64d8d2a89b21ef88f5ffb9803171`. The exact 200-method inventory is unchanged; no test execution is claimed.
