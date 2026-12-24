@@ -2,10 +2,11 @@ class_name P2WorldPersistence
 extends RefCounted
 ## In-memory world snapshot reference. Physical record packing remains DB-09 benchmark-open.
 
-const SNAPSHOT_SCHEMA_VERSION: int = 3
+const SNAPSHOT_SCHEMA_VERSION: int = 4
 
 var world_id: String = ""
 var macro_model: Dictionary = {}
+var district_region_catalog: Dictionary = {}
 var chunk_descriptors: Dictionary = {}
 var chunk_deltas: Dictionary = {}
 var entity_registry: Dictionary = {}
@@ -17,9 +18,10 @@ var dirty_chunks: Dictionary = {}
 var snapshot_revision: int = 0
 
 
-func _init(initial_world_id: String = "", initial_macro_model: Dictionary = {}) -> void:
+func _init(initial_world_id: String = "", initial_macro_model: Dictionary = {}, initial_district_region_catalog: Dictionary = {}) -> void:
 	world_id = initial_world_id
 	macro_model = initial_macro_model.duplicate(true)
+	district_region_catalog = initial_district_region_catalog.duplicate(true)
 	region_aggregate_store = P2RegionAggregateStore.new(initial_world_id)
 
 
@@ -267,6 +269,8 @@ func snapshot() -> String:
 	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(entity_registry, world_id)
 	if not registry_validation.get("ok", false):
 		return ""
+	if not district_region_catalog.is_empty() and not _validate_region_catalog_envelope(district_region_catalog):
+		return ""
 	var event_queue_snapshot: Dictionary = event_queue.snapshot()
 	if event_queue_snapshot.is_empty():
 		return ""
@@ -284,6 +288,7 @@ func snapshot() -> String:
 		"world_id": world_id,
 		"macro_model_hash": str(macro_model["canonical_model_hash"]),
 		"macro_snapshot": P2MacroWorld.serialize_snapshot(macro_model),
+		"district_region_catalog": district_region_catalog.duplicate(true),
 		"snapshot_revision": snapshot_revision,
 		"chunk_descriptors": descriptor_records,
 		"chunk_deltas": delta_records,
@@ -301,7 +306,7 @@ func snapshot() -> String:
 
 static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, 2, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
+	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, 2, 3, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
 		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	if _canonical_json(parsed) != raw_text:
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
@@ -356,6 +361,13 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
 		return _failure("NONCANONICAL_WORLD_CHUNK_ORDER")
 	var store := P2WorldPersistence.new(stored_world_id, macro_model)
+	if original_snapshot_version >= 4:
+		var stored_region_catalog: Variant = parsed.get("district_region_catalog", null)
+		if not (stored_region_catalog is Dictionary):
+			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
+		if not stored_region_catalog.is_empty() and not _validate_region_catalog_envelope(stored_region_catalog):
+			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
+		store.district_region_catalog = stored_region_catalog.duplicate(true)
 	if original_snapshot_version >= 2:
 		var event_queue_data: Variant = parsed.get("event_queue", null)
 		if not (event_queue_data is Dictionary):
@@ -498,6 +510,15 @@ static func _sha256_hex(bytes: PackedByteArray) -> String:
 		return ""
 	var digest: PackedByteArray = hasher.finish()
 	return digest.hex_encode() if digest.size() == 32 else ""
+
+
+
+
+static func _validate_region_catalog_envelope(catalog: Dictionary) -> bool:
+	var base: Dictionary = catalog.duplicate(true)
+	var digest: String = str(base.get("canonical_catalog_hash", ""))
+	base.erase("canonical_catalog_hash")
+	return not str(catalog.get("catalog_version", "")).is_empty() and digest.length() == 64 and _sha256_hex(_canonical_json(base).to_utf8_buffer()) == digest
 
 
 static func _failure(code: String, refs: Array = []) -> Dictionary:
