@@ -2,11 +2,13 @@ class_name P2WorldPersistence
 extends RefCounted
 ## In-memory P2 state captured as one canonical world snapshot in the atomic SaveManager artifact (DB-09 v1).
 
-const SNAPSHOT_SCHEMA_VERSION: int = 4
+const SNAPSHOT_SCHEMA_VERSION: int = 5
+const RECORD_MANIFEST_SCHEMA_VERSION: int = 1
 
 var world_id: String = ""
 var macro_model: Dictionary = {}
 var district_region_catalog: Dictionary = {}
+var optional_records: Dictionary = {}
 var chunk_descriptors: Dictionary = {}
 var chunk_deltas: Dictionary = {}
 var entity_registry: Dictionary = {}
@@ -18,10 +20,11 @@ var dirty_chunks: Dictionary = {}
 var snapshot_revision: int = 0
 
 
-func _init(initial_world_id: String = "", initial_macro_model: Dictionary = {}, initial_district_region_catalog: Dictionary = {}) -> void:
+func _init(initial_world_id: String = "", initial_macro_model: Dictionary = {}, initial_district_region_catalog: Dictionary = {}, initial_optional_records: Dictionary = {}) -> void:
 	world_id = initial_world_id
 	macro_model = initial_macro_model.duplicate(true)
 	district_region_catalog = initial_district_region_catalog.duplicate(true)
+	optional_records = initial_optional_records.duplicate(true)
 	region_aggregate_store = P2RegionAggregateStore.new(initial_world_id)
 
 
@@ -289,6 +292,7 @@ func snapshot() -> String:
 		"macro_model_hash": str(macro_model["canonical_model_hash"]),
 		"macro_snapshot": P2MacroWorld.serialize_snapshot(macro_model),
 		"district_region_catalog": district_region_catalog.duplicate(true),
+		"optional_records": optional_records.duplicate(true),
 		"snapshot_revision": snapshot_revision,
 		"chunk_descriptors": descriptor_records,
 		"chunk_deltas": delta_records,
@@ -306,7 +310,7 @@ func snapshot() -> String:
 
 static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, 2, 3, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
+	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, 2, 3, 4, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
 		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	if _canonical_json(parsed) != raw_text:
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
@@ -317,6 +321,11 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	var canonical_base: String = _canonical_json(base)
 	if digest.is_empty() or canonical_base.is_empty() or _sha256_hex(canonical_base.to_utf8_buffer()) != digest:
 		return _failure("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
+	if original_snapshot_version >= 5:
+		var stored_manifest: Variant = parsed.get("record_manifest", null)
+		var stored_optional_records: Variant = parsed.get("optional_records", null)
+		if not (stored_manifest is Dictionary) or not (stored_optional_records is Dictionary) or _canonical_json(_build_record_manifest(parsed)) != _canonical_json(stored_manifest):
+			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
 	var raw_macro_envelope: Variant = JSON.parse_string(str(parsed.get("macro_snapshot", "")))
 	if not (raw_macro_envelope is Dictionary):
 		return _failure("INVALID_STORED_MACRO_SNAPSHOT")
@@ -361,6 +370,8 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
 		return _failure("NONCANONICAL_WORLD_CHUNK_ORDER")
 	var store := P2WorldPersistence.new(stored_world_id, macro_model)
+	if original_snapshot_version >= 5:
+		store.optional_records = parsed["optional_records"].duplicate(true)
 	if original_snapshot_version >= 4:
 		var stored_region_catalog: Variant = parsed.get("district_region_catalog", null)
 		if not (stored_region_catalog is Dictionary):
@@ -512,6 +523,79 @@ static func _sha256_hex(bytes: PackedByteArray) -> String:
 	return digest.hex_encode() if digest.size() == 32 else ""
 
 
+
+
+
+
+static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
+	var entries: Array = []
+	var macro_envelope: Variant = JSON.parse_string(str(snapshot_data.get("macro_snapshot", "")))
+	var macro_model: Dictionary = macro_envelope.get("model", {}) if macro_envelope is Dictionary else {}
+	_append_manifest_entry(entries, "macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)) if macro_envelope is Dictionary else 0, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("macro_snapshot", ""))
+	_append_manifest_entry(entries, "district_region_catalog", "region_catalog", 1, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("district_region_catalog", {}))
+	_append_dictionary_manifest_entries(entries, "chunk_descriptors", snapshot_data.get("chunk_descriptors", {}), "descriptor_schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_dictionary_manifest_entries(entries, "chunk_deltas", snapshot_data.get("chunk_deltas", {}), "delta_schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_dictionary_manifest_entries(entries, "entity_registry", snapshot_data.get("entity_registry", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
+	var event_queue: Dictionary = snapshot_data.get("event_queue", {})
+	_append_manifest_entry(entries, "event_queue", "event_queue", int(event_queue.get("schema_version", 1)), int(snapshot_data.get("world_revision", 0)), event_queue)
+	_append_dictionary_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
+	_append_dictionary_manifest_entries(entries, "optional_records", snapshot_data.get("optional_records", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
+	var metadata := {
+		"snapshot_schema_version": int(snapshot_data.get("snapshot_schema_version", SNAPSHOT_SCHEMA_VERSION)),
+		"world_id": str(snapshot_data.get("world_id", "")),
+		"snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
+		"world_revision": int(snapshot_data.get("world_revision", 0)),
+		"macro_model_hash": str(macro_model.get("canonical_model_hash", ""))
+	}
+	_append_manifest_entry(entries, "metadata", "world", SNAPSHOT_SCHEMA_VERSION, int(snapshot_data.get("world_revision", 0)), metadata)
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if str(a["record_type"]) == str(b["record_type"]):
+			return str(a["stable_key"]) < str(b["stable_key"])
+		return str(a["record_type"]) < str(b["record_type"])
+	)
+	var header := {
+		"manifest_schema_version": RECORD_MANIFEST_SCHEMA_VERSION,
+		"world_id": str(snapshot_data.get("world_id", "")),
+		"snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
+		"world_revision": int(snapshot_data.get("world_revision", 0)),
+		"required_record_types": ["chunk_deltas", "chunk_descriptors", "district_region_catalog", "entity_registry", "event_queue", "macro_snapshot", "metadata", "region_aggregates"],
+		"record_count": entries.size()
+	}
+	var root_payload := {"header": header, "records": entries}
+	return {"header": header, "records": entries, "manifest_root": _sha256_hex(_canonical_json(root_payload).to_utf8_buffer())}
+
+
+static func _append_dictionary_manifest_entries(
+	entries: Array, record_type: String, records: Variant, schema_field: String, default_revision: int
+) -> void:
+	if not (records is Dictionary):
+		_append_manifest_entry(entries, record_type, "$collection", 1, default_revision, records)
+		return
+	var keys: Array = records.keys()
+	keys.sort()
+	if keys.is_empty():
+		_append_manifest_entry(entries, record_type, "$collection", 1, default_revision, {})
+		return
+	for stable_key in keys:
+		var record: Variant = records[stable_key]
+		var schema_version: int = int(record.get(schema_field, 1)) if record is Dictionary else 1
+		var revision: int = int(record.get("revision", default_revision)) if record is Dictionary else default_revision
+		_append_manifest_entry(entries, record_type, str(stable_key), schema_version, revision, record)
+
+
+static func _append_manifest_entry(
+	entries: Array, record_type: String, stable_key: String,
+	schema_version: int, revision: int, record_value: Variant
+) -> void:
+	var record_bytes: PackedByteArray = _canonical_json(record_value).to_utf8_buffer()
+	entries.append({
+		"record_type": record_type,
+		"stable_key": stable_key,
+		"schema_version": schema_version,
+		"byte_length": record_bytes.size(),
+		"revision": revision,
+		"record_hash": _sha256_hex(record_bytes)
+	})
 
 
 static func _validate_region_catalog_envelope(catalog: Dictionary, macro: Dictionary) -> bool:
