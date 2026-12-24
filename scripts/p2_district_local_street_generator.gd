@@ -174,8 +174,6 @@ static func _polygons_overlap(left: Array, right: Array) -> bool:
 				left_values.append(Vector2(float(point[0]), float(point[1])).dot(axis))
 			for point in right:
 				right_values.append(Vector2(float(point[0]), float(point[1])).dot(axis))
-			if maxf(left_values.max(), right_values.max()) == INF:
-				return true
 			if left_values.max() <= right_values.min() + EPSILON or right_values.max() <= left_values.min() + EPSILON:
 				return false
 	return true
