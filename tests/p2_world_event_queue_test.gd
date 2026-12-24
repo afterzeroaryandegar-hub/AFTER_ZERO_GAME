@@ -83,6 +83,10 @@ func _run() -> void:
 	corrupt_receipt["inbox_receipts"][0]["result_hash"] = "bad"
 	_check(not P2WorldEventQueue.restore_snapshot(corrupt_receipt).get("ok", true), "Corrupt inbox receipt is rejected")
 
+	var malformed_live_event_queue := P2WorldEventQueue.new()
+	malformed_live_event_queue.events["broken-index"] = {"payload": "missing event envelope"}
+	_check(malformed_live_event_queue.snapshot().is_empty(), "Malformed live event prevents snapshot sorting and serialization")
+
 	var malformed_live_queue := P2WorldEventQueue.new()
 	malformed_live_queue.schedule(_event("malformed-live-receipt"))
 	malformed_live_queue.mark_dispatched("malformed-live-receipt")
