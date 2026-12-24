@@ -106,6 +106,131 @@ func unload_chunk(key: Dictionary) -> bool:
 	return true
 
 
+
+func update_entity_domain_payload(
+	entity_id: String, expected_revision: int, payload_envelope: Dictionary,
+	width: float, depth: float
+) -> Dictionary:
+	if entity_id.is_empty() or not entity_registry.has(entity_id):
+		return _failure("UNKNOWN_ENTITY", [entity_id])
+	if expected_revision < 0:
+		return _failure("INVALID_EXPECTED_ENTITY_REVISION", [entity_id])
+	var current: Dictionary = entity_registry[entity_id]
+	if int(current.get("state_revision", -1)) != expected_revision:
+		return _failure("ENTITY_REVISION_CONFLICT", [entity_id])
+	if typeof(payload_envelope.get("namespace", null)) != TYPE_STRING or str(payload_envelope["namespace"]).is_empty():
+		return _failure("INVALID_ENTITY_DOMAIN_PAYLOAD", [entity_id])
+	if typeof(payload_envelope.get("schema_version", null)) != TYPE_INT or int(payload_envelope["schema_version"]) <= 0:
+		return _failure("INVALID_ENTITY_DOMAIN_PAYLOAD", [entity_id])
+	if not (payload_envelope.get("data", null) is Dictionary) or _canonical_json(payload_envelope).is_empty():
+		return _failure("INVALID_ENTITY_DOMAIN_PAYLOAD", [entity_id])
+	var candidate_registry: Dictionary = entity_registry.duplicate(true)
+	var candidate_entity: Dictionary = candidate_registry[entity_id]
+	candidate_entity["domain_payload"] = payload_envelope.duplicate(true)
+	candidate_entity["state_revision"] = expected_revision + 1
+	candidate_registry[entity_id] = candidate_entity
+	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(candidate_registry, world_id)
+	if not registry_validation.get("ok", false):
+		return registry_validation
+	var candidate_index: Dictionary = P2ChunkWorld.build_entity_spatial_index(candidate_registry, world_id, width, depth)
+	if candidate_index.has("ok") and not candidate_index.get("ok", false):
+		return candidate_index
+	entity_registry = candidate_registry
+	entity_spatial_index = candidate_index
+	snapshot_revision += 1
+	return {"ok": true, "entity_id": entity_id, "state_revision": expected_revision + 1}
+
+
+func create_optional_record(record: Dictionary) -> Dictionary:
+	if world_id.is_empty():
+		return _failure("INVALID_WORLD_ID")
+	for field in ["world_id", "domain_namespace", "record_id", "record_type_id"]:
+		if typeof(record.get(field, null)) != TYPE_STRING or str(record[field]).is_empty():
+			return _failure("INVALID_OPTIONAL_RECORD_IDENTITY", [field])
+	if str(record["world_id"]) != world_id:
+		return _failure("OPTIONAL_RECORD_WORLD_MISMATCH")
+	if typeof(record.get("schema_version", null)) != TYPE_INT or int(record["schema_version"]) <= 0:
+		return _failure("INVALID_OPTIONAL_RECORD_SCHEMA_VERSION")
+	if not (record.get("payload", null) is Dictionary) or _canonical_json(record["payload"]).is_empty():
+		return _failure("INVALID_OPTIONAL_RECORD_PAYLOAD")
+	if record.has("revision") or record.has("is_deleted"):
+		return _failure("INVALID_OPTIONAL_RECORD_CREATE_STATE")
+	var identity: String = _optional_record_identity(str(record["domain_namespace"]), str(record["record_id"]))
+	if optional_records.has(identity):
+		return _failure("OPTIONAL_RECORD_ID_RESERVED", [str(record["record_id"])])
+	var candidate_record: Dictionary = record.duplicate(true)
+	candidate_record["revision"] = 1
+	candidate_record["is_deleted"] = false
+	var candidate_records: Dictionary = optional_records.duplicate(true)
+	candidate_records[identity] = candidate_record
+	if not _validate_optional_records(candidate_records):
+		return _failure("INVALID_OPTIONAL_RECORD_STATE", [str(record["record_id"])])
+	optional_records = candidate_records
+	snapshot_revision += 1
+	return {"ok": true, "record": candidate_record.duplicate(true)}
+
+
+func update_optional_record(
+	domain_namespace: String, record_id: String, expected_revision: int, payload: Dictionary
+) -> Dictionary:
+	if domain_namespace.is_empty() or record_id.is_empty() or expected_revision < 1:
+		return _failure("INVALID_OPTIONAL_RECORD_UPDATE")
+	var identity: String = _optional_record_identity(domain_namespace, record_id)
+	if not optional_records.has(identity):
+		return _failure("OPTIONAL_RECORD_NOT_FOUND", [record_id])
+	var current: Dictionary = optional_records[identity]
+	if bool(current.get("is_deleted", false)):
+		return _failure("OPTIONAL_RECORD_DELETED", [record_id])
+	if int(current.get("revision", -1)) != expected_revision:
+		return _failure("OPTIONAL_RECORD_REVISION_CONFLICT", [record_id])
+	if _canonical_json(payload).is_empty():
+		return _failure("INVALID_OPTIONAL_RECORD_PAYLOAD", [record_id])
+	var candidate_records: Dictionary = optional_records.duplicate(true)
+	var candidate_record: Dictionary = candidate_records[identity]
+	candidate_record["payload"] = payload.duplicate(true)
+	candidate_record["revision"] = expected_revision + 1
+	candidate_records[identity] = candidate_record
+	if not _validate_optional_records(candidate_records):
+		return _failure("INVALID_OPTIONAL_RECORD_STATE", [record_id])
+	optional_records = candidate_records
+	snapshot_revision += 1
+	return {"ok": true, "record": candidate_record.duplicate(true)}
+
+
+func delete_optional_record(
+	domain_namespace: String, record_id: String, expected_revision: int
+) -> Dictionary:
+	if domain_namespace.is_empty() or record_id.is_empty() or expected_revision < 1:
+		return _failure("INVALID_OPTIONAL_RECORD_DELETE")
+	var identity: String = _optional_record_identity(domain_namespace, record_id)
+	if not optional_records.has(identity):
+		return _failure("OPTIONAL_RECORD_NOT_FOUND", [record_id])
+	var current: Dictionary = optional_records[identity]
+	if bool(current.get("is_deleted", false)):
+		return _failure("OPTIONAL_RECORD_DELETED", [record_id])
+	if int(current.get("revision", -1)) != expected_revision:
+		return _failure("OPTIONAL_RECORD_REVISION_CONFLICT", [record_id])
+	var candidate_records: Dictionary = optional_records.duplicate(true)
+	var tombstone: Dictionary = candidate_records[identity]
+	tombstone["is_deleted"] = true
+	tombstone["revision"] = expected_revision + 1
+	candidate_records[identity] = tombstone
+	if not _validate_optional_records(candidate_records):
+		return _failure("INVALID_OPTIONAL_RECORD_STATE", [record_id])
+	optional_records = candidate_records
+	snapshot_revision += 1
+	return {"ok": true, "record": tombstone.duplicate(true)}
+
+
+func get_optional_record(domain_namespace: String, record_id: String) -> Dictionary:
+	var identity: String = _optional_record_identity(domain_namespace, record_id)
+	return optional_records[identity].duplicate(true) if optional_records.has(identity) else {}
+
+
+static func _optional_record_identity(domain_namespace: String, record_id: String) -> String:
+	return _canonical_json([domain_namespace, record_id])
+
+
 func register_entity(record: Dictionary, width: float, depth: float) -> Dictionary:
 	var entity_id: String = str(record.get("entity_id", ""))
 	if entity_id.is_empty() or entity_registry.has(entity_id):
@@ -573,6 +698,20 @@ static func _validate_optional_records(records: Dictionary) -> bool:
 		if str(stable_key).is_empty() or not (record is Dictionary) or typeof(record.get("schema_version", null)) != TYPE_INT or int(record["schema_version"]) < 1:
 			return false
 		if record.has("revision") and (typeof(record["revision"]) != TYPE_INT or int(record["revision"]) < 0):
+			return false
+		if record.has("is_deleted") and typeof(record["is_deleted"]) != TYPE_BOOL:
+			return false
+		if record.has("payload") and not (record["payload"] is Dictionary):
+			return false
+		if record.has("world_id") and (typeof(record["world_id"]) != TYPE_STRING or str(record["world_id"]).is_empty()):
+			return false
+		if record.has("domain_namespace") and (typeof(record["domain_namespace"]) != TYPE_STRING or str(record["domain_namespace"]).is_empty()):
+			return false
+		if record.has("record_id") and (typeof(record["record_id"]) != TYPE_STRING or str(record["record_id"]).is_empty()):
+			return false
+		if record.has("record_type_id") and (typeof(record["record_type_id"]) != TYPE_STRING or str(record["record_type_id"]).is_empty()):
+			return false
+		if record.has("payload") and _canonical_json(record["payload"]).is_empty():
 			return false
 	return true
 
