@@ -28,6 +28,7 @@ func _run() -> void:
 	var landmark_owner: Dictionary = P2ChunkWorld.generate_chunk_descriptor(landmark_macro, {"x": 2, "z": 0}, 4.0, 4.0)
 	var landmark_non_owner: Dictionary = P2ChunkWorld.generate_chunk_descriptor(landmark_macro, {"x": 1, "z": 0}, 4.0, 4.0)
 	_check(landmark_owner.get("landmark_descriptors", []).size() == 1 and landmark_non_owner.get("landmark_descriptors", []).is_empty(), "Landmark on an exact chunk boundary has one half-open owner")
+	_check(landmark_owner["landmark_descriptors"][0] == {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "position": [8.0, 1.5]}, "Landmark chunk materialization preserves stable identity, archetype and global position")
 	var invalid_landmark_macro: Dictionary = P2MacroWorld.generate("invalid-landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [{"landmark_id": "bad", "district_id": "missing", "archetype_id": "building.bad", "x": 0, "z": 0}])
 	_check(invalid_landmark_macro.has("ok") and not invalid_landmark_macro.get("ok", true), "Landmarks with dangling district references fail closed")
 	var feature_ids: Array = []
