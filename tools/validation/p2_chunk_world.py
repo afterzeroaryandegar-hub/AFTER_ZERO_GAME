@@ -471,7 +471,7 @@ class P2WorldEventQueue:
         ):
             raise ChunkValidationError("INVALID_INBOX_RECEIPT")
         event = self.events.get(event_id)
-        if event is None or event["consumer_id"] != consumer_id or event["status"] != "dispatched":
+        if event is None or event["consumer_id"] != consumer_id:
             raise ChunkValidationError("INBOX_EVENT_CONSUMER_MISMATCH")
         key = self._receipt_key(consumer_id, event_id)
         receipt = {
@@ -483,6 +483,8 @@ class P2WorldEventQueue:
             if canonical_json(current) == canonical_json(receipt):
                 return {"duplicate": True, "receipt": deepcopy(current)}
             raise ChunkValidationError("INBOX_RECEIPT_CONFLICT", (event_id,))
+        if event["status"] != "dispatched":
+            raise ChunkValidationError("INBOX_EVENT_CONSUMER_MISMATCH")
         self.inbox_receipts[key] = receipt
         return {"duplicate": False, "receipt": deepcopy(receipt)}
 
