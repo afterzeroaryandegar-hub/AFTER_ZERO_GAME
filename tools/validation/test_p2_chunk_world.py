@@ -875,7 +875,7 @@ class ChunkWorldFixtures(unittest.TestCase):
             center_x = index * 120.0
             regions.append({
                 "district_id": district.district_id,
-                "family": "residential",
+                "family": district.family,
                 "polygon": [
                     [center_x - 56.0, -56.0], [center_x + 56.0, -56.0],
                     [center_x + 56.0, 56.0], [center_x - 56.0, 56.0],
