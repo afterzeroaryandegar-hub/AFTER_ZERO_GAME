@@ -802,7 +802,7 @@ class P2RegionAggregateStore:
 
 
 class WorldPersistenceStore:
-    """In-memory reference for the v4 world snapshot inside the atomic SaveManager artifact."""
+    """In-memory reference for the v5 record-manifest snapshot inside the atomic SaveManager artifact."""
 
     def __init__(self, world_id: str, macro_model: Any, district_region_catalog: dict[str, Any] | None = None):
         validate_model(macro_model)
@@ -811,6 +811,7 @@ class WorldPersistenceStore:
         self.world_id = world_id
         self.macro_model = macro_model
         self.district_region_catalog = deepcopy(district_region_catalog or {})
+        self.optional_records: dict[str, Any] = {}
         self.descriptors: dict[str, dict[str, Any]] = {}
         self.deltas: dict[str, dict[str, Any]] = {}
         self.entity_registry: dict[str, dict[str, Any]] = {}
@@ -1023,11 +1024,12 @@ class WorldPersistenceStore:
                     or not isinstance(region_digest, str) or len(region_digest) != 64 or _digest(region_base) != region_digest):
                 raise ChunkValidationError("INVALID_DISTRICT_REGION_CATALOG")
         base = {
-            "snapshot_schema_version": 4,
+            "snapshot_schema_version": 5,
             "world_id": self.world_id,
             "macro_model_hash": self.macro_model.canonical_model_hash,
             "macro_snapshot": macro_bytes.decode("utf-8"),
             "district_region_catalog": deepcopy(self.district_region_catalog),
+            "optional_records": deepcopy(self.optional_records),
             "snapshot_revision": self.snapshot_revision,
             "chunk_descriptors": [self.descriptors[key] for key in sorted(self.descriptors)],
             "chunk_deltas": [self.deltas[key] for key in sorted(self.deltas)],
@@ -1037,6 +1039,95 @@ class WorldPersistenceStore:
         }
         envelope = {**base, "integrity_hash": _digest(base)}
         return canonical_json(envelope)
+
+
+
+    @staticmethod
+    def _build_record_manifest(snapshot_data: dict[str, Any]) -> dict[str, Any]:
+        macro_envelope = json.loads(snapshot_data.get("macro_snapshot", "{}"))
+        macro_model = macro_envelope.get("model", {})
+        entries: list[dict[str, Any]] = []
+
+        def append(record_type: str, stable_key: str, schema_version: int, revision: int, value: Any) -> None:
+            record_bytes = canonical_json(value)
+            entries.append({
+                "record_type": record_type, "stable_key": stable_key,
+                "schema_version": schema_version, "byte_length": len(record_bytes),
+                "revision": revision, "record_hash": hashlib.sha256(record_bytes).hexdigest(),
+            })
+
+        def append_mapping(record_type: str, records: Any, schema_field: str, default_revision: int) -> None:
+            if not isinstance(records, dict):
+                append(record_type, "$collection", 1, default_revision, records)
+                return
+            if not records:
+                append(record_type, "$collection", 1, default_revision, {})
+                return
+            for key in sorted(records, key=str):
+                record = records[key]
+                schema_version = int(record.get(schema_field, 1)) if isinstance(record, dict) else 1
+                revision = int(record.get("revision", record.get("state_revision", default_revision))) if isinstance(record, dict) else default_revision
+                append(record_type, str(key), schema_version, revision, record)
+
+        def append_sequence(record_type: str, records: Any, key_field: str, schema_field: str, default_revision: int) -> None:
+            if not isinstance(records, list):
+                append(record_type, "$collection", 1, default_revision, records)
+                return
+            if not records:
+                append(record_type, "$collection", 1, default_revision, [])
+                return
+            for record in records:
+                if not isinstance(record, dict):
+                    append(record_type, "$collection", 1, default_revision, records)
+                    return
+                stable_key = canonical_json(record.get(key_field, {})).decode("utf-8")
+                schema_version = int(record.get(schema_field, 1))
+                revision = int(record.get("revision", record.get("state_revision", default_revision)))
+                append(record_type, stable_key, schema_version, revision, record)
+
+        world_revision = int(snapshot_data.get("world_revision", 0))
+        append("macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)),
+               world_revision, snapshot_data.get("macro_snapshot", ""))
+        append("district_region_catalog", "region_catalog", 1, world_revision,
+               snapshot_data.get("district_region_catalog", {}))
+        append_sequence("chunk_descriptors", snapshot_data.get("chunk_descriptors", []),
+                        "chunk_key", "descriptor_schema_version", world_revision)
+        append_sequence("chunk_deltas", snapshot_data.get("chunk_deltas", []),
+                        "chunk_key", "delta_schema_version", world_revision)
+        append_mapping("entity_registry", snapshot_data.get("entity_registry", {}),
+                       "entity_schema_version", world_revision)
+        event_queue = snapshot_data.get("event_queue", {})
+        append("event_queue", "event_queue", int(event_queue.get("schema_version", 1)),
+               world_revision, event_queue)
+        append_sequence("region_aggregates", snapshot_data.get("region_aggregates", []),
+                        "district_id", "schema_version", world_revision)
+        append_mapping("optional_records", snapshot_data.get("optional_records", {}),
+                       "schema_version", world_revision)
+        metadata = {
+            "snapshot_schema_version": int(snapshot_data.get("snapshot_schema_version", 5)),
+            "world_id": str(snapshot_data.get("world_id", "")),
+            "snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
+            "world_revision": world_revision,
+            "macro_model_hash": str(macro_model.get("canonical_model_hash", "")),
+        }
+        append("metadata", "world", 5, world_revision, metadata)
+        entries.sort(key=lambda item: (item["record_type"], item["stable_key"]))
+        header = {
+            "manifest_schema_version": 1,
+            "world_id": str(snapshot_data.get("world_id", "")),
+            "snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
+            "world_revision": world_revision,
+            "required_record_types": [
+                "chunk_deltas", "chunk_descriptors", "district_region_catalog",
+                "entity_registry", "event_queue", "macro_snapshot", "metadata", "region_aggregates",
+            ],
+            "record_count": len(entries),
+        }
+        root_payload = {"header": header, "records": entries}
+        return {
+            "header": header, "records": entries,
+            "manifest_root": hashlib.sha256(canonical_json(root_payload)).hexdigest(),
+        }
 
     @classmethod
     def restore_snapshot(
@@ -1056,6 +1147,11 @@ class WorldPersistenceStore:
         digest = base.pop("integrity_hash", None)
         if not isinstance(digest, str) or _digest(base) != digest:
             raise ChunkValidationError("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
+        if snapshot_version >= 5:
+            if not isinstance(envelope.get("optional_records"), dict):
+                raise ChunkValidationError("INVALID_STORED_OPTIONAL_RECORDS")
+            if cls._build_record_manifest(envelope) != envelope.get("record_manifest"):
+                raise ChunkValidationError("WORLD_RECORD_MANIFEST_MISMATCH")
         try:
             macro_envelope = json.loads(str(envelope["macro_snapshot"]))
         except (KeyError, TypeError, ValueError) as exc:
@@ -1098,6 +1194,8 @@ class WorldPersistenceStore:
                         or not isinstance(region_digest, str) or len(region_digest) != 64 or _digest(region_base) != region_digest):
                     raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
             store.district_region_catalog = deepcopy(region_catalog)
+        if snapshot_version >= 5:
+            store.optional_records = deepcopy(envelope["optional_records"])
         if snapshot_version >= 2:
             event_queue_data = envelope.get("event_queue")
             if not isinstance(event_queue_data, dict):
