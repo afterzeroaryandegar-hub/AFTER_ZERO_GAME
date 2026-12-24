@@ -308,6 +308,7 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("P2WorldPersistence._canonical_json", godot_fixture)
         self.assertIn("World record manifest preserves composite region aggregate identity", godot_fixture)
         self.assertIn("Legacy v1 world record manifest remains restorable", godot_fixture)
+        self.assertIn("const RECORD_MANIFEST_SCHEMA_VERSION: int = 2", self.persistence)
         restore = function_body(self.persistence, "restore_snapshot")
         self.assertIn("manifest_version == 1", restore)
         self.assertIn("manifest_version == RECORD_MANIFEST_SCHEMA_VERSION", restore)
