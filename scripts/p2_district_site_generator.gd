@@ -2,7 +2,7 @@ class_name P2DistrictSiteGenerator
 extends RefCounted
 ## Geometry-derived frontage candidate sites. All geometry, spacing and offsets are explicit inputs.
 
-const GENERATION_VERSION: int = 1
+const GENERATION_VERSION: int = 2
 const BOUNDARY_EPSILON: float = 0.000000001
 
 
