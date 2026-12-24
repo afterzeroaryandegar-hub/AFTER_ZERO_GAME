@@ -28,7 +28,7 @@ A production authored catalog is versioned, immutable input data. It supplies:
 - Authored landmark anchors with stable IDs, district references, placement coordinates and content/archetype references.
 - Any authored road/path exceptions needed to preserve the intended street structure.
 
-The selected P2 connected-sample baseline is documented in DB-17: 120-unit nominal core anchor spacing, 112×112 district regions, 12-unit frontage spacing, 10×8 parcels, 36/24/3.5 local-street policy, 40×40 chunks and bounded scene/streaming budgets. These are initial engineering/content baselines, not final full-city dimensions or measured performance targets.
+The current P2 connected-sample uses provisional initial authoring parameters: 120-unit nominal core anchor spacing, 112×112 district regions, 12-unit frontage spacing, 10×8 parcels and the 36/24/3.5 local-street policy. These are sample-only engineering/content inputs, not final city scale or density. Physical chunk dimensions remain OPEN under DB-04; 40×40 is an experimental benchmark candidate, not an approved production chunk size. Scene/streaming budgets also remain subject to runtime measurement.
 
 ## 3. Macro schema v2 and landmark contract
 
