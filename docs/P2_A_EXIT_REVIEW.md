@@ -235,3 +235,8 @@ Added a generic coordinator that processes due and unreceipted events under an e
 ## P2-E session barrier integration — 2026-12-24
 
 Bounded distant event processing is now owned by each P2WorldSession and routed through WorldSessionCoordinator, which rejects dispatch unless the session lifecycle is ACTIVE. The existing snapshot quiescence barrier therefore freezes dispatch during world capture. Tests cover active processing and rejection while quiesced; fixtures are authored/read back but NOT RUN. No P3/P4 adapters are connected to the main scene.
+
+
+## P2-F world time adapter checkpoint — 2026-12-24
+
+Added a read-only adapter that derives normalized day phase from the authoritative SimulationClock timestamp and explicit caller-supplied day duration, then samples an explicit Curve. It does not select DB-15's presentation curve or day length, and does not implement world-event behavior. The regression fixture is authored/read back but NOT RUN. P2-F is source-started, not accepted.
