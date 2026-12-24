@@ -117,16 +117,16 @@ func _run() -> void:
 	root.get_tree().paused = false
 
 	SimulationClock.reset_clock()
-	SimulationClock._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	SimulationClock._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "Application focus loss immediately pauses the authoritative clock")
-	SimulationClock._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	SimulationClock._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "Regaining application focus never auto-resumes gameplay")
 	root.get_tree().paused = false
 	SimulationClock.set_simulation_enabled(true)
 	SimulationClock.reset_clock()
-	SimulationClock._notification(NOTIFICATION_APPLICATION_PAUSED)
+	SimulationClock._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "OS application suspension pauses gameplay")
-	SimulationClock._notification(NOTIFICATION_APPLICATION_RESUMED)
+	SimulationClock._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	_check(not SimulationClock.simulation_enabled and root.get_tree().paused, "OS application resume requires explicit player resumption")
 	root.get_tree().paused = false
 	SimulationClock.set_simulation_enabled(true)
