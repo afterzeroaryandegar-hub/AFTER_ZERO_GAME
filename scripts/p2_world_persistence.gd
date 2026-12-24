@@ -123,6 +123,8 @@ func rebuild_entity_index(width: float, depth: float) -> Dictionary:
 
 
 func commit_region_aggregate(candidate: Dictionary, expected_revision: int) -> Dictionary:
+	if region_aggregate_store.world_id != world_id:
+		return _failure("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
 	var result: Dictionary = region_aggregate_store.commit(candidate, expected_revision)
 	if result.get("ok", false):
 		snapshot_revision += 1
@@ -131,6 +133,8 @@ func commit_region_aggregate(candidate: Dictionary, expected_revision: int) -> D
 
 
 func commit_region_aggregate_and_event(candidate: Dictionary, expected_revision: int, event: Dictionary) -> Dictionary:
+	if region_aggregate_store.world_id != world_id:
+		return _failure("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
 	var aggregate_records: Dictionary = region_aggregate_store.snapshot_records()
 	var queue_snapshot: Dictionary = event_queue.snapshot()
 	if not aggregate_records.get("ok", false) or queue_snapshot.is_empty():
@@ -160,6 +164,8 @@ func commit_region_aggregate_and_receipt(
 	event_id: String,
 	resolution_id: String
 ) -> Dictionary:
+	if region_aggregate_store.world_id != world_id:
+		return _failure("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
 	var aggregate_records: Dictionary = region_aggregate_store.snapshot_records()
 	var queue_snapshot: Dictionary = event_queue.snapshot()
 	if not aggregate_records.get("ok", false) or queue_snapshot.is_empty():
@@ -250,6 +256,8 @@ func snapshot() -> String:
 	var event_queue_snapshot: Dictionary = event_queue.snapshot()
 	if event_queue_snapshot.is_empty():
 		return ""
+	if region_aggregate_store.world_id != world_id:
+		return ""
 	var region_aggregate_snapshot: Dictionary = region_aggregate_store.snapshot_records()
 	if not region_aggregate_snapshot.get("ok", false):
 		return ""
@@ -338,6 +346,10 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		if not restored_event_queue.get("ok", false):
 			return _failure("INVALID_STORED_EVENT_QUEUE", [str(restored_event_queue.get("error", ""))])
 		store.event_queue = restored_event_queue["queue"]
+		for event_id in store.event_queue.events:
+			var event_scope: Dictionary = store.event_queue.events[event_id].get("scope", {})
+			if event_scope.has("world_id") and str(event_scope["world_id"]) != stored_world_id:
+				return _failure("STORED_EVENT_WORLD_MISMATCH", [str(event_id)])
 	else:
 		# Schema v1 predates the generic event queue; preserve the verified source and migrate in memory.
 		store.event_queue = P2WorldEventQueue.new()
