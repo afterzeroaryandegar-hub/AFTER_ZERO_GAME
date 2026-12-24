@@ -36,9 +36,13 @@ func _run() -> void:
 	var streaming_plan: Dictionary = P2ChunkStreamingPlanner.plan(
 		Vector2.ZERO, Vector2.RIGHT, 10.0, 10.0, 20.0, 30.0,
 		[{"x": 1, "z": 0}, {"x": -1, "z": 0}, {"x": 0, "z": 1}, {"x": 0, "z": 0}],
-		[], ["0,1"], [], 2, 2
+		[], [{"x": 0, "z": 1}], [], 2, 2
 	)
 	_check(streaming_plan.get("ok", false) and streaming_plan["load_now"] == [{"x": 0, "z": 0}, {"x": 1, "z": 0}], "P2-D streaming planner prioritizes player occupancy and movement direction deterministically")
+	var invalid_route_key_plan: Dictionary = P2ChunkStreamingPlanner.plan(
+		Vector2.ZERO, Vector2.ZERO, 10.0, 10.0, 20.0, 30.0, [], [], ["0,1"], [], 1, 1
+	)
+	_check(not invalid_route_key_plan.get("ok", true) and str(invalid_route_key_plan.get("error", "")) == "INVALID_ROUTE_RELEVANCE_CHUNK_KEY", "P2-D streaming planner rejects malformed route-priority keys")
 	var unload_plan: Dictionary = P2ChunkStreamingPlanner.plan(
 		Vector2.ZERO, Vector2.ZERO, 10.0, 10.0, 15.0, 25.0, [],
 		[
