@@ -445,13 +445,13 @@ func _advance_need_damage(step_usec: int) -> void:
 
 func _advance_environment(step_usec: int) -> void:
 	var hourly_rate: float = 0.0
-	if has_environment_sample and ambient_temperature_c >= 1.0 and ambient_temperature_c <= 4.0:
+	if has_environment_sample and ambient_temperature_c < 5.0 and ambient_temperature_c > 0.0:
 		hourly_rate = 1.0
 	elif has_environment_sample and ambient_temperature_c <= 0.0 and ambient_temperature_c >= -10.0:
 		hourly_rate = 2.0
 	elif has_environment_sample and ambient_temperature_c < -10.0:
 		hourly_rate = 3.0
-	elif has_environment_sample and ambient_temperature_c >= 31.0 and ambient_temperature_c <= 35.0:
+	elif has_environment_sample and ambient_temperature_c > 30.0 and ambient_temperature_c <= 35.0:
 		hourly_rate = 1.0
 	elif has_environment_sample and ambient_temperature_c > 35.0 and ambient_temperature_c <= 40.0:
 		hourly_rate = 2.0
