@@ -14,6 +14,22 @@ func _run() -> void:
 	_check(P2ChunkWorld.chunk_key_for_position(-10.0, 10.0, 10.0, 10.0)["key"] == {"x": -1, "z": 1}, "Exact negative boundary maps to negative-side cell")
 	_check(not P2ChunkWorld.chunk_key_for_position(0.0, 0.0, 0.0, 10.0).get("ok", true), "Invalid chunk dimensions fail closed")
 	_check(P2ChunkWorld.chunk_bounds({"x": -1, "z": 2}, 10.0, 5.0)["bounds"] == [-10.0, 10.0, 0.0, 15.0], "Chunk bounds use the global origin")
+
+	var streaming_plan: Dictionary = P2ChunkStreamingPlanner.plan(
+		Vector2.ZERO, Vector2.RIGHT, 10.0, 10.0, 20.0, 30.0,
+		[{"x": 1, "z": 0}, {"x": -1, "z": 0}, {"x": 0, "z": 1}, {"x": 0, "z": 0}],
+		[], ["0,1"], [], 2, 2
+	)
+	_check(streaming_plan.get("ok", false) and streaming_plan["load_now"] == [{"x": 0, "z": 0}, {"x": 1, "z": 0}], "P2-D streaming planner prioritizes player occupancy and movement direction deterministically")
+	var unload_plan: Dictionary = P2ChunkStreamingPlanner.plan(
+		Vector2.ZERO, Vector2.ZERO, 10.0, 10.0, 15.0, 25.0, [],
+		[
+			{"chunk_key": {"x": 4, "z": 0}, "dirty": true},
+			{"chunk_key": {"x": 5, "z": 0}, "authoritative_ownership": true},
+			{"chunk_key": {"x": 1, "z": 0}}
+		], [], [], 0, 2
+	)
+	_check(unload_plan.get("ok", false) and unload_plan["unload_blocked"].size() == 2 and unload_plan["retained"] == [{"x": 1, "z": 0}], "P2-D release hysteresis retains near chunks and blocks unsafe unloads")
 	var presentation_curve := Curve.new()
 	presentation_curve.clear_points()
 	presentation_curve.add_point(Vector2(0.0, 0.0))
