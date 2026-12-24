@@ -1104,7 +1104,7 @@ class WorldPersistenceStore:
                 append(record_type, stable_key, schema_version, revision, record)
 
         world_revision = int(snapshot_data.get("world_revision", 0))
-        append("macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)),
+        append("macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)) if isinstance(macro_envelope, dict) else 0,
                world_revision, snapshot_data.get("macro_snapshot", ""))
         append("district_region_catalog", "region_catalog", 1, world_revision,
                snapshot_data.get("district_region_catalog", {}))
