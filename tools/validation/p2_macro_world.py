@@ -113,6 +113,9 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
         raise MacroGenerationError("DUPLICATE_ANCHOR_OR_DISTRICT")
     by={a.anchor_id:a for a in anchors}
     required=[]
+    core_families = {"residential": "west", "commercial": "east", "industrial": "north"}
+    supported_families = set(core_families) | {"medical", "military", "outskirts"}
+    secondary=[]
     for family,side in (("residential","west"),("commercial","east"),("industrial","north")):
         matches=[a for a in anchors if a.family==family and a.side==side]
         if len(matches)!=1:
@@ -124,6 +127,11 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
     for anchor in anchors:
         if not anchor.anchor_id or not anchor.district_id or not anchor.family:
             raise MacroGenerationError("INVALID_ANCHOR_IDENTITY")
+        if anchor.family not in supported_families and anchor.family != "expansion":
+            raise MacroGenerationError("UNSUPPORTED_DISTRICT_FAMILY", (anchor.family,))
+        if anchor.family in supported_families and anchor.family not in core_families:
+            secondary.append(anchor)
+    secondary.sort(key=lambda item: item.anchor_id)
     blocked_soft_pairs={tuple(sorted((item.start_anchor_id,item.end_anchor_id)))
         for item in constraints if not item.hard and not item.allowed}
     selected=[]; selected_pairs=set(); connected={required[0].anchor_id}
@@ -167,6 +175,18 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
         selected.append((left,right)); selected_pairs.add(pair)
     nodes={a.anchor_id:{"node_id":a.anchor_id,"x":a.x,"z":a.z,"role":"district_anchor" if a.family!="expansion" else "expansion_anchor"} for a in anchors}
     edges={}; adjacency={a.anchor_id:[] for a in anchors}
+    network_anchors=list(required)
+    for secondary_anchor in secondary:
+        nearest=min(network_anchors,key=lambda item:(abs(item.x-secondary_anchor.x)+abs(item.z-secondary_anchor.z),item.anchor_id))
+        pair=tuple(sorted((nearest.anchor_id,secondary_anchor.anchor_id)))
+        start,finish=by[pair[0]],by[pair[1]]
+        bend=(geometry_seed ^ int(hashlib.sha256((pair[0]+pair[1]).encode()).hexdigest()[:8],16))&1
+        points=[[start.x,start.z],[finish.x,start.z],[finish.x,finish.z]] if bend else [[start.x,start.z],[start.x,finish.z],[finish.x,finish.z]]
+        points=[point for index,point in enumerate(points) if index==0 or point!=points[index-1]]
+        edge_id=stable_id("road",*pair)
+        edges[edge_id]={"edge_id":edge_id,"start_node_id":pair[0],"end_node_id":pair[1],"road_class":"district_connector","points":points,"constraint_ids":[]}
+        adjacency[pair[0]].append(edge_id); adjacency[pair[1]].append(edge_id)
+        network_anchors.append(secondary_anchor)
     for a,b in selected:
         pair=tuple(sorted((a.anchor_id,b.anchor_id))); edge_id=stable_id("road",*pair)
         start=by[pair[0]]; finish=by[pair[1]]
@@ -228,7 +248,7 @@ def generate_macro_world(world_id:str,seed_hex:str,generator_version:str="macro_
         resolved_constraints.append({**asdict(constraint),"resolution":resolution,"resolved_edge_ids":resolved})
     base={"world_id":world_id,"world_seed":seed_hex,"generator_version":generator_version,"content_catalog_version":content_catalog_version,
       "macro_schema_version":2,"authored_catalog_version":catalog_version,"authored_catalog_hash":catalog_hash,"macro_revision":1,"coordinate_frame_id":"world_xz_origin_v1",
-      "districts":tuple({"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in sorted(required,key=lambda x:x.district_id)),
+      "districts":tuple({"district_id":a.district_id,"family":a.family,"anchor_id":a.anchor_id,"x":a.x,"z":a.z,"conceptual_side":a.side} for a in sorted(required + secondary,key=lambda x:x.district_id)),
       "landmark_anchors":landmarks,"road_nodes":tuple(nodes[k] for k in sorted(nodes)),"road_edges":tuple(edges[k] for k in sorted(edges)),
       "expansion_anchors":({"anchor_id":expansion.anchor_id,"x":expansion.x,"z":expansion.z,"continuation":True},),
       "protected_constraints":tuple(sorted(resolved_constraints,key=lambda x:x["constraint_id"])),
