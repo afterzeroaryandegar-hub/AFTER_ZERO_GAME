@@ -391,7 +391,7 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Management Stage 2 (current-state audit) is complete; evidence is recorded in `docs/CURRENT_STATE_AUDIT.md`.
 - Management Stage 3 (technical architecture and technology plan) is **DESIGN COMPLETE**. The approved baseline is Godot 4.8 with Compatibility / GL Compatibility as the initial validation renderer. The complete decisions and rationale are in `docs/TECHNICAL_ARCHITECTURE_PLAN.md` and `docs/STAGE_3_EXIT_REVIEW.md`.
 - Production stages 4–10 are source-complete within the approved MVP scope. This is not a claim that the MVP is a tested or deliverable binary.
-- The only remaining technical gate is actual Godot 4.8 validation: import/parser, main-scene launch, 153 smoke assertions, save/load and migrations, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target.
+- The only remaining technical gate is actual Godot 4.8 validation: import/parser, main-scene launch, 205 smoke assertions, save/load and migrations, Windows x86_64 export, clean launch, and exported-build performance/stability on the minimum target.
 - **Godot validation: NOT RUN / NOT VERIFIED.** The current record does not claim a passing workflow, exported executable, or 40–50 FPS performance result.
 
 
@@ -408,7 +408,7 @@ The current Godot 4.8 validation state remains **NOT RUN / NOT VERIFIED**. No EX
 - No Godot 4.8 executable exists in the assistant container; the official release download attempt failed because DNS could not resolve `github.com`.
 - The latest 20 GitHub Actions runs (61–80) all concluded failure. The latest job completed before runner assignment (`runner_id: 0`, no steps); its job log is unavailable (404). The precise cause is **unknown** from available evidence; quota exhaustion is not asserted as verified.
 - The current integration does not expose a workflow-dispatch action. No dispatch or rerun was performed.
-- Import/parser, runtime launch, all 153 smoke assertions, runtime persistence/migrations, Windows export, clean launch, and target-device performance remain **NOT RUN / NOT VERIFIED**. P0 remains OPEN and environment-blocked.
+- Import/parser, runtime launch, all 205 smoke assertions, runtime persistence/migrations, Windows export, clean launch, and target-device performance remain **NOT RUN / NOT VERIFIED**. P0 source readiness is complete; its Godot runtime gate remains pending laptop validation.
 
 
 ## Source-level verification correction — 2026-12-23
@@ -880,7 +880,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 ### P1 temperature-boundary and provisional-balance audit — 2026-12-24
 
 - Fixed an approved-threshold boundary defect in `SurvivalState._advance_environment`: the old integer bands left fractional gaps between 4–5°C and 30–31°C. Source now applies cold exposure continuously below 5°C and heat exposure continuously above 30°C; exactly 5°C and 30°C remain outside the danger bands.
-- Added Godot P1 foundation fixture assertions for 4.5°C, 0.5°C, 30.5°C, and exact 5°C/30°C boundaries. The current P1 foundation fixture now has **154 assertion call sites** (smoke fixture remains 193).
+- Added Godot P1 foundation fixture assertions for 4.5°C, 0.5°C, 30.5°C, and exact 5°C/30°C boundaries. The current P1 foundation fixture now has **153 assertion call sites** (smoke fixture remains 205).
 - Audited unapproved P1 tuning. Added `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`, labeled current integration-only rates/coefficients/damage/treatment values as provisional in SurvivalState, InjurySystem and TreatmentSystem, and corrected fixture descriptions that had incorrectly called provisional rates or multipliers “approved”. No open balance value was promoted to a decision.
 - Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **199 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
 - Latest code/test-source baseline: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
@@ -913,7 +913,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 
 - `SurvivalState.set_hunger` and `set_thirst` now reject non-finite inputs before clamping, preserving canonical state and save validity. The P1 foundation fixture asserts NaN/INF inputs leave existing needs unchanged.
 - `ZombieInfectionSystem.register_bite` now rejects negative encounter identities before mutating the persistent bite ledger or infection case. The P1 fixture asserts rejection is mutation-free.
-- The Python readiness source contract guards both invariants. P1 foundation fixture now contains **154 assertion call sites**. Current Python inventory remains **199 unittest methods / 10 modules** plus RNG vectors; latest-head execution remains NOT RUN.
+- The Python readiness source contract guards both invariants. P1 foundation fixture now contains **153 assertion call sites**. Current Python inventory remains **199 unittest methods / 10 modules** plus RNG vectors; latest-head execution remains NOT RUN.
 - Latest code/test-source baseline: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`. No gameplay balance value or product decision changed.
 
 
@@ -931,7 +931,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 
 - Game Designer review guidance was applied: unapproved numeric values are explicitly tagged `[PLACEHOLDER]` in the provisional profile and source-owner comments, and remain open until playtest/balance approval. The neutral climate sample is also labeled a placeholder, not a full weather system.
 - Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `b3c56ce4291b54ea530c3de8d184382ff06dc711`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
-- Python inventory remains 197 methods across 10 files; P1 foundation fixture has 154 assertion call sites and smoke fixture 193. All latest-head Python/Godot test execution remains NOT RUN.
+- Python inventory remains 197 methods across 10 files; P1 foundation fixture has 153 assertion call sites and smoke fixture 205. All latest-head Python/Godot test execution remains NOT RUN.
 
 
 ### Exact Python test inventory reconciliation — 2026-12-24
