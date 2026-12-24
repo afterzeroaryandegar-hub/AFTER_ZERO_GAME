@@ -178,3 +178,10 @@ P2ChunkWorld.project_district_placements now validates each canonical P2District
 ## Snapshot schema v4 — authored district-region catalog
 
 P2WorldPersistence snapshot schema v4 now carries the exact versioned district-region catalog alongside the stored macro snapshot. The catalog's canonical hash, content-catalog version and exact district coverage are validated before snapshot publication and again through P2WorldSession restore. Schema v1/v2/v3 snapshots migrate in memory with an empty optional region catalog; no legacy snapshot is rewritten until the normal SaveManager save boundary. The six-district authored sample catalog v2 supplies six non-overlapping authored region polygons and explicit frontage spacing/offset/output budget. Tests are authored/readback only and NOT RUN.
+
+
+## P2-C/P2-D local street, parcel and scene bridge — 2026-12-24
+
+The six-family authored region catalog now includes explicit frontage spacing, road half-width, setback, parcel frontage/depth, local-street spacing/length/width and bounded generation budgets. P2DistrictSiteGenerator creates geometry-derived frontage sites, rejects parcels outside their district or overlapping another parcel/local-street corridor, and preserves parcel polygons in deterministic placements. P2DistrictLocalStreetGenerator creates connected perpendicular local-street spurs from macro road edges, clips each corridor to its authored district region, and rejects overlapping street corridors. The generated local-street set and region catalog identity are included in the canonical site-generation hash.
+
+P2DistrictWorldComposer validates the complete site-generation envelope and emits a canonical world composition containing district placements and local streets. P2ChunkWorld clips local street centerlines into chunk bounds; P2ChunkMaterializer creates the local-street meshes and stable placement nodes; P2ChunkSceneRuntime validates and caches the full district-content derivation before activating chunks. Python/GDScript conformance fixtures are authored/readback only and NOT RUN.
