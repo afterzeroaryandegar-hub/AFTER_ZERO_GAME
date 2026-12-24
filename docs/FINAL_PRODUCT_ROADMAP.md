@@ -290,3 +290,15 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 - Added strict expected world/macro identity restore, canonical chunk ordering, dimension-policy consistency, and derived spatial-index rebuild on demand.
 - Dirty chunks block unload and application snapshots until the delta is committed with expected revision; runtime loaded state and spatial indexes are not persisted.
 - Python chunk/world suite now has 33 test methods; GDScript chunk/world suite has 46 assertions. Neither suite was executed in this turn. DB-04/DB-09/DB-11 remain open; no production chunk size or physical storage format has been selected.
+
+
+## Current production reconciliation — P2 source completion and P3 proposal (2026-12-24)
+
+This addendum supersedes the older roadmap-creation status and earlier P2 progress notes where they conflict:
+
+- **P0:** source foundation and source-level readiness are integrated; Godot import/runtime, Windows export and target-device performance remain separate unverified acceptance gates.
+- **P1-A–P1-F:** source integration is complete for the current connected sample; runtime, migration, balance and gameplay acceptance remain pending. Unapproved balance values remain provisional.
+- **P2-A–P2-G:** source integration is complete for the approved six-family connected sample. This includes versioned authored macro/catalog data, deterministic district content, chunk lifecycle/materialization/streaming, persistence and restore, durable generic event infrastructure, distant simulation and time presentation. It does not claim full-city scale, final art, measured performance, Godot runtime acceptance or completion of the final product.
+- Current source/test baseline: `84fdd33c7d8d350d9828287f3d687c4aa97d2779`; the active branch head may be ahead by documentation-only reconciliation commits. Static Python inventory: 200 unittest methods across 10 modules plus RNG vectors; latest-head execution is NOT RUN. The eight Godot SceneTree fixtures and Godot parser/runtime remain NOT RUN.
+- **P3 is the next production workstream, but implementation is not yet authorized.** `docs/P3_ZOMBIE_ECOLOGY_PROPOSAL.md` presents architecture options, a recommended near/far hybrid, sensory-model options and a staged work package. Product-owner approval is required before P3 implementation; all numeric P3 tuning remains unselected.
+- The current project remains a production-in-progress. The user's first personal playtest is still deferred until the complete approved game and release QA are ready. Do not present an intermediate MVP/P2 build as final delivery.
