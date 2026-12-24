@@ -784,11 +784,11 @@ func _run() -> void:
 	var catch_up_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
 		var steps: int = mini(budget, int((target_usec - int(current["last_simulation_time_usec"])) / 1000000))
 		var next_time: int = int(current["last_simulation_time_usec"]) + steps * 1000000
-		var candidate: Dictionary = current.duplicate(true)
-		candidate["revision"] = int(candidate["revision"]) + 1
-		candidate["last_simulation_time_usec"] = next_time
-		candidate["payload"]["ticks"] = int(candidate["payload"]["ticks"]) + steps
-		return {"ok": true, "aggregate": P2RegionAggregateStore.seal_aggregate(candidate), "steps_processed": steps, "next_time_usec": next_time}
+		var aggregate_candidate: Dictionary = current.duplicate(true)
+		aggregate_candidate["revision"] = int(aggregate_candidate["revision"]) + 1
+		aggregate_candidate["last_simulation_time_usec"] = next_time
+		aggregate_candidate["payload"]["ticks"] = int(aggregate_candidate["payload"]["ticks"]) + steps
+		return {"ok": true, "aggregate": P2RegionAggregateStore.seal_aggregate(aggregate_candidate), "steps_processed": steps, "next_time_usec": next_time}
 	_check(prior_world_session.register_distant_catch_up_adapter("p3.zombie_ecology", catch_up_handler), "P2-E registers a domain-owned bounded catch-up adapter")
 	var catch_up_first: Dictionary = WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 2)
 	_check(catch_up_first.get("ok", false) and catch_up_first.get("deferred", false) and int(catch_up_first.get("next_time_usec", -1)) == 2000000, "P2-E catch-up commits bounded progress and preserves deferred simulation time")
