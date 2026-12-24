@@ -82,8 +82,8 @@ Stimulus processing rules:
 
 - Validate world identity, schema, timestamp, stable ID and canonical position before use.
 - Order simultaneously eligible stimuli by `created_at_sim_usec`, then `stimulus_id`; no container insertion order may decide behavior.
-- Re-delivery of an identical stimulus has no additional effect. Conflicting content under the same ID is a hard validation failure.
-- An expired stimulus cannot create a new investigation. A stimulus already consumed is not consumed again.
+- Re-delivery of an identical stimulus has no additional effect. Conflicting content under the same ID is a hard validation failure. Immediate local stimuli may use an in-memory deterministic dispatch path; stimuli whose effects must survive delay, region dormancy or restore must be represented through the P2 durable event boundary.
+- Every stimulus type descriptor must define an expiry policy. The producer supplies `expires_at_sim_usec` or the versioned type policy derives expiry deterministically from `created_at_sim_usec`; an omitted field must not imply infinite lifetime by accident. An expired stimulus cannot create a new investigation. A stimulus already consumed is not consumed again.
 - Hearing provides a source position and typed evidence; it does not automatically reveal the source entity's identity or exact current position.
 - Distance/occlusion attenuation, intensity-to-perception mapping, eligibility, priority and lifetime are domain policy variables. They remain placeholders until a tuning decision is separately approved.
 - If multiple stimuli compete, the reducer uses an explicit versioned deterministic ranking policy. Stable ID is the final tie-break, not an implicit gameplay priority.
@@ -167,7 +167,7 @@ Handoff invariants:
 1. Determine the full candidate handoff set from a stable snapshot and deterministic eligibility rule.
 2. Validate every member ID, current owner/revision, group reference, memory record and target aggregate schema.
 3. Construct the candidate destination representation without mutating the committed source.
-4. Commit source ownership change, destination aggregate/entity revision, migration event and receipt under one coordinator snapshot boundary. For anonymous bulk population, this is an explicit P3 domain transition with count conservation and a stable cohort/aggregate identity; it must not pretend that per-zombie identity was preserved. For individually persistent zombies, retain the canonical P2 entity record and change only active/distant simulation responsibility.
+4. The required logical result is one recoverable ownership transition with no committed state in which source and destination both own the same population. For anonymous bulk population, this is an explicit P3 domain transition with count conservation and a stable cohort/aggregate identity; it must not pretend that per-zombie identity was preserved. For individually persistent zombies, retain the canonical P2 entity record and change only active/distant simulation responsibility.
 5. Only after successful commit may the SceneTree materialize or remove individual runtime nodes.
 6. On failure, retain the previous authoritative representation; do not partially convert, respawn, delete or silently approximate.
 7. Repeating the same migration request returns the prior receipt/result. Reusing an operation/event ID with different immutable content is rejected. Any conversion that retires individual identity or folds anonymous population into an aggregate requires an explicit versioned eligibility rule and auditable count/identity reconciliation; no implicit identity loss is allowed.
@@ -176,6 +176,8 @@ Handoff invariants:
 10. A region activation materializes only the required individual detail and uses the authoritative SimulationClock plus bounded P2 catch-up; active and distant simulation never advance the same population concurrently.
 
 P3 migration event type IDs and payload schemas are P3-owned, versioned and namespaced `p3.zombie_ecology`. P2's 8-event/4-catch-up-step limits (where configured by its coordinator contract) are work-count caps, not P3 balance or elapsed-time settings. P3 must retain deferred work durably and never skip it.
+
+**Current P2 transaction limitation:** the existing P2 aggregate/outbox/inbox hooks commit an aggregate with its event or receipt inside the P2 world snapshot, but they do not prove atomic inclusion of the canonical entity registry plus arbitrary P3 domain state, nor physical disk durability. Therefore the logical handoff above is a required invariant, not a claim that current hooks already satisfy it. Before P3-D implementation, the architecture must choose and validate a compatible expanded coordinator transaction or an explicit recoverable multi-record protocol with crash-point fixtures. P3-D is blocked from implementation until that gap is closed.
 
 The exact population thresholds, region dimensions, migration radius, group capacity and catch-up integration policy remain open pending evidence. P3-A/P3-D design review must also finalize the boundary between individually persistent zombies and anonymous bulk population, including whether any cohort-level identity ledger is required. Until that rule is approved, no implementation may collapse canonical individual records into anonymous counts.
 
