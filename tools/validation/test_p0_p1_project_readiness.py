@@ -307,6 +307,11 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         godot_fixture = read("tests/p2_macro_world_test.gd")
         self.assertIn("P2WorldPersistence._canonical_json", godot_fixture)
         self.assertIn("World record manifest preserves composite region aggregate identity", godot_fixture)
+        self.assertIn("Legacy v1 world record manifest remains restorable", godot_fixture)
+        restore = function_body(self.persistence, "restore_snapshot")
+        self.assertIn("manifest_version == 1", restore)
+        self.assertIn("manifest_version == RECORD_MANIFEST_SCHEMA_VERSION", restore)
+        self.assertIn("manifest_schema_version == 1", python_manifest)
 
     def test_chunk_activation_failure_releases_clean_persistence_and_invalidates_token(self):
         abort = function_body(self.runtime, "_abort_activation")
