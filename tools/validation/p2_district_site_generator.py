@@ -37,6 +37,7 @@ def generate_candidate_sites(
     frontage_spacing: float,
     road_half_width: float,
     setback: float,
+    max_candidate_sites: int,
 ) -> dict[str, Any]:
     validate_model(macro_model)
     if content_catalog.get("catalog_version") != macro_model.content_catalog_version:
@@ -49,10 +50,13 @@ def generate_candidate_sites(
     if (type(frontage_spacing) not in (int, float) or type(road_half_width) not in (int, float)
             or type(setback) not in (int, float)
             or not all(math.isfinite(value) for value in (frontage_spacing, road_half_width, setback))
-            or frontage_spacing <= 0 or road_half_width < 0 or setback < 0):
+            or frontage_spacing <= 0 or road_half_width < 0 or setback < 0
+            or type(max_candidate_sites) is not int or max_candidate_sites <= 0):
         raise MacroGenerationError("INVALID_SITE_GENERATION_DIMENSIONS")
     allowed = set(archetype_ids)
     macro_districts = {item["district_id"]: item["family"] for item in macro_model.districts}
+    if any(not isinstance(item, dict) for item in district_regions):
+        raise MacroGenerationError("INVALID_DISTRICT_REGION")
     regions = sorted(district_regions, key=lambda item: str(item.get("district_id", "")))
     seen_districts: set[str] = set()
     sites = []
@@ -91,6 +95,8 @@ def generate_candidate_sites(
                         x = center_x + side * (-dz / length) * (road_half_width + setback)
                         z = center_z + side * (dx / length) * (road_half_width + setback)
                         if _point_in_polygon((x, z), polygon):
+                            if len(sites) >= max_candidate_sites:
+                                raise MacroGenerationError("DISTRICT_SITE_BUDGET_EXCEEDED", (district_id,))
                             sites.append({
                                 "site_id": stable_id("district_site", district_id, edge["edge_id"],
                                                      str(segment_index), str(side), str(slot)),
@@ -114,6 +120,7 @@ def generate_candidate_sites(
         "frontage_spacing": frontage_spacing,
         "road_half_width": road_half_width,
         "setback": setback,
+        "max_candidate_sites": max_candidate_sites,
         "candidate_sites": sites,
     }
     result["site_generation_hash"] = hashlib.sha256(canonical_json(result)).hexdigest()
@@ -134,7 +141,7 @@ def validate_generation(
         macro_model, content_catalog, district_regions,
         generation.get("frontage_spacing", 0),
         generation.get("road_half_width", -1),
-        generation.get("setback", -1),
+        generation.get("setback", -1), generation.get("max_candidate_sites", 0),
     )
     if canonical_json(expected) != canonical_json(generation):
         raise MacroGenerationError("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
