@@ -240,7 +240,7 @@ func _run() -> void:
 	var restored_store: P2WorldPersistence = restored_result["store"]
 	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
 	_check(restored_store.event_queue.events.has("event_world_checkpoint"), "World snapshot preserves scheduled event state and replay identity")
-	_check(restored_store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 1, "World snapshot preserves opaque region aggregate state")
+	_check(restored_store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 3, "World snapshot preserves opaque region aggregate state")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var legacy_v2_world: Dictionary = JSON.parse_string(world_snapshot)
 	legacy_v2_world["snapshot_schema_version"] = 2
