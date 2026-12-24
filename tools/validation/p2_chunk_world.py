@@ -1001,6 +1001,13 @@ class WorldPersistenceStore:
                 validate_chunk_descriptor(descriptor)
             elif descriptor["macro_model_hash"] != macro_model.canonical_model_hash:
                 raise ChunkValidationError("DUPLICATE_OR_INCOMPATIBLE_CHUNK_DESCRIPTOR", (identity,))
+            else:
+                regenerated = generate_chunk_descriptor(
+                    macro_model, key,
+                    float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]),
+                )
+                if canonical_json(regenerated) != canonical_json(descriptor):
+                    raise ChunkValidationError("STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", (identity,))
             store.descriptors[identity] = descriptor
         for delta in delta_records:
             validate_chunk_delta(delta)
