@@ -386,6 +386,38 @@ func _run() -> void:
 	_check(stale_adapter_pass.get("errors", []).size() == 1 and stale_adapter_pass["errors"][0].get("error_code", "") == "INVALID_DOMAIN_ADAPTER", "Invalidated adapter is reported before event dispatch")
 	_check(str(distant_store.event_queue.events["distant_event_stale_adapter"]["status"]) == "scheduled" and int(distant_store.event_queue.events["distant_event_stale_adapter"]["attempt_count"]) == 0, "Invalidated adapter does not consume dispatch attempt or strand event in redelivery")
 
+	var default_budget_store := P2WorldPersistence.new("fixture-world", macro)
+	for event_index in range(P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS + 1):
+		var budget_event: Dictionary = event_record.duplicate(true)
+		budget_event["event_id"] = "default_budget_event_%02d" % event_index
+		budget_event["consumer_id"] = "unknown.default.consumer"
+		budget_event["due_at_sim_usec"] = event_index
+		default_budget_store.schedule_event(budget_event)
+	var default_budget_coordinator := P2DistantSimulationCoordinator.new(default_budget_store)
+	var default_event_pass: Dictionary = default_budget_coordinator.process_due_events_default(100)
+	_check(default_event_pass.get("quarantined", []).size() == P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS and default_event_pass.get("deferred", []).size() == 1, "P2-E default event processing is bounded to eight events per pass")
+	var default_catchup_store := P2WorldPersistence.new("fixture-world", macro)
+	var default_catchup_initial := P2RegionAggregateStore.seal_aggregate({
+		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+		"region_id": "region_default_catchup", "aggregate_schema_version": 1,
+		"revision": 0, "last_simulation_time_usec": 0, "payload": {"ticks": 0}
+	})
+	default_catchup_store.commit_region_aggregate(default_catchup_initial, 0)
+	var default_catchup_coordinator := P2DistantSimulationCoordinator.new(default_catchup_store)
+	var default_catchup_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
+		var steps: int = mini(budget, int((target_usec - int(current["last_simulation_time_usec"])) / 100))
+		var next_time: int = int(current["last_simulation_time_usec"]) + steps * 100
+		var candidate := P2RegionAggregateStore.seal_aggregate({
+			"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+			"region_id": "region_default_catchup", "aggregate_schema_version": 1,
+			"revision": int(current["revision"]) + 1, "last_simulation_time_usec": next_time,
+			"payload": {"ticks": int(current["payload"]["ticks"]) + steps}
+		})
+		return {"ok": true, "aggregate": candidate, "steps_processed": steps, "next_time_usec": next_time}
+	default_catchup_coordinator.register_catch_up_adapter("p3.zombie_ecology", default_catchup_handler)
+	var default_catchup_result: Dictionary = default_catchup_coordinator.reconcile_region_default("p3.zombie_ecology", "region_default_catchup", 1000)
+	_check(default_catchup_result.get("ok", false) and int(default_catchup_result.get("steps_processed", 0)) == P2DistantSimulationPolicy.MAX_CATCH_UP_STEPS_PER_PASS and default_catchup_result.get("deferred", false), "P2-E default catch-up budget is four domain-owned steps per pass")
+
 	var parity_active_store := P2WorldPersistence.new("fixture-world", macro)
 	var parity_distant_store := P2WorldPersistence.new("fixture-world", macro)
 	var parity_initial := P2RegionAggregateStore.seal_aggregate({
