@@ -1,7 +1,7 @@
 # AFTER ZERO — P2-A Exit Review and Execution Gates
 
 **Review date:** 2026-12-23  
-**Branch:** `production/p2-persistent-city`  
+**Active work branch:** `work/p2-b-catalog-integration` (review observations from the production base remain historical unless re-read on this branch)  
 **Disposition:** **P2-A NOT EXITED — architecture definition is mature, but source-integration and evidence gates remain open.**  
 **Scope:** This review consolidates the latest source inspection and prevents documentation progress from being mistaken for runtime acceptance.
 
@@ -76,8 +76,10 @@ P2-A may exit only when:
 - P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog asset, main.tscn bootstrap and navigation acceptance gates remain open; a reusable authored-catalog startup API and explicit-input, unparented chunk scene materializer now exist.
 - P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
 - P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks and a bounded event-driven dispatcher exist; no P3/P4 domain handlers, continuous catch-up formulas or active/distant parity proof exist.
-- P2-C, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
-- P2 source implementations and regression fixtures exist; no P2 engine/runtime test has been executed or claimed.
+- P2-C: **IN PROGRESS** — deterministic explicit-site local content composer exists; parcel/site generation, production content and district expansion remain open.
+- P2-F: **IN PROGRESS at adapter source level** — explicit day-phase/Curve adapter exists; DB-15 presentation approval and event integration remain open.
+- P2-G: **NOT STARTED / NOT ACCEPTED** — benchmark and runtime evidence gates remain open.
+- P2 source implementations and regression fixtures exist; no current P2 GDScript/Godot engine/runtime test has been executed or claimed. The new P2-C Python module and test file passed AST parsing; the committed Python suite itself has not been run.
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
 - P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
 - User manual testing remains reserved for the first deliverable build.
