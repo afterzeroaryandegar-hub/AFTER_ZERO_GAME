@@ -289,3 +289,8 @@ P2-C now has source-level geometry-derived frontage candidate generation, bounde
 ### DB-11 streaming planner source implementation — 2026-12-24
 
 The pure-data chunk streaming planner now applies asymmetric hysteresis, deterministic load priority and the complete unload safety gate without hidden radii or per-frame quotas. It is a scheduling decision layer only; P2ChunkSceneRuntime activation/release remains a separate caller-controlled operation, and runtime frame/memory measurements remain outstanding.
+
+
+### P2-C to P2-D content materialization bridge — 2026-12-24
+
+Seeded district compositions now project through half-open chunk ownership and can be materialized by P2ChunkMaterializer using exact catalog PackedScenes. P2ChunkSceneRuntime.activate_chunk accepts the canonical composition input and passes it through preflight before publishing the chunk root. This closes the source-level candidate-site → seeded placement → owning chunk → placeholder scene bridge. Persistent region-catalog storage, secondary local streets, parcel geometry/overlap, domain visual adapters and executed tests remain open.
