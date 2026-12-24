@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the P2 Godot SceneTree fixtures with a pinned Godot 4.8 executable."""
+"""Run the combined P1/P2 Godot SceneTree acceptance fixtures with Godot 4.8."""
 from pathlib import Path
 import os
 import shutil
@@ -7,7 +7,12 @@ import subprocess
 import sys
 
 
+# Each fixture runs in its own Godot process so autoload and scene mutations
+# cannot leak between suites. smoke_test.gd preserves and restores existing
+# primary/backup save artifacts before it exercises persistence.
 TESTS = (
+    "tests/smoke_test.gd",
+    "tests/p1_foundation_test.gd",
     "tests/p2_seed_rng_test.gd",
     "tests/p2_macro_world_test.gd",
     "tests/p2_chunk_world_test.gd",
@@ -67,7 +72,7 @@ def main() -> int:
         for path, reason in failures:
             print(f"FAIL: {path}: {reason}", file=sys.stderr)
         return 1
-    print(f"PASS: {len(TESTS)} P2 Godot SceneTree fixtures.")
+    print(f"PASS: {len(TESTS)} combined P1/P2 Godot SceneTree fixtures.")
     return 0
 
 
