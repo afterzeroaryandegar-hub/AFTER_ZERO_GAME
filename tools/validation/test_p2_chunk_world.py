@@ -225,7 +225,7 @@ class ChunkWorldFixtures(unittest.TestCase):
         invalid = deepcopy(descriptor)
         invalid["feature_descriptors"][0]["geometry"][0] = [9999.0, 9999.0]
         invalid.pop("descriptor_hash")
-        invalid["descriptor_hash"] = hashlib.sha256(canonical_json(invalid).encode("utf-8")).hexdigest()
+        invalid["descriptor_hash"] = hashlib.sha256(canonical_json(invalid)).hexdigest()
         with self.assertRaises(ChunkValidationError):
             validate_chunk_descriptor(invalid)
 
@@ -478,6 +478,7 @@ class ChunkWorldFixtures(unittest.TestCase):
         descriptor["district_refs"].append("forged_district")
         descriptor.pop("descriptor_hash")
         descriptor["descriptor_hash"] = hashlib.sha256(canonical_json(descriptor)).hexdigest()
+        envelope["record_manifest"] = WorldPersistenceStore._build_record_manifest(envelope)
         envelope.pop("integrity_hash")
         envelope["integrity_hash"] = hashlib.sha256(canonical_json(envelope)).hexdigest()
         with self.assertRaises(ChunkValidationError) as raised:
@@ -678,6 +679,7 @@ class ChunkWorldFixtures(unittest.TestCase):
             descriptor["macro_model_hash"] = legacy_hash
             descriptor.pop("descriptor_hash")
             descriptor["descriptor_hash"] = hashlib.sha256(canonical_json(descriptor)).hexdigest()
+        envelope["record_manifest"] = WorldPersistenceStore._build_record_manifest(envelope)
         envelope.pop("integrity_hash")
         envelope["integrity_hash"] = hashlib.sha256(canonical_json(envelope)).hexdigest()
         migrated = WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
@@ -874,8 +876,8 @@ class ChunkWorldFixtures(unittest.TestCase):
         for index, district in enumerate(self.macro.districts):
             center_x = index * 120.0
             regions.append({
-                "district_id": district.district_id,
-                "family": district.family,
+                "district_id": district["district_id"],
+                "family": district["family"],
                 "polygon": [
                     [center_x - 56.0, -56.0], [center_x + 56.0, -56.0],
                     [center_x + 56.0, 56.0], [center_x - 56.0, 56.0],
@@ -897,7 +899,7 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertEqual(migrated["local_street_spacing"], 36.0)
         self.assertEqual(
             sorted(item["district_id"] for item in migrated["regions"]),
-            sorted(item.district_id for item in self.macro.districts),
+            sorted(item["district_id"] for item in self.macro.districts),
         )
         digest = migrated["canonical_catalog_hash"]
         base = {key: value for key, value in migrated.items() if key != "canonical_catalog_hash"}
