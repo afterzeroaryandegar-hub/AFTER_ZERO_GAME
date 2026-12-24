@@ -157,6 +157,19 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn("not WorldSessionCoordinator.is_active()", physics)
         self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
 
+    def test_p1_temperature_thresholds_are_continuous_and_open_balance_is_marked_provisional(self):
+        survival = read("scripts/survival_state.gd")
+        injury = read("scripts/injury_system.gd")
+        treatment = read("scripts/treatment_system.gd")
+        profile = read("docs/P1_PROVISIONAL_BALANCE_PROFILE.md")
+        self.assertIn("ambient_temperature_c < 5.0 and ambient_temperature_c > 0.0", survival)
+        self.assertIn("ambient_temperature_c > 30.0 and ambient_temperature_c <= 35.0", survival)
+        self.assertIn("PROVISIONAL BALANCE ONLY", survival)
+        self.assertIn("PROVISIONAL BALANCE ONLY", injury)
+        self.assertIn("PROVISIONAL BALANCE ONLY", treatment)
+        self.assertIn("NOT A PRODUCT APPROVAL", profile)
+        self.assertIn("exact coefficients remain open", profile)
+
     def test_local_street_corridor_uses_perpendicular_road_tangent_and_new_generation_version(self):
         gdscript = read("scripts/p2_district_local_street_generator.gd")
         python = read("tools/validation/p2_district_local_street_generator.py")
