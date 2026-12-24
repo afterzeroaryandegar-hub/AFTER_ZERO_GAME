@@ -1,6 +1,6 @@
 # AFTER ZERO — P2-B Authored Macro Catalog Gate
 
-**Status:** P2-B authoring contract; production catalog content NOT YET PRESENT.
+**Status:** Initial versioned three-district authored sample catalog and explicit startup loader are present; P2-B source acceptance is in progress, with runtime/parser and complete scene materialization proof pending.
 **Scope:** Establish the evidence required before a production WorldSession may be created from authored city data.
 
 ## 1. Non-negotiable provenance
@@ -77,13 +77,13 @@ At this checkpoint:
 - `P2SeedRng.parse_seed` enforces the canonical 128-bit seed representation.
 - `P2MacroWorld.generate` accepts explicit world ID, seed, generator version, content-catalog version, authored-catalog version, anchors, constraints and optional expected catalog hash.
 - The generated model stores seed and generation provenance and validates its canonical model hash.
-- The only supplied catalog helper is explicitly named `sample_fixture_catalog`; its values are abstract fixture coordinates.
+- `sample_fixture_catalog` remains test-only. A separate versioned authored sample asset now exists at `data/p2_authored_macro_catalog_v1.json` with explicit anchors, constraints, landmarks and canonical hash.
 - Macro schema v2 accepts and validates authored landmark records; chunk descriptors project them with half-open single-chunk ownership.
 - Landmark archetype membership now has a reusable exact-version resolver in GDScript and the Python reference; WorldSession creation and coordinator publication require successful resolution whenever landmarks are present. The production catalog asset and startup caller are not yet present.
 - Macro schema v1 snapshots with empty landmark arrays have an explicit integrity-verified migration path; enclosing world and chunk descriptor hashes are rebuilt only after their original integrity is verified.
-- `scenes/main.tscn` remains the current MVP scene and does not create/attach a production P2 WorldSession.
+- `P2StartupBootstrap.load_authored_catalog` and `create_authored_sample_world` provide an explicit, non-automatic main-scene startup entry point; the sample is not created on every launch.
 
-Therefore production startup wiring is intentionally blocked until the authored catalog and landmark-capable, versioned macro input are implemented. This is a source/contract finding, not a Godot runtime test.
+Therefore the authored catalog and explicit startup-loader source gates are now present. Full P2-B closure still requires executable parser/import/runtime proof, actual scene materialization/navigation, and the remaining data-level validation. This is not a Godot runtime acceptance claim.
 
 ## 8. P2-B completion evidence
 
