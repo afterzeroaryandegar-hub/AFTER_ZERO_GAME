@@ -76,6 +76,7 @@ func _run() -> void:
 	_check(not P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C rejects adjacent collinear backtracking edges")
 	_check(not P2DistrictSiteGenerator._valid_polygon(non_adjacent_touch_polygon), "P2-C rejects non-adjacent repeated-vertex touches")
 	_check(not P2DistrictLocalStreetGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C local-street validator rejects adjacent backtracking edges")
+	_check(not P2DistrictLocalStreetGenerator._valid_polygon(non_adjacent_touch_polygon), "P2-C local-street validator rejects non-adjacent repeated-vertex touches")
 	var concave_region: Array = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0], [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
 	var crossing_parcel: Array = [[1.0, 3.0], [5.0, 3.0], [5.0, 5.0], [1.0, 5.0]]
 	var crossing_corners_inside: bool = true
