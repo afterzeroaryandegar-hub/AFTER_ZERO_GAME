@@ -197,6 +197,43 @@ func _run() -> void:
 	var consumer_commit: Dictionary = store.commit_region_aggregate_and_receipt(consumer_aggregate, 2, "p3.region.adapter", "region_transition_event", "region_resolution_1")
 	_check(consumer_commit.get("ok", false) and consumer_commit["event"]["status"] == "resolved", "Region aggregate effect and inbox receipt commit together before event resolution")
 	_check(store.snapshot_revision == consumer_revision + 1, "Aggregate-plus-inbox transaction advances one world revision")
+	var distant_store := P2WorldPersistence.new("fixture-world", macro)
+	var distant_event_a: Dictionary = event_record.duplicate(true)
+	distant_event_a["event_id"] = "distant_event_a"
+	distant_event_a["event_type_namespace"] = "p3.zombie_ecology"
+	distant_event_a["consumer_id"] = "p3.region.adapter"
+	distant_event_a["due_at_sim_usec"] = 100
+	var distant_event_b: Dictionary = distant_event_a.duplicate(true)
+	distant_event_b["event_id"] = "distant_event_b"
+	distant_event_b["event_type_namespace"] = "p4.community"
+	distant_event_b["consumer_id"] = "p4.region.adapter"
+	distant_event_b["due_at_sim_usec"] = 200
+	distant_store.schedule_event(distant_event_a)
+	distant_store.schedule_event(distant_event_b)
+	var distant_coordinator := P2DistantSimulationCoordinator.new(distant_store)
+	var distant_handler := func(event: Dictionary) -> Dictionary:
+		var aggregate_candidate := {
+			"world_id": "fixture-world",
+			"domain_namespace": "p3.zombie_ecology",
+			"region_id": "region_distant",
+			"aggregate_schema_version": 1,
+			"revision": 1,
+			"last_simulation_time_usec": int(event["due_at_sim_usec"]),
+			"payload": {"last_event_id": str(event["event_id"])}
+		}
+		return {
+			"ok": true,
+			"aggregate": P2RegionAggregateStore.seal_aggregate(aggregate_candidate),
+			"expected_revision": 0,
+			"resolution_id": "resolution_" + str(event["event_id"])
+		}
+	_check(distant_coordinator.register_adapter("p3.region.adapter", distant_handler), "Distant coordinator registers an explicit domain adapter")
+	var distant_pass_one: Dictionary = distant_coordinator.process_due_events(500, 1)
+	_check(distant_pass_one.get("processed", []).has("distant_event_a") and distant_pass_one.get("deferred", []) == ["distant_event_b"], "Distant event processing respects explicit deterministic work budget")
+	var distant_pass_two: Dictionary = distant_coordinator.process_due_events(500, 1)
+	_check(distant_pass_two.get("quarantined", []).has("distant_event_b") and str(distant_store.event_queue.events["distant_event_b"]["status"]) == "quarantined", "Unknown required distant adapter is quarantined without discarding its event")
+	_check(str(distant_store.event_queue.events["distant_event_a"]["status"]) == "resolved" and distant_store.get_region_aggregate("p3.zombie_ecology", "region_distant").get("revision", -1) == 1, "Distant event commits its aggregate and inbox receipt as one resolution")
+
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
 	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
