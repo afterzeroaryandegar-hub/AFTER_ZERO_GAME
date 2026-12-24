@@ -12,6 +12,7 @@ const RUNTIME_UPDATE_INTERVAL_SEC: float = 0.25
 
 
 func _ready() -> void:
+	WorldSessionCoordinator.set_world_runtime_ready(false)
 	if not SimulationClock.step_advanced.is_connected(_on_simulation_step_advanced):
 		SimulationClock.step_advanced.connect(_on_simulation_step_advanced)
 	content_catalog = P2PlaceholderContentCatalog.content_catalog()
