@@ -335,6 +335,13 @@ func _run() -> void:
 	var revision_before_event: int = store.snapshot_revision
 	_check(store.schedule_event(event_record).get("ok", false), "World event queue accepts a validated event")
 	_check(store.snapshot_revision == revision_before_event + 1, "World event mutation advances the aggregate snapshot revision")
+	var malformed_aggregate_store := P2RegionAggregateStore.new("fixture-world")
+	malformed_aggregate_store.aggregates[1] = {}
+	_check(not malformed_aggregate_store.snapshot_records().get("ok", true), "Region aggregate snapshot rejects non-string identity keys before sorting")
+	malformed_aggregate_store.aggregates.clear()
+	malformed_aggregate_store.aggregates["malformed"] = "not-a-dictionary"
+	_check(not malformed_aggregate_store.snapshot_records().get("ok", true), "Region aggregate snapshot rejects malformed live record types")
+
 	var aggregate_base := {
 		"world_id": "fixture-world",
 		"domain_namespace": "p3.zombie_ecology",
