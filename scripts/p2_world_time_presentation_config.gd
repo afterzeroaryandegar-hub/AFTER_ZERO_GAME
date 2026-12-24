@@ -9,15 +9,18 @@ const NIGHT_INTENSITY: float = 0.15
 const DAWN_DUSK_INTENSITY: float = 0.50
 const NOON_INTENSITY: float = 1.0
 
+static var _cached_daylight_curve: Curve
+
 
 static func daylight_curve() -> Curve:
-	var curve := Curve.new()
-	curve.add_point(Vector2(0.0, NIGHT_INTENSITY))
-	curve.add_point(Vector2(0.25, DAWN_DUSK_INTENSITY))
-	curve.add_point(Vector2(0.5, NOON_INTENSITY))
-	curve.add_point(Vector2(0.75, DAWN_DUSK_INTENSITY))
-	curve.add_point(Vector2(1.0, NIGHT_INTENSITY))
-	return curve
+	if _cached_daylight_curve == null:
+		_cached_daylight_curve = Curve.new()
+		_cached_daylight_curve.add_point(Vector2(0.0, NIGHT_INTENSITY))
+		_cached_daylight_curve.add_point(Vector2(0.25, DAWN_DUSK_INTENSITY))
+		_cached_daylight_curve.add_point(Vector2(0.5, NOON_INTENSITY))
+		_cached_daylight_curve.add_point(Vector2(0.75, DAWN_DUSK_INTENSITY))
+		_cached_daylight_curve.add_point(Vector2(1.0, NIGHT_INTENSITY))
+	return _cached_daylight_curve
 
 
 static func sample(simulation_time_usec: int) -> Dictionary:
