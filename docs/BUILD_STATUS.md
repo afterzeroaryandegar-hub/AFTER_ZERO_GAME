@@ -2,7 +2,8 @@
 
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
-**Current source baseline:** `a04bd82cdca72a8d5719af4afbb4b7224a5f66b3`  
+**Current code/test source baseline:** `77eaede01b96e357bd93c92ebfe45f0f52742083`  
+**Latest branch HEAD (documentation follow-ups included):** `b3059d6dcbdd3e447cb8b56e99d1c92111bbb428`  
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
 ## Current project state
@@ -14,9 +15,9 @@
 
 ## Python pre-Godot validation
 
-The unified runner `python tools/validation/run_project_python_validation.py` was executed on the active branch on 2026-12-24. The observed exit code was **0**. It reported all discovered Python validation tests and P2 RNG golden vectors passed. The RNG reference SHA-256 was `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`.
+The unified runner `python tools/validation/run_project_python_validation.py` previously returned exit code **0** on 2026-12-24, and the P2 RNG golden vector previously passed with SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`. That execution predates the latest source/test additions and is historical evidence only.
 
-The supplied terminal excerpt did not include unittest's exact `Ran N tests` line; this record intentionally does not invent a test count. This Python gate does not certify GDScript execution or parity.
+The current source inventory contains **196 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
 
 ## Remaining Godot-only acceptance
 
@@ -856,3 +857,13 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Read-only source checks passed 13/13 assertions for geometry helper wiring and validator parity; equivalent geometry cases were independently checked against the expected valid/invalid outcomes. This is not a run of repository tests.
 - Current Python validation inventory: 10 modules / 196 test methods. Full Python runner and all eight Godot fixtures remain NOT RUN; no PASS claim.
 - Latest game branch HEAD: 6f3d366cf5b71a27c443b54c4747c5f1885dd0a5. No product/scale decisions or merge/PR. Agency profile lenses: GIS QA Engineer, Spatial Data Engineer, Code Reviewer, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker.
+
+
+## Latest pre-Godot source QA reconciliation — 2026-12-24
+
+- Fixed a degenerate local-street corridor: corridor width now uses the source-road tangent (perpendicular to the generated spur), not the spur normal. The generator emits a nonzero-area corridor with the explicit road width and spur length. Local-street generation is version 2; chunk projection now requires the exact current generator version in both GDScript and Python.
+- Hardened both GDScript and Python local/district polygon validators against malformed points, non-finite coordinates, repeated/zero-length edges, adjacent backtracking, collinear overlap and self-intersection. Region polygons are rejected before local-street generation.
+- Fixed the GDScript local-street acceptance block indentation so each accepted corridor is registered inside its side/slot loop. Fixed two Godot fixture local-variable declaration-order defects (`first`, `catalog`, `weighted_a`) that would otherwise threaten fixture parsing/execution.
+- Added Python and Godot fixtures for corridor dimensions/containment, invalid polygon rejection, exact generation-version projection, and legacy version rejection. The GDScript test-source inventory was statically scanned for suspicious re-indentation across 54 script/test files; no additional candidates were found. This is not a substitute for the Godot parser.
+- P2 world record-manifest sub-schema advanced to v2 with composite region-aggregate identity `[domain_namespace, region_id]`; verified v1 manifests remain restorable and re-snapshot as v2. Python/GDScript fixtures cover identity collision avoidance and migration.
+- Latest code/test-source baseline is `77eaede01b96e357bd93c92ebfe45f0f52742083`; latest branch HEAD after documentation-only reconciliations is `b3059d6dcbdd3e447cb8b56e99d1c92111bbb428`. The 196 Python methods and all eight Godot SceneTree fixtures are authored but not executed on this latest baseline.
