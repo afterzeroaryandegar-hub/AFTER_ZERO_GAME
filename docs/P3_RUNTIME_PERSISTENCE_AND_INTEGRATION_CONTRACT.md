@@ -79,6 +79,33 @@ A cohort-to-individual spawn is a count-decrement plus canonical entity registra
 
 This conservative rule protects identity and count integrity while leaving distant anonymous population scalable.
 
+### 3.5 Required staged canonical entity mutation capability for P3-A / P3-B
+
+The reviewed P2 source already stages a candidate entity registry and derived spatial index before publishing register_entity or move_entity; those operations advance the world snapshot revision on success. It does **not** expose a generic canonical entity-payload update operation, nor one transaction that combines an entity mutation with the event queue. The aggregate+event and aggregate+receipt methods stage only the aggregate store and event queue.
+
+Before P3-A or P3-B can persist authoritative zombie-domain changes, P2 must expose a domain-agnostic staged entity mutation capability. The minimum transaction may include:
+
+- one canonical entity insert, update or lifecycle transition, guarded by world_id, entity_id, expected state_revision and expected world snapshot_revision;
+- the complete candidate entity record (not a caller-mutated reference to the live registry), validated against P2's generic entity contract;
+- the derived spatial index update/rebuild when canonical position or lifecycle eligibility changes;
+- optional outbox event creation for a producer-side mutation;
+- optional inbox receipt creation and event resolution for a consumer-side mutation.
+
+The transaction protocol is:
+
+1. Validate the operation ID, world ID, expected world snapshot revision, entity identity and expected entity revision.
+2. Build staged copies of the affected canonical entity record(s), event queue and derived index; do not mutate published state while preparing.
+3. Validate immutable identity, generic record schema, lifecycle transition, canonical position, event envelope, receipt identity and index consistency. P3 validates its own payload schema before submitting the candidate; P2 remains unaware of P3 gameplay rules.
+4. If any participant fails validation or revision comparison, publish none of the candidates and leave all participant revisions unchanged.
+5. On success, publish the entity record, any event/receipt/resolution changes and the derived index together, then increment the world snapshot revision exactly once.
+6. Repeating an identical operation ID with identical immutable content returns the prior result. Reusing that ID with different content is rejected.
+7. Snapshot/restore must preserve the committed entity state, event state and idempotency receipts so a retried delivery cannot apply the same domain effect twice.
+
+A payload-only update must not alter canonical position or rebuild the spatial index unnecessarily. A position/lifecycle change must update the record and derived index in the same publication boundary. External code must not mutate entity_registry or its nested payload dictionaries directly.
+
+This minimum capability is intentionally smaller than the full P3-D transaction in Section 9. P3-A needs entity-payload update plus inbox receipt/event resolution when consuming a durable stimulus; P3-B additionally needs producer-side attack-intent outbox creation and consumer-side result handling. P3-D later requires the broader multi-entity, optional-record and regional-aggregate transaction. These are P2 infrastructure capabilities, not permission for P3 to create a parallel persistence layer.
+
+
 ## 4. Save v7 compatibility and canonical migration
 
 ### 4.1 Existing v7 shape
