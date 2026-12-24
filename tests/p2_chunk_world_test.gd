@@ -25,8 +25,8 @@ func _run() -> void:
 	_check(not P2WorldTimeAdapter.sample(0, 0, presentation_curve).get("ok", true), "World time adapter rejects missing day duration")
 	_check(not P2WorldTimeAdapter.sample(0, 100, null).get("ok", true), "World time adapter rejects missing presentation curve")
 	var prior_simulation_time: int = SimulationClock.simulation_time_usec
-	SimulationClock.simulation_time_usec = 250
-	var current_time_sample: Dictionary = P2WorldTimeAdapter.sample_current(100, presentation_curve)
+	SimulationClock.simulation_time_usec = 250_000_000
+	var current_time_sample: Dictionary = P2WorldTimeAdapter.sample_current(100_000_000, presentation_curve)
 	_check(current_time_sample.get("ok", false) and is_equal_approx(float(current_time_sample["day_phase"]), 0.5), "World time adapter reads the authoritative SimulationClock without owning a second clock")
 	SimulationClock.simulation_time_usec = prior_simulation_time
 
