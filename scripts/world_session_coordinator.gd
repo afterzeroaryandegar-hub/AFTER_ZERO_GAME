@@ -63,10 +63,6 @@ func create_and_attach_from_authored_catalog(
 	if not resolution.get("ok", false):
 		return resolution
 	var region_catalog: Dictionary = authored_catalog.get("district_region_catalog", {})
-	if not region_catalog.is_empty():
-		var region_validation: Dictionary = P2DistrictSiteGenerator.validate_region_catalog(region_catalog, model, content_catalog)
-		if not region_validation.get("ok", false):
-			return region_validation
 	var attached: Dictionary = create_and_attach_world_session(model, content_version, archetype_ids, region_catalog)
 	if not attached.get("ok", false):
 		return attached
