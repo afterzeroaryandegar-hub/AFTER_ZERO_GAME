@@ -456,6 +456,12 @@ class ChunkWorldFixtures(unittest.TestCase):
         with self.assertRaisesRegex(ChunkValidationError, "CHUNK_DESCRIPTOR_MACRO_MISMATCH"):
             store.snapshot()
 
+    def test_world_snapshot_rejects_mutated_store_world_identity(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.world_id = "different-world"
+        with self.assertRaisesRegex(ChunkValidationError, "WORLD_IDENTITY_MISMATCH"):
+            store.snapshot()
+
     def test_world_snapshot_round_trip_preserves_macro_chunks_and_deltas(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         key = ChunkKey(0, 0)
