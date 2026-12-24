@@ -45,6 +45,15 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         frame_process = self.bootstrap[frame_start:frame_end if frame_end >= 0 else None]
         self.assertIn("chunk_runtime != null and WorldSessionCoordinator.is_active()", frame_process)
 
+    def test_player_waits_for_successful_chunk_runtime_initialization(self):
+        self.assertIn("var world_runtime_ready: bool = false", self.bootstrap)
+        self.assertIn("func is_world_runtime_ready() -> bool:", self.bootstrap)
+        self.assertIn("world_runtime_ready = bool(initial_stream.get(\"ok\", false))", self.bootstrap)
+        physics_start = self.player.index("func _physics_process")
+        physics_end = self.player.find("\n\nfunc ", physics_start + 1)
+        physics = self.player[physics_start:physics_end if physics_end >= 0 else None]
+        self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
+
     def test_player_notifies_bootstrap_after_restore_returns(self):
         load_index = self.player.index("SaveManager.load_game(self)")
         notify_index = self.player.index('startup_bootstrap.call("on_player_restore_finished")')
