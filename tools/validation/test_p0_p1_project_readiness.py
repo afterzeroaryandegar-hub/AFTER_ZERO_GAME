@@ -516,9 +516,11 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         python_tests = read("tools/validation/test_p2_district_site_generator.py")
         self.assertIn("test_polygon_validator_rejects_non_adjacent_vertex_touch_and_adjacent_backtracking", python_tests)
         self.assertIn("_local_valid_polygon(adjacent_backtracking)", python_tests)
+        self.assertIn("_local_valid_polygon(self_touching)", python_tests)
         godot_fixture = read("tests/p2_macro_world_test.gd")
         self.assertIn("P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon)", godot_fixture)
         self.assertIn("P2DistrictLocalStreetGenerator._valid_polygon(adjacent_backtracking_polygon)", godot_fixture)
+        self.assertIn("P2DistrictLocalStreetGenerator._valid_polygon(non_adjacent_touch_polygon)", godot_fixture)
 
     def test_district_composition_is_seeded_canonical_and_versioned(self):
         compose = function_body(self.district, "compose")
