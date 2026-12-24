@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Run the complete standard-library P2 validation suite."""
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
 
 def main() -> int:
     validation_dir = Path(__file__).resolve().parent
+    root = validation_dir.parents[1]
     suite = unittest.defaultTestLoader.discover(
         start_dir=str(validation_dir),
         pattern="test_*.py",
