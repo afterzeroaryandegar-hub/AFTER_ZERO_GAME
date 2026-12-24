@@ -175,7 +175,9 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 		return _failure("TRANSACTION_REQUEST_HASH_FAILED")
 	var receipt_identity: String = _optional_record_identity(TRANSACTION_RECEIPT_NAMESPACE, transaction_id)
 	if optional_records.has(receipt_identity):
-		var stored_receipt_record: Dictionary = optional_records[receipt_identity]
+		var stored_receipt_record: Variant = optional_records[receipt_identity]
+		if not (stored_receipt_record is Dictionary):
+			return _failure("TRANSACTION_RECEIPT_STORE_CONFLICT", [transaction_id])
 		var stored_receipt: Variant = stored_receipt_record.get("payload", {})
 		if str(stored_receipt_record.get("world_id", "")) != world_id or str(stored_receipt_record.get("domain_namespace", "")) != TRANSACTION_RECEIPT_NAMESPACE or str(stored_receipt_record.get("record_id", "")) != transaction_id or str(stored_receipt_record.get("record_type_id", "")) != "p2_transaction_receipt" or int(stored_receipt_record.get("schema_version", 0)) != 1 or int(stored_receipt_record.get("revision", 0)) != 1 or bool(stored_receipt_record.get("is_deleted", true)) or not (stored_receipt is Dictionary) or str(stored_receipt.get("transaction_id", "")) != transaction_id:
 			return _failure("TRANSACTION_RECEIPT_STORE_CONFLICT", [transaction_id])
@@ -207,6 +209,8 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 			operation, ["entity_id", "expected_revision", "payload_envelope"],
 			["entity_id", "expected_revision", "payload_envelope"]
 		):
+			return _failure("INVALID_ENTITY_TRANSACTION_OPERATION")
+		if typeof(operation["entity_id"]) != TYPE_STRING:
 			return _failure("INVALID_ENTITY_TRANSACTION_OPERATION")
 		var entity_id: String = str(operation["entity_id"])
 		if entity_id.is_empty() or entity_targets.has(entity_id):
