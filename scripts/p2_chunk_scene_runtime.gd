@@ -56,6 +56,7 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, dis
 			validated_district_content_hash = content_hash
 		district_compositions = world_composition.get("district_compositions", [])
 		local_street_generation = site_generation.get("local_street_generation", {})
+		active_district_content = district_content.duplicate(true)
 	var token: int = lifecycle.request_load(key)
 	if token < 0:
 		return _failure("CHUNK_LOAD_REQUEST_REJECTED")
