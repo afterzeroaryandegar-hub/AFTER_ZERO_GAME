@@ -10,6 +10,7 @@ from p2_chunk_world import (
     ChunkValidationError,
     P2WorldEventQueue,
     P2RegionAggregateStore,
+    P2DistantSimulationCoordinator,
     WorldPersistenceStore,
     apply_chunk_delta,
     build_entity_spatial_index,
@@ -397,6 +398,43 @@ class ChunkWorldFixtures(unittest.TestCase):
             P2RegionAggregateStore.validate_aggregate(P2RegionAggregateStore.seal_aggregate(unknown), "fixture-world")
         restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
         self.assertEqual(restored.get_region_aggregate("p3.zombie_ecology", "region_north"), candidate)
+
+    def test_distant_simulation_coordinator_is_bounded_and_quarantines_unknown_adapter(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        event_a = self._event("distant-event-a", 100)
+        event_a["event_type_namespace"] = "p3.zombie_ecology"
+        event_a["consumer_id"] = "p3.region.adapter"
+        event_b = self._event("distant-event-b", 200)
+        event_b["event_type_namespace"] = "p4.community"
+        event_b["consumer_id"] = "p4.region.adapter"
+        store.schedule_event(event_a)
+        store.schedule_event(event_b)
+        coordinator = P2DistantSimulationCoordinator(store)
+
+        def handler(event):
+            aggregate = P2RegionAggregateStore.seal_aggregate({
+                "world_id": "fixture-world",
+                "domain_namespace": "p3.zombie_ecology",
+                "region_id": "region_distant",
+                "aggregate_schema_version": 1,
+                "revision": 1,
+                "last_simulation_time_usec": event["due_at_sim_usec"],
+                "payload": {"last_event_id": event["event_id"]},
+            })
+            return {
+                "ok": True, "aggregate": aggregate, "expected_revision": 0,
+                "resolution_id": "resolution_" + event["event_id"],
+            }
+
+        self.assertTrue(coordinator.register_adapter("p3.region.adapter", handler))
+        first_pass = coordinator.process_due_events(500, 1)
+        self.assertEqual(first_pass["processed"], ["distant-event-a"])
+        self.assertEqual(first_pass["deferred"], ["distant-event-b"])
+        second_pass = coordinator.process_due_events(500, 1)
+        self.assertEqual(second_pass["quarantined"], ["distant-event-b"])
+        self.assertEqual(store.event_queue.events["distant-event-b"]["status"], "quarantined")
+        self.assertEqual(store.event_queue.events["distant-event-a"]["status"], "resolved")
+        self.assertEqual(store.get_region_aggregate("p3.zombie_ecology", "region_distant")["revision"], 1)
 
     def test_region_aggregate_and_event_outbox_inbox_commit_atomically(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
