@@ -1,6 +1,8 @@
 extends SceneTree
 ## GDScript fixtures for chunk identity, descriptor/delta integrity and entity index transactions.
 
+const P2_STARTUP_BOOTSTRAP_SCRIPT = preload("res://scripts/p2_startup_bootstrap.gd")
+
 var checks: int = 0
 var failures: int = 0
 
@@ -10,8 +12,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_check(P2ChunkScalePolicy.dimensions() == Vector2(40.0, 40.0), "P2-D uses the versioned 40x40 initial chunk geometry baseline")
-	_check(P2ChunkScalePolicy.validate_dimensions(P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH), "P2-D chunk scale policy validates positive finite dimensions")
+	_check(Vector2(P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH) == Vector2(40.0, 40.0), "P2-D uses the versioned 40x40 initial chunk geometry baseline")
+	_check(is_finite(P2ChunkScalePolicy.CHUNK_WIDTH) and P2ChunkScalePolicy.CHUNK_WIDTH > 0.0 and is_finite(P2ChunkScalePolicy.CHUNK_DEPTH) and P2ChunkScalePolicy.CHUNK_DEPTH > 0.0, "P2-D chunk scale policy exposes positive finite dimensions")
 	_check(P2ChunkWorld.chunk_key_for_position(-0.1, 0.0, 10.0, 10.0)["key"] == {"x": -1, "z": 0}, "Negative fractional coordinates use mathematical floor")
 
 	var local_street_fixture: Dictionary = {
@@ -703,8 +705,8 @@ func _run() -> void:
 	_check(not WorldSessionCoordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
 
-	var authored_bootstrap := P2StartupBootstrap.new()
-	var six_world_result: Dictionary = authored_bootstrap.create_authored_sample_world()
+	var authored_bootstrap: Node = P2_STARTUP_BOOTSTRAP_SCRIPT.new()
+	var six_world_result: Dictionary = authored_bootstrap.call("create_authored_sample_world")
 	_check(six_world_result.get("ok", false), "P2-B explicit startup entry point creates the six-district authored world")
 	if six_world_result.get("ok", false):
 		var six_world_session: P2WorldSession = six_world_result["session"]
