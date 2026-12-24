@@ -3,7 +3,7 @@
 **Status:** ARCHITECTURE APPROVED — DOMAIN CONTRACT BASELINE RECORDED; IMPLEMENTATION NOT AUTHORIZED BY THIS DOCUMENT.
 **Prepared:** 2026-12-24
 **Source baseline reviewed:** `84fdd33c7d8d350d9828287f3d687c4aa97d2779`
-**Authority:** `docs/FINAL_PRODUCT_ROADMAP.md`, `docs/PRODUCT_SCOPE.md`, approved decision log DEC-021, DEC-029, DEC-031, DEC-037, DEC-040, DEC-041, DEC-068–073, and the P2 distant-simulation/event contracts. DEC-095 references DEC-075, but the currently inspected decision-log snapshot has no standalone DEC-075 section; the 10-second safe-close behavior is confirmed in `EncounterCoordinator.SAFE_EXIT_USEC` and is treated as a source compatibility invariant pending record reconciliation.
+**Authority:** `docs/FINAL_PRODUCT_ROADMAP.md`, `docs/PRODUCT_SCOPE.md`, approved decision log DEC-021, DEC-029, DEC-031, DEC-037, DEC-040, DEC-041, DEC-068 and DEC-069, plus the P1 SimulationClock contract and P2 distant-simulation/event contracts. DEC-095 references DEC-075, but the currently inspected decision-log snapshot has no standalone DEC-075 section; the 10-second safe-close behavior is confirmed in `EncounterCoordinator.SAFE_EXIT_USEC` and is treated as a source compatibility invariant pending record reconciliation.
 
 ## 1. Purpose and approved design boundary
 
