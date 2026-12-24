@@ -154,3 +154,12 @@ The chunk runtime bridge now attaches the validated effective sparse-delta state
 A source audit found that a descriptor with a recomputed valid integrity hash could still carry road geometry outside its owning chunk, and seam connector positions were only checked for array length. Both GDScript and Python validators now require finite 2D road endpoints within the chunk's closed geometric bounds (shared boundaries are permitted), a non-empty road class, and finite seam positions lying on an actual chunk boundary and within that chunk. This complements integrity hashing with semantic ownership checks; it does not change the half-open ownership rule for positive-length road pieces or approve physical chunk dimensions.
 
 Regression fixtures rehash deliberately invalid road geometry before validation, proving that rejection is semantic rather than merely a stale-hash failure. Fixtures are authored/read back but NOT RUN; Python suite, GDScript suite and Godot parser/runtime remain NOT RUN.
+
+
+## Stored descriptor-to-macro provenance verification — 2026-12-24
+
+World snapshot restore previously verified each stored chunk descriptor integrity hash and macro-hash label, but did not prove that its contents were actually generated from the stored macro model. A descriptor could be edited (for example, by adding an unrelated district reference), rehashed, and accepted as long as the enclosing snapshot integrity hash was also recomputed.
+
+For current macro schema v2, restore now regenerates each descriptor from the verified stored macro model using the descriptor key and explicit dimensions, then compares the complete canonical descriptor before accepting it. Legacy macro v1 migration remains on its existing compatibility path and is not regenerated under v2 rules. Python reference and GDScript implementation are aligned. Regression fixtures rehash both the descriptor and enclosing snapshot after injecting a forged district reference, and require restore to reject with STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH.
+
+This is a semantic provenance check, not a signature or defense against a party able to replace both the macro and all world data. Tests are authored/readback only; Python and Godot test suites remain NOT RUN.
