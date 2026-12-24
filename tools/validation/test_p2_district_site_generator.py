@@ -21,7 +21,7 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
 
     def test_geometry_derived_sites_are_repeatable_and_inside_authored_polygon(self):
         first = generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1000)
-        second = generate_candidate_sites(self.model, self.catalog, list(reversed(self.regions)), 2.0, 1.0, 1.0)
+        second = generate_candidate_sites(self.model, self.catalog, list(reversed(self.regions)), 2.0, 1.0, 1.0, 1000)
         self.assertEqual(first, second)
         validate_generation(first, self.model, self.catalog, self.regions)
         self.assertTrue(first["candidate_sites"])
@@ -42,7 +42,7 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
     def test_bad_catalog_region_and_dimensions_fail_closed(self):
         with self.assertRaises(MacroGenerationError):
             generate_candidate_sites(self.model, dict(self.catalog, catalog_version="wrong"),
-                                     self.regions, 2.0, 1.0, 1.0)
+                                     self.regions, 2.0, 1.0, 1.0, 1000)
         bad_region = copy.deepcopy(self.regions)
         bad_region[0]["district_id"] = "district_unknown"
         with self.assertRaises(MacroGenerationError):
