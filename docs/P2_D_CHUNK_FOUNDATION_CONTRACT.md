@@ -193,3 +193,8 @@ World snapshots now carry a sorted per-record SHA-256 manifest and manifest root
 
 
 The selected initial materialization policy rejects any chunk whose combined macro-road, landmark, district-placement and clipped local-street scene-node count exceeds 128. Streaming activates at most two chunks and releases at most two chunks per pass, with a hard cap of 24 active chunks. These are deterministic workload limits, not measured frame-time guarantees.
+
+
+## District surface materialization — 2026-12-24
+
+Authored district polygons are clipped against each chunk's closed geometric bounds using deterministic Sutherland–Hodgman clipping, deduplicated, area-checked and sorted by district ID. The materializer triangulates each clipped polygon into a placeholder family-colored mesh. Surfaces are below roads/buildings in the chunk scene, and each surface counts toward the 128-node materialization cap. The Python reference and geometry fixtures cover clipping, stable area and invalid non-finite polygons.
