@@ -48,11 +48,15 @@ func _ready() -> void:
 
 
 func set_hunger(value: float) -> void:
+	if not is_finite(value):
+		return
 	hunger = clampf(value, 0.0, MAX_NEED)
 	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
 
 func set_thirst(value: float) -> void:
+	if not is_finite(value):
+		return
 	thirst = clampf(value, 0.0, MAX_NEED)
 	WorldSessionCoordinator.dispatch_signal(self, &"state_changed", [])
 
