@@ -37,6 +37,10 @@ class ChunkWorldFixtures(unittest.TestCase):
     def setUpClass(cls):
         cls.macro = generate_macro_world("fixture-world", SEED)
 
+    def test_world_persistence_constructor_rejects_macro_identity_mismatch(self):
+        with self.assertRaisesRegex(ChunkValidationError, "WORLD_IDENTITY_MISMATCH"):
+            WorldPersistenceStore("different-world", self.macro)
+
 
 
 
