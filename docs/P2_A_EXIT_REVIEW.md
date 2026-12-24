@@ -73,7 +73,9 @@ P2-A may exit only when:
 ## 6. Current status
 
 - P2-A: **IN PROGRESS**.
-- P2-B through P2-G: **NOT STARTED**.
+- P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog/startup/materialization gates remain open.
+- P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
+- P2-C, P2-E, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
 - No P2 runtime implementation or Godot test is claimed.
 - P0 runtime remains **OPEN / ENVIRONMENT-BLOCKED**.
 - P1 runtime acceptance remains **OPEN / NOT ACCEPTED**.
@@ -196,3 +198,10 @@ Added a pure-data GDScript macro graph generator and canonical snapshot codec in
 ### Extended direct-signal source scan — 2026-12-24
 
 After adding the P2 macro/chunk/persistence GDScript modules, the full scripts/ directory was fetched from the project branch and scanned in two batches: 27 GDScript files, zero direct .emit(...) or emit_signal(...) call sites. The Python guard/test remains authored but not executed.
+
+
+## Generic event transport and world snapshot v2 — 2026-12-24
+
+Added the generic P2 event queue in GDScript and Python, with deterministic due ordering, idempotent scheduling, conflicting identity rejection, dispatch/redelivery, inbox receipt replay protection, resolution gating, cancellation and quarantine. The queue is included in P2 world snapshot schema v2. Schema-v1 snapshots migrate to an empty event queue after integrity verification. Python and GDScript regression fixtures are authored and read back, NOT RUN.
+
+This closes a source-level generic transport gap only. It does not complete the P2-A exit criteria: durable physical storage/atomic commit, full event crash-point acceptance, catalog compatibility policy and other architecture gates remain open. P2-A remains IN PROGRESS.
