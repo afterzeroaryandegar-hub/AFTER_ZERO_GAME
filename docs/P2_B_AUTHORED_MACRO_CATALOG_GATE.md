@@ -104,3 +104,10 @@ No item above is considered passed merely because its contract or test was writt
 Added `P2ChunkMaterializer` as a GDScript scene adapter for validated chunk descriptors. It preflights all referenced landmark archetype IDs against a caller-supplied `PackedScene` map before creating an isolated `Node3D` root. Road segment boxes use explicit positive road width and thickness arguments; landmark scenes receive stable IDs, district/archetype metadata and authored world positions. The root is returned unparented, so the caller controls the eventual main-thread SceneTree publication boundary.
 
 This removes the need to guess resource paths or road dimensions in the materializer. It does not supply production catalog resources, collision, navigation meshes/links, district boundary polygons, material/art policy, or startup integration. The GDScript regression fixture is authored/read back but NOT RUN; Godot 4.8 parser/import/runtime and actual traversal/navigation proof remain NOT RUN. P2-B remains IN PROGRESS.
+
+
+## Reusable authored-catalog startup entry point — 2026-12-24
+
+Added `WorldSessionCoordinator.create_and_attach_from_authored_catalog`. It accepts explicit authored and content catalog dictionaries, requires the authored catalog's canonical hash, invokes deterministic macro generation, resolves all landmark archetype IDs against the exact content-catalog version, and attaches a coherent P2 world session. The coordinator now rejects a second active session instead of silently replacing the current owner.
+
+This is a reusable startup API, not a production catalog asset or main-scene integration. The production resource/catalog data and `scenes/main.tscn` bootstrap caller remain open. The GDScript fixture is authored/read back but NOT RUN.
