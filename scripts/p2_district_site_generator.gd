@@ -377,11 +377,18 @@ static func _polygons_overlap(left: Array, right: Array) -> bool:
 
 
 static func _valid_polygon(polygon: Array) -> bool:
+	if polygon.size() < 3:
+		return false
 	var twice_area: float = 0.0
 	for index in range(polygon.size()):
+		var previous: Vector2 = Vector2(float(polygon[(index - 1 + polygon.size()) % polygon.size()][0]), float(polygon[(index - 1 + polygon.size()) % polygon.size()][1]))
 		var a: Vector2 = Vector2(float(polygon[index][0]), float(polygon[index][1]))
 		var b: Vector2 = Vector2(float(polygon[(index + 1) % polygon.size()][0]), float(polygon[(index + 1) % polygon.size()][1]))
 		if a.distance_to(b) <= BOUNDARY_EPSILON:
+			return false
+		var incoming: Vector2 = a - previous
+		var outgoing: Vector2 = b - a
+		if absf(incoming.cross(outgoing)) <= BOUNDARY_EPSILON and incoming.dot(outgoing) < -BOUNDARY_EPSILON:
 			return false
 		twice_area += a.x * b.y - b.x * a.y
 	if absf(twice_area) <= BOUNDARY_EPSILON:
@@ -407,7 +414,17 @@ static func _segments_intersect(a: Vector2, b: Vector2, c: Vector2, d: Vector2) 
 	var ab_d: float = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x)
 	var cd_a: float = (d.x - c.x) * (a.y - c.y) - (d.y - c.y) * (a.x - c.x)
 	var cd_b: float = (d.x - c.x) * (b.y - c.y) - (d.y - c.y) * (b.x - c.x)
-	return ((ab_c > BOUNDARY_EPSILON and ab_d < -BOUNDARY_EPSILON) or (ab_c < -BOUNDARY_EPSILON and ab_d > BOUNDARY_EPSILON)) and ((cd_a > BOUNDARY_EPSILON and cd_b < -BOUNDARY_EPSILON) or (cd_a < -BOUNDARY_EPSILON and cd_b > BOUNDARY_EPSILON))
+	if ((ab_c > BOUNDARY_EPSILON and ab_d < -BOUNDARY_EPSILON) or (ab_c < -BOUNDARY_EPSILON and ab_d > BOUNDARY_EPSILON)) and ((cd_a > BOUNDARY_EPSILON and cd_b < -BOUNDARY_EPSILON) or (cd_a < -BOUNDARY_EPSILON and cd_b > BOUNDARY_EPSILON)):
+		return true
+	if absf(ab_c) <= BOUNDARY_EPSILON and (c - a).dot(c - b) <= BOUNDARY_EPSILON:
+		return true
+	if absf(ab_d) <= BOUNDARY_EPSILON and (d - a).dot(d - b) <= BOUNDARY_EPSILON:
+		return true
+	if absf(cd_a) <= BOUNDARY_EPSILON and (a - c).dot(a - d) <= BOUNDARY_EPSILON:
+		return true
+	if absf(cd_b) <= BOUNDARY_EPSILON and (b - c).dot(b - d) <= BOUNDARY_EPSILON:
+		return true
+	return false
 
 
 static func _point_in_polygon(point: Vector2, polygon: Array) -> bool:
