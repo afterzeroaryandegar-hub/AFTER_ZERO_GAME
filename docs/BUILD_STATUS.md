@@ -685,7 +685,7 @@ Implemented after the previous status snapshot:
 ## Consolidated P0–P2 source-readiness checkpoint — 2026-12-24
 
 **Verified branch:** `work/p2-b-catalog-integration`  
-**Verified code/test HEAD (before this status-only documentation commit):** `e70c1936a62dcfd6a8ca7f7f41dc3fe488f6a658`
+**Verified code/test HEAD (before this status-only documentation commit):** `03d71ab3f71caecde94ac3eb239d80d884ad1071`
 
 This checkpoint supersedes earlier status snapshots in this file when they conflict with the current source tree and the later reconciliation sections.
 
@@ -697,7 +697,7 @@ This checkpoint supersedes earlier status snapshots in this file when they confl
 ### P1 — source integration
 - Current Save schema is v7, with v1–v6 migration entry points, integrity envelope, primary/backup fallback, staged participant restore, generation-scoped rollback and readiness-gated activation.
 - P1-A through P1-F source systems are integrated: authoritative clock/Health, survival needs/environment/illness, injury, zombie encounter/infection, treatment/medical support and persistence.
-- Current GDScript fixtures include P1 foundation and smoke coverage. The latest source files contain 142 and 205 calls respectively to the shared `_check` assertion helper; these are authored source checks, not executed test counts.
+- Current GDScript fixtures include P1 foundation and smoke coverage. The latest source files contain 146 P1 foundation and 205 smoke calls to the shared `_check` assertion helper; these are authored source checks, not executed test counts.
 - **P1 source integration: READY FOR GODOT VALIDATION.** Runtime behavior, migrations, rollback/failure injection and save/load remain NOT RUN / NOT VERIFIED.
 
 ### P2 — source integration
@@ -731,3 +731,8 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Extended the Godot save-integrity fixture with an end-to-end v1→v7 normalization assertion, including current schema validation and the explicit empty P2 snapshot default.
 - Extended the Python readiness suite to guard both the intermediate v6 fixture expectation and the end-to-end v1→v7 fixture/normalizer contract.
 - Godot and Python test changes were read back and blob SHA verified. Both newly authored Python checks and the Godot fixture remain **NOT RUN** in this execution environment.
+
+### Focus-loss and OS-suspension hardening
+- SimulationClock now handles Godot application-paused notifications as well as application/window focus loss. Focus-in and application-resumed notifications intentionally do not auto-resume simulation.
+- Added Godot foundation fixture checks for focus loss, focus regain, OS pause and OS resume; added Python source-contract regression coverage.
+- Source and test changes were read back and SHA-verified. Python and Godot fixtures remain **NOT RUN**.
