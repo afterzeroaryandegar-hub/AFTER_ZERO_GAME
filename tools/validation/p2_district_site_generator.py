@@ -35,8 +35,41 @@ def validate_region_catalog(
         region_catalog.get("road_half_width", -1),
         region_catalog.get("setback", -1),
         region_catalog.get("max_candidate_sites", 0),
+        region_catalog.get("parcel_frontage_width", 0.0), region_catalog.get("parcel_depth", 0.0),
     )
     return {"candidate_site_count": len(generated["candidate_sites"]), "catalog_hash": digest}
+
+
+
+def _point_in_polygon_closed(point: tuple[float, float], polygon: list[list[float]]) -> bool:
+    for index, start_raw in enumerate(polygon):
+        finish_raw = polygon[(index + 1) % len(polygon)]
+        start = (float(start_raw[0]), float(start_raw[1]))
+        finish = (float(finish_raw[0]), float(finish_raw[1]))
+        edge = (finish[0] - start[0], finish[1] - start[1])
+        offset = (point[0] - start[0], point[1] - start[1])
+        cross = edge[0] * offset[1] - edge[1] * offset[0]
+        dot = offset[0] * edge[0] + offset[1] * edge[1]
+        if abs(cross) <= BOUNDARY_EPSILON and -BOUNDARY_EPSILON <= dot <= edge[0] ** 2 + edge[1] ** 2 + BOUNDARY_EPSILON:
+            return True
+    return _point_in_polygon(point, polygon)
+
+
+def _polygons_overlap(left: list[list[float]], right: list[list[float]]) -> bool:
+    for polygon in (left, right):
+        for index, start in enumerate(polygon):
+            finish = polygon[(index + 1) % len(polygon)]
+            edge = (finish[0] - start[0], finish[1] - start[1])
+            length = math.hypot(*edge)
+            if length <= BOUNDARY_EPSILON:
+                continue
+            axis = (-edge[1] / length, edge[0] / length)
+            left_projection = [point[0] * axis[0] + point[1] * axis[1] for point in left]
+            right_projection = [point[0] * axis[0] + point[1] * axis[1] for point in right]
+            if (max(left_projection) <= min(right_projection) + BOUNDARY_EPSILON
+                    or max(right_projection) <= min(left_projection) + BOUNDARY_EPSILON):
+                return False
+    return True
 
 
 def _segments_intersect(a: tuple[float, float], b: tuple[float, float],
@@ -100,6 +133,8 @@ def generate_candidate_sites(
     road_half_width: float,
     setback: float,
     max_candidate_sites: int,
+    parcel_frontage_width: float = 0.0,
+    parcel_depth: float = 0.0,
 ) -> dict[str, Any]:
     validate_model(macro_model)
     if content_catalog.get("catalog_version") != macro_model.content_catalog_version:
@@ -113,7 +148,12 @@ def generate_candidate_sites(
             or type(setback) not in (int, float)
             or not all(math.isfinite(value) for value in (frontage_spacing, road_half_width, setback))
             or frontage_spacing <= 0 or road_half_width < 0 or setback < 0
-            or type(max_candidate_sites) is not int or max_candidate_sites <= 0):
+            or type(max_candidate_sites) is not int or max_candidate_sites <= 0
+            or type(parcel_frontage_width) not in (int, float) or type(parcel_depth) not in (int, float)
+            or not math.isfinite(parcel_frontage_width) or not math.isfinite(parcel_depth)
+            or parcel_frontage_width < 0 or parcel_depth < 0
+            or ((parcel_frontage_width == 0) != (parcel_depth == 0))
+            or (parcel_frontage_width > 0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0))):
         raise MacroGenerationError("INVALID_SITE_GENERATION_DIMENSIONS")
     allowed = set(archetype_ids)
     macro_districts = {item["district_id"]: item["family"] for item in macro_model.districts}
@@ -122,6 +162,9 @@ def generate_candidate_sites(
     regions = sorted(district_regions, key=lambda item: str(item.get("district_id", "")))
     seen_districts: set[str] = set()
     sites = []
+    rejected_sites = []
+    parcel_polygons_by_district: dict[str, list[list[list[float]]]] = {}
+    attempts = 0
     road_edges = sorted(macro_model.road_edges, key=lambda item: str(item.get("edge_id", "")))
     for region in regions:
         if not isinstance(region, dict):
@@ -163,23 +206,55 @@ def generate_candidate_sites(
                     t = (slot + 0.5) / slot_count
                     center_x, center_z = float(start[0]) + dx * t, float(start[1]) + dz * t
                     for side in (-1, 1):
-                        x = center_x + side * (-dz / length) * (road_half_width + setback)
-                        z = center_z + side * (dx / length) * (road_half_width + setback)
-                        if _point_in_polygon((x, z), polygon):
-                            if len(sites) >= max_candidate_sites:
-                                raise MacroGenerationError("DISTRICT_SITE_BUDGET_EXCEEDED", (district_id,))
-                            sites.append({
-                                "site_id": stable_id("district_site", district_id, edge["edge_id"],
-                                                     str(segment_index), str(side), str(slot)),
-                                "district_id": district_id,
-                                "family": family,
-                                "source_road_id": edge["edge_id"],
-                                "source_segment_index": segment_index,
-                                "side": side,
-                                "position": [x, z],
-                                "content_options": [dict(option) for option in options],
-                            })
+                        attempts += 1
+                        if attempts > max_candidate_sites:
+                            raise MacroGenerationError("DISTRICT_SITE_BUDGET_EXCEEDED", (district_id,))
+                        normal = (-dz / length * side, dx / length * side)
+                        frontage_position = (center_x + normal[0] * (road_half_width + setback),
+                                             center_z + normal[1] * (road_half_width + setback))
+                        parcel_center = (frontage_position[0] + normal[0] * parcel_depth / 2,
+                                         frontage_position[1] + normal[1] * parcel_depth / 2)
+                        tangent = (dx / length, dz / length)
+                        site_id = stable_id("district_site", district_id, edge["edge_id"],
+                                            str(segment_index), str(side), str(slot))
+                        site = {
+                            "site_id": site_id, "district_id": district_id, "family": family,
+                            "source_road_id": edge["edge_id"], "source_segment_index": segment_index,
+                            "side": side, "position": [parcel_center[0], parcel_center[1]],
+                            "frontage_position": [frontage_position[0], frontage_position[1]],
+                            "content_options": [dict(option) for option in options],
+                        }
+                        if parcel_frontage_width > 0:
+                            half_frontage, half_depth = parcel_frontage_width / 2, parcel_depth / 2
+                            corners = [
+                                (parcel_center[0] - tangent[0] * half_frontage - normal[0] * half_depth,
+                                 parcel_center[1] - tangent[1] * half_frontage - normal[1] * half_depth),
+                                (parcel_center[0] + tangent[0] * half_frontage - normal[0] * half_depth,
+                                 parcel_center[1] + tangent[1] * half_frontage - normal[1] * half_depth),
+                                (parcel_center[0] + tangent[0] * half_frontage + normal[0] * half_depth,
+                                 parcel_center[1] + tangent[1] * half_frontage + normal[1] * half_depth),
+                                (parcel_center[0] - tangent[0] * half_frontage + normal[0] * half_depth,
+                                 parcel_center[1] - tangent[1] * half_frontage + normal[1] * half_depth),
+                            ]
+                            parcel_polygon = [[point[0], point[1]] for point in corners]
+                            if not all(_point_in_polygon_closed(point, polygon) for point in corners):
+                                rejected_sites.append({"site_id": site_id, "district_id": district_id,
+                                                       "reason": "PARCEL_OUTSIDE_DISTRICT_REGION"})
+                                continue
+                            existing = parcel_polygons_by_district.setdefault(district_id, [])
+                            if any(_polygons_overlap(parcel_polygon, previous) for previous in existing):
+                                rejected_sites.append({"site_id": site_id, "district_id": district_id,
+                                                       "reason": "PARCEL_OVERLAP"})
+                                continue
+                            site["parcel_polygon"] = parcel_polygon
+                            existing.append(parcel_polygon)
+                        if _point_in_polygon(parcel_center, polygon):
+                            sites.append(site)
+                        else:
+                            rejected_sites.append({"site_id": site_id, "district_id": district_id,
+                                                   "reason": "SITE_CENTER_OUTSIDE_DISTRICT_REGION"})
     sites.sort(key=lambda item: item["site_id"])
+    rejected_sites.sort(key=lambda item: item["site_id"])
     ids = [item["site_id"] for item in sites]
     if not sites or len(ids) != len(set(ids)):
         raise MacroGenerationError("DISTRICT_SITE_SET_EMPTY_OR_DUPLICATED")
@@ -191,8 +266,11 @@ def generate_candidate_sites(
         "frontage_spacing": frontage_spacing,
         "road_half_width": road_half_width,
         "setback": setback,
+        "parcel_frontage_width": parcel_frontage_width,
+        "parcel_depth": parcel_depth,
         "max_candidate_sites": max_candidate_sites,
         "candidate_sites": sites,
+        "rejected_sites": rejected_sites,
     }
     result["site_generation_hash"] = hashlib.sha256(canonical_json(result)).hexdigest()
     return result
@@ -213,6 +291,7 @@ def validate_generation(
         generation.get("frontage_spacing", 0),
         generation.get("road_half_width", -1),
         generation.get("setback", -1), generation.get("max_candidate_sites", 0),
+        generation.get("parcel_frontage_width", 0.0), generation.get("parcel_depth", 0.0),
     )
     if canonical_json(expected) != canonical_json(generation):
         raise MacroGenerationError("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
