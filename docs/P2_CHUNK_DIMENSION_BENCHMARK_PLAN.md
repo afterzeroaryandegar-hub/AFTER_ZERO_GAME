@@ -75,11 +75,11 @@ Record OS, hardware, Godot version, renderer, build mode, warm/cold state, seed/
 
 ## 7. Current disposition and limitations
 
-- DB-04 remains OPEN; no dimensions are selected.
+- DB-04 selects 40×40 world units as the initial source baseline; runtime navigation/performance calibration remains pending.
 - The initial blockout screening is static and engine-independent only.
 - Godot 4.8 is unavailable in the current execution environment. Runtime generation, Navigation, scene instantiation, memory, frame-time and save/load measurements are NOT RUN.
 - The macro reference prototype is abstract and does not yet implement geometric clipping or seam ownership. Its existing MAC-012/013 tests do not substitute for those checks.
-- The representative fixture must be expanded before static geometry screening can discriminate the larger candidates.
+- The representative fixture now distinguishes rectangular trade-offs; its results support an initial compromise but cannot certify runtime behavior.
 - Final recommendation must be based on correctness first, then measured runtime/memory/streaming behavior, with product-scale consequences explained for approval.
 
 
