@@ -43,6 +43,11 @@ func _run() -> void:
 		Vector2.ZERO, Vector2.ZERO, 10.0, 10.0, 20.0, 30.0, [], [], ["0,1"], [], 1, 1
 	)
 	_check(not invalid_route_key_plan.get("ok", true) and str(invalid_route_key_plan.get("error", "")) == "INVALID_ROUTE_RELEVANCE_CHUNK_KEY", "P2-D streaming planner rejects malformed route-priority keys")
+	var route_priority_plan: Dictionary = P2ChunkStreamingPlanner.plan(
+		Vector2.ZERO, Vector2.RIGHT, 10.0, 10.0, 25.0, 35.0,
+		[{"x": 1, "z": 0}, {"x": 2, "z": 0}], [], [{"x": 2, "z": 0}], [], 2, 2
+	)
+	_check(route_priority_plan.get("ok", false) and route_priority_plan["load_now"] == [{"x": 2, "z": 0}, {"x": 1, "z": 0}], "P2-D streaming planner applies route relevance before distance after equal movement direction")
 	var unload_plan: Dictionary = P2ChunkStreamingPlanner.plan(
 		Vector2.ZERO, Vector2.ZERO, 10.0, 10.0, 15.0, 25.0, [],
 		[
