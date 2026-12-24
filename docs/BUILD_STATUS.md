@@ -2,7 +2,7 @@
 
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
-**Current code/test source baseline:** `2fbf09eaf58c64d8d2a89b21ef88f5ffb9803171`  
+**Current code/test source baseline:** `84fdd33c7d8d350d9828287f3d687c4aa97d2779`  
   
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
@@ -958,7 +958,7 @@ A fresh read-only count of the ten committed `tools/validation/test_*.py` module
 
 ### Smoke-test restoration failure reporting — 2026-12-24
 
-The smoke fixture's restore helper now returns a success flag, checks each removal/rename operation for the primary, temporary and backup save artifacts, and causes the fixture to exit nonzero if cleanup or restoration fails. The Python source-contract test guards the three removals, three restoration renames and propagated failure status. Latest combined code/test source baseline: `2fbf09eaf58c64d8d2a89b21ef88f5ffb9803171`. The exact 200-method inventory is unchanged; no test execution is claimed.
+The smoke fixture's restore helper now returns a success flag, checks each removal/rename operation for the primary, temporary and backup save artifacts, and causes the fixture to exit nonzero if cleanup or restoration fails. The Python source-contract test guards the three removals, three restoration renames and propagated failure status. Latest combined code/test source baseline: `84fdd33c7d8d350d9828287f3d687c4aa97d2779`. The exact 200-method inventory is unchanged; no test execution is claimed.
 
 
 ### Smoke-test save-artifact preservation hardening — 2026-12-24
