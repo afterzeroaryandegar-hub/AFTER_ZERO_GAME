@@ -13,6 +13,8 @@ func _init(initial_world_id: String = "") -> void:
 
 
 func commit(candidate: Dictionary, expected_revision: int) -> Dictionary:
+	if expected_revision < 0:
+		return _failure("INVALID_EXPECTED_REGION_REVISION")
 	var validation: Dictionary = validate_aggregate(candidate, world_id)
 	if not validation.get("ok", false):
 		return validation
@@ -70,6 +72,8 @@ static func validate_aggregate(record: Dictionary, expected_world_id: String = "
 	if not (record.get("payload", null) is Dictionary):
 		return _failure("INVALID_REGION_AGGREGATE_PAYLOAD")
 	var base: Dictionary = record.duplicate(true)
+	if typeof(base.get("integrity_hash", null)) != TYPE_STRING:
+		return _failure("REGION_AGGREGATE_INTEGRITY_MISMATCH")
 	var digest: String = str(base.get("integrity_hash", ""))
 	base.erase("integrity_hash")
 	var canonical: String = _canonical_json(base)
