@@ -15,6 +15,7 @@ func _run() -> void:
 	_check(not P2ChunkWorld.chunk_key_for_position(0.0, 0.0, 0.0, 10.0).get("ok", true), "Invalid chunk dimensions fail closed")
 	_check(P2ChunkWorld.chunk_bounds({"x": -1, "z": 2}, 10.0, 5.0)["bounds"] == [-10.0, 10.0, 0.0, 15.0], "Chunk bounds use the global origin")
 	var presentation_curve := Curve.new()
+	presentation_curve.clear_points()
 	presentation_curve.add_point(Vector2(0.0, 0.0))
 	presentation_curve.add_point(Vector2(1.0, 1.0))
 	var time_sample: Dictionary = P2WorldTimeAdapter.sample(150, 100, presentation_curve)
