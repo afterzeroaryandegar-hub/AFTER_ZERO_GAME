@@ -66,9 +66,9 @@ func _initialize_world_runtime() -> void:
 	if not district_content.get("ok", false):
 		push_error("P2StartupBootstrap: district content composition failed: " + str(district_content.get("error", "")))
 		return
+	var archetype_scenes: Dictionary = content_catalog.get("archetype_scenes", {})
 	chunk_runtime = P2ChunkSceneRuntime.new(
-		session.persistence, parent_node, 5.0, 0.2,
-		content_catalog.get("archetype_scenes", {})
+		session.persistence, parent_node, 5.0, 0.2, archetype_scenes
 	)
 	chunk_runtime.set_district_content(district_content)
 	var initial_stream: Dictionary = chunk_runtime.update_streaming(
