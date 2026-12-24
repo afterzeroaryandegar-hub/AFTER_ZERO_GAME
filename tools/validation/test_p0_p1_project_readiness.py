@@ -397,6 +397,24 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION", validate)
         self.assertIn("NONCANONICAL_DISTRICT_PLACEMENT_ORDER", validate)
 
+    def test_world_snapshot_revalidates_chunk_index_and_macro_derivation(self):
+        snapshot = function_body(self.persistence, "snapshot")
+        self.assertIn("typeof(identity) != TYPE_STRING", snapshot)
+        self.assertIn("not (descriptor is Dictionary)", snapshot)
+        self.assertIn('_key_string(descriptor["chunk_key"]) != identity', snapshot)
+        self.assertIn("P2ChunkWorld.generate_chunk_descriptor(", snapshot)
+        self.assertIn("_canonical_json(regenerated) != _canonical_json(descriptor)", snapshot)
+        self.assertIn("not (delta is Dictionary)", snapshot)
+        self.assertIn('_key_string(delta["chunk_key"]) != identity', snapshot)
+        self.assertIn("not chunk_descriptors.has(identity)", snapshot)
+        world_store_start = self.py_chunk.index("class WorldPersistenceStore:")
+        python_snapshot_start = self.py_chunk.index("    def snapshot(self) -> bytes:", world_store_start)
+        python_snapshot_end = self.py_chunk.index("    @staticmethod", python_snapshot_start)
+        python_snapshot = self.py_chunk[python_snapshot_start:python_snapshot_end]
+        self.assertIn("CHUNK_DESCRIPTOR_IDENTITY_INDEX_MISMATCH", python_snapshot)
+        self.assertIn("CHUNK_DESCRIPTOR_MACRO_MISMATCH", python_snapshot)
+        self.assertIn("ORPHAN_OR_MISMATCHED_CHUNK_DELTA", python_snapshot)
+
     def test_candidate_world_composition_is_bound_to_verified_inputs(self):
         compose = function_body(self.world_composer, "compose_candidate_sites")
         self.assertIn("P2DistrictSiteGenerator.validate_generation(", compose)
