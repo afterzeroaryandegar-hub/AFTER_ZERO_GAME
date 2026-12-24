@@ -63,6 +63,7 @@ func _run() -> void:
 	_check(queue.record_inbox_receipt("p2.world.adapter", "event-b", "resolution-b", "a".repeat(64)).get("duplicate", false), "Identical inbox receipt replay is idempotent")
 	_check(not queue.record_inbox_receipt("p2.world.adapter", "event-b", "other-resolution", "b".repeat(64)).get("ok", true), "Conflicting inbox receipt is rejected")
 	_check(queue.acknowledge_resolution("event-b").get("ok", false), "P2 acknowledgement requires and consumes durable receipt")
+	_check(queue.record_inbox_receipt("p2.world.adapter", "event-b", "resolution-b", "a".repeat(64)).get("duplicate", false), "Resolved event returns its prior inbox receipt on redelivery")
 	_check(queue.pending_redelivery_batch().is_empty(), "Resolved event is no longer redelivered")
 	_check(not queue.acknowledge_resolution("event-z").get("ok", true), "Event cannot resolve without dispatched state and inbox receipt")
 
