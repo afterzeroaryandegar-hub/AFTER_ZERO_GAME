@@ -80,7 +80,7 @@ The current Python test file implements 33 reference methods for the above categ
 - DB-06 worker-thread generation; budgeted orchestration is the baseline until measured proof;
 - DB-09 physical record packing/journal choice and multi-record atomicity;
 - DB-11 numeric memory/frame-time/load budgets;
-- actual Godot scene instantiation, NavigationServer connectivity, rendering seams, resource lifetime and platform save durability;
+- SceneTree publication of materialized chunk roots, NavigationServer connectivity, rendering seam validation, resource lifetime and platform save durability;
 - district boundary polygons and production authored local geometry.
 
 No deferred value may be guessed from the abstract fixture.
