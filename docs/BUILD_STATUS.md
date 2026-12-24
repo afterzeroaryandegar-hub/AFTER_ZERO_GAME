@@ -2,7 +2,7 @@
 
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
-**Current code/test source baseline:** `33cb70471baf1b78576b8e2c15535a6d042b4c52`  
+**Current code/test source baseline:** `0b18b0649344a1811b65a815e956da00d3b0c9c7`  
   
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
@@ -17,7 +17,7 @@
 
 The unified runner `python tools/validation/run_project_python_validation.py` previously returned exit code **0** on 2026-12-24, and the P2 RNG golden vector previously passed with SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`. That execution predates the latest source/test additions and is historical evidence only.
 
-The current source inventory contains **199 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
+The current source inventory contains **200 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
 
 ## Remaining Godot-only acceptance
 
