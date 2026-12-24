@@ -1,6 +1,6 @@
 extends Node
 ## Authoritative owner of hunger, thirst, fatigue, environmental exposure and general illness.
-## PROVISIONAL BALANCE ONLY: need depletion/activity penalties, exposure accumulation/protection coefficients, and Health-damage magnitudes below are integration scaffolding. They are not user-approved final balance; see docs/P1_PROVISIONAL_BALANCE_PROFILE.md. Approved fatigue/stage durations and temperature/exposure thresholds remain governed by the DEC register.
+## [PLACEHOLDER] PROVISIONAL BALANCE ONLY: need depletion/activity penalties, exposure accumulation/protection coefficients, and Health-damage magnitudes below are integration scaffolding. They are not user-approved final balance; see docs/P1_PROVISIONAL_BALANCE_PROFILE.md. Approved fatigue/stage durations and temperature/exposure thresholds remain governed by the DEC register.
 
 signal state_changed
 signal warning_raised(code: StringName, message: String)
