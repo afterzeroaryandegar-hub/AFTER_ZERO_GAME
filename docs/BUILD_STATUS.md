@@ -17,7 +17,7 @@
 
 The unified runner `python tools/validation/run_project_python_validation.py` previously returned exit code **0** on 2026-12-24, and the P2 RNG golden vector previously passed with SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`. That execution predates the latest source/test additions and is historical evidence only.
 
-The current source inventory contains **196 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
+The current source inventory contains **197 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
 
 ## Remaining Godot-only acceptance
 
@@ -874,4 +874,4 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - A direct source audit passed **14/14** checks covering local-street v2 parity, tangent-axis corridor construction, accepted-corridor loop indentation, exact projection version checks, polygon backtracking validation, site-generation version parity, Godot fixture declaration order, manifest v2/v1 restore compatibility and SaveManager v7.
 - A second source/runner audit passed **8/8** checks covering the Python unittest discovery entry point, Godot corridor fixture, current/stale projection fixtures, malformed-region tests, cross-system readiness guards and eight-fixture Godot runner wiring.
 - An independent geometry sanity calculation passed six representative cases: valid square accepted; bow-tie, adjacent backtracking and non-adjacent repeated touch rejected; concave-notch crossing rejected; fully contained concave polygon accepted. These were independent sanity checks, not executions of repository tests.
-- These checks do not replace execution of the 196 Python unittest methods or Godot 4.8 parser/SceneTree fixtures.
+- These checks do not replace execution of the 197 Python unittest methods or Godot 4.8 parser/SceneTree fixtures.
