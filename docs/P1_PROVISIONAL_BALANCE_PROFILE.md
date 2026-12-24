@@ -15,7 +15,7 @@ Approved decisions in `P1_NEEDS_CONTRACT.md` and `P1_SURVIVAL_SYSTEM_SPEC.md` ta
 | Hunger / thirst activity penalties | At 20–39: activity multiplier ×0.9; at 1–19: ×0.8 (zero uses the separate Health-damage path) | Provisional thresholds/effects; exact performance consequences remain open. |
 | Hunger at zero | 1.0 Health point per in-game hour | Provisional damage magnitude; not approved final balance. |
 | Thirst at zero | 2.0 Health points per in-game hour | Provisional damage magnitude; not approved final balance. |
-| Environmental exposure accumulation | Cold: 1 / 2 / 3 exposure-index points per hour across the current temperature bands; heat: 1 / 2 / 3 across its current bands | Rates are provisional. The danger thresholds (<5°C and >30°C) are approved; accumulation rates and band transitions are not. |
+| Environmental exposure accumulation | Cold: 1 point/hour for 0<T<5°C, 2/hour for −10°C≤T≤0°C, 3/hour below −10°C; heat: 1/hour for 30°C<T≤35°C, 2/hour for 35°C<T≤40°C, 3/hour above 40°C | Rates and inner band boundaries are provisional. The danger thresholds (<5°C and >30°C) are approved. |
 | Environmental protection | Clothing ×0.7; shelter ×0.5; heating/cooling ×0.25; wind, rain and wetness each ×1.25 | Provisional coefficients; exact coefficients remain open. |
 | Safe-environment recovery | 2 exposure-index points/hour; 3/hour with suitable shelter conditions | Provisional recovery coefficients. |
 | Environmental exposure performance | Activity multiplier ×0.9 at exposure index ≥50 | Provisional effect magnitude; the 50 threshold for performance consequences is approved, the exact penalty is not. |
@@ -27,6 +27,7 @@ Approved decisions in `P1_NEEDS_CONTRACT.md` and `P1_SURVIVAL_SYSTEM_SPEC.md` ta
 | Doctor infection treatment | 12h base duration, subject to current facility/doctor modifiers | Provisional duration; not an approved final treatment time. |
 | Facility treatment modifiers | Facility level 1 ×0.75; level 2 ×0.5; doctor presence ×0.75 | Provisional duration multipliers; upgrade multipliers remain open. |
 | Medicine dose consumption | One inventory item per general-medicine or special anti-infection activation | Provisional dose-count default; exact dose/stock rules remain open. |
+| World-climate sample | Neutral ambient 20°C; one sample per 1.0 real-time second; any safehouse within 5 world units is treated as sheltered/safe/suitable | Integration-only static producer. This is not a weather model, final safehouse radius or world climate design decision. |
 
 ## Approved values — do not confuse with provisional rows
 
