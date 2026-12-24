@@ -97,3 +97,10 @@ P2-B cannot be marked complete until all are true:
 - Godot 4.8 parser/import/runtime and actual navigation/rendering proof remain separately pending until executed.
 
 No item above is considered passed merely because its contract or test was written.
+
+
+## Explicit-input scene materialization checkpoint — 2026-12-24
+
+Added `P2ChunkMaterializer` as a GDScript scene adapter for validated chunk descriptors. It preflights all referenced landmark archetype IDs against a caller-supplied `PackedScene` map before creating an isolated `Node3D` root. Road segment boxes use explicit positive road width and thickness arguments; landmark scenes receive stable IDs, district/archetype metadata and authored world positions. The root is returned unparented, so the caller controls the eventual main-thread SceneTree publication boundary.
+
+This removes the need to guess resource paths or road dimensions in the materializer. It does not supply production catalog resources, collision, navigation meshes/links, district boundary polygons, material/art policy, or startup integration. The GDScript regression fixture is authored/read back but NOT RUN; Godot 4.8 parser/import/runtime and actual traversal/navigation proof remain NOT RUN. P2-B remains IN PROGRESS.
