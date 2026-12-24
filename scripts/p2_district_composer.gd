@@ -87,6 +87,10 @@ static func validate_composition(composition: Dictionary) -> Dictionary:
 		return _failure("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION")
 	if P2SeedRng.parse_seed(str(composition.get("world_seed", ""))).size() != 16:
 		return _failure("INVALID_DISTRICT_COMPOSITION_SEED")
+	var district_id: String = str(composition.get("district_id", ""))
+	var family: String = str(composition.get("family", ""))
+	if district_id.is_empty() or not DISTRICT_FAMILIES.has(family) or str(composition.get("generator_version", "")).is_empty() or str(composition.get("content_catalog_version", "")).is_empty():
+		return _failure("INVALID_DISTRICT_COMPOSITION_PROVENANCE")
 	var placements: Variant = composition.get("placements", null)
 	if not (placements is Array):
 		return _failure("INVALID_DISTRICT_PLACEMENTS")
@@ -98,8 +102,16 @@ static func validate_composition(composition: Dictionary) -> Dictionary:
 		if site_id.is_empty() or (not prior_site_id.is_empty() and site_id <= prior_site_id):
 			return _failure("NONCANONICAL_DISTRICT_PLACEMENT_ORDER", [site_id])
 		prior_site_id = site_id
-		if str(placement.get("district_id", "")) != str(composition.get("district_id", "")) or str(placement.get("family", "")) != str(composition.get("family", "")) or str(placement.get("archetype_id", "")).is_empty():
+		if str(placement.get("district_id", "")) != district_id or str(placement.get("family", "")) != family or str(placement.get("archetype_id", "")).is_empty():
 			return _failure("DISTRICT_PLACEMENT_SCOPE_MISMATCH", [site_id])
+		if str(placement.get("placement_id", "")) != P2MacroWorld._stable_id("placement", [district_id, site_id]):
+			return _failure("DISTRICT_PLACEMENT_ID_MISMATCH", [site_id])
+		var position: Variant = placement.get("position", null)
+		if not (position is Array) or position.size() != 2:
+			return _failure("INVALID_DISTRICT_PLACEMENT_POSITION", [site_id])
+		for coordinate in position:
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return _failure("INVALID_DISTRICT_PLACEMENT_POSITION", [site_id])
 	return {"ok": true}
 
 
