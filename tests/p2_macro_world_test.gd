@@ -114,13 +114,18 @@ func _run() -> void:
 				float(six_catalog["district_region_catalog"]["setback"]),
 				int(six_catalog["district_region_catalog"]["max_candidate_sites"]),
 				float(six_catalog["district_region_catalog"]["parcel_frontage_width"]),
-				float(six_catalog["district_region_catalog"]["parcel_depth"])
+				float(six_catalog["district_region_catalog"]["parcel_depth"]),
+				float(six_catalog["district_region_catalog"]["local_street_spacing"]),
+				float(six_catalog["district_region_catalog"]["local_street_length"]),
+				float(six_catalog["district_region_catalog"]["local_road_width"]),
+				int(six_catalog["district_region_catalog"]["max_local_street_segments"])
 			)
 			var six_composition: Dictionary = P2DistrictWorldComposer.compose_candidate_sites(
 				six_model, six_content_catalog, six_site_generation, six_catalog["district_region_catalog"]["regions"]
 			)
 			_check(not six_composition.has("error") and six_composition.get("district_compositions", []).size() == 6, "P2-C creates seeded content placements for all six authored district families")
 			var parcel_geometry_valid: bool = true
+			_check(six_site_generation.get("local_street_generation", {}).get("local_streets", []).size() > 0, "P2-C generates connected local-street spurs inside all authored district regions")
 			for district_composition in six_composition.get("district_compositions", []):
 				for placement in district_composition.get("placements", []):
 					parcel_geometry_valid = parcel_geometry_valid and placement.get("parcel_polygon", []).size() == 4
