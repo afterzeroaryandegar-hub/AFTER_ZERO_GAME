@@ -774,6 +774,11 @@ class ChunkWorldFixtures(unittest.TestCase):
         with self.assertRaisesRegex(ChunkValidationError, "EVENT_FIELD_MISSING"):
             queue.snapshot()
 
+        queue = P2WorldEventQueue()
+        queue.events[1] = self._event("1")
+        with self.assertRaisesRegex(ChunkValidationError, "EVENT_IDENTITY_INDEX_MISMATCH"):
+            queue.snapshot()
+
     def test_event_queue_snapshot_round_trip_and_order_validation(self):
         queue = P2WorldEventQueue()
         queue.schedule(self._event("event-a"))
