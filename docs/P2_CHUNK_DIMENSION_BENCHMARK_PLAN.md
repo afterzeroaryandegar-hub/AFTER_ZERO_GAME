@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Chunk Dimension Benchmark Plan
 
-**Status:** DB-04 initial source baseline selected as 40×40 world units; Godot runtime calibration remains pending  
+**Status:** DB-04 source baseline selected as 40×40 world units for P2ChunkScalePolicy v1; Godot runtime calibration and target-device performance acceptance remain pending  
 **Date:** 2026-12-23  
 **Authority:** `P2_DECISION_BENCHMARK_REGISTER.md`, `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`, `P2_MACRO_WORLD_MODEL_CONTRACT.md`
 
@@ -213,3 +213,8 @@ The first playable P2 source baseline selects 40×40 world units through P2Chunk
 ## Current DB-04 disposition reconciliation — 2026-12-24
 
 The latest decision register selects 40×40 world units as P2ChunkScalePolicy v1 for the first playable source baseline. This supersedes earlier sections in this plan that state no candidate has been selected. Selection is an engineering baseline informed by the representative fixture's seam/reference versus per-chunk concentration trade-off; it is not a measured performance winner or final product-scale approval. Godot Navigation, scene-instantiation, memory, frame-time, streaming-churn and save/load calibration remain NOT RUN and are release acceptance gates.
+
+
+## Latest source-baseline note — 2026-12-24
+
+The selected 40×40 world-unit baseline is wired into the P2 chunk scale policy and the streaming/materialization limits are documented in the P2-D contract. It is an initial engineering baseline, not a measured performance winner. Earlier statements in this plan that DB-04 remains open for choosing a source baseline are historical; runtime calibration remains open.
