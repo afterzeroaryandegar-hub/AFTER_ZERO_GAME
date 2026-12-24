@@ -907,3 +907,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 
 - Marked `WorldClimateController`'s 20°C neutral sample, 1-second sampling cadence and 5-world-unit safehouse proximity as provisional integration placeholders. The controller is not a dynamic weather model or final shelter/world-scale decision.
 - Extended the existing P1 readiness source contract to ensure the climate sample is explicitly labeled provisional. The 197-method Python inventory is unchanged; latest-head execution remains NOT RUN.
+
+
+### P1 input-validation hardening — 2026-12-24
+
+- `SurvivalState.set_hunger` and `set_thirst` now reject non-finite inputs before clamping, preserving canonical state and save validity. The P1 foundation fixture asserts NaN/INF inputs leave existing needs unchanged.
+- `ZombieInfectionSystem.register_bite` now rejects negative encounter identities before mutating the persistent bite ledger or infection case. The P1 fixture asserts rejection is mutation-free.
+- The Python readiness source contract guards both invariants. P1 foundation fixture now contains **154 assertion call sites**. Current Python inventory remains **197 unittest methods / 10 modules** plus RNG vectors; latest-head execution remains NOT RUN.
+- Latest code/test-source baseline: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. No gameplay balance value or product decision changed.
