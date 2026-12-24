@@ -86,7 +86,7 @@ Stimulus processing rules:
 - Every stimulus type descriptor must define an expiry policy. The producer supplies `expires_at_sim_usec` or the versioned type policy derives expiry deterministically from `created_at_sim_usec`; an omitted field must not imply infinite lifetime by accident. An expired stimulus cannot create a new investigation. A stimulus already consumed is not consumed again.
 - Hearing provides a source position and typed evidence; it does not automatically reveal the source entity's identity or exact current position.
 - Distance/occlusion attenuation, intensity-to-perception mapping, eligibility, priority and lifetime are domain policy variables. They remain placeholders until a tuning decision is separately approved.
-- If multiple stimuli compete, the reducer uses an explicit versioned deterministic ranking policy. Stable ID is the final tie-break, not an implicit gameplay priority.
+- If multiple stimuli compete, the reducer uses an explicit versioned deterministic ranking policy. Stable ID is the final tie-break, not an implicit gameplay priority. P2 dispatch is bounded and may deliver due events over multiple coordinator passes; therefore arrival order or the first event in a batch must never become an irreversible winner. P3 retains valid pending evidence, recomputes the selected investigation target from the canonical evidence set, and permits a later higher-ranked stimulus to supersede an earlier investigation. Expiry is evaluated against authoritative simulation time and the original creation/expiry timestamps, not delivery time.
 - Unknown required stimulus types or schemas fail closed and remain diagnosable; they must not be converted to a generic noise.
 
 ### 3.3 Threat memory
@@ -150,7 +150,7 @@ A group is a P3 domain object with a stable `group_id`, schema version, world/re
 - A group overlay in near simulation coordinates canonical individual entities; a distant regional aggregate may summarize population and group-level pressure. The same zombie cannot be counted in both.
 - Group coordination must not cause every member to run a full independent copy of the same stimulus-ranking and path-planning work when a shared group result is sufficient.
 
-Required fixtures include deterministic membership ordering, stable service output, competing stimuli, partial alert propagation, merge/split idempotency, stale group revision rejection and Save/Load round-trip.
+Required fixtures include deterministic membership ordering, stable service output, competing stimuli delivered in different bounded batches, partial alert propagation, merge/split idempotency, stale group revision rejection and Save/Load round-trip.
 
 ## 6. P3-D — Individual / group / regional handoff and migration
 
@@ -218,7 +218,7 @@ Each package requires all applicable layers; authored tests are not evidence of 
 
 ### Required cross-cutting fixture families
 
-- **PER-***: vision range/angle boundaries, occlusion, stable observation ordering, hearing validation, duplicate/conflicting stimulus IDs, expiry, hearing-only uncertainty, competing stimuli and memory decay/expiry.
+- **PER-***: vision range/angle boundaries, occlusion, stable observation ordering, hearing validation, duplicate/conflicting stimulus IDs, expiry, hearing-only uncertainty, competing stimuli delivered under different P2 dispatch budgets, late delivery and memory decay/expiry.
 - **FSM-***: every declared transition, simultaneous trigger priority, target lost/reacquired, unreachable path, invalid target, attack boundary delegation and no unseen direct damage.
 - **GRP-***: stable membership, coordinator tie-break, shared memory provenance, bounded alert propagation, conflict resolution, merge/split, stale revision and duplicate events.
 - **MIG-***: individual-to-aggregate and aggregate-to-individual round-trip, stable IDs, interrupted pre/post commit, duplicate request, chunk unload, Save/Load, no double ownership/counting and no lost/deferred work.
