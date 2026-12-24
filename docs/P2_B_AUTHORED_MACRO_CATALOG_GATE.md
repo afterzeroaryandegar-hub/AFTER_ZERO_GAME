@@ -169,3 +169,8 @@ The main scene's `P2StartupBootstrap` validates the placeholder content catalog,
 ## Startup/restore ordering handshake — 2026-12-24
 
 A main-scene lifecycle audit identified an ordering race: the bootstrap and player both resumed after process_frame, so startup runtime initialization could observe no active session before the player's SaveManager restore had completed. The bootstrap now initializes immediately only when a new/restored session already exists; the player explicitly notifies it after SaveManager.load_game returns. Initialization is idempotently guarded against duplicate calls. Existing saves are therefore not treated as failed merely because restore has not yet run, and a failed restore still cannot trigger a replacement world. Source integration is readback-verified; Godot execution remains NOT RUN.
+
+
+## Runtime readiness activation gate — 2026-12-24
+
+The startup handshake now exposes an explicit world-runtime readiness state. It becomes true only after the initial chunk streaming/materialization pass succeeds; subsequent failed streaming passes revoke readiness until a successful pass recovers. Player physics is held while the P2 runtime is not ready, so a valid SaveManager session cannot become playable with an incomplete chunk runtime. The guard is optional in scenes that do not include the P2 bootstrap. Source integration and source-contract fixtures are present; Godot execution remains NOT RUN.
