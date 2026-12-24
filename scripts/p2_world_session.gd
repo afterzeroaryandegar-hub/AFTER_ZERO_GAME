@@ -6,13 +6,22 @@ var world_id: String = ""
 var macro_model: Dictionary = {}
 var persistence: P2WorldPersistence = null
 var distant_simulation: P2DistantSimulationCoordinator = null
+var resolved_catalog_version: String = ""
+var resolved_archetype_ids: Array = []
 
 
-func _init(model: Dictionary = {}, store: P2WorldPersistence = null) -> void:
+func _init(
+	model: Dictionary = {},
+	store: P2WorldPersistence = null,
+	catalog_version: String = "",
+	archetype_ids: Array = []
+) -> void:
 	macro_model = model.duplicate(true)
 	world_id = str(macro_model.get("world_id", ""))
 	persistence = store
 	distant_simulation = P2DistantSimulationCoordinator.new(store) if store != null else null
+	resolved_catalog_version = catalog_version
+	resolved_archetype_ids = archetype_ids.duplicate()
 
 
 static func create_from_macro_model(model: Dictionary, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
@@ -28,7 +37,7 @@ static func create_from_macro_model(model: Dictionary, catalog_version: String =
 	if world_id.is_empty():
 		return {"ok": false, "error": "WORLD_ID_REQUIRED"}
 	var store := P2WorldPersistence.new(world_id, model)
-	var session := P2WorldSession.new(model, store)
+	var session := P2WorldSession.new(model, store, catalog_version, archetype_ids)
 	if not session.is_valid():
 		return {"ok": false, "error": "WORLD_SESSION_CONSTRUCTION_FAILED"}
 	return {"ok": true, "session": session}
@@ -46,7 +55,7 @@ static func restore_snapshot(raw_snapshot: String, catalog_version: String = "",
 		)
 		if not catalog_validation.get("ok", false):
 			return catalog_validation
-	var session := P2WorldSession.new(store.macro_model, store)
+	var session := P2WorldSession.new(store.macro_model, store, catalog_version, archetype_ids)
 	if not session.is_valid():
 		return {"ok": false, "error": "RESTORED_WORLD_SESSION_INVALID"}
 	return {"ok": true, "session": session}
@@ -74,6 +83,12 @@ func is_valid() -> bool:
 		return false
 	if not P2MacroWorld.validate_model(macro_model).get("ok", false):
 		return false
+	var landmarks: Array = macro_model.get("landmark_anchors", [])
+	if not landmarks.is_empty():
+		if not P2MacroWorld.validate_content_catalog_references(
+			macro_model, resolved_catalog_version, resolved_archetype_ids
+		).get("ok", false):
+			return false
 	if distant_simulation.world_store != persistence:
 		return false
 	return str(persistence.macro_model.get("canonical_model_hash", "")) == str(macro_model.get("canonical_model_hash", ""))
