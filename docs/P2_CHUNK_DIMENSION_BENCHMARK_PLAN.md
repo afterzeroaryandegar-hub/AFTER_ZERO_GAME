@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Chunk Dimension Benchmark Plan
 
-**Status:** DB-04 OPEN — screening only; no physical chunk dimensions approved  
+**Status:** DB-04 initial source baseline selected as 40×40 world units; Godot runtime calibration remains pending  
 **Date:** 2026-12-23  
 **Authority:** `P2_DECISION_BENCHMARK_REGISTER.md`, `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`, `P2_MACRO_WORLD_MODEL_CONTRACT.md`
 
@@ -203,3 +203,8 @@ A recursive source-tree inventory found exactly 9 `.tscn` scenes and **no import
 The reference evaluator previously combined instantiable local content with district-boundary and parcel-hierarchy rectangles in the aggregate object-to-chunk reference count. That aggregate is retained for compatibility but is **not** a runtime object-count estimate. The evaluator now also reports building/prop references and cross-chunk counts separately from district/parcel metadata, with per-kind breakdowns. Compare these separated values when interpreting geometric workload. Road-piece and seam counts remain geometry-only proxies. This does not measure Navigation, scene instantiation, memory, frame time, streaming churn or persistence cost.
 
 The representative fixture now exists in code and spans three authored-intent district families plus southern expansion, negative/positive coordinates and three density profiles. The candidate sweep is still only a deterministic geometric screen. The exact committed unittest suite has not been executed in this environment; changes require local test execution when repository checkout/runtime access is available. Godot 4.8 runtime measurements remain NOT RUN.
+
+
+## 9. DB-04 initial baseline selection — 2026-12-24
+
+The first playable P2 source baseline selects 40×40 world units through P2ChunkScalePolicy v1. It is the balanced middle candidate in the representative geometric sweep: typical density records 54 occupied chunks, 421 object-to-chunk references, 89 cross-chunk objects and 35 road seam crossings; stress density reaches 32 maximum references in one chunk. The 80×40 alternative reduces total partition work but concentrates up to 51 references in one stress chunk, while 20×40 increases seam and reference work. The 40×40 choice is therefore a documented engineering compromise, not a runtime performance claim. Godot 4.8 Navigation, instantiation, memory, frame-time, streaming and save-locality measurements remain NOT RUN and may justify a future versioned change.
