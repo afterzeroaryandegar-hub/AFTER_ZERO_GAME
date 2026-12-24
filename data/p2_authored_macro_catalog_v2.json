@@ -1,6 +1,6 @@
 {
   "catalog_version": "p2_authored_city_sample_v2",
-  "canonical_catalog_hash": "b1a32069f6fdacb952334be87f0d63de672c4eb078403e56c348e755cffc00a8",
+  "canonical_catalog_hash": "0df14ba107c093a02c569dff6dbb229e8932f69e2f6fa60b965bcf678b3bb0c5",
   "layout_profile": "initial_six_district_connected_city",
   "coordinate_frame_id": "world_xz_origin_v1",
   "unit_note": "Initial authored sample uses 1 world unit = 1 scene meter. Core anchors retain the DB-04 120-unit spacing baseline; secondary districts attach by deterministic nearest-anchor connectors. This is a bounded sample topology, not final city footprint or density.",
