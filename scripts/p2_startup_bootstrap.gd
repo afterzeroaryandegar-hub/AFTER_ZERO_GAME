@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 			push_warning("P2StartupBootstrap: world-time presentation failed: " + str(presentation.get("error", "")))
 
 func _on_simulation_step_advanced(_step_usec: int) -> void:
-	if chunk_runtime == null:
+	if chunk_runtime == null or not world_runtime_ready:
 		return
 	var event_pass: Dictionary = WorldSessionCoordinator.process_distant_world_events_for_current_step(
 		P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS
