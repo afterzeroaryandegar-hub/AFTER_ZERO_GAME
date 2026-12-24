@@ -238,3 +238,8 @@ See `docs/P2_RESTORE_COORDINATOR_CONTRACT.md` for the detailed coordinator lifec
 - `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` defines logical persistence record classes, DB-10 SHA-256 integrity and benchmark candidates for physical DB-09 layout. Physical packing/journal choice remains open.
 - `docs/P2_DISTANT_SIMULATION_CONTRACT.md` defines DB-12 hybrid event/aggregate/entity representation and DB-13 event-driven bounded catch-up. P3/P4 own domain semantics and parity acceptance.
 - DB-20 safety behavior is preserve source, try a verified backup, then block activation; player-facing recovery flow remains a product decision.
+
+
+## P2-C source implementation boundary — 2026-12-24
+
+`P2DistrictComposer` and `tools/validation/p2_district_composer.py` implement deterministic content selection over explicit caller-authored candidate sites. Per-site RNG streams are isolated and stable; output placement IDs/order/hash are canonical. This is a reusable local-composition primitive only. It does not generate the candidate sites/parcels/secondary street geometry, author district catalogs or create production scene assets. No city footprint, district count, density or placement spacing is inferred. P2-C remains IN PROGRESS.
