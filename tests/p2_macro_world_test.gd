@@ -27,6 +27,13 @@ func _run() -> void:
 	var reversed_sites: Array = district_sites.duplicate(true)
 	reversed_sites.reverse()
 	var reordered_composition: Dictionary = P2DistrictComposer.compose("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_medical", "medical", reversed_sites)
+
+	var world_time_midnight: Dictionary = P2WorldTimePresentationConfig.sample(0)
+	var world_time_noon: Dictionary = P2WorldTimePresentationConfig.sample(43200000000)
+	var world_time_wrap: Dictionary = P2WorldTimePresentationConfig.sample(P2WorldTimePresentationConfig.DAY_LENGTH_USEC)
+	_check(world_time_midnight.get("ok", false) and is_equal_approx(float(world_time_midnight["presentation_value"]), 0.15), "P2-F versioned presentation baseline defines night ambient intensity")
+	_check(world_time_noon.get("ok", false) and is_equal_approx(float(world_time_noon["presentation_value"]), 1.0), "P2-F versioned presentation baseline defines noon intensity")
+	_check(world_time_wrap.get("ok", false) and is_equal_approx(float(world_time_wrap["presentation_value"]), float(world_time_midnight["presentation_value"])), "P2-F presentation phase wraps at the P1-derived 24-hour simulation day")
 	_check(P2DistrictComposer.validate_composition(district_composition).get("ok", false), "P2-C local district composition validates its canonical integrity envelope")
 	_check(district_composition.get("composition_hash", "") == reordered_composition.get("composition_hash", ""), "P2-C seeded site composition is independent of authored insertion order")
 	_check(district_composition.get("placements", []).size() == 2, "P2-C composer produces one stable placement per explicit authored site")
