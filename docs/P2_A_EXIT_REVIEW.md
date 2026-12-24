@@ -287,3 +287,4 @@ This section supersedes earlier checkpoint statements in this document where lat
 All changed source and contract files were fetched again from the branch after writes. The Python/GDScript/Godot test suites are still NOT RUN in this checkpoint. No P2 section is marked runtime-accepted by this reconciliation.
 
 - Renderer presentation sampling is now independent of chunk-runtime initialization, so a chunk activation failure does not suppress the DB-15 presentation adapter.
+- Main-scene chunk activation/unload now pauses whenever WorldSessionCoordinator is outside ACTIVE, preserving the snapshot/restore quiescence barrier while renderer-only time presentation continues.
