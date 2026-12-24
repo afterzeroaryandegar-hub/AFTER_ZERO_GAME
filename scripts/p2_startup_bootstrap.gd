@@ -67,9 +67,9 @@ func on_player_restore_finished() -> void:
 
 
 func _initialize_world_runtime() -> void:
-	world_runtime_ready = false
 	if chunk_runtime != null:
 		return
+	world_runtime_ready = false
 	var session: P2WorldSession = WorldSessionCoordinator.get_active_world_session()
 	if session == null or not session.is_valid():
 		push_error("P2StartupBootstrap: no valid world session is available; existing saves are never replaced automatically.")
