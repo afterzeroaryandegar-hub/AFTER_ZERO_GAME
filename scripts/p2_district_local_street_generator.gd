@@ -60,12 +60,7 @@ static func generate(
 							[destination.x + normal.x * half_width, destination.y + normal.y * half_width],
 							[destination.x - normal.x * half_width, destination.y - normal.y * half_width]
 						]
-						var inside: bool = true
-						for corner in corridor:
-							inside = inside and _point_in_polygon_closed(Vector2(float(corner[0]), float(corner[1])), polygon)
-						for sample_index in range(1, 4):
-							var sample_point: Vector2 = origin.lerp(destination, float(sample_index) / 4.0)
-							inside = inside and _point_in_polygon_closed(sample_point, polygon)
+						var inside: bool = _polygon_inside_polygon(corridor, polygon)
 						var street_id: String = P2MacroWorld._stable_id("local_street", [district_id, str(edge["edge_id"]), str(segment_index), str(side), str(slot)])
 						if not inside:
 							rejected.append({"street_id": street_id, "district_id": district_id, "reason": "LOCAL_STREET_OUTSIDE_REGION"})
@@ -151,6 +146,54 @@ static func _valid_polygon(polygon: Array) -> bool:
 				return false
 		area += float(point[0]) * float(next[1]) - float(next[0]) * float(point[1])
 	return absf(area) > EPSILON
+
+
+static func _polygon_inside_polygon(inner_polygon: Array, outer_polygon: Array) -> bool:
+	if inner_polygon.size() < 3 or outer_polygon.size() < 3:
+		return false
+	for index in range(inner_polygon.size()):
+		var start: Vector2 = Vector2(float(inner_polygon[index][0]), float(inner_polygon[index][1]))
+		var finish: Vector2 = Vector2(float(inner_polygon[(index + 1) % inner_polygon.size()][0]), float(inner_polygon[(index + 1) % inner_polygon.size()][1]))
+		if not _point_in_polygon_closed(start, outer_polygon) or not _segment_inside_polygon(start, finish, outer_polygon):
+			return false
+	return true
+
+
+static func _segment_inside_polygon(start: Vector2, finish: Vector2, polygon: Array) -> bool:
+	if not _point_in_polygon_closed(finish, polygon):
+		return false
+	var direction: Vector2 = finish - start
+	var length_squared: float = direction.length_squared()
+	if length_squared <= EPSILON:
+		return false
+	var parameters: Array[float] = [0.0, 1.0]
+	for index in range(polygon.size()):
+		var edge_start: Vector2 = Vector2(float(polygon[index][0]), float(polygon[index][1]))
+		var edge_finish: Vector2 = Vector2(float(polygon[(index + 1) % polygon.size()][0]), float(polygon[(index + 1) % polygon.size()][1]))
+		var edge: Vector2 = edge_finish - edge_start
+		var offset: Vector2 = edge_start - start
+		var denominator: float = direction.cross(edge)
+		if absf(denominator) > EPSILON:
+			var t: float = offset.cross(edge) / denominator
+			var u: float = offset.cross(direction) / denominator
+			if t >= -EPSILON and t <= 1.0 + EPSILON and u >= -EPSILON and u <= 1.0 + EPSILON:
+				parameters.append(clampf(t, 0.0, 1.0))
+		elif absf(offset.cross(direction)) <= EPSILON:
+			var first_t: float = offset.dot(direction) / length_squared
+			var second_t: float = (edge_finish - start).dot(direction) / length_squared
+			if first_t >= -EPSILON and first_t <= 1.0 + EPSILON:
+				parameters.append(clampf(first_t, 0.0, 1.0))
+			if second_t >= -EPSILON and second_t <= 1.0 + EPSILON:
+				parameters.append(clampf(second_t, 0.0, 1.0))
+	parameters.sort()
+	var previous_t: float = -1.0
+	for parameter in parameters:
+		if previous_t >= 0.0 and parameter - previous_t > EPSILON:
+			var midpoint: Vector2 = start + direction * ((previous_t + parameter) * 0.5)
+			if not _point_in_polygon_closed(midpoint, polygon):
+				return false
+		previous_t = parameter
+	return true
 
 
 static func _point_in_polygon_closed(point: Vector2, polygon: Array) -> bool:
