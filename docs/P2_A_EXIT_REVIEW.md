@@ -26,7 +26,7 @@ Findings:
 
 ## 2. Validation status
 
-The committed unified runners are the authoritative validation entry points. A previous Python pre-Godot runner execution returned exit code 0 and the P2 RNG golden-vector verifier passed; this is historical evidence only and predates the latest source/test additions. The current inventory is 197 Python unittest methods across 10 files plus the RNG verifier, and the latest-head suite is NOT RUN. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
+The committed unified runners are the authoritative validation entry points. A previous Python pre-Godot runner execution returned exit code 0 and the P2 RNG golden-vector verifier passed; this is historical evidence only and predates the latest source/test additions. The current inventory is 198 Python unittest methods across 10 files plus the RNG verifier, and the latest-head suite is NOT RUN. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
 
 
 ## 3. P2-A architecture baseline and source implementation
@@ -332,7 +332,7 @@ A prior checkpoint above stated that SaveManager's empty expected-catalog argume
 
 ## Latest source follow-up after the historical Python PASS — 2026-12-24
 
-The Python exit-code-0 record above is historical evidence from an earlier source snapshot. It must not be carried forward as a PASS for subsequent changes. After that run, the branch received additional production and test-source updates, including event/aggregate/chunk snapshot fail-closed checks, composite region-manifest identity and manifest-version negotiation, local-street projection generation-version alignment, concave polygon containment, and stricter polygon topology validation. The current source tree contains 10 Python test modules and approximately 197 test methods; this latest tree has **not** been executed by the Python runner. The eight-fixture Godot 4.8 acceptance runner has also not been executed. The next fresh Python run must be against the current branch HEAD, followed later by Godot 4.8 parser/import and all eight SceneTree fixtures. No runtime acceptance is implied by source integration or by the earlier historical Python result.
+The Python exit-code-0 record above is historical evidence from an earlier source snapshot. It must not be carried forward as a PASS for subsequent changes. After that run, the branch received additional production and test-source updates, including event/aggregate/chunk snapshot fail-closed checks, composite region-manifest identity and manifest-version negotiation, local-street projection generation-version alignment, concave polygon containment, and stricter polygon topology validation. The current source tree contains 10 Python test modules and exactly 198 test methods (counted from the committed `def test_` declarations); this latest tree has **not** been executed by the Python runner. The eight-fixture Godot 4.8 acceptance runner has also not been executed. The next fresh Python run must be against the current branch HEAD, followed later by Godot 4.8 parser/import and all eight SceneTree fixtures. No runtime acceptance is implied by source integration or by the earlier historical Python result.
 
 
 
@@ -340,3 +340,8 @@ The Python exit-code-0 record above is historical evidence from an earlier sourc
 ## Latest P2 identity invariant addendum — 2026-12-24
 
 A source review identified a snapshot/restore asymmetry for mismatched world identity. GDScript `P2WorldPersistence.snapshot()` now fails closed when the persistence-store ID differs from the authoritative macro model ID; regression fixtures were added in GDScript and Python. The current inventory is 198 Python unittest methods across 10 modules plus RNG vectors. Latest-head execution remains NOT RUN because GitHub Actions jobs fail before the first step. This source hardening does not change the separate Godot 4.8 runtime acceptance gate.
+
+
+## Test inventory reconciliation — 2026-12-24
+
+A fresh read-only count of the ten committed `tools/validation/test_*.py` modules at source/test baseline `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3` found **198 `unittest` test methods**. This reconciles older 197-method references above; those are superseded inventory snapshots. The count is static source inventory only, not test execution. The current branch head is documentation-only commit `bc2d8cb2dc13fa9938ee93a38bf37e3907529535`; no Python or Godot suite execution is claimed.
