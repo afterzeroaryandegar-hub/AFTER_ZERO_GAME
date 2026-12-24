@@ -84,6 +84,14 @@ func _run() -> void:
 	var generated_local_streets: Dictionary = P2DistrictLocalStreetGenerator.generate(
 		street_model, street_regions, 10.0, 5.0, 4.0, 8
 	)
+	var invalid_local_street_regions: Array = [{
+		"district_id": "district_bad",
+		"polygon": [[0.0, 0.0], [6.0, 6.0], [6.0, 0.0], [0.0, 6.0]]
+	}]
+	var invalid_local_street_result: Dictionary = P2DistrictLocalStreetGenerator.generate(
+		street_model, invalid_local_street_regions, 10.0, 5.0, 4.0, 8
+	)
+	_check(str(invalid_local_street_result.get("error", "")) == "INVALID_LOCAL_STREET_REGION", "P2-C local-street generator rejects self-intersecting district polygons before generation")
 	var street_corridors_valid: bool = generated_local_streets.get("local_streets", []).size() == 4
 	for street in generated_local_streets.get("local_streets", []):
 		var corridor: Array = street["corridor_polygon"]
