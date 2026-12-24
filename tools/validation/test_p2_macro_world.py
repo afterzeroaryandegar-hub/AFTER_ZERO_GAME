@@ -30,7 +30,7 @@ SEED = "00000000000000000000000000000001"
 class MacroFixtures(unittest.TestCase):
 
 
-    def test_world_snapshot_v4_roundtrips_exact_district_region_catalog(self):
+    def test_world_snapshot_v5_roundtrips_exact_district_region_catalog(self):
         root = Path(__file__).resolve().parents[2]
         catalog = json.loads((root / "data" / "p2_authored_macro_catalog_v2.json").read_text(encoding="utf-8"))
         anchors = tuple(Anchor(**item) for item in catalog["anchors"])
