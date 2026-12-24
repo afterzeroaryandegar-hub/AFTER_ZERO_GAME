@@ -1107,6 +1107,8 @@ class WorldPersistenceStore:
         return changed
 
     def snapshot(self) -> bytes:
+        if not self.world_id or self.macro_model.world_id != self.world_id:
+            raise ChunkValidationError("WORLD_IDENTITY_MISMATCH")
         if self.region_aggregate_store.world_id != self.world_id:
             raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
         event_queue_snapshot = self.event_queue.snapshot()
