@@ -141,6 +141,46 @@ def generate_chunk_descriptor(
     return descriptor
 
 
+
+
+def project_district_placements(
+    compositions: list[dict[str, Any]], key: ChunkKey, width: float, depth: float
+) -> dict[str, Any]:
+    min_x, min_z, max_x, max_z = chunk_bounds(key, width, depth)
+    placements: list[dict[str, Any]] = []
+    district_ids: set[str] = set()
+    provenance: tuple[str, str, str] | None = None
+    from p2_district_composer import validate_composition
+    for composition in compositions:
+        if not isinstance(composition, dict):
+            raise ChunkValidationError("INVALID_DISTRICT_COMPOSITION")
+        try:
+            validate_composition(composition)
+        except Exception as exc:
+            raise ChunkValidationError("INVALID_DISTRICT_COMPOSITION") from exc
+        current_provenance = (
+            composition["world_seed"], composition["generator_version"],
+            composition["content_catalog_version"],
+        )
+        if provenance is None:
+            provenance = current_provenance
+        elif current_provenance != provenance:
+            raise ChunkValidationError("MIXED_DISTRICT_COMPOSITION_PROVENANCE")
+        district_id = composition["district_id"]
+        if district_id in district_ids:
+            raise ChunkValidationError("DUPLICATE_DISTRICT_COMPOSITION", (district_id,))
+        district_ids.add(district_id)
+        for placement in composition["placements"]:
+            x, z = placement["position"]
+            if min_x <= x < max_x and min_z <= z < max_z:
+                placements.append(deepcopy(placement))
+    placements.sort(key=lambda item: item["placement_id"])
+    ids = [item["placement_id"] for item in placements]
+    if len(ids) != len(set(ids)):
+        raise ChunkValidationError("DUPLICATE_CHUNK_DISTRICT_PLACEMENT")
+    return {"chunk_key": _key_record(key), "placements": placements}
+
+
 def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
     base = deepcopy(descriptor)
     digest = base.pop("descriptor_hash", None)
