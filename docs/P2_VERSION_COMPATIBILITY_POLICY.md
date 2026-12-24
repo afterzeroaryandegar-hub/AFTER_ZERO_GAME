@@ -128,7 +128,7 @@ This is a save/session schema migration only; it does not select or migrate the 
 The current source implements only the following explicit, loss-preserving compatibility edges:
 
 - P1 save envelope: existing v1-v6 payload migration chain into schema v7; legacy P1-only saves receive an explicit empty P2 snapshot and cannot erase an already attached P2 world.
-- P2 world snapshot: schema v1 migrates to schema v3 after verifying the original outer integrity hash, initializing empty event and aggregate collections; schema v2 preserves its event queue and initializes an empty aggregate registry before migrating to v3.
+- P2 world snapshot: schema v1 migrates to schema v3 after verifying the original outer integrity hash, initializing empty event and aggregate collections; schema v2 preserves its event queue and initializes an empty aggregate registry before migrating to v3. Schema v3 carries canonical event queue and opaque region aggregate records; aggregate/outbox and aggregate/inbox transactions publish one in-memory world revision.
 - Macro snapshot: schema v1 is accepted only with a valid original canonical hash and an empty reserved landmark collection; it migrates to schema v2 with a new hash. Legacy chunk descriptors are verified against their original hash before the macro hash and descriptor hash are rebuilt.
 - Event envelope: only the current generic envelope schema is accepted; unsupported required event types/adapters are retained in quarantine rather than dispatched.
 - Content catalog: landmark archetype resolution requires an exact catalog-version match and explicit stable archetype IDs. No remap or substitution is performed.
