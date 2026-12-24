@@ -2,7 +2,7 @@ class_name P2WorldPersistence
 extends RefCounted
 ## In-memory world snapshot reference. Physical record packing remains DB-09 benchmark-open.
 
-const SNAPSHOT_SCHEMA_VERSION: int = 1
+const SNAPSHOT_SCHEMA_VERSION: int = 2
 
 var world_id: String = ""
 var macro_model: Dictionary = {}
@@ -10,6 +10,7 @@ var chunk_descriptors: Dictionary = {}
 var chunk_deltas: Dictionary = {}
 var entity_registry: Dictionary = {}
 var entity_spatial_index: Dictionary = {}
+var event_queue: P2WorldEventQueue = P2WorldEventQueue.new()
 var loaded_chunks: Dictionary = {}
 var dirty_chunks: Dictionary = {}
 var snapshot_revision: int = 0
@@ -141,7 +142,8 @@ func snapshot() -> String:
 		"snapshot_revision": snapshot_revision,
 		"chunk_descriptors": descriptor_records,
 		"chunk_deltas": delta_records,
-		"entity_registry": _dictionary_sorted(entity_registry)
+		"entity_registry": _dictionary_sorted(entity_registry),
+		"event_queue": event_queue.snapshot()
 	}
 	var canonical_base: String = _canonical_json(base)
 	if canonical_base.is_empty():
@@ -153,10 +155,11 @@ func snapshot() -> String:
 
 static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or int(parsed["snapshot_schema_version"]) != SNAPSHOT_SCHEMA_VERSION:
+	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
 		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	if _canonical_json(parsed) != raw_text:
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
+	var original_snapshot_version: int = int(parsed["snapshot_schema_version"])
 	var base: Dictionary = parsed.duplicate(true)
 	var digest: String = str(base.get("integrity_hash", ""))
 	base.erase("integrity_hash")
@@ -207,6 +210,17 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if descriptor_order != _sorted_unique_strings(descriptor_order) or delta_order != _sorted_unique_strings(delta_order):
 		return _failure("NONCANONICAL_WORLD_CHUNK_ORDER")
 	var store := P2WorldPersistence.new(stored_world_id, macro_model)
+	if original_snapshot_version == SNAPSHOT_SCHEMA_VERSION:
+		var event_queue_data: Variant = parsed.get("event_queue", null)
+		if not (event_queue_data is Dictionary):
+			return _failure("INVALID_STORED_EVENT_QUEUE")
+		var restored_event_queue: Dictionary = P2WorldEventQueue.restore_snapshot(event_queue_data)
+		if not restored_event_queue.get("ok", false):
+			return _failure("INVALID_STORED_EVENT_QUEUE", [str(restored_event_queue.get("error", ""))])
+		store.event_queue = restored_event_queue["queue"]
+	else:
+		# Schema v1 predates the generic event queue; preserve the verified source and migrate in memory.
+		store.event_queue = P2WorldEventQueue.new()
 	for descriptor in descriptor_records:
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
