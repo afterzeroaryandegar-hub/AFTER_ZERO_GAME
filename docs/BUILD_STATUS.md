@@ -930,7 +930,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 ### P1 source review follow-up — 2026-12-24
 
 - Game Designer review guidance was applied: unapproved numeric values are explicitly tagged `[PLACEHOLDER]` in the provisional profile and source-owner comments, and remain open until playtest/balance approval. The neutral climate sample is also labeled a placeholder, not a full weather system.
-- Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
+- Latest source commit: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`; latest test-source commit: `b3c56ce4291b54ea530c3de8d184382ff06dc711`. No source/test changes are claimed beyond those commits; subsequent updates are documentation-only.
 - Python inventory remains 197 methods across 10 files; P1 foundation fixture has 154 assertion call sites and smoke fixture 193. All latest-head Python/Godot test execution remains NOT RUN.
 
 
@@ -946,3 +946,11 @@ A fresh read-only count of the ten committed `tools/validation/test_*.py` module
 - Added a Python source-contract regression for all three artifacts and the non-destructive rollback guards.
 - Latest code fix: `085712c0f77384e63a0ba3beb0f5f60d40c0e3e4`. Latest test-harness/source-contract update: `0b18b0649344a1811b65a815e956da00d3b0c9c7`.
 - Exact static inventory: **200 Python unittest methods across 10 modules**, plus the separate RNG verifier. This is not an execution result. The Python runner and eight Godot 4.8 SceneTree fixtures remain NOT RUN.
+
+
+### P2 persistence world-identity parity — 2026-12-24
+
+- Python `WorldPersistenceStore.snapshot()` now rejects a mutated persistence-store world ID that differs from its authoritative macro model ID, before checking aggregate/event records. This matches the GDScript `P2WorldPersistence.snapshot()` guard and prevents creation of a snapshot that could only fail during later restore.
+- Added a Python regression method and a readiness source-contract assertion; the Godot P2 chunk fixture already covers the mismatched-store identity case. Current `test_p2_chunk_world.py` inventory is 68 methods; the chunk benchmark fixture is 18 methods.
+- Current Python inventory is **199 unittest methods across 10 files** plus RNG vectors. Latest-head Python execution remains NOT RUN; Godot 4.8 parser/SceneTree execution remains NOT RUN.
+- Latest source commit: `085712c0f77384e63a0ba3beb0f5f60d40c0e3e4`; latest test-source baseline: `b3c56ce4291b54ea530c3de8d184382ff06dc711`.
