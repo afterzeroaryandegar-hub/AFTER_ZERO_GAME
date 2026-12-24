@@ -28,26 +28,23 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if chunk_runtime == null:
-		return
 	_runtime_update_elapsed += delta
 	if _runtime_update_elapsed < RUNTIME_UPDATE_INTERVAL_SEC:
 		return
 	_runtime_update_elapsed = 0.0
-	var player: CharacterBody3D = get_tree().get_first_node_in_group("player") as CharacterBody3D
-	if player == null:
-		return
-	var player_position := Vector2(player.global_position.x, player.global_position.z)
-	var player_velocity := Vector2(player.velocity.x, player.velocity.z)
-	var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
-	if not streaming.get("ok", false):
-		push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
+	if chunk_runtime != null:
+		var player: CharacterBody3D = get_tree().get_first_node_in_group("player") as CharacterBody3D
+		if player != null:
+			var player_position := Vector2(player.global_position.x, player.global_position.z)
+			var player_velocity := Vector2(player.velocity.x, player.velocity.z)
+			var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
+			if not streaming.get("ok", false):
+				push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
 	var directional_light: DirectionalLight3D = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if directional_light != null:
 		var presentation: Dictionary = P2WorldTimePresentationController.apply_current(null, directional_light)
 		if not presentation.get("ok", false):
 			push_warning("P2StartupBootstrap: world-time presentation failed: " + str(presentation.get("error", "")))
-
 
 func _on_simulation_step_advanced(_step_usec: int) -> void:
 	if chunk_runtime == null:
