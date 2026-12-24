@@ -176,7 +176,17 @@ func snapshot() -> Dictionary:
 	)
 	var receipt_records: Array = []
 	for key in inbox_receipts:
-		receipt_records.append(inbox_receipts[key].duplicate(true))
+		var receipt: Variant = inbox_receipts[key]
+		if not (receipt is Dictionary):
+			return {}
+		for field in ["consumer_id", "event_id", "resolution_id", "result_hash"]:
+			if typeof(receipt.get(field, null)) != TYPE_STRING or str(receipt[field]).is_empty():
+				return {}
+		var consumer_id: String = str(receipt["consumer_id"])
+		var event_id: String = str(receipt["event_id"])
+		if not _is_lowercase_hex_digest(str(receipt["result_hash"])) or str(key) != _receipt_key(consumer_id, event_id):
+			return {}
+		receipt_records.append(receipt.duplicate(true))
 	receipt_records.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if str(a["consumer_id"]) != str(b["consumer_id"]):
 			return str(a["consumer_id"]) < str(b["consumer_id"])
@@ -186,9 +196,15 @@ func snapshot() -> Dictionary:
 		var event: Dictionary = events[event_id]
 		if str(event.get("event_id", "")) != str(event_id) or not validate_event(event).get("ok", false):
 			return {}
+	var prior_receipt_consumer: String = ""
+	var prior_receipt_event: String = ""
 	for receipt in receipt_records:
-		var event_id: String = str(receipt.get("event_id", ""))
-		var consumer_id: String = str(receipt.get("consumer_id", ""))
+		var event_id: String = str(receipt["event_id"])
+		var consumer_id: String = str(receipt["consumer_id"])
+		if not prior_receipt_consumer.is_empty() and (consumer_id < prior_receipt_consumer or (consumer_id == prior_receipt_consumer and event_id <= prior_receipt_event)):
+			return {}
+		prior_receipt_consumer = consumer_id
+		prior_receipt_event = event_id
 		if not events.has(event_id) or str(events[event_id].get("consumer_id", "")) != consumer_id or str(events[event_id].get("status", "")) not in ["dispatched", "resolved"]:
 			return {}
 		if str(events[event_id].get("status", "")) == "resolved" and str(events[event_id].get("resolution_id", "")) != str(receipt.get("resolution_id", "")):
