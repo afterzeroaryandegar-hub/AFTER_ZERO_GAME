@@ -208,3 +208,8 @@ The representative fixture now exists in code and spans three authored-intent di
 ## 9. DB-04 initial baseline selection — 2026-12-24
 
 The first playable P2 source baseline selects 40×40 world units through P2ChunkScalePolicy v1. It is the balanced middle candidate in the representative geometric sweep: typical density records 54 occupied chunks, 421 object-to-chunk references, 89 cross-chunk objects and 35 road seam crossings; stress density reaches 32 maximum references in one chunk. The 80×40 alternative reduces total partition work but concentrates up to 51 references in one stress chunk, while 20×40 increases seam and reference work. The 40×40 choice is therefore a documented engineering compromise, not a runtime performance claim. Godot 4.8 Navigation, instantiation, memory, frame-time, streaming and save-locality measurements remain NOT RUN and may justify a future versioned change.
+
+
+## Current DB-04 disposition reconciliation — 2026-12-24
+
+The latest decision register selects 40×40 world units as P2ChunkScalePolicy v1 for the first playable source baseline. This supersedes earlier sections in this plan that state no candidate has been selected. Selection is an engineering baseline informed by the representative fixture's seam/reference versus per-chunk concentration trade-off; it is not a measured performance winner or final product-scale approval. Godot Navigation, scene-instantiation, memory, frame-time, streaming-churn and save/load calibration remain NOT RUN and are release acceptance gates.
