@@ -117,7 +117,8 @@ func compose_district_content() -> Dictionary:
 		float(region_catalog["setback"]), int(region_catalog["max_candidate_sites"]),
 		float(region_catalog.get("parcel_frontage_width", 0.0)), float(region_catalog.get("parcel_depth", 0.0)),
 		float(region_catalog.get("local_street_spacing", 0.0)), float(region_catalog.get("local_street_length", 0.0)),
-		float(region_catalog.get("local_road_width", 0.0)), int(region_catalog.get("max_local_street_segments", 0))
+		float(region_catalog.get("local_road_width", 0.0)), int(region_catalog.get("max_local_street_segments", 0)),
+		str(region_catalog.get("catalog_version", "")), str(region_catalog.get("canonical_catalog_hash", ""))
 	)
 	if site_generation.has("error"):
 		return site_generation
