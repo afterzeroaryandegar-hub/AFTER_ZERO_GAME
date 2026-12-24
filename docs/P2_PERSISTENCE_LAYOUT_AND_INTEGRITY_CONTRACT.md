@@ -1,6 +1,6 @@
 # AFTER ZERO — Persistence Layout and Integrity Contract
 
-**Status:** P2-A technical proposal. DB-10 integrity algorithm is selected at logical level; DB-09 record decomposition is selected, while physical container/grouping and journal strategy remain benchmark-open. No runtime implementation is claimed.
+**Status:** P2-A v1 persistence policy selected: one canonical world snapshot inside the existing atomic SaveManager artifact; logical P2 records remain versioned within that snapshot. Save/load performance and platform durability acceptance remain runtime gates.
 
 ## 1. Goals and invariants
 
@@ -106,7 +106,7 @@ These are required future fixtures; none are claimed executed.
 
 ## 7. Decision register impact
 
-- **DB-09:** logical record decomposition is selected. Physical packing, journal choice, compaction and exact file layout remain OPEN pending benchmark evidence.
+- **DB-09:** v1 physical packing is selected as one canonical P2 world snapshot embedded in the SaveManager atomic artifact. No separate journal or multi-file manifest is used in v1; write amplification is accepted pending measured evidence.
 - **DB-10:** CLOSED at logical algorithm level: SHA-256 per canonical record plus a canonical manifest inventory root. Runtime cost, incremental verification strategy and platform behavior remain acceptance gates.
 - **DB-14:** the previously selected outbox/inbox logical transaction boundary is mapped into this record model; no physical journal implementation is implied.
 - **DB-18:** coordinator snapshot/commit barrier remains mandatory and is the transaction boundary for every candidate layout.
@@ -136,3 +136,8 @@ Save schema v7 now carries `p2_world_snapshot` inside the existing canonical `se
 Restore prepares and validates the P2 candidate store before entering `COMMITTING`; the coordinator publishes it as the first P2 participant and retains the prior store reference for rollback. A P1-only legacy save cannot clear an already attached P2 world. v1-v6 payloads/envelopes remain on the explicit migration/compatibility path; v6 migrates to v7 with an empty P2 field. This is still one transitional outer session record, not the final multi-record manifest/inventory layout. No physical DB-09 choice is implied.
 
 No production WorldSession startup currently attaches a store, and no new GDScript/Godot execution is claimed.
+
+
+## DB-09 v1 layout decision — 2026-12-24
+
+Use the existing SaveManager artifact as the sole physical commit unit for P2 v1. The world snapshot remains a canonical nested record with its own schema, world/macro identity, revision and integrity hash; it is captured only at the coordinator quiescent boundary. SaveManager writes a temporary artifact, flushes, reopens and verifies exact bytes and schema, rotates the last-known-good backup, then renames the temporary file into place. The in-memory P2 store already provides compare-and-swap revisions and atomic aggregate/event transactions before this snapshot boundary. This avoids cross-file manifest publication and journal replay before any measured need exists. Static generated geometry is regenerated from the stored macro model and deterministic descriptors rather than serialized as per-object files. DB-09 is CLOSED for v1; save latency, size growth and platform durability remain runtime acceptance measurements.
