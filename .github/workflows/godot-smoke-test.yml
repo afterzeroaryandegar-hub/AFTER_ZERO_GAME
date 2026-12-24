@@ -2,7 +2,7 @@ name: Godot 4.8 Headless Smoke Test
 
 on:
   push:
-    branches: [production/p2-persistent-city]
+    branches: [production/p2-persistent-city, work/p2-b-catalog-integration]
     paths:
       - ".github/workflows/godot-smoke-test.yml"
       - "project.godot"
@@ -63,6 +63,12 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT_BIN" --headless --path . --script res://tests/p1_foundation_test.gd
+
+      - name: Run P2 chunk and composite persistence checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --script res://tests/p2_chunk_world_test.gd
 
       - name: Run headless gameplay and save integration checks
         shell: bash
