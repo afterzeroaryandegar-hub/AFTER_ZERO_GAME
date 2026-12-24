@@ -37,3 +37,8 @@ All profiles derive from the same fixture anchors and protected constraints. Anc
 ## Evidence status
 
 Python and GDScript fixture assertions have been added to the existing macro test suites. They are source changes only until the exact committed test suites are executed. Godot 4.8 parser/import/runtime and actual benchmark evidence remain separate gates.
+
+
+## P2-C composition fixture boundary — 2026-12-24
+
+The source now includes a deterministic local-content composer that selects weighted archetype IDs for explicit authored candidate sites using an isolated `district_detail` RNG stream per stable site. This can exercise medical, military and outskirts family inputs without selecting parcel geometry, candidate-site spacing, density, building counts or production content. Any site coordinates/options used in tests remain test fixtures, not production authored catalog data or DB-17 targets.
