@@ -225,6 +225,13 @@ func _run() -> void:
 	var producer_revision: int = store.snapshot_revision
 	_check(store.commit_region_aggregate_and_event(producer_aggregate, 1, region_event).get("ok", false), "Region aggregate mutation and event outbox publish as one transaction")
 	_check(store.snapshot_revision == producer_revision + 1, "Aggregate-plus-outbox transaction advances one world revision")
+	var failed_outbox_revision: int = store.snapshot_revision
+	var failed_outbox_candidate_base: Dictionary = producer_aggregate_base.duplicate(true)
+	failed_outbox_candidate_base["revision"] = 3
+	failed_outbox_candidate_base["last_simulation_time_usec"] = 300
+	var failed_outbox_candidate: Dictionary = P2RegionAggregateStore.seal_aggregate(failed_outbox_candidate_base)
+	_check(not store.commit_region_aggregate_and_event(failed_outbox_candidate, 2, region_event).get("ok", true), "Duplicate outbox event aborts staged aggregate mutation")
+	_check(store.snapshot_revision == failed_outbox_revision and store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 2, "Failed producer transaction leaves aggregate and world revision unchanged")
 	_check(store.mark_event_dispatched("region_transition_event").get("ok", false), "Region event enters dispatch state")
 	var consumer_aggregate_base: Dictionary = producer_aggregate_base.duplicate(true)
 	consumer_aggregate_base["revision"] = 3
@@ -232,6 +239,8 @@ func _run() -> void:
 	consumer_aggregate_base["payload"] = {"population_band": "consumer-committed"}
 	var consumer_aggregate: Dictionary = P2RegionAggregateStore.seal_aggregate(consumer_aggregate_base)
 	var consumer_revision: int = store.snapshot_revision
+	_check(not store.commit_region_aggregate_and_receipt(consumer_aggregate, 2, "wrong.consumer", "region_transition_event", "invalid_resolution").get("ok", true), "Invalid inbox consumer aborts staged aggregate mutation")
+	_check(store.snapshot_revision == consumer_revision and store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 2, "Failed consumer transaction preserves the prior aggregate revision")
 	var consumer_commit: Dictionary = store.commit_region_aggregate_and_receipt(consumer_aggregate, 2, "p3.region.adapter", "region_transition_event", "region_resolution_1")
 	_check(consumer_commit.get("ok", false) and consumer_commit["event"]["status"] == "resolved", "Region aggregate effect and inbox receipt commit together before event resolution")
 	_check(store.snapshot_revision == consumer_revision + 1, "Aggregate-plus-inbox transaction advances one world revision")
