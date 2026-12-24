@@ -9,7 +9,7 @@ from typing import Any
 from p2_district_composer import compose_district, validate_composition
 from p2_macro_world import MacroGenerationError, canonical_json, validate_model
 
-WORLD_COMPOSITION_VERSION = 1
+WORLD_COMPOSITION_VERSION = 2
 
 
 def compose_authored_landmarks(macro_model: Any, content_catalog: dict[str, Any]) -> dict[str, Any]:
