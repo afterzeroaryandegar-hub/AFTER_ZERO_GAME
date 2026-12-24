@@ -118,6 +118,19 @@ func _run() -> void:
 	var expected_community_key: String = P2WorldPersistence._canonical_json(["p4.community", "shared-region"])
 	_check(aggregate_manifest_keys.size() == 2 and aggregate_manifest_keys.has(expected_zombie_key) and aggregate_manifest_keys.has(expected_community_key), "World record manifest preserves composite region aggregate identity across domains")
 
+	var legacy_manifest_base: Dictionary = aggregate_payload.duplicate(true)
+	legacy_manifest_base.erase("integrity_hash")
+	legacy_manifest_base["record_manifest"] = P2WorldPersistence._build_record_manifest(legacy_manifest_base, true)
+	var legacy_manifest_canonical: String = P2WorldPersistence._canonical_json(legacy_manifest_base)
+	legacy_manifest_base["integrity_hash"] = P2WorldPersistence._sha256_hex(legacy_manifest_canonical.to_utf8_buffer())
+	var legacy_manifest_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_manifest_base))
+	_check(legacy_manifest_restore.get("ok", false), "Legacy v1 world record manifest remains restorable after identity-key migration")
+	if legacy_manifest_restore.get("ok", false):
+		var migrated_manifest_text: String = legacy_manifest_restore["store"].snapshot()
+		var migrated_manifest_payload: Variant = JSON.parse_string(migrated_manifest_text)
+		var migrated_manifest: Dictionary = migrated_manifest_payload.get("record_manifest", {}) if migrated_manifest_payload is Dictionary else {}
+		_check(int(migrated_manifest.get("header", {}).get("manifest_schema_version", 0)) == 2, "Legacy v1 record manifest is upgraded to v2 on the next snapshot")
+
 	var production_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v1.json", FileAccess.READ)
 	_check(production_catalog_file != null, "P2-B authored connected-city catalog asset is present")
 	if production_catalog_file != null:
