@@ -89,6 +89,19 @@ class ChunkWorldFixtures(unittest.TestCase):
         with self.assertRaises(ChunkValidationError):
             validate_chunk_descriptor(descriptor)
 
+    def test_rehashed_road_geometry_outside_chunk_is_rejected(self):
+        from copy import deepcopy
+        from p2_chunk_world import validate_chunk_descriptor
+        descriptor = generate_chunk_descriptor(self.macro, ChunkKey(0, 0), 4, 4)
+        if not descriptor["feature_descriptors"]:
+            self.skipTest("fixture has no road features")
+        invalid = deepcopy(descriptor)
+        invalid["feature_descriptors"][0]["geometry"][0] = [9999.0, 9999.0]
+        invalid.pop("descriptor_hash")
+        invalid["descriptor_hash"] = canonical_hash(invalid)
+        with self.assertRaises(ChunkValidationError):
+            validate_chunk_descriptor(invalid)
+
     def test_seam_connectors_are_unique_and_stable(self):
         descriptor = generate_chunk_descriptor(self.macro, ChunkKey(0, 0), 4, 4)
         ids = [item["connector_id"] for item in descriptor["seam_connectors"]]
