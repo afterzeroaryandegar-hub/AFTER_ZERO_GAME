@@ -999,7 +999,6 @@ func _run() -> void:
 	_check(store.snapshot_revision == failed_aggregate_revision and int(store.entity_registry["persistent_zombie"]["state_revision"]) == 3, "Aggregate-stage failure leaves earlier entity candidate unpublished")
 	_check(int(store.get_optional_record("p3.zombie_ecology", "composite_optional_fixture").get("revision", -1)) == 1, "Aggregate-stage failure leaves earlier optional-record candidate unpublished")
 	_check(store.mark_event_dispatched("event_composite_fixture").get("ok", false), "Composite outbox event can enter dispatched state before inbox resolution")
-	_check(store.mark_event_dispatched("event_composite_fixture").get("ok", false), "Composite outbox event can enter dispatched state before inbox resolution")
 	var inbox_composite_request := {
 		"world_id": "fixture-world",
 		"transaction_id": "tx_inbox_composite_fixture",
