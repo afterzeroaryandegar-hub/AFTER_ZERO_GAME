@@ -1,6 +1,6 @@
 class_name P2WorldPersistence
 extends RefCounted
-## In-memory P2 state captured as one canonical world snapshot in the atomic SaveManager artifact (DB-09 v1).
+## Canonical world snapshot with DB-10 record manifest, inside the DB-09 atomic SaveManager artifact.
 
 const SNAPSHOT_SCHEMA_VERSION: int = 5
 const RECORD_MANIFEST_SCHEMA_VERSION: int = 1
