@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not WorldSessionCoordinator.is_active():
+	if not WorldSessionCoordinator.is_active() or not WorldSessionCoordinator.is_world_runtime_ready():
 		return
 	if not simulation_enabled or get_tree().paused or delta <= 0.0:
 		return
