@@ -14,6 +14,12 @@ class P2ChunkStreamingTests(unittest.TestCase):
         self.assertEqual(plan["load_now"][1], ChunkKey(1, 0))
         self.assertEqual(plan["load_deferred"], [ChunkKey(0, 1), ChunkKey(-1, 0)])
 
+    def test_explicit_safety_priority_precedes_movement_direction(self):
+        plan = plan_streaming((0.0, 0.0), (1.0, 0.0), 10.0, 10.0, 20.0, 30.0,
+                              [ChunkKey(1, 0), ChunkKey(0, 1)], [], [],
+                              [ChunkKey(0, 1)], 2, 2)
+        self.assertEqual(plan["load_now"][0], ChunkKey(0, 1))
+
     def test_route_relevance_breaks_equal_direction_priority_before_distance(self):
         plan = plan_streaming((0.0, 0.0), (1.0, 0.0), 10.0, 10.0, 25.0, 35.0,
                               [ChunkKey(1, 0), ChunkKey(2, 0)], [],
