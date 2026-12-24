@@ -303,3 +303,4 @@ Both runners are committed. Neither runner has been executed in this source-revi
 - WorldSessionCoordinator now owns the P2 runtime-readiness flag; SimulationClock refuses to advance while the P2 runtime is not ready, and the readiness flag is included in restore rollback checkpoints.
 - Added a GDScript regression fixture proving the authoritative SimulationClock does not advance while the coordinator runtime-readiness gate is closed, and that restore rollback reinstates the prior readiness state.
 - Final startup ordering is now deterministic: P2StartupBootstrap only creates a new authored session in _ready; chunk runtime initialization is exclusively invoked by PlayerController after SaveManager.load_game returns.
+- First-world bootstrap now treats primary, backup and temporary SaveManager files as existing save artifacts; it cannot create a replacement world when only a recovery backup or interrupted temp artifact survives.
