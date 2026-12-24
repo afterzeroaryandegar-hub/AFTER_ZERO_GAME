@@ -1,0 +1,44 @@
+"""Source-contract guards for the P2 main-scene startup handshake."""
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class P2StartupBootstrapContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bootstrap = (ROOT / "scripts/p2_startup_bootstrap.gd").read_text(encoding="utf-8")
+        cls.player = (ROOT / "scripts/player_controller.gd").read_text(encoding="utf-8")
+
+    def test_distant_events_are_dispatched_from_authoritative_step_signal(self):
+        self.assertIn(
+            "SimulationClock.step_advanced.connect(_on_simulation_step_advanced)",
+            self.bootstrap,
+        )
+        handler_start = self.bootstrap.index("func _on_simulation_step_advanced")
+        handler_end = self.bootstrap.find("\n\nfunc ", handler_start + 1)
+        handler = self.bootstrap[handler_start:handler_end if handler_end >= 0 else None]
+        self.assertIn(
+            "WorldSessionCoordinator.process_distant_world_events_for_current_step(",
+            handler,
+        )
+        frame_start = self.bootstrap.index("func _process")
+        frame_end = self.bootstrap.find("\n\nfunc ", frame_start + 1)
+        frame_process = self.bootstrap[frame_start:frame_end if frame_end >= 0 else None]
+        self.assertNotIn(
+            "WorldSessionCoordinator.process_distant_world_events(",
+            frame_process,
+        )
+
+    def test_player_notifies_bootstrap_after_restore_returns(self):
+        load_index = self.player.index("SaveManager.load_game(self)")
+        notify_index = self.player.index('startup_bootstrap.call("on_player_restore_finished")')
+        self.assertGreater(notify_index, load_index)
+        self.assertIn("func on_player_restore_finished() -> void:", self.bootstrap)
+        self.assertIn("if chunk_runtime != null:", self.bootstrap)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
