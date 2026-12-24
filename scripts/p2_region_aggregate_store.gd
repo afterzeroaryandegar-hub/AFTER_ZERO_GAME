@@ -73,7 +73,7 @@ static func validate_aggregate(record: Dictionary, expected_world_id: String = "
 	var digest: String = str(base.get("integrity_hash", ""))
 	base.erase("integrity_hash")
 	var canonical: String = _canonical_json(base)
-	if digest.length() != 64 or _sha256_hex(canonical.to_utf8_buffer()) != digest:
+	if canonical.is_empty() or digest.length() != 64 or _sha256_hex(canonical.to_utf8_buffer()) != digest:
 		return _failure("REGION_AGGREGATE_INTEGRITY_MISMATCH")
 	return {"ok": true, "error": "", "refs": []}
 
