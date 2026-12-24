@@ -17,7 +17,7 @@
 
 The unified runner `python tools/validation/run_project_python_validation.py` previously returned exit code **0** on 2026-12-24, and the P2 RNG golden vector previously passed with SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`. That execution predates the latest source/test additions and is historical evidence only.
 
-The current source inventory contains **197 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
+The current source inventory contains **198 Python unittest methods across 10 test files**, plus the separate P2 RNG golden-vector verifier. This is a source inventory count, NOT a latest-head execution result. The latest suite has **NOT RUN** after the geometry, version-negotiation and manifest-v2 changes. Do not claim a fresh PASS until the unified runner is executed against the current code/test baseline.
 
 ## Remaining Godot-only acceptance
 
@@ -874,7 +874,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - A direct source audit passed **14/14** checks covering local-street v2 parity, tangent-axis corridor construction, accepted-corridor loop indentation, exact projection version checks, polygon backtracking validation, site-generation version parity, Godot fixture declaration order, manifest v2/v1 restore compatibility and SaveManager v7.
 - A second source/runner audit passed **8/8** checks covering the Python unittest discovery entry point, Godot corridor fixture, current/stale projection fixtures, malformed-region tests, cross-system readiness guards and eight-fixture Godot runner wiring.
 - An independent geometry sanity calculation passed six representative cases: valid square accepted; bow-tie, adjacent backtracking and non-adjacent repeated touch rejected; concave-notch crossing rejected; fully contained concave polygon accepted. These were independent sanity checks, not executions of repository tests.
-- These checks do not replace execution of the 197 Python unittest methods or Godot 4.8 parser/SceneTree fixtures.
+- These checks do not replace execution of the 198 Python unittest methods or Godot 4.8 parser/SceneTree fixtures.
 
 
 ### P1 temperature-boundary and provisional-balance audit — 2026-12-24
@@ -882,7 +882,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Fixed an approved-threshold boundary defect in `SurvivalState._advance_environment`: the old integer bands left fractional gaps between 4–5°C and 30–31°C. Source now applies cold exposure continuously below 5°C and heat exposure continuously above 30°C; exactly 5°C and 30°C remain outside the danger bands.
 - Added Godot P1 foundation fixture assertions for 4.5°C, 0.5°C, 30.5°C, and exact 5°C/30°C boundaries. The current P1 foundation fixture now has **154 assertion call sites** (smoke fixture remains 193).
 - Audited unapproved P1 tuning. Added `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`, labeled current integration-only rates/coefficients/damage/treatment values as provisional in SurvivalState, InjurySystem and TreatmentSystem, and corrected fixture descriptions that had incorrectly called provisional rates or multipliers “approved”. No open balance value was promoted to a decision.
-- Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **197 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
+- Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **198 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
 - Latest code/test-source baseline: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
 
 
@@ -891,7 +891,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Direct source/fixture/document consistency checks passed **8/8** for continuous <5°C and >30°C thresholds, fractional/exact-boundary fixture coverage, explicit provisional markers in the three P1 owners, the provisional-balance profile, contract/spec links and Python source-contract coverage.
 - Current Godot fixture source counts are **193** smoke assertions and **151** P1 foundation assertions. These are assertion call-site counts, not executed assertions.
 - P1 open tuning remains explicitly provisional: current integration values are listed in `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`; no unapproved rate, coefficient, injury effect or treatment duration was promoted to an approved decision.
-- Current Python source inventory is **197 unittest methods across 10 files** plus RNG vectors; latest-head suite execution remains NOT RUN. Godot parser/runtime and eight SceneTree fixtures remain NOT RUN.
+- Current Python source inventory is **198 unittest methods across 10 files** plus RNG vectors; latest-head suite execution remains NOT RUN. Godot parser/runtime and eight SceneTree fixtures remain NOT RUN.
 
 
 ### Latest-head Python validation workflow provisioning check — 2026-12-24
@@ -913,7 +913,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 
 - `SurvivalState.set_hunger` and `set_thirst` now reject non-finite inputs before clamping, preserving canonical state and save validity. The P1 foundation fixture asserts NaN/INF inputs leave existing needs unchanged.
 - `ZombieInfectionSystem.register_bite` now rejects negative encounter identities before mutating the persistent bite ledger or infection case. The P1 fixture asserts rejection is mutation-free.
-- The Python readiness source contract guards both invariants. P1 foundation fixture now contains **154 assertion call sites**. Current Python inventory remains **197 unittest methods / 10 modules** plus RNG vectors; latest-head execution remains NOT RUN.
+- The Python readiness source contract guards both invariants. P1 foundation fixture now contains **154 assertion call sites**. Current Python inventory remains **198 unittest methods / 10 modules** plus RNG vectors; latest-head execution remains NOT RUN.
 - Latest code/test-source baseline: `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3`. No gameplay balance value or product decision changed.
 
 
