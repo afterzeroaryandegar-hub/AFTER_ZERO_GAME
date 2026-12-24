@@ -10,6 +10,15 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var placeholder_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
+	var placeholder_ids: Array = P2PlaceholderContentCatalog.archetype_ids()
+	var placeholder_scenes: Dictionary = placeholder_catalog.get("archetype_scenes", {})
+	_check(placeholder_catalog.get("catalog_version", "") == "placeholder_content_v1", "P2 placeholder content catalog has an explicit immutable version")
+	_check(placeholder_catalog.get("placeholder_only", false) and placeholder_catalog.get("archetype_ids", []) == placeholder_ids, "P2 placeholder catalog is explicitly non-final and has stable IDs")
+	_check(placeholder_ids.size() == 6 and placeholder_scenes.size() == 6, "P2 placeholder catalog covers all six district families")
+	for placeholder_id in placeholder_ids:
+		var placeholder_scene: Variant = placeholder_scenes.get(placeholder_id, null)
+		_check(placeholder_scene is PackedScene and placeholder_scene.can_instantiate(), "P2 placeholder archetype resolves to an instantiable PackedScene: " + str(placeholder_id))
 	var district_sites: Array = [
 		{"site_id": "site_hospital", "district_id": "district_medical", "family": "medical", "position": [12.0, 4.0], "content_options": [{"id": "building.clinic", "weight": 2}, {"id": "building.hospital", "weight": 1}]},
 		{"site_id": "site_pharmacy", "district_id": "district_medical", "family": "medical", "position": [16.0, 5.0], "content_options": [{"id": "building.pharmacy", "weight": 1}, {"id": "building.clinic", "weight": 1}]}
