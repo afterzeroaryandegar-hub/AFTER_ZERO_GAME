@@ -980,6 +980,25 @@ func _run() -> void:
 	_check(not store.commit_composite_transaction(failed_composite_request).get("ok", true), "Invalid outbox participant aborts a staged composite transaction")
 	_check(store.snapshot_revision == failed_composite_revision and int(store.entity_registry["persistent_zombie"]["state_revision"]) == 3, "Failed composite transaction leaves entity and world revisions unchanged")
 	_check(store.get_optional_record("p3.zombie_ecology", "must_not_publish").is_empty(), "Failed composite transaction does not publish an earlier optional-record candidate")
+
+	var stale_aggregate_candidate: Dictionary = P2RegionAggregateStore.seal_aggregate({
+		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+		"region_id": "composite_region", "aggregate_schema_version": 1,
+		"revision": 2, "last_simulation_time_usec": 0, "payload": {"population": 2}
+	})
+	var failed_aggregate_request: Dictionary = {
+		"world_id": "fixture-world", "transaction_id": "tx_aggregate_failure_fixture",
+		"expected_snapshot_revision": store.snapshot_revision, "chunk_width": 10.0, "chunk_depth": 10.0,
+		"entity_updates": [{"entity_id": "persistent_zombie", "expected_revision": 3, "payload_envelope": {"namespace": "p3.zombie_ecology", "schema_version": 1, "data": {"health": 2}}}],
+		"optional_record_operations": [{"operation": "update", "domain_namespace": "p3.zombie_ecology", "record_id": "composite_optional_fixture", "expected_revision": 1, "payload": {"population": 2}}],
+		"aggregate_updates": [{"record": stale_aggregate_candidate, "expected_revision": 0}],
+		"outbox_events": [], "inbox_resolutions": []
+	}
+	var failed_aggregate_revision: int = store.snapshot_revision
+	_check(not store.commit_composite_transaction(failed_aggregate_request).get("ok", true), "Aggregate revision conflict aborts a staged multi-participant transaction")
+	_check(store.snapshot_revision == failed_aggregate_revision and int(store.entity_registry["persistent_zombie"]["state_revision"]) == 3, "Aggregate-stage failure leaves earlier entity candidate unpublished")
+	_check(int(store.get_optional_record("p3.zombie_ecology", "composite_optional_fixture").get("revision", -1)) == 1, "Aggregate-stage failure leaves earlier optional-record candidate unpublished")
+	_check(store.mark_event_dispatched("event_composite_fixture").get("ok", false), "Composite outbox event can enter dispatched state before inbox resolution")
 	_check(store.mark_event_dispatched("event_composite_fixture").get("ok", false), "Composite outbox event can enter dispatched state before inbox resolution")
 	var inbox_composite_request := {
 		"world_id": "fixture-world",
@@ -992,7 +1011,7 @@ func _run() -> void:
 			"expected_revision": 3,
 			"payload_envelope": {"namespace": "p3.zombie_ecology", "schema_version": 1, "data": {"health": 65}}
 		}],
-		"optional_record_operations": [],
+		"optional_record_operations": [{"operation": "update", "domain_namespace": "p3.zombie_ecology", "record_id": "composite_optional_fixture", "expected_revision": 1, "payload": {"population": 2}}],
 		"aggregate_updates": [],
 		"outbox_events": [],
 		"inbox_resolutions": [{
@@ -1002,8 +1021,23 @@ func _run() -> void:
 			"result_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 		}]
 	}
+
+	var failed_inbox_request: Dictionary = {
+		"world_id": "fixture-world", "transaction_id": "tx_inbox_failure_fixture",
+		"expected_snapshot_revision": store.snapshot_revision, "chunk_width": 10.0, "chunk_depth": 10.0,
+		"entity_updates": [{"entity_id": "persistent_zombie", "expected_revision": 3, "payload_envelope": {"namespace": "p3.zombie_ecology", "schema_version": 1, "data": {"health": 3}}}],
+		"optional_record_operations": [{"operation": "update", "domain_namespace": "p3.zombie_ecology", "record_id": "composite_optional_fixture", "expected_revision": 1, "payload": {"population": 3}}],
+		"aggregate_updates": [], "outbox_events": [],
+		"inbox_resolutions": [{"consumer_id": "p2.world.adapter", "event_id": "missing_event", "resolution_id": "missing_resolution", "result_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]
+	}
+	var failed_inbox_revision: int = store.snapshot_revision
+	_check(not store.commit_composite_transaction(failed_inbox_request).get("ok", true), "Inbox receipt validation failure aborts a staged entity and optional-record update")
+	_check(store.snapshot_revision == failed_inbox_revision and int(store.entity_registry["persistent_zombie"]["state_revision"]) == 3, "Inbox-stage failure leaves earlier entity candidate unpublished")
+	_check(int(store.get_optional_record("p3.zombie_ecology", "composite_optional_fixture").get("revision", -1)) == 1, "Inbox-stage failure leaves earlier optional-record candidate unpublished")
+
 	var inbox_composite_result: Dictionary = store.commit_composite_transaction(inbox_composite_request)
 	_check(inbox_composite_result.get("ok", false), "Composite entity mutation and inbox receipt plus event resolution commit together")
+	_check(int(store.get_optional_record("p3.zombie_ecology", "composite_optional_fixture").get("revision", -1)) == 2, "Composite optional-record update advances its revision exactly once")
 	_check(str(store.event_queue.events["event_composite_fixture"].get("status", "")) == "resolved", "Composite inbox transaction resolves the dispatched event")
 	_check(store.event_queue.inbox_receipts.has(P2WorldEventQueue._receipt_key("p2.world.adapter", "event_composite_fixture")), "Composite inbox transaction persists its receipt")
 	var composite_round_trip: Dictionary = P2WorldPersistence.restore_snapshot(store.snapshot(), "fixture-world", str(macro["canonical_model_hash"]))
@@ -1011,6 +1045,8 @@ func _run() -> void:
 	if composite_round_trip.get("ok", false):
 		var restored_transaction_receipt: Dictionary = composite_round_trip["store"].get_optional_record(P2WorldPersistence.TRANSACTION_RECEIPT_NAMESPACE, "tx_composite_fixture")
 		_check(str(restored_transaction_receipt.get("payload", {}).get("request_hash", "")) == str(composite_result.get("receipt", {}).get("request_hash", "")), "Idempotency receipt survives snapshot restore")
+		var restored_replay: Dictionary = composite_round_trip["store"].commit_composite_transaction(composite_request)
+		_check(restored_replay.get("ok", false) and restored_replay.get("replayed", false), "Restored world preserves transaction idempotency replay behavior")
 	_finish()
 
 
