@@ -291,6 +291,15 @@ func _run() -> void:
 	var resolved_landmark_session: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model, "catalog_v1", ["building.municipal_hall"])
 	_check(resolved_landmark_session.get("ok", false), "World coordinator forwards catalog resolution before publishing a landmark session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Catalog-resolved test session can be detached cleanly")
+	var startup_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+	startup_catalog["landmarks"] = [authored_landmark]
+	var startup_preview: Dictionary = P2MacroWorld.generate("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(startup_catalog["catalog_version"]), startup_catalog["anchors"], startup_catalog["constraints"], "", startup_catalog["landmarks"])
+	startup_catalog["canonical_catalog_hash"] = str(startup_preview["authored_catalog_hash"])
+	var startup_content_catalog := {"catalog_version": "catalog_v1", "archetype_ids": ["building.municipal_hall"]}
+	var startup_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_from_authored_catalog("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", startup_catalog, startup_content_catalog)
+	_check(startup_session_result.get("ok", false) and startup_session_result["session"].is_valid(), "Authored catalog startup path resolves content and creates a coherent world session")
+	_check(not WorldSessionCoordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
+	_check(WorldSessionCoordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
