@@ -242,7 +242,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	if str(model.get("world_id", "")).is_empty() or str(model.get("generator_version", "")).is_empty() or str(model.get("content_catalog_version", "")).is_empty() or str(model.get("authored_catalog_version", "")).is_empty() or int(model.get("macro_revision", 0)) < 1:
 		return _failure("INVALID_WORLD_PROVENANCE")
 	var catalog_hash: String = str(model.get("authored_catalog_hash", ""))
-	if catalog_hash.length() != 64 or catalog_hash != catalog_hash.to_lower() or not _is_lowercase_hex_digest(catalog_hash):
+	if catalog_hash.length() != 64 or catalog_hash != catalog_hash.to_lower():
 		return _failure("INVALID_AUTHORED_CATALOG_HASH")
 	if P2SeedRng.parse_seed(str(model.get("world_seed", ""))).size() != 16:
 		return _failure("INVALID_WORLD_SEED")
@@ -401,6 +401,24 @@ static func validate_model(model: Dictionary) -> Dictionary:
 				core_edges += 1
 		if core_edges < 3:
 			return _failure("ALTERNATE_ROUTE_MISSING")
+	return {"ok": true, "error": "", "refs": []}
+
+
+static func validate_content_catalog_references(model: Dictionary, catalog_version: String, archetype_ids: Array) -> Dictionary:
+	var model_validation: Dictionary = validate_model(model)
+	if not bool(model_validation.get("ok", false)):
+		return model_validation
+	if catalog_version.is_empty() or catalog_version != str(model.get("content_catalog_version", "")):
+		return _failure("CONTENT_CATALOG_VERSION_MISMATCH")
+	var available: Dictionary = {}
+	for value in archetype_ids:
+		if typeof(value) != TYPE_STRING or str(value).is_empty() or available.has(str(value)):
+			return _failure("INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
+		available[str(value)] = true
+	for landmark in model.get("landmark_anchors", []):
+		var archetype_id: String = str(landmark.get("archetype_id", ""))
+		if not available.has(archetype_id):
+			return _failure("UNKNOWN_LANDMARK_ARCHETYPE", [str(landmark.get("landmark_id", "")), archetype_id])
 	return {"ok": true, "error": "", "refs": []}
 
 
@@ -564,13 +582,6 @@ static func _sha256_hex(bytes: PackedByteArray) -> String:
 		return ""
 	var digest: PackedByteArray = hasher.finish()
 	return digest.hex_encode() if digest.size() == 32 else ""
-
-
-static func _is_lowercase_hex_digest(value: String) -> bool:
-	for code in value.to_ascii_buffer():
-		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
-			return false
-	return true
 
 
 static func _failure(code: String, refs: Array = []) -> Dictionary:
