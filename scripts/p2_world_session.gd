@@ -93,7 +93,7 @@ func unregister_distant_catch_up_adapter(domain_namespace: String) -> bool:
 
 
 func reconcile_distant_region_default(domain_namespace: String, region_id: String, target_time_usec: int) -> Dictionary:
-	if distant_coordinator == null:
+	if distant_simulation == null:
 		return {"ok": false, "error": "DISTANT_COORDINATOR_NOT_READY"}
 	return distant_coordinator.reconcile_region_default(domain_namespace, region_id, target_time_usec)
 
