@@ -270,6 +270,7 @@ These are review lenses, not autonomous workers or persistent agents. Profiles d
 ## 13. Companion contracts
 
 - `docs/P3_RUNTIME_PERSISTENCE_AND_INTEGRATION_CONTRACT.md` — source-grounded canonical zombie persistence, Save v7 migration, simulation-step/physics boundary, attack integration, group semantics and P2 transaction capability gates.
+- `docs/P3_PACKAGE_CONTRACT_COMPLETION_REGISTER.md` — package-by-package status, dependencies, blockers, open values and required evidence.
 
 ## 14. Change history
 
