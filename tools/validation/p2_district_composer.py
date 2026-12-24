@@ -164,3 +164,16 @@ def validate_composition(composition: dict[str, Any]) -> None:
         if (not isinstance(position, list) or len(position) != 2
                 or any(type(value) not in (int, float) or not math.isfinite(value) for value in position)):
             raise MacroGenerationError("INVALID_DISTRICT_PLACEMENT_POSITION", (site_id,))
+        if "parcel_polygon" in placement:
+            from p2_district_site_generator import _point_in_polygon, _valid_polygon
+            frontage_position = placement.get("frontage_position")
+            parcel_polygon = placement.get("parcel_polygon")
+            if (not isinstance(frontage_position, list) or len(frontage_position) != 2
+                    or any(type(value) not in (int, float) or not math.isfinite(value) for value in frontage_position)
+                    or not isinstance(parcel_polygon, list) or len(parcel_polygon) != 4
+                    or any(not isinstance(point, list) or len(point) != 2
+                           or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)
+                           for point in parcel_polygon)
+                    or not _valid_polygon(parcel_polygon)
+                    or not _point_in_polygon(tuple(position), parcel_polygon)):
+                raise MacroGenerationError("INVALID_DISTRICT_PARCEL_GEOMETRY", (site_id,))
