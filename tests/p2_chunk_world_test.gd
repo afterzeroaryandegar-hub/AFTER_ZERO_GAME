@@ -483,7 +483,7 @@ func _run() -> void:
 	default_catchup_store.commit_region_aggregate(default_catchup_initial, 0)
 	var default_catchup_coordinator := P2DistantSimulationCoordinator.new(default_catchup_store)
 	var default_catchup_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
-		var steps: int = mini(budget, int((target_usec - int(current["last_simulation_time_usec"])) / 100))
+		var steps: int = mini(budget, floori(float(target_usec - int(current["last_simulation_time_usec"])) / 100.0))
 		var next_time: int = int(current["last_simulation_time_usec"]) + steps * 100
 		var catchup_candidate := P2RegionAggregateStore.seal_aggregate({
 			"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
@@ -784,7 +784,7 @@ func _run() -> void:
 	})
 	_check(prior_world_session.persistence.commit_region_aggregate(catch_up_initial, 0).get("ok", false), "P2-E catch-up fixture registers an opaque domain aggregate")
 	var catch_up_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
-		var steps: int = mini(budget, int((target_usec - int(current["last_simulation_time_usec"])) / 1000000))
+		var steps: int = mini(budget, floori(float(target_usec - int(current["last_simulation_time_usec"])) / 1000000.0))
 		var next_time: int = int(current["last_simulation_time_usec"]) + steps * 1000000
 		var aggregate_candidate: Dictionary = current.duplicate(true)
 		aggregate_candidate["revision"] = int(aggregate_candidate["revision"]) + 1
