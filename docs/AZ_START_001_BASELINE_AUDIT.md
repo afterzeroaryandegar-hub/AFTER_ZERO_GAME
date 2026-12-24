@@ -93,8 +93,8 @@ These conflicts are recorded for controlled reconciliation; this report does not
 
 ## 8. Immediate work package sequence
 
-1. **AZ-START-002 — Evidence and decision reconciliation:** update only stale/conflicting documentation statements, with source-of-truth links and no change to approved product/architecture decisions. Keep changes small and read-back verify each file.
-2. **AZ-START-003 — Current-head validation execution plan:** identify the exact current branch commit, execute the current Python runner where a verified checkout/runtime is available, and schedule the Godot 4.8 import plus eight-fixture gate. Record unavailable tests as NOT RUN.
+1. **AZ-START-002 — Evidence and decision reconciliation: COMPLETED (2026-12-24).** Corrected the stale DEC-065 production gate, Godot 4.8/renderer status, DEC-062/063 hardware target wording, and the provisional 40×40 chunk statement. All affected files were fetched again and checked; no approved decision or source code changed.
+2. **AZ-START-003 — Current-head validation execution:** pin the exact current branch commit, execute the current Python runner where a verified checkout/runtime is available, and prepare the Godot 4.8 import plus eight-fixture gate. Record unavailable tests as NOT RUN.
 3. **AZ-START-004 — P2/P3 interface closure plan:** map each P3-A/C/D blocking P2 API to an explicit P2 capability, contract, fixtures and acceptance evidence. Do not start P3 gameplay without separate authorization.
 4. **AZ-START-005 — Stages 4–8 production planning:** art/audio/UX pipeline, milestone/task/dependency roadmap, task-specific free tool allocation, QA/release checklist and operating dashboard.
 
