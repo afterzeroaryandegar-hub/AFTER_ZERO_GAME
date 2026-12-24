@@ -344,4 +344,4 @@ A source review identified a snapshot/restore asymmetry for mismatched world ide
 
 ## Test inventory reconciliation — 2026-12-24
 
-A fresh read-only count of the ten committed `tools/validation/test_*.py` modules at source/test baseline `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3` found **198 `unittest` test methods**. This reconciles older 197-method references above; those are superseded inventory snapshots. The count is static source inventory only, not test execution. The current branch head is documentation-only commit `bc2d8cb2dc13fa9938ee93a38bf37e3907529535`; no Python or Godot suite execution is claimed.
+A fresh read-only count of the ten committed `tools/validation/test_*.py` modules at source/test baseline `76f6c8a2bad1d7fd753e5c820e3f00cbaca1d4b3` found **198 `unittest` test methods**. This reconciles older 197-method references above; those are superseded inventory snapshots. The count is static source inventory only, not test execution. Documentation-only reconciliation commits follow this source/test baseline; no Python or Godot suite execution is claimed.
