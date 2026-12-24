@@ -1,5 +1,7 @@
 import dataclasses
+import hashlib
 import json
+from pathlib import Path
 import unittest
 
 from p2_chunk_benchmark import split_segment_geometry
