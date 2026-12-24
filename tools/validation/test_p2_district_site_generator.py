@@ -1,6 +1,7 @@
 import copy
 import unittest
 
+from p2_district_local_street_generator import _polygon_inside_polygon as _local_polygon_inside_polygon
 from p2_district_site_generator import (
     _point_in_polygon_closed, _polygon_inside_polygon, generate_candidate_sites, validate_generation,
 )
@@ -34,6 +35,15 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
             self.assertLessEqual(x, 20.0)
             self.assertGreaterEqual(z, -20.0)
             self.assertLessEqual(z, 20.0)
+
+    def test_local_street_corridor_containment_rejects_concave_notch_crossing(self):
+        concave = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0],
+                   [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
+        crossing = [[1.0, 3.0], [5.0, 3.0], [5.0, 5.0], [1.0, 5.0]]
+        self.assertTrue(all(_point_in_polygon_closed(tuple(point), concave) for point in crossing))
+        self.assertFalse(_local_polygon_inside_polygon(crossing, concave))
+        contained = [[0.5, 3.0], [1.5, 3.0], [1.5, 5.0], [0.5, 5.0]]
+        self.assertTrue(_local_polygon_inside_polygon(contained, concave))
 
     def test_parcel_containment_rejects_concave_notch_crossing_with_all_corners_inside(self):
         # A U-shaped region: all four parcel corners lie in its arms, but the
