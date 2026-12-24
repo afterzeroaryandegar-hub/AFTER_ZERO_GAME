@@ -11,6 +11,40 @@ GENERATION_VERSION = 1
 BOUNDARY_EPSILON = 1e-9
 
 
+def _segments_intersect(a: tuple[float, float], b: tuple[float, float],
+                        c: tuple[float, float], d: tuple[float, float]) -> bool:
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    ab_c, ab_d = orient(a, b, c), orient(a, b, d)
+    cd_a, cd_b = orient(c, d, a), orient(c, d, b)
+    return (((ab_c > BOUNDARY_EPSILON and ab_d < -BOUNDARY_EPSILON)
+             or (ab_c < -BOUNDARY_EPSILON and ab_d > BOUNDARY_EPSILON))
+            and ((cd_a > BOUNDARY_EPSILON and cd_b < -BOUNDARY_EPSILON)
+                 or (cd_a < -BOUNDARY_EPSILON and cd_b > BOUNDARY_EPSILON)))
+
+
+def _valid_polygon(polygon: list[list[float]]) -> bool:
+    points = [(float(point[0]), float(point[1])) for point in polygon]
+    twice_area = 0.0
+    for index, a in enumerate(points):
+        b = points[(index + 1) % len(points)]
+        if math.dist(a, b) <= BOUNDARY_EPSILON:
+            return False
+        twice_area += a[0] * b[1] - b[0] * a[1]
+    if abs(twice_area) <= BOUNDARY_EPSILON:
+        return False
+    for left_index in range(len(points)):
+        left_next = (left_index + 1) % len(points)
+        for right_index in range(left_index + 1, len(points)):
+            right_next = (right_index + 1) % len(points)
+            if left_index == right_index or left_next == right_index or right_next == left_index:
+                continue
+            if _segments_intersect(points[left_index], points[left_next],
+                                   points[right_index], points[right_next]):
+                return False
+    return True
+
+
 def _point_in_polygon(point: tuple[float, float], polygon: list[list[float]]) -> bool:
     x, y = point
     inside = False
@@ -76,9 +110,18 @@ def generate_candidate_sites(
                or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)
                for point in polygon):
             raise MacroGenerationError("INVALID_DISTRICT_REGION_GEOMETRY", (district_id,))
+        if not _valid_polygon(polygon):
+            raise MacroGenerationError("INVALID_DISTRICT_REGION_POLYGON", (district_id,))
+        option_ids: set[str] = set()
+        total_weight = 0
         for option in options:
-            if (not isinstance(option, dict) or option.get("id") not in allowed
+            option_id = option.get("id") if isinstance(option, dict) else None
+            if (not isinstance(option, dict) or option_id not in allowed or option_id in option_ids
                     or type(option.get("weight")) is not int or option["weight"] <= 0):
+                raise MacroGenerationError("DISTRICT_REGION_CONTENT_OPTIONS_INVALID", (district_id,))
+            option_ids.add(option_id)
+            total_weight += option["weight"]
+            if total_weight > 2**32:
                 raise MacroGenerationError("DISTRICT_REGION_CONTENT_OPTIONS_INVALID", (district_id,))
         for edge in road_edges:
             points = edge["points"]
