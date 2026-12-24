@@ -1,5 +1,6 @@
 extends Node
 ## Independent background injury and doctor-infection treatments.
+## PROVISIONAL BALANCE ONLY: injury/doctor treatment durations and facility/doctor time multipliers below are integration scaffolding, not approved final balance; see docs/P1_PROVISIONAL_BALANCE_PROFILE.md. Approved medicine/recovery and infection-rescue rules remain governed by the DEC register.
 
 signal treatment_started(treatment_id: String, target_type: StringName)
 signal treatment_completed(treatment_id: String, target_type: StringName)
