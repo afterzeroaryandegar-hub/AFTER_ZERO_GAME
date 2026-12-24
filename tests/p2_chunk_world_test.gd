@@ -667,6 +667,18 @@ func _run() -> void:
 				var far_candidates: Array = P2ChunkScalePolicy.candidate_keys(Vector2(1000.0, 1000.0))
 				var far_stream: Dictionary = six_runtime.update_streaming(Vector2(1000.0, 1000.0), Vector2.ZERO, far_candidates)
 				_check(far_stream.get("ok", false) and far_stream.get("unloaded", []).size() <= P2ChunkScalePolicy.MAX_UNLOADS_PER_PASS and far_stream.get("loaded", []).size() <= P2ChunkScalePolicy.MAX_LOADS_PER_PASS, "P2-D runtime bounds both unload and load work while moving across the world")
+
+				var cap_runtime := P2ChunkSceneRuntime.new(six_world_session.persistence, runtime_parent, 2.0, 0.2, retained_content_catalog["archetype_scenes"])
+				for x_offset in range(-2, 3):
+					for z_offset in range(-2, 3):
+						if x_offset == 0 and z_offset == 0:
+							continue
+						var fake_key := {"x": x_offset, "z": z_offset}
+						cap_runtime.active_nodes["%d,%d" % [x_offset, z_offset]] = {"node": Node3D.new(), "token": 1, "chunk_key": fake_key}
+				var cap_stream: Dictionary = cap_runtime.update_streaming(Vector2.ZERO, Vector2.ZERO, P2ChunkScalePolicy.candidate_keys(Vector2.ZERO))
+				_check(cap_stream.get("active_chunk_count", -1) == P2ChunkScalePolicy.MAX_ACTIVE_CHUNKS and cap_stream.get("capacity_deferred", []).size() == 1, "P2-G active chunk cap prevents transient oversubscription and defers excess loads")
+				for fake_record in cap_runtime.active_nodes.values():
+					(fake_record["node"] as Node3D).free()
 		_check(WorldSessionCoordinator.clear_active_world_session(), "Six-district authored startup session detaches cleanly")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
