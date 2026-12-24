@@ -48,14 +48,16 @@ static func restore_snapshot(raw_snapshot: String, catalog_version: String = "",
 	if not restored.get("ok", false) or not (restored.get("store") is P2WorldPersistence):
 		return {"ok": false, "error": str(restored.get("error", "INVALID_WORLD_SNAPSHOT"))}
 	var store: P2WorldPersistence = restored["store"]
-	var landmarks: Array = store.macro_model.get("landmark_anchors", [])
-	if not landmarks.is_empty() or not catalog_version.is_empty() or not archetype_ids.is_empty():
-		var catalog_validation: Dictionary = P2MacroWorld.validate_content_catalog_references(
-			store.macro_model, catalog_version, archetype_ids
-		)
-		if not catalog_validation.get("ok", false):
-			return catalog_validation
-	var session := P2WorldSession.new(store.macro_model, store, catalog_version, archetype_ids)
+	var catalog_resolution: Dictionary = P2ContentCatalogRegistry.resolve_for_macro_model(
+		store.macro_model, catalog_version, archetype_ids
+	)
+	if not catalog_resolution.get("ok", false):
+		return catalog_resolution
+	var session := P2WorldSession.new(
+		store.macro_model, store,
+		str(catalog_resolution["catalog_version"]),
+		catalog_resolution["archetype_ids"]
+	)
 	if not session.is_valid():
 		return {"ok": false, "error": "RESTORED_WORLD_SESSION_INVALID"}
 	return {"ok": true, "session": session}
