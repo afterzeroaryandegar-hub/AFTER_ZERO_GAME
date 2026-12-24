@@ -887,6 +887,8 @@ class P2RegionAggregateStore:
         return deepcopy(self.aggregates.get(identity, {}))
 
     def snapshot_records(self) -> list[dict[str, Any]]:
+        if any(not isinstance(identity, str) for identity in self.aggregates):
+            raise ChunkValidationError("INVALID_REGION_AGGREGATE_STATE")
         records = []
         for identity in sorted(self.aggregates):
             record = self.aggregates[identity]
