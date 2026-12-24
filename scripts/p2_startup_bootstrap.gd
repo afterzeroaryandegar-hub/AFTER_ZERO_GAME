@@ -23,7 +23,8 @@ func _ready() -> void:
 			push_error("P2StartupBootstrap: new authored world creation failed: " + str(created.get("error", "")))
 			return
 	await get_tree().process_frame
-	_initialize_world_runtime()
+	if WorldSessionCoordinator.get_active_world_session() != null:
+		_initialize_world_runtime()
 
 
 func _process(delta: float) -> void:
@@ -58,7 +59,13 @@ func _on_simulation_step_advanced(_step_usec: int) -> void:
 		push_warning("P2StartupBootstrap: fixed-step distant event pass failed: " + str(event_pass.get("error", "")))
 
 
+func on_player_restore_finished() -> void:
+	_initialize_world_runtime()
+
+
 func _initialize_world_runtime() -> void:
+	if chunk_runtime != null:
+		return
 	var session: P2WorldSession = WorldSessionCoordinator.get_active_world_session()
 	if session == null or not session.is_valid():
 		push_error("P2StartupBootstrap: no valid world session is available; existing saves are never replaced automatically.")
