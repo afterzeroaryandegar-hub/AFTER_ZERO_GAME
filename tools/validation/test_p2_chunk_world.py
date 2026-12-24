@@ -20,6 +20,7 @@ from p2_chunk_world import (
     empty_chunk_delta,
     generate_chunk_descriptor,
     project_district_placements,
+    project_local_streets,
     move_entity_transaction,
     seal_chunk_delta,
     validate_chunk_delta,
@@ -36,6 +37,25 @@ class ChunkWorldFixtures(unittest.TestCase):
         cls.macro = generate_macro_world("fixture-world", SEED)
 
 
+
+
+    def test_local_street_segments_clip_cleanly_at_chunk_boundaries(self):
+        generation = {
+            "local_street_generation_version": 1,
+            "macro_model_hash": "fixture-macro-hash",
+            "street_spacing": 10.0, "street_length": 10.0,
+            "road_width": 3.5, "max_segments": 10,
+            "local_streets": [{
+                "street_id": "local_street_fixture", "district_id": "district_fixture",
+                "source_road_id": "road_fixture", "road_width": 3.5,
+                "points": [[35.0, 5.0], [45.0, 5.0]],
+            }],
+        }
+        generation["local_street_generation_hash"] = hashlib.sha256(canonical_json(generation)).hexdigest()
+        left = project_local_streets(generation, ChunkKey(0, 0), 40.0, 40.0, "fixture-macro-hash")
+        right = project_local_streets(generation, ChunkKey(1, 0), 40.0, 40.0, "fixture-macro-hash")
+        self.assertEqual(left["streets"][0]["points"], [[35.0, 5.0], [40.0, 5.0]])
+        self.assertEqual(right["streets"][0]["points"], [[40.0, 5.0], [45.0, 5.0]])
 
     def test_district_placements_project_to_exact_half_open_chunk_owner(self):
         sites = [
