@@ -27,14 +27,16 @@ func _run_tests() -> void:
 
 	if not _preserve_existing_save_files():
 		push_error("Unable to safely preserve existing save files; aborting tests.")
-		_restore_existing_save_files()
+		if not _restore_existing_save_files():
+			push_error("Unable to restore all original save artifacts after preservation failed.")
 		quit(1)
 		return
 
 	var packed_scene: PackedScene = load("res://scenes/main.tscn")
 	_check(packed_scene != null, "Main scene resource loads")
 	if packed_scene == null:
-		_restore_existing_save_files()
+		if not _restore_existing_save_files():
+			push_error("Unable to restore all original save artifacts after scene load failed.")
 		quit(1)
 		return
 
@@ -562,7 +564,9 @@ func _run_tests() -> void:
 		_check(_has_physical_key_binding(&"consume_water", KEY_G), "Water consumption is bound to G")
 		_check(_has_physical_key_binding(&"upgrade_shelter", KEY_B), "Shelter upgrade is bound to B")
 
-	_restore_existing_save_files()
+	if not _restore_existing_save_files():
+		failures += 1
+		push_error("Unable to restore all original save artifacts after smoke test.")
 	if failures == 0:
 		print("AFTER ZERO SMOKE TEST: ALL CHECKS PASSED")
 		quit(0)
@@ -621,28 +625,42 @@ func _preserve_existing_save_files() -> bool:
 	return true
 
 
-func _restore_existing_save_files() -> void:
+func _restore_existing_save_files() -> bool:
 	var save_path: String = SAVE_PATH
 	var temp_path: String = TEMP_PATH
 	var backup_path: String = BACKUP_PATH
+	var restored: bool = true
 	if FileAccess.file_exists(save_path) and (not original_save_existed or original_save_moved):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path)) != OK:
+			push_error("Unable to remove smoke-test primary save artifact.")
+			restored = false
 	if FileAccess.file_exists(temp_path) and (not original_temp_existed or original_temp_moved):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path)) != OK:
+			push_error("Unable to remove smoke-test temporary save artifact.")
+			restored = false
 	if FileAccess.file_exists(backup_path) and (not original_backup_existed or original_backup_moved):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path)) != OK:
+			push_error("Unable to remove smoke-test backup artifact.")
+			restored = false
 	if original_save_moved:
-		DirAccess.rename_absolute(
+		if DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(save_path + ".test-preserved"),
 			ProjectSettings.globalize_path(save_path)
-		)
+		) != OK:
+			push_error("Unable to restore original primary save artifact.")
+			restored = false
 	if original_temp_moved:
-		DirAccess.rename_absolute(
+		if DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(temp_path + ".test-preserved"),
 			ProjectSettings.globalize_path(temp_path)
-		)
+		) != OK:
+			push_error("Unable to restore original temporary save artifact.")
+			restored = false
 	if original_backup_moved:
-		DirAccess.rename_absolute(
+		if DirAccess.rename_absolute(
 			ProjectSettings.globalize_path(backup_path + ".test-preserved"),
 			ProjectSettings.globalize_path(backup_path)
-		)
+		) != OK:
+			push_error("Unable to restore original backup save artifact.")
+			restored = false
+	return restored
