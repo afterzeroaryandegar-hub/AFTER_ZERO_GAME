@@ -76,6 +76,10 @@ static func materialize(
 	if materialized_node_count > P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK:
 		return _failure("CHUNK_SCENE_NODE_BUDGET_EXCEEDED", [str(materialized_node_count)])
 
+	var root := Node3D.new()
+	root.name = "Chunk_%d_%d" % [int(descriptor["chunk_key"]["x"]), int(descriptor["chunk_key"]["z"])]
+	root.set_meta("chunk_key", descriptor["chunk_key"].duplicate(true))
+	root.set_meta("descriptor_hash", str(descriptor["descriptor_hash"]))
 	for surface in district_surfaces:
 		var polygon_points := PackedVector2Array()
 		for point in surface["points"]:
@@ -108,10 +112,6 @@ static func materialize(
 		surface_node.set_meta("district_family", str(surface["family"]))
 		root.add_child(surface_node)
 
-	var root := Node3D.new()
-	root.name = "Chunk_%d_%d" % [int(descriptor["chunk_key"]["x"]), int(descriptor["chunk_key"]["z"])]
-	root.set_meta("chunk_key", descriptor["chunk_key"].duplicate(true))
-	root.set_meta("descriptor_hash", str(descriptor["descriptor_hash"]))
 	for feature in descriptor.get("feature_descriptors", []):
 		var geometry: Array = feature["geometry"]
 		var start: Array = geometry[0]
