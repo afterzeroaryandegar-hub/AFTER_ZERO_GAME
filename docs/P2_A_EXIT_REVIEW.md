@@ -299,3 +299,4 @@ All changed source and contract files were fetched again from the branch after w
 - Godot 4.8 SceneTree suite: `python tools/validation/run_p2_godot_validation.py` (or set `GODOT_BIN` to the Godot 4.8 executable).
 
 Both runners are committed. Neither runner has been executed in this source-review checkpoint.
+- Distant event dispatch now also requires successful P2 world-runtime readiness; due events remain durable while chunk activation is unavailable and resume under the fixed-step budget after recovery.
