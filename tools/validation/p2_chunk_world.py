@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
-from typing import Any
+from typing import Any, Callable
 
 from p2_chunk_benchmark import chunk_key, split_segment_geometry
 from p2_macro_world import (MacroGenerationError, canonical_json, restore_macro_snapshot, serialize_macro_snapshot, stable_id, validate_model)
@@ -976,6 +976,90 @@ class WorldPersistenceStore:
         store.entity_spatial_index = {}
         store.snapshot_revision = envelope["snapshot_revision"]
         return store
+
+
+
+class P2DistantSimulationCoordinator:
+    """Bounded deterministic event dispatcher; domain handlers own aggregate formulas."""
+
+    def __init__(self, world_store: WorldPersistenceStore):
+        self.world_store = world_store
+        self.adapters: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+
+    def register_adapter(self, consumer_id: str, handler: Callable[[dict[str, Any]], dict[str, Any]]) -> bool:
+        if not consumer_id or not callable(handler):
+            return False
+        self.adapters[consumer_id] = handler
+        return True
+
+    def unregister_adapter(self, consumer_id: str) -> bool:
+        return self.adapters.pop(consumer_id, None) is not None
+
+    def process_due_events(self, simulation_time_usec: int, max_events: int) -> dict[str, Any]:
+        if (
+            type(simulation_time_usec) is not int or simulation_time_usec < 0
+            or type(max_events) is not int or max_events < 0
+        ):
+            raise ChunkValidationError("INVALID_DISTANT_SIMULATION_BUDGET")
+        pending = self.world_store.event_queue.due_batch(simulation_time_usec)
+        pending.extend(self.world_store.event_queue.pending_redelivery_batch())
+        pending.sort(key=lambda item: (item["due_at_sim_usec"], item["event_id"]))
+        selected = pending[:max_events]
+        deferred = [item["event_id"] for item in pending[max_events:]]
+        processed, quarantined, errors = [], [], []
+        for event in selected:
+            event_id, consumer_id = event["event_id"], event["consumer_id"]
+            handler = self.adapters.get(consumer_id)
+            if handler is None:
+                if self.world_store.quarantine_event(event_id, "UNKNOWN_REQUIRED_ADAPTER"):
+                    quarantined.append(event_id)
+                else:
+                    errors.append({"event_id": event_id, "error_code": "QUARANTINE_FAILED"})
+                continue
+            try:
+                self.world_store.mark_event_dispatched(event_id)
+            except ChunkValidationError as exc:
+                errors.append({"event_id": event_id, "error_code": exc.code})
+                continue
+            try:
+                response = handler(deepcopy(event))
+            except Exception:
+                errors.append({"event_id": event_id, "error_code": "ADAPTER_EXCEPTION"})
+                continue
+            if not isinstance(response, dict):
+                errors.append({"event_id": event_id, "error_code": "INVALID_ADAPTER_RESPONSE"})
+                continue
+            if response.get("permanent_error"):
+                error_code = str(response.get("error_code", "DOMAIN_EVENT_REJECTED"))
+                if self.world_store.quarantine_event(event_id, error_code):
+                    quarantined.append(event_id)
+                else:
+                    errors.append({"event_id": event_id, "error_code": "QUARANTINE_FAILED"})
+                continue
+            if not response.get("ok"):
+                errors.append({"event_id": event_id, "error_code": str(response.get("error_code", "ADAPTER_RETRY_REQUIRED"))})
+                continue
+            aggregate = response.get("aggregate")
+            expected_revision = response.get("expected_revision")
+            resolution_id = response.get("resolution_id")
+            if (
+                not isinstance(aggregate, dict) or type(expected_revision) is not int
+                or not isinstance(resolution_id, str)
+            ):
+                errors.append({"event_id": event_id, "error_code": "INVALID_ADAPTER_COMMIT_RESULT"})
+                continue
+            try:
+                self.world_store.commit_region_aggregate_and_receipt(
+                    aggregate, expected_revision, consumer_id, event_id, resolution_id
+                )
+            except ChunkValidationError as exc:
+                errors.append({"event_id": event_id, "error_code": exc.code})
+                continue
+            processed.append(event_id)
+        return {
+            "processed": processed, "deferred": deferred,
+            "quarantined": quarantined, "errors": errors,
+        }
 
 
 class ChunkLifecycleCoordinator:
