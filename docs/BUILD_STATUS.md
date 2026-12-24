@@ -867,3 +867,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Added Python and Godot fixtures for corridor dimensions/containment, invalid polygon rejection, exact generation-version projection, and legacy version rejection. The GDScript test-source inventory was statically scanned for suspicious re-indentation across 54 script/test files; no additional candidates were found. This is not a substitute for the Godot parser.
 - P2 world record-manifest sub-schema advanced to v2 with composite region-aggregate identity `[domain_namespace, region_id]`; verified v1 manifests remain restorable and re-snapshot as v2. Python/GDScript fixtures cover identity collision avoidance and migration.
 - Latest code/test-source baseline is `77eaede01b96e357bd93c92ebfe45f0f52742083`. Documentation-only reconciliation commits follow that baseline. The 196 Python methods and all eight Godot SceneTree fixtures are authored but not executed on this latest baseline.
+
+
+### Independent source consistency checks — 2026-12-24
+
+- A direct source audit passed **14/14** checks covering local-street v2 parity, tangent-axis corridor construction, accepted-corridor loop indentation, exact projection version checks, polygon backtracking validation, site-generation version parity, Godot fixture declaration order, manifest v2/v1 restore compatibility and SaveManager v7.
+- A second source/runner audit passed **8/8** checks covering the Python unittest discovery entry point, Godot corridor fixture, current/stale projection fixtures, malformed-region tests, cross-system readiness guards and eight-fixture Godot runner wiring.
+- An independent geometry sanity calculation passed six representative cases: valid square accepted; bow-tie, adjacent backtracking and non-adjacent repeated touch rejected; concave-notch crossing rejected; fully contained concave polygon accepted. These were independent sanity checks, not executions of repository tests.
+- These checks do not replace execution of the 196 Python unittest methods or Godot 4.8 parser/SceneTree fixtures.
