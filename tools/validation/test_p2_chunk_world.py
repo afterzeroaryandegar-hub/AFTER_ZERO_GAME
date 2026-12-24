@@ -9,6 +9,7 @@ from p2_chunk_world import (
     ChunkLifecycleCoordinator,
     ChunkValidationError,
     P2WorldEventQueue,
+    P2RegionAggregateStore,
     WorldPersistenceStore,
     apply_chunk_delta,
     build_entity_spatial_index,
@@ -371,6 +372,33 @@ class ChunkWorldFixtures(unittest.TestCase):
         }
 
 
+
+    def test_region_aggregate_cas_time_and_snapshot_round_trip(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        base = {
+            "world_id": "fixture-world",
+            "domain_namespace": "p3.zombie_ecology",
+            "region_id": "region_north",
+            "aggregate_schema_version": 1,
+            "revision": 1,
+            "last_simulation_time_usec": 100,
+            "payload": {"opaque": "domain-owned"},
+        }
+        candidate = P2RegionAggregateStore.seal_aggregate(base)
+        store.commit_region_aggregate(candidate, 0)
+        self.assertEqual(store.get_region_aggregate("p3.zombie_ecology", "region_north")["revision"], 1)
+        with self.assertRaises(ChunkValidationError):
+            store.commit_region_aggregate(candidate, 0)
+        regression = dict(base, revision=2, last_simulation_time_usec=99)
+        with self.assertRaises(ChunkValidationError):
+            store.commit_region_aggregate(P2RegionAggregateStore.seal_aggregate(regression), 1)
+        unknown = dict(base, domain_namespace="p9.unknown")
+        with self.assertRaises(ChunkValidationError):
+            P2RegionAggregateStore.validate_aggregate(P2RegionAggregateStore.seal_aggregate(unknown), "fixture-world")
+        restored = WorldPersistenceStore.restore_snapshot(store.snapshot())
+        self.assertEqual(restored.get_region_aggregate("p3.zombie_ecology", "region_north"), candidate)
+
+
     def test_legacy_macro_v1_snapshot_migrates_chunk_descriptor_hashes(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         store.load_chunk(ChunkKey(0, 0), 4, 4)
@@ -485,11 +513,13 @@ class ChunkWorldFixtures(unittest.TestCase):
         legacy = json.loads(raw.decode("utf-8"))
         legacy["snapshot_schema_version"] = 1
         legacy.pop("event_queue")
+        legacy.pop("region_aggregates")
         legacy.pop("integrity_hash")
         legacy["integrity_hash"] = hashlib.sha256(canonical_json(legacy)).hexdigest()
-        migrated = WorldPersistenceStore.restore_snapshot(canonical_json({**legacy, "integrity_hash": legacy["integrity_hash"]}))
+        migrated = WorldPersistenceStore.restore_snapshot(canonical_json(legacy))
         self.assertEqual(migrated.event_queue.events, {})
-        self.assertEqual(json.loads(migrated.snapshot().decode("utf-8"))["snapshot_schema_version"], 2)
+        self.assertEqual(migrated.region_aggregate_store.aggregates, {})
+        self.assertEqual(json.loads(migrated.snapshot().decode("utf-8"))["snapshot_schema_version"], 3)
 
 
 
