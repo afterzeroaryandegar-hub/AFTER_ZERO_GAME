@@ -1013,6 +1013,8 @@ class WorldPersistenceStore:
                 raise ChunkValidationError("ORPHAN_OR_MISMATCHED_CHUNK_DELTA", (identity,))
         validate_entity_registry(self.entity_registry, self.world_id)
         macro_bytes = serialize_macro_snapshot(self.macro_model)
+        if not self._validate_optional_records(self.optional_records):
+            raise ChunkValidationError("INVALID_OPTIONAL_RECORDS")
         if self.district_region_catalog:
             region_base = dict(self.district_region_catalog)
             region_digest = region_base.pop("canonical_catalog_hash", None)
@@ -1042,6 +1044,18 @@ class WorldPersistenceStore:
         return canonical_json(envelope)
 
 
+
+
+
+    @staticmethod
+    def _validate_optional_records(records: dict[str, Any]) -> bool:
+        for stable_key, record in records.items():
+            if (not isinstance(stable_key, str) or not stable_key
+                    or not isinstance(record, dict) or type(record.get("schema_version")) is not int
+                    or record["schema_version"] < 1
+                    or ("revision" in record and (type(record["revision"]) is not int or record["revision"] < 0))):
+                return False
+        return True
 
     @staticmethod
     def _build_record_manifest(snapshot_data: dict[str, Any]) -> dict[str, Any]:
@@ -1154,7 +1168,8 @@ class WorldPersistenceStore:
         if not isinstance(digest, str) or _digest(base) != digest:
             raise ChunkValidationError("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
         if snapshot_version >= 5:
-            if not isinstance(envelope.get("optional_records"), dict):
+            if (not isinstance(envelope.get("optional_records"), dict)
+                    or not cls._validate_optional_records(envelope["optional_records"])):
                 raise ChunkValidationError("INVALID_STORED_OPTIONAL_RECORDS")
             if cls._build_record_manifest(envelope) != envelope.get("record_manifest"):
                 raise ChunkValidationError("WORLD_RECORD_MANIFEST_MISMATCH")
