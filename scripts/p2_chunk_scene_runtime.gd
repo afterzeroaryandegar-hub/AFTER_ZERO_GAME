@@ -179,15 +179,6 @@ func update_streaming(
 	var loaded: Array = []
 	var unloaded: Array = []
 	var failures: Array = []
-	for key in plan["load_now"]:
-		var activation: Dictionary = activate_chunk(
-			key, P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH,
-			[], {}, active_district_content
-		)
-		if activation.get("ok", false):
-			loaded.append({"chunk_key": key.duplicate(true), "token": int(activation["token"])})
-		else:
-			failures.append({"chunk_key": key.duplicate(true), "error": str(activation.get("error", "CHUNK_LOAD_FAILED"))})
 	for key in plan["unload_now"]:
 		var identity: String = _identity(key)
 		if not active_nodes.has(identity):
@@ -198,15 +189,30 @@ func update_streaming(
 			unloaded.append(key.duplicate(true))
 		else:
 			failures.append({"chunk_key": key.duplicate(true), "error": str(release.get("error", "CHUNK_UNLOAD_FAILED"))})
+	var available_slots: int = maxi(0, P2ChunkScalePolicy.MAX_ACTIVE_CHUNKS - active_nodes.size())
+	var load_count: int = mini(plan["load_now"].size(), available_slots)
+	for index in range(load_count):
+		var key: Dictionary = plan["load_now"][index]
+		var activation: Dictionary = activate_chunk(
+			key, P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH,
+			[], {}, active_district_content
+		)
+		if activation.get("ok", false):
+			loaded.append({"chunk_key": key.duplicate(true), "token": int(activation["token"])})
+		else:
+			failures.append({"chunk_key": key.duplicate(true), "error": str(activation.get("error", "CHUNK_LOAD_FAILED"))})
+	var capacity_deferred: Array = []
+	for index in range(load_count, plan["load_now"].size()):
+		capacity_deferred.append(plan["load_now"][index].duplicate(true))
 	return {
 		"ok": failures.is_empty(),
 		"plan": plan,
 		"loaded": loaded,
 		"unloaded": unloaded,
+		"capacity_deferred": capacity_deferred,
 		"failures": failures,
 		"active_chunk_count": active_nodes.size()
 	}
-
 
 static func _identity(key: Dictionary) -> String:
 	return "%d,%d" % [int(key.get("x", 0)), int(key.get("z", 0))]
