@@ -802,7 +802,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 ### P2 region aggregate record-manifest identity — 2026-12-24
 - Persistence review found that the record manifest used a nonexistent `district_id` field as the stable key for region aggregates. Aggregate identity is actually the composite `(domain_namespace, region_id)`; records from different domains could therefore receive the same empty stable key.
 - Added a dedicated GDScript manifest path and matching Python-reference key derivation using canonical JSON of the composite identity. Added Python regression coverage with the same region ID in both supported domain namespaces, a Godot fixture, and static parity assertions.
-- Exact GitHub readback verified for both implementations and all three test files. Python validation and Godot fixtures have NOT RUN; no PASS is claimed. No schema version or gameplay/scale decision changed; manifest structure remains within the existing schema because this corrects stable-key derivation.
+- Exact GitHub readback verified for both implementations and all three test files. Python validation and Godot fixtures have NOT RUN; no PASS is claimed. At this initial correction checkpoint, no schema version had yet been changed; the subsequent compatibility review correctly introduced manifest v2 with legacy-v1 restore support (see the later record-manifest migration section). No gameplay/scale decision changed.
 - Agency profile lenses applied: Database Reliability Engineer, Code Reviewer, Software Architect, Godot Gameplay Scripter, Test Automation Engineer, GIS QA Engineer and Reality Checker. Profile-guided review only.
 - Code/test checkpoint before this documentation update: 45068f7fff512c4617c9edcda39a164310a425bf. No merge/PR.
 
@@ -822,3 +822,12 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - No Python suite or Godot fixture has run in this environment; these additions remain NOT RUN, with no fresh PASS claim. No gameplay design, world scale, or save snapshot schema decision changed. No merge/PR.
 - Agency profile lenses applied: Database Reliability Engineer, Codebase Archaeologist, Code Reviewer, Software Architect, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker.
 - Code/test checkpoint before this documentation update: 2bb1253bdaa55f8e466a1b23c2e26c512f6b24a6.
+
+
+### P2 polygon topology and local-street corridor hardening — 2026-12-24
+- Follow-up GIS QA extended the concave-containment work: district polygon validation now rejects non-adjacent edges that touch at repeated vertices and adjacent collinear backtracking, in both GDScript and Python. Local-street generation also validates each region dictionary and polygon before sorting/generation in both references.
+- Cross-language review caught and corrected the local-street corridor construction: corridor width is perpendicular to the spur direction (the source-road tangent), not along the spur's normal. The local-street generation version was advanced to v2 so old degenerate corridor output cannot be mistaken for current output. GDScript and Python now use the same tangent-based four-corner corridor.
+- Added Python and Godot fixtures for corridor width/containment, invalid local-street region geometry, repeated-vertex polygon touches and adjacent backtracking, plus static source-parity contracts. All changed files were read back from GitHub and exact content/blob hashes verified.
+- These are source-level corrections and authored regression fixtures only. The full Python runner and Godot 4.8 parser/runtime fixtures remain NOT RUN; no fresh PASS claim. No city/chunk scale or gameplay decision changed; no merge/PR.
+- Agency profile lenses applied: GIS QA Engineer, Spatial Data Engineer, Code Reviewer, Godot Gameplay Scripter, Software Architect, Test Automation Engineer, Evidence Collector and Reality Checker.
+- Code/test checkpoint before this documentation update: 19d0b6eac865d426912eed26cb7a69a5f18a7f9d.
