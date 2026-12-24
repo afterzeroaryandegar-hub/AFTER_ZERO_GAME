@@ -125,6 +125,28 @@ func _run() -> void:
 		materialized_root.free()
 	_check(not P2ChunkMaterializer.materialize(landmark_owner, 2.0, 0.2, {}).get("ok", true), "Missing landmark scene mapping fails before scene publication")
 	_check(not P2ChunkMaterializer.materialize(landmark_owner, 0.0, 0.2, {"building.municipal_hall": landmark_scene}).get("ok", true), "Materializer requires explicit positive road dimensions")
+
+	var district_candidate_sites: Array = [{
+		"site_id": "site_municipal_hall",
+		"district_id": "district_commercial",
+		"family": "commercial",
+		"position": [8.0, 1.5],
+		"content_options": [{"id": "building.municipal_hall", "weight": 1}]
+	}]
+	var district_composition: Dictionary = P2DistrictComposer.compose(
+		str(landmark_macro["world_seed"]), str(landmark_macro["generator_version"]),
+		str(landmark_macro["content_catalog_version"]), "district_commercial", "commercial",
+		district_candidate_sites
+	)
+	var projected_placements: Dictionary = P2ChunkWorld.project_district_placements([district_composition], {"x": 2, "z": 0}, 4.0, 4.0)
+	var non_owner_placements: Dictionary = P2ChunkWorld.project_district_placements([district_composition], {"x": 1, "z": 0}, 4.0, 4.0)
+	_check(projected_placements.get("ok", false) and projected_placements["placements"].size() == 1 and non_owner_placements.get("placements", []).is_empty(), "P2-C seeded district placements have one half-open chunk owner")
+	var district_materialized := P2ChunkMaterializer.materialize(landmark_owner, 2.0, 0.2, {"building.municipal_hall": landmark_scene}, [district_composition])
+	_check(district_materialized.get("ok", false), "P2-D materializer validates and instantiates P2-C district compositions")
+	if district_materialized.get("ok", false):
+		var placement_node: Node = district_materialized["node"].get_node_or_null("Placement_%s" % str(projected_placements["placements"][0]["placement_id"]))
+		_check(placement_node is Node3D and str(placement_node.get_meta("stable_site_id", "")) == "site_municipal_hall", "Chunk scene preserves stable district placement identity and site metadata")
+		district_materialized["node"].free()
 	var invalid_landmark_macro: Dictionary = P2MacroWorld.generate("invalid-landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [{"landmark_id": "bad", "district_id": "missing", "archetype_id": "building.bad", "x": 0, "z": 0}])
 	_check(invalid_landmark_macro.has("ok") and not invalid_landmark_macro.get("ok", true), "Landmarks with dangling district references fail closed")
 	var feature_ids: Array = []
