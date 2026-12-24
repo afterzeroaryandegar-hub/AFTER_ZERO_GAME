@@ -94,14 +94,19 @@ def compose_district(
         state = stream_state(world_seed, generator_version, content_catalog_version,
                              "district_detail", f"{district_id}/{site_id}")
         archetype_id = _weighted_choice(state, options)
-        placements.append({
+        placement = {
             "placement_id": stable_id("placement", district_id, site_id),
             "site_id": site_id,
             "district_id": district_id,
             "family": family,
             "archetype_id": archetype_id,
             "position": [float(position[0]), float(position[1])],
-        })
+        }
+        if "frontage_position" in site:
+            placement["frontage_position"] = deepcopy(site["frontage_position"])
+        if "parcel_polygon" in site:
+            placement["parcel_polygon"] = deepcopy(site["parcel_polygon"])
+        placements.append(placement)
     composition = {
         "composition_algorithm_version": COMPOSITION_ALGORITHM_VERSION,
         "world_seed": world_seed,
