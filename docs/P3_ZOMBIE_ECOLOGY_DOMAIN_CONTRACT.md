@@ -253,6 +253,7 @@ The following require separate evidence and, where they change player-facing rul
 Profiles reviewed as task-specific role guides from the live `msitarzewski/agency-agents` catalogue:
 
 - Game Designer — player-facing purpose, mechanic clarity and balance placeholders.
+- Level Designer — sightline/occlusion readability, encounter fairness, spatial fallback opportunities and navigation affordances.
 - Software Architect — bounded contexts, ownership, transaction boundaries and versioned contracts.
 - AI Engineer — deterministic reducers, evidence provenance and scalable processing; no ML dependency is implied.
 - Godot Gameplay Scripter — typed GDScript, composition, SceneTree lifecycle and main-thread boundaries.
