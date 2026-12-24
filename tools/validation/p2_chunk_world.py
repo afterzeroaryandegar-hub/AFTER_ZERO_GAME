@@ -181,6 +181,76 @@ def project_district_placements(
     return {"chunk_key": _key_record(key), "placements": placements}
 
 
+
+
+def project_local_streets(
+    generation: dict[str, Any], key: ChunkKey, width: float, depth: float,
+    expected_macro_hash: str,
+) -> dict[str, Any]:
+    bounds = chunk_bounds(key, width, depth)
+    if not generation:
+        return {"chunk_key": _key_record(key), "streets": []}
+    base = dict(generation)
+    digest = base.pop("local_street_generation_hash", None)
+    if not isinstance(digest, str) or len(digest) != 64 or _digest(base) != digest:
+        raise ChunkValidationError("LOCAL_STREET_GENERATION_HASH_MISMATCH")
+    if (generation.get("local_street_generation_version") != 1
+            or generation.get("macro_model_hash") != expected_macro_hash):
+        raise ChunkValidationError("LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH")
+    projected = []
+    min_x, min_z, max_x, max_z = bounds
+    for street in generation.get("local_streets", []):
+        if not isinstance(street, dict):
+            raise ChunkValidationError("INVALID_LOCAL_STREET_RECORD")
+        points, road_width = street.get("points"), street.get("road_width")
+        if (not street.get("street_id") or not street.get("district_id")
+                or not isinstance(points, list) or len(points) != 2
+                or type(road_width) not in (int, float) or not math.isfinite(road_width) or road_width <= 0
+                or any(not isinstance(point, list) or len(point) != 2
+                       or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)
+                       for point in points)):
+            raise ChunkValidationError("INVALID_LOCAL_STREET_RECORD")
+        clipped = _clip_segment_to_bounds(points[0], points[1], bounds)
+        if clipped is None:
+            continue
+        start, finish = clipped
+        length = math.hypot(finish[0] - start[0], finish[1] - start[1])
+        if length <= 1e-9:
+            continue
+        record = deepcopy(street)
+        record["points"] = [start, finish]
+        record["chunk_segment_length"] = length
+        projected.append(record)
+    projected.sort(key=lambda item: (item["street_id"], canonical_json(item["points"])))
+    return {"chunk_key": _key_record(key), "streets": projected}
+
+
+def _clip_segment_to_bounds(start: list[float], finish: list[float], bounds: tuple[float, float, float, float]):
+    x0, z0 = float(start[0]), float(start[1])
+    dx, dz = float(finish[0]) - x0, float(finish[1]) - z0
+    t_min, t_max = 0.0, 1.0
+    p_values = (-dx, dx, -dz, dz)
+    q_values = (x0 - bounds[0], bounds[2] - x0, z0 - bounds[1], bounds[3] - z0)
+    for p_value, q_value in zip(p_values, q_values):
+        if abs(p_value) <= 1e-9:
+            if q_value < -1e-9:
+                return None
+            continue
+        ratio = q_value / p_value
+        if p_value < 0:
+            if ratio > t_max:
+                return None
+            t_min = max(t_min, ratio)
+        else:
+            if ratio < t_min:
+                return None
+            t_max = min(t_max, ratio)
+        if t_min > t_max:
+            return None
+    return ([x0 + dx * t_min, z0 + dz * t_min],
+            [x0 + dx * t_max, z0 + dz * t_max])
+
+
 def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
     base = deepcopy(descriptor)
     digest = base.pop("descriptor_hash", None)
