@@ -66,7 +66,7 @@ class ChunkWorldFixtures(unittest.TestCase):
 
     def test_local_street_segments_clip_cleanly_at_chunk_boundaries(self):
         generation = {
-            "local_street_generation_version": 1,
+            "local_street_generation_version": 2,
             "macro_model_hash": "fixture-macro-hash",
             "street_spacing": 10.0, "street_length": 10.0,
             "road_width": 3.5, "max_segments": 10,
