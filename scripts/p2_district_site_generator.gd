@@ -166,19 +166,19 @@ static func _valid_polygon(polygon: Array) -> bool:
 		twice_area += a.x * b.y - b.x * a.y
 	if absf(twice_area) <= BOUNDARY_EPSILON:
 		return false
-		for left_index in range(polygon.size()):
-			var left_next: int = (left_index + 1) % polygon.size()
-			for right_index in range(left_index + 1, polygon.size()):
-				var right_next: int = (right_index + 1) % polygon.size()
-				if left_index == right_index or left_next == right_index or right_next == left_index:
-					continue
-				if _segments_intersect(
-					Vector2(float(polygon[left_index][0]), float(polygon[left_index][1])),
-					Vector2(float(polygon[left_next][0]), float(polygon[left_next][1])),
-					Vector2(float(polygon[right_index][0]), float(polygon[right_index][1])),
-					Vector2(float(polygon[right_next][0]), float(polygon[right_next][1]))
-				):
-					return false
+	for left_index in range(polygon.size()):
+		var left_next: int = (left_index + 1) % polygon.size()
+		for right_index in range(left_index + 1, polygon.size()):
+			var right_next: int = (right_index + 1) % polygon.size()
+			if left_index == right_index or left_next == right_index or right_next == left_index:
+				continue
+			if _segments_intersect(
+				Vector2(float(polygon[left_index][0]), float(polygon[left_index][1])),
+				Vector2(float(polygon[left_next][0]), float(polygon[left_next][1])),
+				Vector2(float(polygon[right_index][0]), float(polygon[right_index][1])),
+				Vector2(float(polygon[right_next][0]), float(polygon[right_next][1]))
+			):
+				return false
 	return true
 
 
