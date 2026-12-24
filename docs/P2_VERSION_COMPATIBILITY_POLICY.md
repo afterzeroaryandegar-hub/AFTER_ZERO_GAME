@@ -1,10 +1,10 @@
 # AFTER ZERO — P2 Version Compatibility and World Upgrade Policy
 
-**Status:** Compatibility policy baseline with partial source implementation; migration fixtures authored but not executed; DB-19 retention/remap decisions remain OPEN  
+**Status:** P2 compatibility source policy selected and implemented; migration fixtures authored but not executed; DB-19 closed for the P2 baseline  
 **Date:** 2026-12-23  
 **Authority:** `P2_WORLD_DATA_CONTRACT.md`, `P2_SAVE_RESTORE_BOUNDARY_AUDIT.md`, `P2_WORLD_EVENT_ENVELOPE.md`, and the approved P2 city scope.
 
-This document proposes fail-closed compatibility rules. It deliberately does not choose numeric version values, retention windows, storage layout, or user-facing recovery wording. Those remain open where product approval or measured evidence is required.
+This document defines fail-closed compatibility rules. P2 source policy is selected: exact stored catalog identity, no silent remapping, stored-macro restoration without generator regeneration when the authoritative snapshot is complete, opaque optional-record preservation, and preservation-first recovery. User-facing recovery wording remains a product presentation task.
 
 ## 1. Non-conflated version axes
 
@@ -80,7 +80,7 @@ Therefore, do not claim that a world is upgraded merely because its JSON/binary 
 - Backup recovery must identify which source artifact was selected and why; recovery must not silently overwrite the only recoverable copy.
 - A newer save opened by an older build is a downgrade case, not an invitation to strip unknown fields. Reject it and preserve the file.
 - A successful upgrade should retain a recoverable pre-upgrade artifact until the new save has passed integrity verification and the commit protocol has completed.
-- Exact retention count, cleanup timing, disk-space behavior and player-facing recovery choices remain open product/storage decisions.
+- Retain one verified pre-upgrade backup until the new primary passes integrity verification and the atomic commit completes. Never delete the only recoverable source during migration. Disk-space failure blocks the new commit and leaves the source/backup intact. Player-facing recovery wording remains a product presentation task.
 
 ## 6. P2/P3/P4 ownership
 
@@ -105,11 +105,16 @@ These extend (not replace) SR-001..SR-010 and EVT-001..EVT-014:
 
 These are required future tests, not implemented or executed evidence.
 
-## 8. Open decisions and disposition
+## 8. Selected DB-19 compatibility and retention policy
 
-Still open: exact supported-version retention windows; whether old generator versions ship with the game or rely on stored macro/base snapshots; the minimum snapshot completeness required to retire an old generator; catalog remap governance; quarantine storage/inspection UX; backup retention and cleanup; and whether a user-approved destructive reset is ever offered.
+1. **Generator retention:** old generator implementations are not required for ordinary restore when the save contains a complete authoritative macro snapshot, exact generator provenance, validated chunk descriptors and all required references. Restore the stored snapshot; never regenerate from the current seed/version. If required authoritative data is missing or fails provenance checks, preserve the save and block activation.
+2. **Catalog retention/remap:** exact content catalog version and stable archetype IDs are required. No automatic remap, substitution or fallback is permitted. A future remap must be an explicit versioned migration map, run in staging, and prove every required reference; otherwise fail closed.
+3. **Optional records:** schema-v5 `optional_records` stores opaque future extension records with explicit integer schema versions. Unknown optional payloads survive restore/re-save without interpretation.
+4. **Unknown required records:** fail closed for world activation. Event records may remain quarantined; no required record is discarded to force a load.
+5. **Backup retention:** keep one verified previous artifact through a successful atomic replacement. A failed migration/write leaves primary and backup unchanged. No automatic destructive reset.
+6. **Downgrade:** reject older builds that cannot understand a newer required schema; never strip newer fields.
 
-This policy narrows unsafe behavior but does not close DB compatibility decisions or P2-A. Numeric version IDs, physical serialization format, and user-facing recovery behavior remain unapproved. Godot 4.8 runtime, migration tests and performance have not been executed in this environment.
+DB-19 is CLOSED for the P2 baseline. Future content migrations may add explicit versioned maps but cannot weaken these rules. User-facing recovery wording remains outside the data contract. Godot parser/runtime, migration fixtures and performance have not been executed in this environment.
 
 
 ## Deterministic generation conformance reference — 2026-12-23
@@ -125,19 +130,24 @@ This is a save/session schema migration only; it does not select or migrate the 
 
 ## P2 compatibility implementation checkpoint — 2026-12-24
 
-The current source implements only the following explicit, loss-preserving compatibility edges:
+The current source implements the following explicit, loss-preserving compatibility edges:
 
 - P1 save envelope: existing v1-v6 payload migration chain into schema v7; legacy P1-only saves receive an explicit empty P2 snapshot and cannot erase an already attached P2 world.
-- P2 world snapshot: schema v1 migrates to schema v3 after verifying the original outer integrity hash, initializing empty event and aggregate collections; schema v2 preserves its event queue and initializes an empty aggregate registry before migrating to v3. Schema v3 carries canonical event queue and opaque region aggregate records; aggregate/outbox and aggregate/inbox transactions publish one in-memory world revision.
+- P2 world snapshot: schemas v1–v4 migrate to schema v5 after verifying the original outer integrity hash and preserving all known required records. Schema v5 adds the per-record SHA-256 manifest, manifest root and opaque optional-record preservation; aggregate/outbox and aggregate/inbox transactions publish one in-memory world revision.
 - Macro snapshot: schema v1 is accepted only with a valid original canonical hash and an empty reserved landmark collection; it migrates to schema v2 with a new hash. Legacy chunk descriptors are verified against their original hash before the macro hash and descriptor hash are rebuilt.
 - Event envelope: only the current generic envelope schema is accepted; unsupported required event types/adapters are retained in quarantine rather than dispatched.
-- Content catalog: landmark archetype resolution requires an exact catalog-version match and explicit stable archetype IDs on both new-world creation and world-session restore. No remap or substitution is performed; the current SaveManager restore call does not yet provide a production catalog.
+- Content catalog: landmark archetype resolution requires an exact catalog-version match and explicit stable archetype IDs on both new-world creation and world-session restore. `P2ContentCatalogRegistry` supplies the exact versioned catalog to restore; no remap or substitution is performed.
 
 These are source-level implementation facts. Python/GDScript fixtures are authored/read back but NOT RUN; Godot parser/import/runtime validation is NOT RUN.
 
-DB-19 remains OPEN. This checkpoint does not decide old-generator retention, canonical generated-base baking, catalog remap governance, optional-field retention, quarantine UX, backup retention/cleanup, or downgrade support. Unknown/newer required schemas continue to fail closed. No version-retention or remap policy may be inferred from these implemented migration edges.
+DB-19 is CLOSED by the selected policy in Section 8. Old generator code is not required when the stored authoritative macro/descriptor snapshot is complete; otherwise restore fails closed. No silent catalog remap is permitted.
 
 
 ## DB-19 stored-generator preservation fixture — 2026-12-24
 
-Added Python and GDScript regression fixtures that create a world under an explicitly named legacy generator version, persist its authoritative macro snapshot, restore it, and assert that the stored generator provenance and canonical macro hash remain unchanged. This demonstrates snapshot-based restoration without invoking the current generator. It does NOT decide whether old generator implementations must ship, how long they are retained, whether/when baked base snapshots are sufficient, or how content-catalog remaps are governed. Fixtures are authored/read back but NOT RUN; DB-19 remains OPEN.
+Added Python and GDScript regression fixtures that create a world under an explicitly named legacy generator version, persist its authoritative macro snapshot, restore it, and assert that the stored generator provenance and canonical macro hash remain unchanged. This demonstrates snapshot-based restoration without invoking the current generator. The selected DB-19 policy is now explicit: complete stored macro/descriptor snapshots are authoritative; missing provenance blocks activation; no silent catalog remap. Fixtures are authored/read back but NOT RUN.
+
+
+## Schema v5 record-manifest compatibility — 2026-12-24
+
+P2 world snapshot schema v5 carries an independently verifiable inventory of required records and opaque optional extension records. Restore checks the outer snapshot integrity hash, rebuilds the record inventory, and verifies record type/key, schema version, canonical byte length, revision, per-record SHA-256 and manifest root before accepting the candidate. Schemas v1–v4 migrate in memory; the next successful save emits v5. Optional records require an integer `schema_version` and may include a nonnegative `revision`; their payload remains opaque and is preserved. The manifest is integrity/corruption detection, not a cryptographic authenticity signature.
