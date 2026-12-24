@@ -124,17 +124,17 @@ Acceptance:
 
 Completed:
 1. Source-grounded gap matrix: `docs/AZ_START_004_P2_P3_INTERFACE_GAP_MATRIX.md`.
-2. Initial proposal: `docs/P2_P3_TRANSACTION_API_PROPOSAL.md`.
-3. Product owner approved Option A — extend the existing `P2WorldPersistence`; no new coordinator.
-4. Draft implementation contract created and fetched back from GitHub: `docs/P2_GENERIC_TRANSACTION_IMPLEMENTATION_CONTRACT.md`; all 11 targeted content checks passed.
+2. Initial proposal and implementation contract; Option A and versioned tombstones approved by the product owner.
+3. First P2 code slice: entity domain-payload CAS and optional-record CRUD with versioned tombstones.
+4. Composite `commit_composite_transaction` authored in `P2WorldPersistence`: staged entity/index, optional-record, aggregate and event-queue candidates; outbox/inbox resolution; deterministic idempotency receipts; one synchronous publication boundary.
+5. GDScript acceptance fixtures authored for success, replay, conflict, snapshot restore and staged participant aborts. Source and test files are committed and being read-back verified.
 
-Remaining before code:
-1. Product owner must choose optional-record deletion semantics: hard delete or versioned tombstone (recommended).
-2. Finalize exact method/error names against current source; do not introduce a snapshot schema bump without separate approval.
-3. Implement the staged generic transaction in `P2WorldPersistence`, with deterministic replay, CAS revisions, and one synchronous publication boundary.
-4. Add Python reference fixtures, GDScript parity fixtures, Godot SceneTree/fault-injection fixtures and read-back checks.
-5. Keep SaveManager v7 migration policy separate and unresolved; no migration code in this work package.
-6. Keep P3 domain reducers/gameplay and numeric tuning outside this authorization.
+Remaining:
+1. Review the final diff and run the queued Python pre-Godot CI workflow against its exact commit.
+2. Run Godot 4.8 parser/import and the GDScript SceneTree fixtures on an environment with the exact branch checkout; keep runtime gates NOT RUN until then.
+3. Resolve any static/runtime findings without changing snapshot v5 or manifest v2. If a schema bump proves unavoidable, stop for separate product-owner approval.
+4. Keep SaveManager v7 migration policy separate and unresolved; no migration code in this work package.
+5. Keep P3 domain reducers/gameplay and numeric tuning outside this authorization.
 
 Acceptance:
 - P2 owns generic storage/transaction mechanics; P3 owns domain schemas and consequences.
@@ -204,4 +204,4 @@ Routine fixes within approved contracts may proceed with small diffs, regression
 
 ## 8. Next active workstream
 
-**AZ-START-003 — Exact-revision validation readiness** remains BLOCKED / NOT RUN because this environment has no project checkout or Godot 4.8 executable. The source/test snapshot reviewed is `92c38fff9a3e9734a2c28306312f5f2211648951`; no CI run/status is attached. No manual user playtest is requested. **AZ-START-004 — P2/P3 interface closure** has a source-grounded gap matrix and a transaction API proposal ready for product-owner review. Implementation is paused pending explicit approval.
+**AZ-START-003 — Exact-revision validation readiness** remains BLOCKED / NOT RUN because this environment has no project checkout or Godot 4.8 executable. The source/test snapshot reviewed is `92c38fff9a3e9734a2c28306312f5f2211648951`; no CI run/status is attached. No manual user playtest is requested. **AZ-START-004 — P2/P3 interface closure** has its approved first code slice and composite transaction API authored on the working branch. Runtime acceptance remains NOT VERIFIED pending exact-revision Godot 4.8 execution; the Python pre-Godot CI run is queued for an earlier source/test commit and must not be mistaken for Godot validation.
