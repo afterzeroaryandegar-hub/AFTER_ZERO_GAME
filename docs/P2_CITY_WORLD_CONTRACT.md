@@ -128,7 +128,7 @@ Source edits or static inspection alone do not satisfy runtime acceptance.
 
 - P2 workstream: **INITIATED**.
 - P2-A: **IN PROGRESS** — architecture and interfaces specified; logical event/aggregate transport and world snapshot migration have source implementations; DB-09 physical persistence and DB-19 compatibility policy remain open.
-- P2-B: **IN PROGRESS** — deterministic macro generator, schema-v2 landmarks, exact catalog resolver and explicit-input road/landmark scene materializer exist; production catalog and startup integration remain open.
+- P2-B: **IN PROGRESS** — deterministic macro generator, schema-v2 landmarks, exact catalog resolver and explicit-input road/landmark scene materializer exist; production catalog asset and main.tscn bootstrap remain open; a reusable authored-catalog startup API now exists.
 - P2-C: **NOT STARTED** — seeded district expansion/local composition remains open.
 - P2-D: **IN PROGRESS** — chunk descriptors, deltas, entity registry, lifecycle, persistence snapshot v3 and explicit-input materializer exist; production SceneTree/navigation integration and DB-04/07/11 budgets remain open.
 - P2-E: **IN PROGRESS** — opaque aggregate storage, atomic aggregate/event transactions and bounded event-driven dispatch exist; P3/P4 domain adapters and continuous catch-up remain open.
