@@ -8,7 +8,8 @@ static func materialize(
 	road_thickness: float,
 	archetype_scenes: Dictionary,
 	district_compositions: Array = [],
-	local_street_generation: Dictionary = {}
+	local_street_generation: Dictionary = {},
+	district_regions: Array = []
 ) -> Dictionary:
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
 		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
@@ -30,7 +31,13 @@ static func materialize(
 	if not local_street_projection.get("ok", false):
 		return _failure("INVALID_LOCAL_STREET_CHUNK_PROJECTION", [str(local_street_projection.get("error", ""))])
 	var local_streets: Array = local_street_projection.get("streets", [])
-	var materialized_node_count: int = descriptor.get("feature_descriptors", []).size() + local_streets.size() + 1
+	var district_surface_projection: Dictionary = P2ChunkWorld.project_district_surfaces(
+		district_regions, descriptor["chunk_key"], float(descriptor["chunk_width"]), float(descriptor["chunk_depth"])
+	)
+	if not district_surface_projection.get("ok", false):
+		return _failure("DISTRICT_SURFACE_PROJECTION_FAILED", [str(district_surface_projection.get("error", ""))])
+	var district_surfaces: Array = district_surface_projection.get("surfaces", [])
+	var materialized_node_count: int = descriptor.get("feature_descriptors", []).size() + local_streets.size() + district_surfaces.size() + 1
 	var placement_ids: Dictionary = {}
 	var bounds_result: Dictionary = P2ChunkWorld.chunk_bounds(descriptor["chunk_key"], float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]))
 	if not bounds_result.get("ok", false):
@@ -68,6 +75,38 @@ static func materialize(
 
 	if materialized_node_count > P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK:
 		return _failure("CHUNK_SCENE_NODE_BUDGET_EXCEEDED", [str(materialized_node_count)])
+
+	for surface in district_surfaces:
+		var polygon_points := PackedVector2Array()
+		for point in surface["points"]:
+			polygon_points.append(Vector2(float(point[0]), float(point[1])))
+		var indices: PackedInt32Array = Geometry2D.triangulate_polygon(polygon_points)
+		if indices.size() < 3:
+			return _failure("DISTRICT_SURFACE_TRIANGULATION_FAILED", [str(surface.get("district_id", ""))])
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		for point in polygon_points:
+			vertices.append(Vector3(point.x, -0.02, point.y))
+			normals.append(Vector3.UP)
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var surface_mesh := ArrayMesh.new()
+		surface_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var surface_material := StandardMaterial3D.new()
+		surface_material.albedo_color = _district_surface_color(str(surface["family"]))
+		surface_material.roughness = 1.0
+		surface_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		surface_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		surface_mesh.surface_set_material(0, surface_material)
+		var surface_node := MeshInstance3D.new()
+		surface_node.name = "DistrictSurface_%s" % str(surface["district_id"])
+		surface_node.mesh = surface_mesh
+		surface_node.set_meta("district_id", str(surface["district_id"]))
+		surface_node.set_meta("district_family", str(surface["family"]))
+		root.add_child(surface_node)
 
 	var root := Node3D.new()
 	root.name = "Chunk_%d_%d" % [int(descriptor["chunk_key"]["x"]), int(descriptor["chunk_key"]["z"])]
@@ -145,6 +184,26 @@ static func materialize(
 		street_node.set_meta("source_road_id", str(street["source_road_id"]))
 		root.add_child(street_node)
 	return {"ok": true, "node": root, "descriptor_hash": str(descriptor["descriptor_hash"])}
+
+
+
+
+static func _district_surface_color(family: String) -> Color:
+	match family:
+		"residential":
+			return Color(0.18, 0.28, 0.20, 1.0)
+		"commercial":
+			return Color(0.28, 0.28, 0.34, 1.0)
+		"industrial":
+			return Color(0.32, 0.25, 0.18, 1.0)
+		"medical":
+			return Color(0.20, 0.30, 0.30, 1.0)
+		"military":
+			return Color(0.24, 0.28, 0.20, 1.0)
+		"outskirts":
+			return Color(0.34, 0.32, 0.22, 1.0)
+		_:
+			return Color(0.25, 0.25, 0.25, 1.0)
 
 
 static func _failure(code: String, refs: Array = []) -> Dictionary:
