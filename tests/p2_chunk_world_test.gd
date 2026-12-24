@@ -550,7 +550,7 @@ func _run() -> void:
 		var center_x: float = float(district_index) * 120.0
 		legacy_region_records.append({
 			"district_id": str(district_record["district_id"]),
-			"family": "residential",
+			"family": str(district_record["family"]),
 			"polygon": [[center_x - 56.0, -56.0], [center_x + 56.0, -56.0], [center_x + 56.0, 56.0], [center_x - 56.0, 56.0]]
 		})
 	var legacy_region_catalog: Dictionary = {
