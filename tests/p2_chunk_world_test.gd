@@ -25,6 +25,19 @@ func _run() -> void:
 	_check(not P2WorldTimeAdapter.sample(0, 100, null).get("ok", true), "World time adapter rejects missing presentation curve")
 
 	var macro: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
+	var legacy_generator_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+	var legacy_generator_macro: Dictionary = P2MacroWorld.generate(
+		"legacy-generator-world", "00000000000000000000000000000001",
+		"generator_legacy_v1", "catalog_v1", str(legacy_generator_catalog["catalog_version"]),
+		legacy_generator_catalog["anchors"], legacy_generator_catalog["constraints"]
+	)
+	var legacy_generator_store := P2WorldPersistence.new("legacy-generator-world", legacy_generator_macro)
+	var legacy_generator_snapshot: String = legacy_generator_store.snapshot()
+	var legacy_generator_restore: Dictionary = P2WorldPersistence.restore_snapshot(legacy_generator_snapshot)
+	_check(legacy_generator_restore.get("ok", false), "DB-19 restores an authoritative stored macro snapshot without requiring the current generator")
+	_check(str(legacy_generator_restore["store"].macro_model["generator_version"]) == "generator_legacy_v1", "DB-19 preserves the stored generator provenance instead of silently regenerating")
+	_check(str(legacy_generator_restore["store"].macro_model["canonical_model_hash"]) == str(legacy_generator_macro["canonical_model_hash"]), "DB-19 stored macro integrity survives restore")
+
 	var key := {"x": 0, "z": 0}
 	var descriptor: Dictionary = P2ChunkWorld.generate_chunk_descriptor(macro, key, 4.0, 4.0)
 	var descriptor_again: Dictionary = P2ChunkWorld.generate_chunk_descriptor(macro, key, 4.0, 4.0)
