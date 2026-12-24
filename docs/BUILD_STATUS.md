@@ -883,7 +883,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Added Godot P1 foundation fixture assertions for 4.5°C, 0.5°C, 30.5°C, and exact 5°C/30°C boundaries. The current P1 foundation fixture now has **154 assertion call sites** (smoke fixture remains 193).
 - Audited unapproved P1 tuning. Added `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`, labeled current integration-only rates/coefficients/damage/treatment values as provisional in SurvivalState, InjurySystem and TreatmentSystem, and corrected fixture descriptions that had incorrectly called provisional rates or multipliers “approved”. No open balance value was promoted to a decision.
 - Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **197 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
-- Latest code/test-source baseline: `93cd7a1ac15ea8b31c3d3761ffdd7df4cc109087`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
+- Latest code/test-source baseline: `d4299223b5a874f6ec7906e5a75827fd06ef3194`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
 
 
 ### P1 threshold/provisional-balance source audit — 2026-12-24
