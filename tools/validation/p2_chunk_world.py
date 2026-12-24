@@ -862,8 +862,12 @@ class WorldPersistenceStore:
     def snapshot(self) -> bytes:
         if self.region_aggregate_store.world_id != self.world_id:
             raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
+        event_queue_snapshot = self.event_queue.snapshot()
         for event_id, event in self.event_queue.events.items():
-            event_world_id = event.get("scope", {}).get("world_id")
+            scope = event.get("scope")
+            if not isinstance(scope, dict):
+                raise ChunkValidationError("INVALID_EVENT_SCOPE", (event_id,))
+            event_world_id = scope.get("world_id")
             if event_world_id is not None and event_world_id != self.world_id:
                 raise ChunkValidationError("EVENT_WORLD_MISMATCH", (event_id,))
         if self.dirty_chunks:
@@ -885,7 +889,7 @@ class WorldPersistenceStore:
             "chunk_descriptors": [self.descriptors[key] for key in sorted(self.descriptors)],
             "chunk_deltas": [self.deltas[key] for key in sorted(self.deltas)],
             "entity_registry": {key: self.entity_registry[key] for key in sorted(self.entity_registry)},
-            "event_queue": self.event_queue.snapshot(),
+            "event_queue": event_queue_snapshot,
             "region_aggregates": self.region_aggregate_store.snapshot_records(),
         }
         envelope = {**base, "integrity_hash": _digest(base)}
