@@ -129,6 +129,62 @@ func commit_region_aggregate(candidate: Dictionary, expected_revision: int) -> D
 	return result
 
 
+
+func commit_region_aggregate_and_event(candidate: Dictionary, expected_revision: int, event: Dictionary) -> Dictionary:
+	var aggregate_records: Dictionary = region_aggregate_store.snapshot_records()
+	var queue_snapshot: Dictionary = event_queue.snapshot()
+	if not aggregate_records.get("ok", false) or queue_snapshot.is_empty():
+		return _failure("WORLD_EVENT_TRANSACTION_PREPARE_FAILED")
+	var staged_aggregates: Dictionary = P2RegionAggregateStore.restore_records(aggregate_records["records"], world_id)
+	var staged_queue: Dictionary = P2WorldEventQueue.restore_snapshot(queue_snapshot)
+	if not staged_aggregates.get("ok", false) or not staged_queue.get("ok", false):
+		return _failure("WORLD_EVENT_TRANSACTION_PREPARE_FAILED")
+	var aggregate_result: Dictionary = staged_aggregates["store"].commit(candidate, expected_revision)
+	if not aggregate_result.get("ok", false):
+		return aggregate_result
+	var event_result: Dictionary = staged_queue["queue"].schedule(event)
+	if not event_result.get("ok", false):
+		return event_result
+	if not event_result.get("created", false):
+		return _failure("DUPLICATE_EVENT_TRANSACTION")
+	region_aggregate_store = staged_aggregates["store"]
+	event_queue = staged_queue["queue"]
+	snapshot_revision += 1
+	return {"ok": true, "aggregate": aggregate_result["aggregate"], "event": event_result["event"]}
+
+
+func commit_region_aggregate_and_receipt(
+	candidate: Dictionary,
+	expected_revision: int,
+	consumer_id: String,
+	event_id: String,
+	resolution_id: String
+) -> Dictionary:
+	var aggregate_records: Dictionary = region_aggregate_store.snapshot_records()
+	var queue_snapshot: Dictionary = event_queue.snapshot()
+	if not aggregate_records.get("ok", false) or queue_snapshot.is_empty():
+		return _failure("WORLD_EVENT_TRANSACTION_PREPARE_FAILED")
+	var staged_aggregates: Dictionary = P2RegionAggregateStore.restore_records(aggregate_records["records"], world_id)
+	var staged_queue: Dictionary = P2WorldEventQueue.restore_snapshot(queue_snapshot)
+	if not staged_aggregates.get("ok", false) or not staged_queue.get("ok", false):
+		return _failure("WORLD_EVENT_TRANSACTION_PREPARE_FAILED")
+	var aggregate_result: Dictionary = staged_aggregates["store"].commit(candidate, expected_revision)
+	if not aggregate_result.get("ok", false):
+		return aggregate_result
+	var receipt_result: Dictionary = staged_queue["queue"].record_inbox_receipt(
+		consumer_id, event_id, resolution_id, str(candidate.get("integrity_hash", ""))
+	)
+	if not receipt_result.get("ok", false):
+		return receipt_result
+	var acknowledgement: Dictionary = staged_queue["queue"].acknowledge_resolution(event_id)
+	if not acknowledgement.get("ok", false):
+		return acknowledgement
+	region_aggregate_store = staged_aggregates["store"]
+	event_queue = staged_queue["queue"]
+	snapshot_revision += 1
+	return {"ok": true, "aggregate": aggregate_result["aggregate"], "receipt": receipt_result["receipt"], "event": acknowledgement["event"]}
+
+
 func get_region_aggregate(domain_namespace: String, region_id: String) -> Dictionary:
 	return region_aggregate_store.get_aggregate(domain_namespace, region_id)
 
