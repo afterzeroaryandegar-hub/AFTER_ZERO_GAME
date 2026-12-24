@@ -3,7 +3,7 @@ extends RefCounted
 ## Canonical world snapshot with DB-10 record manifest, inside the DB-09 atomic SaveManager artifact.
 
 const SNAPSHOT_SCHEMA_VERSION: int = 5
-const RECORD_MANIFEST_SCHEMA_VERSION: int = 1
+const RECORD_MANIFEST_SCHEMA_VERSION: int = 2
 
 var world_id: String = ""
 var macro_model: Dictionary = {}
@@ -343,7 +343,20 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if original_snapshot_version >= 5:
 		var stored_manifest: Variant = parsed.get("record_manifest", null)
 		var stored_optional_records: Variant = parsed.get("optional_records", null)
-		if not (stored_manifest is Dictionary) or not (stored_optional_records is Dictionary) or not _validate_optional_records(stored_optional_records) or _canonical_json(_build_record_manifest(parsed)) != _canonical_json(stored_manifest):
+		if not (stored_manifest is Dictionary) or not (stored_optional_records is Dictionary) or not _validate_optional_records(stored_optional_records):
+			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
+		var manifest_header: Variant = stored_manifest.get("header", {})
+		if not (manifest_header is Dictionary):
+			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
+		var manifest_version: int = int(manifest_header.get("manifest_schema_version", -1))
+		var expected_manifest: Dictionary = {}
+		if manifest_version == 1:
+			expected_manifest = _build_record_manifest(parsed, true)
+		elif manifest_version == RECORD_MANIFEST_SCHEMA_VERSION:
+			expected_manifest = _build_record_manifest(parsed)
+		else:
+			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
+		if _canonical_json(expected_manifest) != _canonical_json(stored_manifest):
 			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
 	var raw_macro_envelope: Variant = JSON.parse_string(str(parsed.get("macro_snapshot", "")))
 	if not (raw_macro_envelope is Dictionary):
@@ -564,7 +577,7 @@ static func _validate_optional_records(records: Dictionary) -> bool:
 	return true
 
 
-static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
+static func _build_record_manifest(snapshot_data: Dictionary, legacy_manifest_v1: bool = false) -> Dictionary:
 	var entries: Array = []
 	var macro_envelope: Variant = JSON.parse_string(str(snapshot_data.get("macro_snapshot", "")))
 	_append_manifest_entry(entries, "macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)) if macro_envelope is Dictionary else 0, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("macro_snapshot", ""))
@@ -575,7 +588,10 @@ static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 	var event_queue_value: Variant = snapshot_data.get("event_queue", {})
 	var event_queue: Dictionary = event_queue_value if event_queue_value is Dictionary else {}
 	_append_manifest_entry(entries, "event_queue", "event_queue", int(event_queue.get("envelope_schema_version", 1)), int(snapshot_data.get("world_revision", 0)), event_queue)
-	_append_region_aggregate_manifest_entries(entries, snapshot_data.get("region_aggregates", []), int(snapshot_data.get("world_revision", 0)))
+	if legacy_manifest_v1:
+		_append_array_manifest_entries(entries, "region_aggregates", snapshot_data.get("region_aggregates", []), "district_id", "aggregate_schema_version", int(snapshot_data.get("world_revision", 0)))
+	else:
+		_append_region_aggregate_manifest_entries(entries, snapshot_data.get("region_aggregates", []), int(snapshot_data.get("world_revision", 0)))
 	_append_dictionary_manifest_entries(entries, "optional_records", snapshot_data.get("optional_records", {}), "schema_version", int(snapshot_data.get("world_revision", 0)))
 	var metadata := {
 		"snapshot_schema_version": int(snapshot_data.get("snapshot_schema_version", SNAPSHOT_SCHEMA_VERSION)),
@@ -591,7 +607,7 @@ static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 		return str(a["record_type"]) < str(b["record_type"])
 	)
 	var header := {
-		"manifest_schema_version": RECORD_MANIFEST_SCHEMA_VERSION,
+		"manifest_schema_version": 1 if legacy_manifest_v1 else RECORD_MANIFEST_SCHEMA_VERSION,
 		"world_id": str(snapshot_data.get("world_id", "")),
 		"snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
 		"world_revision": int(snapshot_data.get("world_revision", 0)),
