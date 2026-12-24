@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Persistent City & Dynamic World Contract
 
-**Status:** P2 INITIATED — DESIGN/ARCHITECTURE BASELINE IN PROGRESS  
+**Status:** P2 INITIATED — source implementation underway; P2-A/B/D/E remain IN PROGRESS and P2-C/F/G remain open  
 **Started:** 2026-12-23  
 **Authority:** `docs/PRODUCT_SCOPE.md`, `docs/FINAL_PRODUCT_ROADMAP.md`, `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`, and approved decisions DEC-011, DEC-012, DEC-013.  
 **Engine baseline:** Godot 4.8  
@@ -127,11 +127,14 @@ Source edits or static inspection alone do not satisfy runtime acceptance.
 ## 8. Current status
 
 - P2 workstream: **INITIATED**.
-- P2-A: **IN PROGRESS — source/design audit and architecture contract**.
-- P2-B through P2-G: **NOT STARTED**.
-- P0 runtime validation: **OPEN / ENVIRONMENT-BLOCKED**.
-- P1 runtime acceptance: **OPEN / NOT ACCEPTED**.
-- No P2 runtime implementation or validation is claimed by this document.
+- P2-A: **IN PROGRESS** — architecture and interfaces specified; logical event/aggregate transport and world snapshot migration have source implementations; DB-09 physical persistence and DB-19 compatibility policy remain open.
+- P2-B: **IN PROGRESS** — deterministic macro generator, schema-v2 landmarks, exact catalog resolver and explicit-input road/landmark scene materializer exist; production catalog and startup integration remain open.
+- P2-C: **NOT STARTED** — seeded district expansion/local composition remains open.
+- P2-D: **IN PROGRESS** — chunk descriptors, deltas, entity registry, lifecycle, persistence snapshot v3 and explicit-input materializer exist; production SceneTree/navigation integration and DB-04/07/11 budgets remain open.
+- P2-E: **IN PROGRESS** — opaque aggregate storage, atomic aggregate/event transactions and bounded event-driven dispatch exist; P3/P4 domain adapters and continuous catch-up remain open.
+- P2-F: **NOT STARTED** — day/night presentation curve and complete world-event integration remain open under DB-15.
+- P2-G: **NOT STARTED** — scale, physical persistence and performance acceptance remain open under DB-04/07/09/11/17.
+- Source implementations and fixtures are not runtime-test evidence; no P2 engine/runtime validation is claimed.
 
 ## 9. Authoritative references
 
