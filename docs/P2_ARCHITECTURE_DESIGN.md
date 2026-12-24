@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Architecture Design
 
-**Status:** P2-A — ARCHITECTURE PROPOSAL (STATIC DESIGN; NOT IMPLEMENTED)  
+**Status:** P2-A architecture baseline specified; partial P2-B/D/E source implementation exists; P2-A remains IN PROGRESS and runtime validation is NOT RUN  
 **Date:** 2026-12-23  
 **Engine baseline:** Godot 4.8  
 **Scope authority:** `docs/P2_CITY_WORLD_CONTRACT.md`, `docs/PRODUCT_SCOPE.md`, DEC-011, DEC-012, DEC-013, and the P1 clock/persistence contract.  
