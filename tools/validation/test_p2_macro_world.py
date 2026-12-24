@@ -2,6 +2,9 @@ import dataclasses
 import hashlib
 import json
 from pathlib import Path
+
+from p2_district_site_generator import generate_candidate_sites, validate_region_catalog
+from p2_district_world_composer import compose_candidate_sites
 import unittest
 
 from p2_chunk_benchmark import split_segment_geometry
@@ -24,6 +27,42 @@ SEED = "00000000000000000000000000000001"
 
 
 class MacroFixtures(unittest.TestCase):
+
+    def test_six_district_authored_catalog_and_persisted_region_contract(self):
+        root = Path(__file__).resolve().parents[2]
+        catalog = json.loads((root / "data" / "p2_authored_macro_catalog_v2.json").read_text(encoding="utf-8"))
+        macro_payload = {key: catalog[key] for key in ("anchors", "constraints", "landmarks")}
+        macro_hash = hashlib.sha256(canonical_json(macro_payload)).hexdigest()
+        self.assertEqual(macro_hash, catalog["canonical_catalog_hash"])
+        region_catalog = catalog["district_region_catalog"]
+        region_base = dict(region_catalog)
+        region_hash = region_base.pop("canonical_catalog_hash")
+        self.assertEqual(hashlib.sha256(canonical_json(region_base)).hexdigest(), region_hash)
+        anchors = tuple(Anchor(**item) for item in catalog["anchors"])
+        constraints = tuple(RouteConstraint(**item) for item in catalog["constraints"])
+        model = generate_macro_world(
+            "p2-six-district-fixture", SEED, "macro_ref_v1", "placeholder_content_v1",
+            anchors, constraints, catalog["catalog_version"], macro_hash, catalog["landmarks"],
+        )
+        self.assertEqual({item["family"] for item in model.districts},
+                         {"residential", "commercial", "industrial", "medical", "military", "outskirts"})
+        content_catalog = {
+            "catalog_version": "placeholder_content_v1",
+            "archetype_ids": [
+                "placeholder.residential.v1", "placeholder.commercial.v1", "placeholder.industrial.v1",
+                "placeholder.medical.v1", "placeholder.military.v1", "placeholder.outskirts.v1",
+            ],
+        }
+        validate_region_catalog(region_catalog, model, content_catalog)
+        sites = generate_candidate_sites(
+            model, content_catalog, region_catalog["regions"],
+            region_catalog["frontage_spacing"], region_catalog["road_half_width"],
+            region_catalog["setback"], region_catalog["max_candidate_sites"],
+        )
+        composition = compose_candidate_sites(model, content_catalog, sites, region_catalog["regions"])
+        self.assertEqual(len(composition["district_compositions"]), 6)
+        self.assertGreater(sum(len(item["placements"]) for item in composition["district_compositions"]), 0)
+
     def test_authored_city_catalog_asset_hash_and_macro_generation(self):
         catalog_path = Path(__file__).resolve().parents[2] / "data" / "p2_authored_macro_catalog_v1.json"
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
