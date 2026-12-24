@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="7_pause_menu"]
 [ext_resource type="PackedScene" path="res://scenes/searchable_container.tscn" id="8_container"]
 [ext_resource type="Script" path="res://scripts/world_climate_controller.gd" id="9_climate"]
+[ext_resource type="Script" path="res://scripts/p2_startup_bootstrap.gd" id="12_p2_bootstrap"]
 [ext_resource type="PackedScene" path="res://scenes/contaminated_water_source.tscn" id="10_contaminated_water"]
 [ext_resource type="PackedScene" path="res://scenes/injury_hazard.tscn" id="11_injury_hazard"]
 
@@ -220,3 +221,6 @@ position = Vector3(11, 0, 10)
 persistent_id = "clinic_anti_infection_cache"
 item_id = "zombie_antibiotic"
 item_quantity = 1
+
+[node name="P2StartupBootstrap" type="Node" parent="."]
+script = ExtResource("12_p2_bootstrap")
