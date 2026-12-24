@@ -1,7 +1,10 @@
 import copy
 import unittest
 
-from p2_district_local_street_generator import _polygon_inside_polygon as _local_polygon_inside_polygon
+from p2_district_local_street_generator import (
+    _polygon_inside_polygon as _local_polygon_inside_polygon,
+    _valid_polygon as _local_valid_polygon,
+)
 from p2_district_site_generator import (
     _point_in_polygon_closed, _polygon_inside_polygon, _valid_polygon, generate_candidate_sites, validate_generation,
 )
@@ -74,6 +77,11 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
         self_intersecting = [[0.0, 0.0], [6.0, 6.0], [6.0, 0.0], [0.0, 6.0]]
         with self.assertRaises(MacroGenerationError):
             generate_local_streets(model, [{"district_id": "bad", "polygon": self_intersecting}], 10.0, 5.0, 4.0, 8)
+        adjacent_backtracking = [[0.0, 0.0], [4.0, 0.0], [2.0, 0.0],
+                                 [4.0, 4.0], [0.0, 4.0]]
+        with self.assertRaises(MacroGenerationError):
+            generate_local_streets(model, [{"district_id": "bad", "polygon": adjacent_backtracking}], 10.0, 5.0, 4.0, 8)
+        self.assertFalse(_local_valid_polygon(adjacent_backtracking))
 
     def test_local_street_corridor_containment_rejects_concave_notch_crossing(self):
         concave = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0],
