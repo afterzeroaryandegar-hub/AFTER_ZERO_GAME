@@ -1398,7 +1398,7 @@ class WorldPersistenceStore:
             else:
                 regenerated = generate_chunk_descriptor(
                     macro_model, ChunkKey(key["x"], key["z"]),
-                    float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]),
+                    descriptor["chunk_width"], descriptor["chunk_depth"],
                 )
                 if canonical_json(regenerated) != canonical_json(descriptor):
                     raise ChunkValidationError("STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", (identity,))
@@ -1564,7 +1564,7 @@ class P2DistantSimulationCoordinator:
         return {
             "ok": True, "committed": True, "deferred": next_time < target_simulation_time_usec,
             "steps_processed": steps, "next_time_usec": next_time,
-            "aggregate": committed["aggregate"],
+            "aggregate": committed,
         }
 
 
