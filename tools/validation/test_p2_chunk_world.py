@@ -750,6 +750,25 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertTrue(queue.quarantine("quarantine-me", "UNKNOWN_ADAPTER"))
         self.assertEqual(queue.events["quarantine-me"]["last_error_code"], "UNKNOWN_ADAPTER")
 
+    def test_event_queue_snapshot_rejects_malformed_live_receipts(self):
+        queue = P2WorldEventQueue()
+        queue.schedule(self._event("receipt-integrity"))
+        queue.mark_dispatched("receipt-integrity")
+        queue.record_inbox_receipt("p2.world.adapter", "receipt-integrity", "resolution-a", "a" * 64)
+        receipt_key = next(iter(queue.inbox_receipts))
+        queue.inbox_receipts[receipt_key]["result_hash"] = "bad"
+        with self.assertRaisesRegex(ChunkValidationError, "INVALID_INBOX_RECEIPT"):
+            queue.snapshot()
+
+        queue = P2WorldEventQueue()
+        queue.schedule(self._event("receipt-key"))
+        queue.mark_dispatched("receipt-key")
+        queue.record_inbox_receipt("p2.world.adapter", "receipt-key", "resolution-b", "b" * 64)
+        receipt = copy.deepcopy(next(iter(queue.inbox_receipts.values())))
+        queue.inbox_receipts["forged-key"] = receipt
+        with self.assertRaisesRegex(ChunkValidationError, "INBOX_EVENT_STATE_MISMATCH"):
+            queue.snapshot()
+
     def test_event_queue_snapshot_round_trip_and_order_validation(self):
         queue = P2WorldEventQueue()
         queue.schedule(self._event("event-a"))
