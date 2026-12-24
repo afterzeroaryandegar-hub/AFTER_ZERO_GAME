@@ -5,12 +5,14 @@ extends RefCounted
 var world_id: String = ""
 var macro_model: Dictionary = {}
 var persistence: P2WorldPersistence = null
+var distant_simulation: P2DistantSimulationCoordinator = null
 
 
 func _init(model: Dictionary = {}, store: P2WorldPersistence = null) -> void:
 	macro_model = model.duplicate(true)
 	world_id = str(macro_model.get("world_id", ""))
 	persistence = store
+	distant_simulation = P2DistantSimulationCoordinator.new(store) if store != null else null
 
 
 static func create_from_macro_model(model: Dictionary, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
@@ -43,8 +45,23 @@ static func restore_snapshot(raw_snapshot: String) -> Dictionary:
 	return {"ok": true, "session": session}
 
 
+
+func register_distant_adapter(consumer_id: String, handler: Callable) -> bool:
+	return distant_simulation != null and distant_simulation.register_adapter(consumer_id, handler)
+
+
+func unregister_distant_adapter(consumer_id: String) -> bool:
+	return distant_simulation != null and distant_simulation.unregister_adapter(consumer_id)
+
+
+func process_distant_events(simulation_time_usec: int, max_events: int) -> Dictionary:
+	if distant_simulation == null:
+		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
+	return distant_simulation.process_due_events(simulation_time_usec, max_events)
+
+
 func is_valid() -> bool:
-	if world_id.is_empty() or persistence == null:
+	if world_id.is_empty() or persistence == null or distant_simulation == null:
 		return false
 	if str(macro_model.get("world_id", "")) != world_id or persistence.world_id != world_id:
 		return false
