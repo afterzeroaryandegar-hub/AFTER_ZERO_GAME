@@ -347,6 +347,23 @@ def validate_model(model:MacroWorldModel)->None:
                 raise MacroGenerationError("SOFT_ALTERNATIVE_PATH_INVALID",(constraint["constraint_id"],))
 
 
+
+def validate_content_catalog_references(model: MacroWorldModel, catalog_version: str,
+                                        archetype_ids: tuple[str, ...] | list[str]) -> None:
+    validate_model(model)
+    if not catalog_version or catalog_version != model.content_catalog_version:
+        raise MacroGenerationError("CONTENT_CATALOG_VERSION_MISMATCH")
+    if (not isinstance(archetype_ids, (tuple, list))
+        or any(not isinstance(value, str) or not value for value in archetype_ids)
+        or len(set(archetype_ids)) != len(archetype_ids)):
+        raise MacroGenerationError("INVALID_CONTENT_CATALOG_ARCHETYPE_IDS")
+    available = set(archetype_ids)
+    for landmark in model.landmark_anchors:
+        archetype_id = str(landmark.get("archetype_id", ""))
+        if archetype_id not in available:
+            raise MacroGenerationError("UNKNOWN_LANDMARK_ARCHETYPE",
+                                       (str(landmark.get("landmark_id", "")), archetype_id))
+
 def serialize_macro_snapshot(model: MacroWorldModel) -> bytes:
     validate_model(model)
     return canonical_json({"macro_schema_version":model.macro_schema_version,"model":asdict(model)})
