@@ -282,6 +282,9 @@ class ChunkWorldFixtures(unittest.TestCase):
         ]
         candidate = seal_chunk_delta(candidate)
         store.commit_delta(key, candidate, 0)
+        captured = store.capture_chunk_delta(key)
+        self.assertEqual(captured["delta"], candidate)
+        self.assertEqual(captured["revision"], 1)
         self.assertTrue(store.unload_chunk(key))
         reloaded = store.load_chunk(key, 4, 4)
         self.assertTrue(reloaded["mutations_by_id"]["container_01"]["payload"]["opened"])
