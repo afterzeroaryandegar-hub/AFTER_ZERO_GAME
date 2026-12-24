@@ -206,10 +206,10 @@ func delete_optional_record(
 	if not optional_records.has(identity):
 		return _failure("OPTIONAL_RECORD_NOT_FOUND", [record_id])
 	var current: Dictionary = optional_records[identity]
-	if bool(current.get("is_deleted", false)):
-		return _failure("OPTIONAL_RECORD_DELETED", [record_id])
 	if int(current.get("revision", -1)) != expected_revision:
 		return _failure("OPTIONAL_RECORD_REVISION_CONFLICT", [record_id])
+	if bool(current.get("is_deleted", false)):
+		return _failure("OPTIONAL_RECORD_DELETED", [record_id])
 	var candidate_records: Dictionary = optional_records.duplicate(true)
 	var tombstone: Dictionary = candidate_records[identity]
 	tombstone["is_deleted"] = true
