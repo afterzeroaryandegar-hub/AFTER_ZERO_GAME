@@ -49,3 +49,8 @@ This is a versioned engineering baseline selected under the delegated P2 decisio
 ## Renderer adapter v1 — 2026-12-24
 
 `P2WorldTimePresentationController.apply` maps the sampled normalized scalar to `Environment.ambient_light_energy` and optional `DirectionalLight3D.light_energy`. `apply_current` samples the authoritative `SimulationClock.simulation_time_usec`; neither function mutates the clock. This is a technical presentation bridge, not final lighting art or a measured readability result.
+
+
+## Presentation update independence — 2026-12-24
+
+The main-scene bootstrap samples/applies the renderer-only time presentation on its bounded presentation cadence independently of whether the chunk runtime is currently available. Chunk streaming is conditional on an initialized runtime/player, but a chunk activation failure no longer suppresses daylight presentation updates. This is source integration only; renderer behavior remains NOT RUN.
