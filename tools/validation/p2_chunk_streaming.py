@@ -69,9 +69,10 @@ def plan_streaming(
         if distance_sq > enter_radius ** 2 and key != player_key:
             continue
         safety_rank = 0 if key == player_key else (1 if identity in safety_ids else 2)
-        direction_score = ((offset[0] / math.sqrt(distance_sq)) * direction[0]
-                           + (offset[1] / math.sqrt(distance_sq)) * direction[1]
-                           if speed > VECTOR_EPSILON and distance_sq > VECTOR_EPSILON else 0.0)
+        offset_length = math.hypot(*offset)
+        direction_score = ((offset[0] / offset_length) * direction[0]
+                           + (offset[1] / offset_length) * direction[1]
+                           if speed > VECTOR_EPSILON and offset_length > VECTOR_EPSILON else 0.0)
         load_candidates.append({
             "chunk_key": key, "safety_rank": safety_rank, "direction_score": direction_score,
             "route_rank": 0 if identity in route_ids else 1, "distance_sq": distance_sq,
