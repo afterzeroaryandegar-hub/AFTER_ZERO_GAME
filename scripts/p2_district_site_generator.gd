@@ -13,14 +13,16 @@ static func generate(
 	frontage_spacing: float,
 	road_half_width: float,
 	setback: float,
-	max_candidate_sites: int
+	max_candidate_sites: int,
+	parcel_frontage_width: float = 0.0,
+	parcel_depth: float = 0.0
 ) -> Dictionary:
 	var macro_validation: Dictionary = P2MacroWorld.validate_model(macro_model)
 	if not macro_validation.get("ok", false):
 		return _failure("INVALID_MACRO_MODEL", [str(macro_validation.get("error", ""))])
 	if str(content_catalog.get("catalog_version", "")) != str(macro_model.get("content_catalog_version", "")):
 		return _failure("CONTENT_CATALOG_VERSION_MISMATCH")
-	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0:
+	if not is_finite(frontage_spacing) or not is_finite(road_half_width) or not is_finite(setback) or not is_finite(parcel_frontage_width) or not is_finite(parcel_depth) or frontage_spacing <= 0.0 or road_half_width < 0.0 or setback < 0.0 or max_candidate_sites <= 0 or parcel_frontage_width < 0.0 or parcel_depth < 0.0 or ((parcel_frontage_width == 0.0) != (parcel_depth == 0.0)) or (parcel_frontage_width > 0.0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0.0)):
 		return _failure("INVALID_SITE_GENERATION_DIMENSIONS")
 	var archetype_ids: Variant = content_catalog.get("archetype_ids", null)
 	if not (archetype_ids is Array) or archetype_ids.is_empty():
@@ -43,6 +45,9 @@ static func generate(
 	)
 	var seen_districts: Dictionary = {}
 	var sites: Array = []
+	var rejected_sites: Array = []
+	var parcel_polygons_by_district: Dictionary = {}
+	var attempts: int = 0
 	var road_edges: Array = macro_model.get("road_edges", []).duplicate(true)
 	road_edges.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("edge_id", "")) < str(b.get("edge_id", ""))
@@ -91,21 +96,58 @@ static func generate(
 					var center_x: float = float(start[0]) + dx * t
 					var center_z: float = float(start[1]) + dz * t
 					for side in [-1, 1]:
-						var x: float = center_x + float(side) * (-dz / length) * (road_half_width + setback)
-						var z: float = center_z + float(side) * (dx / length) * (road_half_width + setback)
-						if _point_in_polygon(Vector2(x, z), polygon):
-							if sites.size() >= max_candidate_sites:
-								return _failure("DISTRICT_SITE_BUDGET_EXCEEDED", [district_id])
-							sites.append({
-								"site_id": P2MacroWorld._stable_id("district_site", [district_id, str(edge["edge_id"]), str(segment_index), str(side), str(slot)]),
-								"district_id": district_id,
-								"family": family,
-								"source_road_id": str(edge["edge_id"]),
-								"source_segment_index": segment_index,
-								"side": side,
-								"position": [x, z],
-								"content_options": options.duplicate(true)
-							})
+						attempts += 1
+						if attempts > max_candidate_sites:
+							return _failure("DISTRICT_SITE_BUDGET_EXCEEDED", [district_id])
+						var normal := Vector2(-dz / length, dx / length) * float(side)
+						var frontage_position := Vector2(center_x, center_z) + normal * (road_half_width + setback)
+						var parcel_center: Vector2 = frontage_position + normal * (parcel_depth * 0.5)
+						var tangent := Vector2(dx / length, dz / length)
+						var site_id: String = P2MacroWorld._stable_id("district_site", [district_id, str(edge["edge_id"]), str(segment_index), str(side), str(slot)])
+						var site: Dictionary = {
+							"site_id": site_id,
+							"district_id": district_id,
+							"family": family,
+							"source_road_id": str(edge["edge_id"]),
+							"source_segment_index": segment_index,
+							"side": side,
+							"position": [parcel_center.x, parcel_center.y],
+							"frontage_position": [frontage_position.x, frontage_position.y],
+							"content_options": options.duplicate(true)
+						}
+						if parcel_frontage_width > 0.0:
+							var half_frontage: float = parcel_frontage_width * 0.5
+							var half_depth: float = parcel_depth * 0.5
+							var corners: Array[Vector2] = [
+								parcel_center - tangent * half_frontage - normal * half_depth,
+								parcel_center + tangent * half_frontage - normal * half_depth,
+								parcel_center + tangent * half_frontage + normal * half_depth,
+								parcel_center - tangent * half_frontage + normal * half_depth
+							]
+							var parcel_polygon: Array = []
+							var inside_region: bool = true
+							for corner in corners:
+								parcel_polygon.append([corner.x, corner.y])
+								inside_region = inside_region and _point_in_polygon_closed(corner, polygon)
+							if not inside_region:
+								rejected_sites.append({"site_id": site_id, "district_id": district_id, "reason": "PARCEL_OUTSIDE_DISTRICT_REGION"})
+								continue
+							var district_parcels: Array = parcel_polygons_by_district.get(district_id, [])
+							var overlaps: bool = false
+							for existing_polygon in district_parcels:
+								if _polygons_overlap(parcel_polygon, existing_polygon):
+									overlaps = true
+									break
+							if overlaps:
+								rejected_sites.append({"site_id": site_id, "district_id": district_id, "reason": "PARCEL_OVERLAP"})
+								continue
+							site["parcel_polygon"] = parcel_polygon
+							district_parcels.append(parcel_polygon)
+								parcel_polygons_by_district[district_id] = district_parcels
+						if _point_in_polygon(parcel_center, polygon):
+							sites.append(site)
+						else:
+							rejected_sites.append({"site_id": site_id, "district_id": district_id, "reason": "SITE_CENTER_OUTSIDE_DISTRICT_REGION"})
 	sites.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["site_id"]) < str(b["site_id"])
 	)
@@ -114,6 +156,9 @@ static func generate(
 		site_ids.append(str(site["site_id"]))
 	if sites.is_empty() or site_ids.size() != _unique_count(site_ids):
 		return _failure("DISTRICT_SITE_SET_EMPTY_OR_DUPLICATED")
+	rejected_sites.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["site_id"]) < str(b["site_id"])
+	)
 	var result := {
 		"site_generation_version": GENERATION_VERSION,
 		"world_id": str(macro_model["world_id"]),
@@ -122,8 +167,11 @@ static func generate(
 		"frontage_spacing": frontage_spacing,
 		"road_half_width": road_half_width,
 		"setback": setback,
+		"parcel_frontage_width": parcel_frontage_width,
+		"parcel_depth": parcel_depth,
 		"max_candidate_sites": max_candidate_sites,
-		"candidate_sites": sites
+		"candidate_sites": sites,
+		"rejected_sites": rejected_sites
 	}
 	result["site_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(result).to_utf8_buffer())
 	return result
@@ -147,7 +195,9 @@ static func validate_generation(
 		float(generation.get("frontage_spacing", 0.0)),
 		float(generation.get("road_half_width", -1.0)),
 		float(generation.get("setback", -1.0)),
-		int(generation.get("max_candidate_sites", 0))
+		int(generation.get("max_candidate_sites", 0)),
+		float(generation.get("parcel_frontage_width", 0.0)),
+		float(generation.get("parcel_depth", 0.0))
 	)
 	if expected.has("error"):
 		return expected
@@ -190,11 +240,50 @@ static func validate_region_catalog(
 		float(region_catalog.get("frontage_spacing", 0.0)),
 		float(region_catalog.get("road_half_width", -1.0)),
 		float(region_catalog.get("setback", -1.0)),
-		int(region_catalog.get("max_candidate_sites", 0))
+		int(region_catalog.get("max_candidate_sites", 0)),
+		float(region_catalog.get("parcel_frontage_width", 0.0)),
+		float(region_catalog.get("parcel_depth", 0.0))
 	)
 	if generated.has("error"):
 		return _failure("DISTRICT_REGION_CATALOG_INVALID", [str(generated.get("error", ""))])
 	return {"ok": true, "candidate_site_count": generated["candidate_sites"].size(), "catalog_hash": digest}
+
+
+
+
+static func _point_in_polygon_closed(point: Vector2, polygon: Array) -> bool:
+	for index in range(polygon.size()):
+		var start: Vector2 = Vector2(float(polygon[index][0]), float(polygon[index][1]))
+		var finish: Vector2 = Vector2(float(polygon[(index + 1) % polygon.size()][0]), float(polygon[(index + 1) % polygon.size()][1]))
+		var edge: Vector2 = finish - start
+		var offset: Vector2 = point - start
+		if absf(edge.cross(offset)) <= BOUNDARY_EPSILON and offset.dot(edge) >= -BOUNDARY_EPSILON and offset.dot(edge) <= edge.length_squared() + BOUNDARY_EPSILON:
+			return true
+	return _point_in_polygon(point, polygon)
+
+
+static func _polygons_overlap(left: Array, right: Array) -> bool:
+	for polygon in [left, right]:
+		for index in range(polygon.size()):
+			var start: Vector2 = Vector2(float(polygon[index][0]), float(polygon[index][1]))
+			var finish: Vector2 = Vector2(float(polygon[(index + 1) % polygon.size()][0]), float(polygon[(index + 1) % polygon.size()][1]))
+			var edge: Vector2 = finish - start
+			var axis := Vector2(-edge.y, edge.x).normalized()
+			var left_min: float = INF
+			var left_max: float = -INF
+			var right_min: float = INF
+			var right_max: float = -INF
+			for point in left:
+				var projection: float = Vector2(float(point[0]), float(point[1])).dot(axis)
+				left_min = minf(left_min, projection)
+				left_max = maxf(left_max, projection)
+			for point in right:
+				var projection: float = Vector2(float(point[0]), float(point[1])).dot(axis)
+				right_min = minf(right_min, projection)
+				right_max = maxf(right_max, projection)
+			if left_max <= right_min + BOUNDARY_EPSILON or right_max <= left_min + BOUNDARY_EPSILON:
+				return false
+	return true
 
 
 static func _valid_polygon(polygon: Array) -> bool:
