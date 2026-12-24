@@ -120,11 +120,28 @@ func _run() -> void:
 	var reloaded: Dictionary = store.load_chunk(key, 4.0, 4.0)
 	_check(reloaded["mutations_by_id"]["container_01"]["payload"]["opened"], "Chunk reload reapplies committed sparse delta")
 	_check(not store.load_chunk(key, 8.0, 8.0).get("ok", true), "Stored descriptor rejects a changed chunk dimension policy")
+	var event_record := {
+		"event_id": "event_world_checkpoint",
+		"event_type_namespace": "p2.world",
+		"event_type_id": "world.maintenance",
+		"event_schema_version": 1,
+		"envelope_schema_version": P2WorldEventQueue.ENVELOPE_SCHEMA_VERSION,
+		"producer_id": "p2.scheduler",
+		"consumer_id": "p2.world.adapter",
+		"created_at_sim_usec": 0,
+		"due_at_sim_usec": 100,
+		"scope": {"kind": "world", "world_id": "fixture-world"},
+		"payload": {"operation": "checkpoint"},
+		"status": "scheduled",
+		"attempt_count": 0
+	}
+	_check(store.event_queue.schedule(event_record).get("ok", false), "World event queue accepts a validated event")
 	var world_snapshot: String = store.snapshot()
 	var restored_result: Dictionary = P2WorldPersistence.restore_snapshot(world_snapshot, "fixture-world", str(macro["canonical_model_hash"]))
 	_check(restored_result.get("ok", false), "World persistence snapshot restores with matching world and macro identity")
 	var restored_store: P2WorldPersistence = restored_result["store"]
 	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
+	_check(restored_store.event_queue.events.has("event_world_checkpoint"), "World snapshot preserves scheduled event state and replay identity")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var legacy_world: Dictionary = JSON.parse_string(world_snapshot)
 	var legacy_macro_envelope: Dictionary = JSON.parse_string(str(legacy_world["macro_snapshot"]))
@@ -133,6 +150,8 @@ func _run() -> void:
 	legacy_macro_model.erase("canonical_model_hash")
 	legacy_macro_model["canonical_model_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(legacy_macro_model).to_utf8_buffer())
 	legacy_macro_envelope["macro_schema_version"] = 1
+	legacy_world["snapshot_schema_version"] = 1
+	legacy_world.erase("event_queue")
 	legacy_world["macro_snapshot"] = P2MacroWorld._canonical_json(legacy_macro_envelope)
 	legacy_world["macro_model_hash"] = str(legacy_macro_model["canonical_model_hash"])
 	for legacy_descriptor in legacy_world["chunk_descriptors"]:
@@ -143,6 +162,8 @@ func _run() -> void:
 	legacy_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_world).to_utf8_buffer())
 	var migrated_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_world))
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
+	_check(migrated_world.get("ok", false) and migrated_world["store"].event_queue.events.is_empty(), "Legacy world snapshot migrates with an explicit empty event queue")
+	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 2, "Migrated world snapshot upgrades to schema v2")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].snapshot().contains('"macro_schema_version":2'), "Migrated world reserializes as macro schema v2")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
 
