@@ -62,6 +62,12 @@ func _run() -> void:
 	_check(str(legacy_generator_restore["store"].macro_model["generator_version"]) == "generator_legacy_v1", "DB-19 preserves the stored generator provenance instead of silently regenerating")
 	_check(str(legacy_generator_restore["store"].macro_model["canonical_model_hash"]) == str(legacy_generator_macro["canonical_model_hash"]), "DB-19 stored macro integrity survives restore")
 
+	var unavailable_catalog_session: Dictionary = P2WorldSession.create_from_macro_model(legacy_generator_macro)
+	var unavailable_catalog_snapshot: String = unavailable_catalog_session["session"].snapshot()
+	var unavailable_catalog_restore: Dictionary = P2WorldSession.restore_snapshot(unavailable_catalog_snapshot)
+	_check(not unavailable_catalog_restore.get("ok", true) and str(unavailable_catalog_restore.get("error", "")) == "CONTENT_CATALOG_VERSION_UNAVAILABLE", "DB-19 unavailable old catalog versions block restore without remapping")
+	_check(unavailable_catalog_snapshot == unavailable_catalog_session["session"].snapshot(), "DB-19 incompatible restore preserves the original snapshot bytes")
+
 	var key := {"x": 0, "z": 0}
 	var descriptor: Dictionary = P2ChunkWorld.generate_chunk_descriptor(macro, key, 4.0, 4.0)
 	var descriptor_again: Dictionary = P2ChunkWorld.generate_chunk_descriptor(macro, key, 4.0, 4.0)
