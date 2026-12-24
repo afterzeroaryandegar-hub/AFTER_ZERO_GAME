@@ -301,3 +301,4 @@ All changed source and contract files were fetched again from the branch after w
 Both runners are committed. Neither runner has been executed in this source-review checkpoint.
 - Distant event dispatch now also requires successful P2 world-runtime readiness; due events remain durable while chunk activation is unavailable and resume under the fixed-step budget after recovery.
 - WorldSessionCoordinator now owns the P2 runtime-readiness flag; SimulationClock refuses to advance while the P2 runtime is not ready, and the readiness flag is included in restore rollback checkpoints.
+- Added a GDScript regression fixture proving the authoritative SimulationClock does not advance while the coordinator runtime-readiness gate is closed, and that restore rollback reinstates the prior readiness state.
