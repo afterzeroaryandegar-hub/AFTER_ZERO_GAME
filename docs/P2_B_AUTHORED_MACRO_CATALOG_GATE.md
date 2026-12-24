@@ -116,3 +116,6 @@ This is a reusable startup API, not a production catalog asset or main-scene int
 ## Restore-time exact catalog gate — 2026-12-24
 
 `P2WorldSession.restore_snapshot` now accepts explicit catalog version and stable archetype IDs. If the stored macro contains landmarks, restore fails closed unless the exact stored content-catalog version and every referenced archetype ID are supplied and validated. `WorldSessionCoordinator.prepare_world_persistence_restore` forwards these inputs. The existing SaveManager call site currently supplies no production catalog, so a landmark-bearing world cannot yet be restored through the production save path; that remains an explicit startup/restore integration gate, not a silent fallback. The GDScript fixture is authored/read back but NOT RUN.
+
+
+World-session validity also retains the catalog version and stable archetype ID set used during creation/restore. A landmark-bearing session cannot remain valid if those exact references were never resolved; this prevents bypassing the catalog gate by constructing a session object directly. This source guard is not a substitute for loading and retaining actual production PackedScene resources.
