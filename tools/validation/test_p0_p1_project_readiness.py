@@ -480,6 +480,16 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("P2-C rejects non-adjacent district polygon edges touching", godot_fixture)
         self.assertIn("P2-C rejects adjacent collinear district polygon backtracking", godot_fixture)
 
+    def test_local_street_generation_validates_region_polygon_inputs_before_sorting(self):
+        gd_generate = function_body(self.local_street_generator, "generate")
+        self.assertIn("not _valid_polygon(polygon_value)", gd_generate)
+        python_generator = read("tools/validation/p2_district_local_street_generator.py")
+        self.assertIn("not _valid_polygon(region.get(\"polygon\"))", python_generator)
+        python_tests = read("tools/validation/test_p2_district_site_generator.py")
+        self.assertIn("self_intersecting = [[0.0, 0.0]", python_tests)
+        godot_fixture = read("tests/p2_macro_world_test.gd")
+        self.assertIn("local-street generator rejects self-intersecting district polygons", godot_fixture)
+
     def test_district_composition_is_seeded_canonical_and_versioned(self):
         compose = function_body(self.district, "compose")
         self.assertIn("sites.sort_custom(", compose)
