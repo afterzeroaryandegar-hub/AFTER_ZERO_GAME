@@ -82,6 +82,14 @@ func _run() -> void:
 	var corrupt_receipt: Dictionary = snapshot_data.duplicate(true)
 	corrupt_receipt["inbox_receipts"][0]["result_hash"] = "bad"
 	_check(not P2WorldEventQueue.restore_snapshot(corrupt_receipt).get("ok", true), "Corrupt inbox receipt is rejected")
+
+	var malformed_live_queue := P2WorldEventQueue.new()
+	malformed_live_queue.schedule(_event("malformed-live-receipt"))
+	malformed_live_queue.mark_dispatched("malformed-live-receipt")
+	malformed_live_queue.record_inbox_receipt("p2.world.adapter", "malformed-live-receipt", "resolution-live", "c".repeat(64))
+	var live_receipt_key: String = str(malformed_live_queue.inbox_receipts.keys()[0])
+	malformed_live_queue.inbox_receipts[live_receipt_key]["result_hash"] = "bad"
+	_check(malformed_live_queue.snapshot().is_empty(), "Malformed live inbox receipt prevents an unrestorable queue snapshot")
 	_check(checks >= 20, "Event queue fixture coverage threshold")
 	_finish()
 
