@@ -862,6 +862,10 @@ class WorldPersistenceStore:
     def snapshot(self) -> bytes:
         if self.region_aggregate_store.world_id != self.world_id:
             raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
+        for event_id, event in self.event_queue.events.items():
+            event_world_id = event.get("scope", {}).get("world_id")
+            if event_world_id is not None and event_world_id != self.world_id:
+                raise ChunkValidationError("EVENT_WORLD_MISMATCH", (event_id,))
         if self.dirty_chunks:
             raise ChunkValidationError("UNCOMMITTED_CHUNK_MUTATIONS", tuple(self.dirty_chunks))
         for descriptor in self.descriptors.values():
