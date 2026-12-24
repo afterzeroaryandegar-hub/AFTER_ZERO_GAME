@@ -125,6 +125,8 @@ def compose_candidate_sites(
         "macro_model_hash": macro_model.canonical_model_hash,
         "content_catalog_version": catalog_version,
         "site_generation_hash": site_digest,
+        "local_street_generation_hash": site_generation.get("local_street_generation", {}).get("local_street_generation_hash", ""),
+        "local_streets": deepcopy(site_generation.get("local_street_generation", {}).get("local_streets", [])),
         "district_compositions": compositions,
     }
     result["world_composition_hash"] = hashlib.sha256(canonical_json(result)).hexdigest()
