@@ -1128,7 +1128,7 @@ class WorldPersistenceStore:
             "world_id": str(snapshot_data.get("world_id", "")),
             "snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
             "world_revision": world_revision,
-            "macro_model_hash": str(macro_model.get("canonical_model_hash", "")),
+            "macro_model_hash": str(macro_envelope.get("canonical_model_hash", "")),
         }
         append("metadata", "world", 5, world_revision, metadata)
         entries.sort(key=lambda item: (item["record_type"], item["stable_key"]))
