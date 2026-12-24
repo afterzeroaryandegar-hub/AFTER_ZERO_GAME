@@ -78,6 +78,22 @@ The public entry point belongs on `P2WorldPersistence`. Its request is a diction
 
 Duplicate targets within one request are rejected. Unknown fields, invalid types, invalid identities, stale revisions, unsupported schema versions and noncanonical payloads fail closed with stable typed error codes. Exact method and field names must follow current GDScript conventions and be finalized in the implementation diff; do not expose mutable internal dictionaries.
 
+
+### 3.4 Initial public request shape
+
+The first GDScript API is `commit_composite_transaction(request: Dictionary)`. The request requires exactly these top-level keys; unknown or missing keys fail closed:
+
+- `world_id`, `transaction_id`, `expected_snapshot_revision`, `chunk_width`, `chunk_depth`;
+- `entity_updates`: `{entity_id, expected_revision, payload_envelope}` entries;
+- `optional_record_operations`: `create` entries `{operation, record}`, `update` entries `{operation, domain_namespace, record_id, expected_revision, payload}`, or `delete` entries `{operation, domain_namespace, record_id, expected_revision}`;
+- `aggregate_updates`: `{record, expected_revision}` entries;
+- `outbox_events`: complete event envelopes accepted by `P2WorldEventQueue`;
+- `inbox_resolutions`: `{consumer_id, event_id, resolution_id, result_hash}` entries.
+
+The entity spatial index is rebuilt with the request's positive finite chunk dimensions when entity payloads change. Empty requests fail with `EMPTY_TRANSACTION`; no receipt or world revision is written for an empty request.
+
+Idempotency receipts are stored as ordinary manifest-covered optional records under the reserved P2 namespace `p2.transaction_receipts`, keyed by transaction ID. Public optional-record create/update/delete operations cannot write into this namespace. Each receipt records the canonical request hash, committed snapshot revision and resulting participant-state hash. This reuses the existing v5/v2 snapshot and manifest instead of introducing a new persistent store or schema version.
+
 ## 4. Transaction algorithm and publication guarantee
 
 1. Validate request shape, world identity, transaction ID, expected world snapshot revision and duplicate targets.
@@ -196,10 +212,17 @@ Before commit:
 - Implemented approved versioned tombstones with reserved stable identity, revision increment and snapshot/restore persistence using the existing snapshot v5 / manifest v2 envelope.
 - Added GDScript acceptance cases for payload revision/preservation, stale updates, optional-record CAS, tombstone deletion, identity reservation and snapshot/restore.
 
-**Not yet implemented:**
-- One composite transaction API spanning entity payloads, optional records, aggregates, event outbox, inbox receipts and event resolution.
-- Transaction idempotency receipt storage/replay and cross-participant atomic publication.
-- Failure-injection fixtures covering each composite participant boundary.
-- Python reference parity for the composite transaction contract.
+**Composite implementation authored in the current P2 source (runtime acceptance remains NOT VERIFIED):**
+- Added `commit_composite_transaction(request)` to the existing `P2WorldPersistence`; no coordinator or parallel store was introduced.
+- The method stages entity registry/spatial index, optional records, aggregate store and event queue candidates; applies entity payload CAS, optional create/update/tombstone operations, aggregate CAS, outbox scheduling and inbox receipt + event resolution before publication.
+- Added deterministic request hashing and replay receipts in the reserved, manifest-covered `p2.transaction_receipts` optional-record namespace. Exact replay returns the stored receipt without a world revision change; changed content under the same ID conflicts.
+- Successful non-empty commits publish candidate references synchronously and increment `snapshot_revision` once. Prepare/validation failure returns before publication.
+- Added GDScript fixtures for a multi-participant commit, entity/optional/aggregate/outbox/inbox participation, aggregate/outbox/inbox abort boundaries, exact replay, conflicting replay, snapshot round-trip and replay after restore.
+- Preserved snapshot schema v5 and record manifest schema v2; receipt storage is included in existing optional-record manifest inventory.
 
-The new per-participant methods are individually staged; they are **not** a substitute for the composite transaction and must not be used to claim P3-A/C/D integration acceptance. P3 gameplay remains unauthorized. All authored GDScript fixtures remain unexecuted until the exact-revision Godot 4.8 validation environment is available.
+**Still pending:**
+- Exact-revision Godot 4.8 parser/import and SceneTree execution; the current execution environment has no Godot binary or project checkout.
+- Review and execution of the queued Python pre-Godot CI workflow. Its result must be tied to the exact commit; it is not evidence for GDScript runtime correctness.
+- Python reference parity only if a matching reference implementation is found in the repository; no such parity run is claimed here.
+
+No production fault-injection switch was added. Failure fixtures trigger deterministic validation failures at staged participant boundaries and assert that earlier candidates remain unpublished. These are authored tests, not passing test evidence. P3 gameplay remains unauthorized; SaveManager v7 migration remains unresolved and untouched.
