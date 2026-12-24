@@ -192,8 +192,8 @@ def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
             or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in position)):
             raise ChunkValidationError("INVALID_SEAM_CONNECTOR", (seam.get("connector_id", ""),))
         seam_x, seam_z = position
-        on_boundary = (math.isclose(seam_x, min_x, abs_tol=1e-9) or math.isclose(seam_x, max_x, abs_tol=1e-9)
-            or math.isclose(seam_z, min_z, abs_tol=1e-9) or math.isclose(seam_z, max_z, abs_tol=1e-9))
+        on_boundary = (math.isclose(seam_x, min_x, rel_tol=0.0, abs_tol=1e-9) or math.isclose(seam_x, max_x, rel_tol=0.0, abs_tol=1e-9)
+            or math.isclose(seam_z, min_z, rel_tol=0.0, abs_tol=1e-9) or math.isclose(seam_z, max_z, rel_tol=0.0, abs_tol=1e-9))
         if not on_boundary or not (min_x <= seam_x <= max_x and min_z <= seam_z <= max_z):
             raise ChunkValidationError("SEAM_CONNECTOR_OUT_OF_BOUNDS", (seam.get("connector_id", ""),))
 
