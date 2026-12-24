@@ -87,6 +87,21 @@ func process_due_events(simulation_time_usec: int, max_events: int) -> Dictionar
 	return {"ok": true, "processed": processed, "deferred": deferred, "quarantined": quarantined, "errors": errors}
 
 
+func process_due_events_default(simulation_time_usec: int) -> Dictionary:
+	return process_due_events(simulation_time_usec, P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS)
+
+
+func reconcile_region_default(
+	domain_namespace: String,
+	region_id: String,
+	target_simulation_time_usec: int
+) -> Dictionary:
+	return reconcile_region(
+		domain_namespace, region_id, target_simulation_time_usec,
+		P2DistantSimulationPolicy.MAX_CATCH_UP_STEPS_PER_PASS
+	)
+
+
 func register_catch_up_adapter(domain_namespace: String, handler: Callable) -> bool:
 	if not P2RegionAggregateStore.DOMAIN_NAMESPACES.has(domain_namespace) or not handler.is_valid():
 		return false
