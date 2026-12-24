@@ -889,7 +889,7 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 ### P1 threshold/provisional-balance source audit — 2026-12-24
 
 - Direct source/fixture/document consistency checks passed **8/8** for continuous <5°C and >30°C thresholds, fractional/exact-boundary fixture coverage, explicit provisional markers in the three P1 owners, the provisional-balance profile, contract/spec links and Python source-contract coverage.
-- Current Godot fixture source counts are **193** smoke assertions and **151** P1 foundation assertions. These are assertion call-site counts, not executed assertions.
+- Current Godot fixture source counts are **205** smoke assertions and **153** P1 foundation assertions. These are assertion call-site counts, not executed assertions.
 - P1 open tuning remains explicitly provisional: current integration values are listed in `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`; no unapproved rate, coefficient, injury effect or treatment duration was promoted to an approved decision.
 - Current Python source inventory is **199 unittest methods across 10 files** plus RNG vectors; latest-head suite execution remains NOT RUN. Godot parser/runtime and eight SceneTree fixtures remain NOT RUN.
 
