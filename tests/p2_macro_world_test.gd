@@ -226,8 +226,8 @@ func _run() -> void:
 			_check(not six_composition.has("error") and six_composition.get("district_compositions", []).size() == 6, "P2-C creates seeded content placements for all six authored district families")
 			var parcel_geometry_valid: bool = true
 			_check(six_site_generation.get("local_street_generation", {}).get("local_streets", []).size() > 0, "P2-C generates connected local-street spurs inside all authored district regions")
-			for district_composition in six_composition.get("district_compositions", []):
-				for placement in district_composition.get("placements", []):
+			for district_composition_entry in six_composition.get("district_compositions", []):
+				for placement in district_composition_entry.get("placements", []):
 					parcel_geometry_valid = parcel_geometry_valid and placement.get("parcel_polygon", []).size() == 4
 			_check(parcel_geometry_valid, "P2-C placements carry explicit four-corner parcel polygons")
 	if first.is_empty() or not first.has("canonical_model_hash"):
