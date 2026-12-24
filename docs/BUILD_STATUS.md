@@ -685,7 +685,7 @@ Implemented after the previous status snapshot:
 ## Consolidated P0–P2 source-readiness checkpoint — 2026-12-24
 
 **Verified branch:** `work/p2-b-catalog-integration`  
-**Verified code/test HEAD (before this status-only documentation commit):** `a6b8afc7237fab529a71641deb782e00151f543b`
+**Verified code/test HEAD (before this status-only documentation commit):** `e70c1936a62dcfd6a8ca7f7f41dc3fe488f6a658`
 
 This checkpoint supersedes earlier status snapshots in this file when they conflict with the current source tree and the later reconciliation sections.
 
@@ -726,3 +726,8 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Corrected the fixture expectation to v6 and added a Python source-contract regression test so the mismatch is detected by the unified pre-Godot runner.
 - Both modified files were fetched after writing and exact content/blob SHA read-back was verified. The new Python test has been authored but **NOT RUN** in this environment.
 - This is a test-fixture correction only; no SaveManager production behavior was changed.
+
+### Save v1-to-v7 migration fixture extension
+- Extended the Godot save-integrity fixture with an end-to-end v1→v7 normalization assertion, including current schema validation and the explicit empty P2 snapshot default.
+- Extended the Python readiness suite to guard both the intermediate v6 fixture expectation and the end-to-end v1→v7 fixture/normalizer contract.
+- Godot and Python test changes were read back and blob SHA verified. Both newly authored Python checks and the Godot fixture remain **NOT RUN** in this execution environment.
