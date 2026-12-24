@@ -149,6 +149,12 @@ func _run() -> void:
 	SimulationClock.reset_clock()
 
 	SurvivalState.reset()
+	SurvivalState.set_hunger(60.0)
+	SurvivalState.set_thirst(40.0)
+	SurvivalState.set_hunger(NAN)
+	SurvivalState.set_thirst(INF)
+	_check(is_equal_approx(SurvivalState.hunger, 60.0) and is_equal_approx(SurvivalState.thirst, 40.0), "Non-finite hunger/thirst inputs are rejected without mutating canonical needs")
+	SurvivalState.reset()
 	SurvivalState.fatigue = 50.0
 	_check(SurvivalState.start_rest(), "Rest can begin without imposing the sleep safety restriction")
 	SurvivalState._on_simulation_step(2 * 3_600_000_000)
