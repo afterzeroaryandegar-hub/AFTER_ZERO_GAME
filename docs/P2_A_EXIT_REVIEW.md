@@ -220,3 +220,8 @@ This does not implement domain aggregate semantics, deterministic catch-up, acti
 Added `P2ChunkMaterializer`: validated road descriptors become simple box-mesh scene nodes using explicit caller-supplied road dimensions, and landmarks instantiate only from an explicit archetype-to-PackedScene map. The materialized root remains unparented until the caller publishes it on the main thread. No resource path, road width, art asset, collision, navigation or production startup default is inferred.
 
 The GDScript fixture is authored/read back but NOT RUN. This is a source implementation, not engine-tested scene/navigation proof. Production catalog and startup integration remain open; P2-B remains IN PROGRESS.
+
+
+## P2-E aggregate/event transaction hooks — 2026-12-24
+
+Added staged aggregate-plus-outbox and aggregate-plus-inbox transaction APIs. Each operation validates on isolated copies, then publishes aggregate/event state under one world snapshot revision; failures leave the original in-memory store unchanged. This establishes a reusable P2 boundary for P3/P4 region adapters, but no domain formulas, active/distant handoff, bounded catch-up scheduler or disk durability is implemented. P2-E remains IN PROGRESS.
