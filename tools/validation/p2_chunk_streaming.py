@@ -58,7 +58,9 @@ def plan_streaming(
             continue
         center = ((key.x + 0.5) * chunk_width, (key.z + 0.5) * chunk_depth)
         offset = (center[0] - player_position[0], center[1] - player_position[1])
-        distance_sq = offset[0] ** 2 + offset[1] ** 2
+        nearest = (min(max(player_position[0], key.x * chunk_width), (key.x + 1) * chunk_width),
+                   min(max(player_position[1], key.z * chunk_depth), (key.z + 1) * chunk_depth))
+        distance_sq = (nearest[0] - player_position[0]) ** 2 + (nearest[1] - player_position[1]) ** 2
         if distance_sq > enter_radius ** 2 and key != player_key:
             continue
         safety_rank = 0 if key == player_key else (1 if identity in safety_ids else 2)
@@ -77,7 +79,9 @@ def plan_streaming(
     for identity, state in active_by_id.items():
         key = state["chunk_key"]
         center = ((key.x + 0.5) * chunk_width, (key.z + 0.5) * chunk_depth)
-        distance_sq = (center[0] - player_position[0]) ** 2 + (center[1] - player_position[1]) ** 2
+        nearest = (min(max(player_position[0], key.x * chunk_width), (key.x + 1) * chunk_width),
+                   min(max(player_position[1], key.z * chunk_depth), (key.z + 1) * chunk_depth))
+        distance_sq = (nearest[0] - player_position[0]) ** 2 + (nearest[1] - player_position[1]) ** 2
         if key == player_key or distance_sq <= release_radius ** 2:
             retained.append(key)
             continue
