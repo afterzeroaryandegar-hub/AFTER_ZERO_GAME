@@ -12,6 +12,9 @@ static func materialize(
 ) -> Dictionary:
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
 		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
+	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
+	if not validation.get("ok", false):
+		return _failure("INVALID_CHUNK_DESCRIPTOR", [str(validation.get("error", ""))])
 	var projection: Dictionary = P2ChunkWorld.project_district_placements(
 		district_compositions, descriptor.get("chunk_key", {}),
 		float(descriptor.get("chunk_width", 0.0)), float(descriptor.get("chunk_depth", 0.0))
@@ -35,9 +38,6 @@ static func materialize(
 	)
 	if materialized_node_count > P2ChunkScalePolicy.MAX_MATERIALIZED_NODES_PER_CHUNK:
 		return _failure("CHUNK_SCENE_NODE_BUDGET_EXCEEDED", [str(materialized_node_count)])
-	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
-	if not validation.get("ok", false):
-		return _failure("INVALID_CHUNK_DESCRIPTOR", [str(validation.get("error", ""))])
 	var placement_ids: Dictionary = {}
 	var bounds_result: Dictionary = P2ChunkWorld.chunk_bounds(descriptor["chunk_key"], float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]))
 	if not bounds_result.get("ok", false):
