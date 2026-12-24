@@ -107,3 +107,8 @@ No P3/P4 adapters are registered by the current main scene. The framework is cal
 ## Authoritative clock-step gate — 2026-12-24
 
 Added `WorldSessionCoordinator.process_distant_world_events_for_current_step`, which reads `SimulationClock.simulation_time_usec` and refuses dispatch unless the clock is currently dispatching a fixed simulation step. The lower-level explicit-time method remains available for deterministic fixtures and controlled orchestration. No wall-clock time or implicit cadence is used. The runtime owner still supplies the per-step event budget; no numeric budget or automatic per-frame scheduler is selected.
+
+
+## P2-F time adapter source checkpoint — 2026-12-24
+
+Added `P2WorldTimeAdapter` as a read-only adapter over the authoritative `SimulationClock.simulation_time_usec`. The caller must supply a positive day duration and an authored `Curve`; the adapter computes normalized phase with integer modulo and samples the supplied curve. It does not own or mutate gameplay time, select day length, invent a sunrise/sunset curve, or alter gameplay systems. GDScript regression fixtures are authored/read back but NOT RUN. DB-15 and P2-F remain OPEN pending curve/day-length approval, renderer/readability review and world-event behavior contracts.
