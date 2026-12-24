@@ -177,7 +177,7 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 	if optional_records.has(receipt_identity):
 		var stored_receipt_record: Dictionary = optional_records[receipt_identity]
 		var stored_receipt: Variant = stored_receipt_record.get("payload", {})
-		if not (stored_receipt is Dictionary) or str(stored_receipt.get("transaction_id", "")) != transaction_id:
+		if str(stored_receipt_record.get("world_id", "")) != world_id or str(stored_receipt_record.get("domain_namespace", "")) != TRANSACTION_RECEIPT_NAMESPACE or str(stored_receipt_record.get("record_id", "")) != transaction_id or str(stored_receipt_record.get("record_type_id", "")) != "p2_transaction_receipt" or int(stored_receipt_record.get("schema_version", 0)) != 1 or int(stored_receipt_record.get("revision", 0)) != 1 or bool(stored_receipt_record.get("is_deleted", true)) or not (stored_receipt is Dictionary) or str(stored_receipt.get("transaction_id", "")) != transaction_id:
 			return _failure("TRANSACTION_RECEIPT_STORE_CONFLICT", [transaction_id])
 		if str(stored_receipt.get("request_hash", "")) != request_hash:
 			return _failure("TRANSACTION_ID_CONTENT_CONFLICT", [transaction_id])
@@ -336,7 +336,8 @@ func commit_composite_transaction(request: Dictionary) -> Dictionary:
 		if event_targets.has(event_id):
 			return _failure("DUPLICATE_OUTBOX_EVENT_TARGET", [event_id])
 		event_targets[event_id] = true
-		var scheduled: Dictionary = candidate_queue.schedule(event)
+		var outbox_event: Dictionary = event
+		var scheduled: Dictionary = candidate_queue.schedule(outbox_event)
 		if not scheduled.get("ok", false):
 			return scheduled
 		if not scheduled.get("created", false):
