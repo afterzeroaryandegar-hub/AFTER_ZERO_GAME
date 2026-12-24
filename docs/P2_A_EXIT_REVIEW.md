@@ -26,7 +26,7 @@ Findings:
 
 ## 2. Validation status
 
-The committed unified runners are the authoritative validation entry points. Neither runner has been executed in this checkpoint; no Python-suite, Godot parser, SceneTree, runtime, export, storage-durability or performance pass is claimed.
+The committed unified runners are the authoritative validation entry points. The full Python pre-Godot runner has since been executed successfully on the working branch: all discovered Python validation tests and the P2 RNG golden-vector verifier passed with exit code 0. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
 
 
 ## 3. P2-A architecture baseline and source implementation
@@ -80,7 +80,7 @@ P2-A may exit only when:
 - **P2-E:** source integration complete: versioned aggregates, outbox/inbox transaction hooks, bounded event dispatch/reconciliation, retry-safe adapter validation and fixture reducer parity. P3/P4 domain handlers are outside P2 scope. Execution remains pending.
 - **P2-F:** source integration complete: read-only authoritative-clock adapter, cached presentation curve, renderer controller and startup integration. Visual/readability and runtime acceptance remain pending.
 - **P2-G:** initial engineering scale baselines and comparative fixtures are integrated; no runtime performance benchmark is claimed. Target-device frame-time, memory, Navigation, streaming and persistence measurements remain pending.
-- The Python and Godot unified runners are committed but **NOT RUN**. No P2 section is runtime-accepted.
+- The unified Python pre-Godot runner has **PASS** evidence (all discovered Python validation tests plus RNG vectors; exit code 0). The Godot unified runner remains **NOT RUN**. No P2 section is runtime-accepted.
 - P0/P1 runtime acceptance remains separate and open; user manual testing remains reserved for the first deliverable build.
 
 
@@ -284,18 +284,18 @@ This section supersedes earlier checkpoint statements in this document where lat
 - Main-scene distant event dispatch no longer uses the wall-frame streaming timer; it is invoked only from the authoritative fixed-step signal.
 - Startup runtime initialization now waits for the player restore completion callback and is idempotent, preventing the main-scene startup/restore ordering race.
 
-All changed source and contract files were fetched again from the branch after writes. The Python/GDScript/Godot test suites are still NOT RUN in this checkpoint. No P2 section is marked runtime-accepted by this reconciliation.
+All changed source and contract files were fetched again from the branch after writes. The Python/GDScript/Godot test suites had not run at the time of this historical reconciliation. Subsequent Python pre-Godot validation is recorded in the execution addendum below. No P2 section is marked runtime-accepted by this reconciliation.
 
 - Renderer presentation sampling is now independent of chunk-runtime initialization, so a chunk activation failure does not suppress the DB-15 presentation adapter.
 - Main-scene chunk activation/unload now pauses whenever WorldSessionCoordinator is outside ACTIVE, preserving the snapshot/restore quiescence barrier while renderer-only time presentation continues.
 - Player physics is now gated by P2 world-runtime readiness: initial chunk materialization must succeed, and a later streaming failure revokes readiness until recovery.
 
-- Added a single standard-library entry point at tools/validation/run_p2_validation.py to discover and run the complete committed P2 Python unittest suite. It is authored but has NOT been executed in this checkpoint.
+- Added a single standard-library entry point at tools/validation/run_p2_validation.py to discover and run the committed P2 Python unittest suite. Its test coverage is included in the full project Python runner; the full runner has since passed.
 - Added tools/validation/run_p2_godot_validation.py as the single Godot 4.8 headless runner for the six P2 SceneTree fixtures; it validates the engine version, runs a clean project import/parser pass, executes each fixture, and returns a nonzero result on any failure. It has NOT been executed.
 
 ### Unified validation entry points
 
-- Python reference suite plus RNG golden-vector verifier: `python tools/validation/run_p2_validation.py`
+- Full P0/P1/Persistence/P2 Python pre-Godot gate: `python tools/validation/run_project_python_validation.py` (executed successfully; includes all discovered `test_*.py` modules and RNG verification).
 - Godot 4.8 SceneTree suite: `python tools/validation/run_p2_godot_validation.py` (or set `GODOT_BIN` to the Godot 4.8 executable).
 
 Both runners are committed. Neither runner has been executed in this source-review checkpoint.
@@ -314,4 +314,12 @@ The single Godot 4.8 acceptance entry point is `tools/validation/run_p2_godot_va
 
 Each fixture runs in a separate Godot process. The smoke fixture preserves/restores existing primary and backup save artifacts. The runner first performs the Godot 4.8 project import/parser stage.
 
-**Status:** runner scope integrated and its Python syntax independently checked; no Godot executable run is claimed. All eight SceneTree fixtures, project import, P1/P2 runtime acceptance, export, storage durability and target-device performance remain pending Godot 4.8 execution. P1 and P2 must not be marked runtime-accepted before those results are recorded.
+**Status:** runner scope integrated and its Python syntax independently checked; the full Python pre-Godot suite and RNG verifier have since passed. No Godot executable run is claimed. All eight SceneTree fixtures, project import, P1/P2 runtime acceptance, export, storage durability and target-device performance remain pending Godot 4.8 execution. P1 and P2 must not be marked runtime-accepted before those results are recorded.
+
+## Python pre-Godot validation execution record — 2026-12-24
+
+- **Runner:** `python tools/validation/run_project_python_validation.py`
+- **Observed result:** exit code 0; runner reported that all discovered Python validation tests and P2 RNG vectors passed.
+- **RNG evidence:** SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`; first eight xoshiro128** outputs and coordinate floor boundary fixtures matched the committed independent Python reference.
+- **Scope limit:** this is Python/source-data validation only. It does not certify GDScript/Python parity, Godot 4.8 parsing/import, SceneTree/runtime behavior, save durability under engine execution, Windows export or target-device performance.
+- The terminal excerpt supplied for this record omitted unittest's `Ran N tests` line; therefore this record intentionally does not state an exact test count.
