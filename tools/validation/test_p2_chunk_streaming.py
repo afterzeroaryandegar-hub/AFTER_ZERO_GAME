@@ -21,12 +21,12 @@ class P2ChunkStreamingTests(unittest.TestCase):
             {"chunk_key": ChunkKey(6, 0), "save_in_flight": True},
             {"chunk_key": ChunkKey(7, 0), "capture_in_flight": True},
             {"chunk_key": ChunkKey(8, 0), "lifecycle_token_valid": False},
-            {"chunk_key": ChunkKey(2, 0)},
+            {"chunk_key": ChunkKey(1, 0)},
         ]
         plan = plan_streaming((0.0, 0.0), (0.0, 0.0), 10.0, 10.0, 15.0, 25.0,
                               [], active, [], [], 0, 2)
         self.assertEqual(len(plan["unload_blocked"]), 5)
-        self.assertEqual(plan["retained"], [ChunkKey(2, 0)])
+        self.assertEqual(plan["retained"], [ChunkKey(1, 0)])
         self.assertEqual(len(plan["unload_now"]), 2)
         self.assertEqual(len(plan["unload_deferred"]), 0)
 
