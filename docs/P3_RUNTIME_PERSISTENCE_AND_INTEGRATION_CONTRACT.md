@@ -47,9 +47,9 @@ Minimum generic P2 fields remain required:
 - canonical `position`
 - versioned `payload`
 
-The P3 payload must contain all authoritative zombie-domain state required to resume without consulting a Node: zombie health/dead state where owned by the zombie domain; AI state; last committed transition time; threat-memory records; deterministic attack sequence; optional group membership; schema/migration metadata. It must not contain NodePaths, Object/Node references, RID values, scene instance IDs or derived navigation/visibility caches.
+The P3 payload must contain all authoritative zombie-domain state required to resume without consulting a Node: zombie health/dead state where owned by the zombie domain; AI state; last committed transition time; threat-memory records; deterministic attack sequence; optional group membership; schema/migration metadata; and the exact `content_catalog_version` plus `archetype_id` needed to resolve its authored runtime representation. Temporary Primitive Scene placeholders must use explicit versioned catalog/archetype IDs and remain replaceable without changing the persistent entity ID. It must not contain NodePaths, Object/Node references, RID values, scene instance IDs or derived navigation/visibility caches.
 
-P3 validates the complete payload. P2's generic entity validator is not evidence that a P3 zombie payload is valid.
+P3 validates the complete payload. P2's generic entity validator is not evidence that a P3 zombie payload is valid. Restore resolves the exact saved catalog version and archetype ID; missing or incompatible content blocks activation without silently substituting a different scene or regenerating the entity.
 
 ### 3.2 Runtime projections
 
@@ -100,13 +100,13 @@ The P3 save migration must be a pure prepare/validate operation before any live 
 3. For each legacy ID, check whether a matching canonical P2 entity record already exists.
 4. If one exists, validate its type/schema and compare overlapping state fields. Conflicting health/lifecycle values are a migration conflict; do not silently choose one source.
 5. If none exists, construct a candidate canonical zombie record using the stable legacy ID and only position/provenance that can be proven from the authored world or another valid saved record. If position cannot be reconstructed, fail closed or apply an explicitly approved legacy fallback; do not invent a position.
-6. Validate the complete candidate registry, unique IDs, world identity, payload schema, group references and derived spatial index inputs.
+6. Validate the complete candidate registry, unique IDs, world identity, payload schema, group references, exact catalog version/archetype IDs and derived spatial index inputs.
 7. Commit the new canonical P2 snapshot and outer SaveManager version as one new save artifact. Preserve the prior v7 file as the backup until the new artifact has passed read-back validation.
 8. After successful migration, the legacy `zombies` map is read-only compatibility input and must not be written as a second authoritative zombie state. New saves serialize zombie state only through canonical P2 records.
 9. On restore, prepare canonical records first, then materialize/restore SceneTree projections from those records while the existing world-session barrier is active.
 
 Required migration behavior:
-- unknown required P3 schema: block activation and preserve original save/backup;
+- unknown required P3 schema or missing exact catalog/archetype reference: block activation and preserve original save/backup;
 - duplicate legacy ID or conflicting canonical/legacy state: typed migration failure;
 - missing legacy zombie in authored scene: do not silently discard its canonical record;
 - authored scene zombie absent from save: do not silently spawn a duplicate if the canonical registry says otherwise;
@@ -279,7 +279,7 @@ This removes the unnecessary requirement to elect a gameplay leader. Group fixtu
 
 | Fixture family | Required assertion |
 |---|---|
-| P3-SAVE-001..008 | Save v7 migration, legacy ID preservation, no position invention, conflicting duplicate detection, canonical-only v8 write, repeat migration idempotency, backup retained on failure, restore materializes no duplicate nodes. |
+| P3-SAVE-001..010 | Save v7 migration, legacy ID preservation, no position invention, conflicting duplicate detection, canonical-only v8 write, repeat migration idempotency, backup retained on failure, exact catalog/archetype restore, placeholder-to-authored replacement without ID change, and no duplicate runtime nodes. |
 | P3-CLOCK-001..008 | Same simulation-time outcomes at normal/rest rates, pause/focus loss, emergency stall, multi-step backlog, cooldown/memory expiry, no wall-time advancement. |
 | P3-PHYS-001..006 | Movement step tokens, stable candidate order, LOS layer policy, navigation failure, pending-intent snapshot barrier, physics-frame partition behavior. |
 | P3-EVENT-001..008 | Durable sound stimulus, same-step immediate commit, duplicate/conflicting stimulus, expiry, dormant-region wake, redelivery, save/restore with pending stimulus. |
