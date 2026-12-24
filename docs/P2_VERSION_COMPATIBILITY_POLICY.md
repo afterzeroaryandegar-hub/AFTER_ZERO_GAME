@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Version Compatibility and World Upgrade Policy
 
-**Status:** P2-A technical policy proposal; not implemented or runtime-validated  
+**Status:** Compatibility policy baseline with partial source implementation; migration fixtures authored but not executed; DB-19 retention/remap decisions remain OPEN  
 **Date:** 2026-12-23  
 **Authority:** `P2_WORLD_DATA_CONTRACT.md`, `P2_SAVE_RESTORE_BOUNDARY_AUDIT.md`, `P2_WORLD_EVENT_ENVELOPE.md`, and the approved P2 city scope.
 
@@ -121,3 +121,18 @@ See `docs/P2_DETERMINISTIC_GENERATION_CONFORMANCE.md` for the cross-platform det
 The implementation now uses SaveManager payload schema v7 to add the P2 world snapshot field. The migration graph in code is explicit: v1-v5 continue through the existing v1→v6 normalization path, then v6→v7 adds an empty `p2_world_snapshot` for legacy P1-only saves. Current v7 saves require that field to be a string. The canonical single-record envelope reader accepts existing v6 and current v7 record schemas and verifies that the embedded payload version exactly matches the envelope record schema before migration.
 
 This is a save/session schema migration only; it does not select or migrate the independent world schema, generator version, content catalog version, chunk delta schema or event payload schemas. A legacy P1-only save is rejected when a P2 store is already attached, preventing silent loss of active world data. Migration fixtures were added but are authored/read back only; they have NOT been executed. Godot 4.8 runtime validation remains NOT RUN.
+
+
+## P2 compatibility implementation checkpoint — 2026-12-24
+
+The current source implements only the following explicit, loss-preserving compatibility edges:
+
+- P1 save envelope: existing v1-v6 payload migration chain into schema v7; legacy P1-only saves receive an explicit empty P2 snapshot and cannot erase an already attached P2 world.
+- P2 world snapshot: schema v1 migrates to schema v2 after verifying the original outer integrity hash; the new event queue is initialized empty because it did not exist in v1.
+- Macro snapshot: schema v1 is accepted only with a valid original canonical hash and an empty reserved landmark collection; it migrates to schema v2 with a new hash. Legacy chunk descriptors are verified against their original hash before the macro hash and descriptor hash are rebuilt.
+- Event envelope: only the current generic envelope schema is accepted; unsupported required event types/adapters are retained in quarantine rather than dispatched.
+- Content catalog: landmark archetype resolution requires an exact catalog-version match and explicit stable archetype IDs. No remap or substitution is performed.
+
+These are source-level implementation facts. Python/GDScript fixtures are authored/read back but NOT RUN; Godot parser/import/runtime validation is NOT RUN.
+
+DB-19 remains OPEN. This checkpoint does not decide old-generator retention, canonical generated-base baking, catalog remap governance, optional-field retention, quarantine UX, backup retention/cleanup, or downgrade support. Unknown/newer required schemas continue to fail closed. No version-retention or remap policy may be inferred from these implemented migration edges.
