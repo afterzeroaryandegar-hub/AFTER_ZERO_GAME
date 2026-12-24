@@ -316,12 +316,12 @@
         ]
       }
     ],
-    "canonical_catalog_hash": "44de8a633a6b771fb3512f32a6833184f2a5dbfa2bd997e69ccb76d8a55ec09a",
+    "canonical_catalog_hash": "83d8e779f98a0cf83a986a43a92c0f6c7673ee8d2cdc444f9d9557ed76370bb4",
     "parcel_frontage_width": 10,
     "parcel_depth": 8,
     "local_street_spacing": 36,
     "local_street_length": 24,
     "local_road_width": 3.5,
-    "max_local_street_segments": 256
+    "max_local_street_segments": 512
   }
 }
