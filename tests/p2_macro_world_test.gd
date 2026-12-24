@@ -117,6 +117,57 @@ func _run() -> void:
 	var district_stream_b: Dictionary = P2SeedRng.derive_stream("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_macro")
 	_check(district_stream_a["state"] == district_stream_b["state"], "Independent named streams remain isolated from unrelated draw counts")
 
+
+	# DB-17 comparative profiles are normalized test fixtures only; they are not production scale choices.
+	var profile_specs: Array[Dictionary] = [
+		{"name": "small", "scale": 1, "landmark_count": 1},
+		{"name": "medium", "scale": 2, "landmark_count": 2},
+		{"name": "large", "scale": 3, "landmark_count": 3}
+	]
+	var topology_signatures: Array = []
+	for profile in profile_specs:
+		var scale: int = int(profile["scale"])
+		var profile_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+		var profile_anchors: Array = profile_catalog["anchors"].duplicate(true)
+		for anchor in profile_anchors:
+			anchor["x"] = int(anchor["x"]) * scale
+			anchor["z"] = int(anchor["z"]) * scale
+		var profile_landmarks: Array = []
+		for landmark_index in range(int(profile["landmark_count"])):
+			profile_landmarks.append({
+				"landmark_id": "fixture_%s_landmark_%02d" % [str(profile["name"]), landmark_index],
+				"district_id": "district_commercial",
+				"archetype_id": "fixture.landmark",
+				"x": 8 * scale,
+				"z": (landmark_index + 1) * scale
+			})
+		var profile_model: Dictionary = P2MacroWorld.generate(
+			"db17-" + str(profile["name"]), "00000000000000000000000000000001",
+			"macro_ref_v1", "catalog_v1", str(profile_catalog["catalog_version"]),
+			profile_anchors, profile_catalog["constraints"], "", profile_landmarks
+		)
+		_check(profile_model.has("canonical_model_hash") and P2MacroWorld.validate_model(profile_model).get("ok", false), "DB-17 %s profile generates a valid macro model" % str(profile["name"]))
+		_check(profile_model.get("landmark_anchors", []).size() == int(profile["landmark_count"]), "DB-17 %s profile carries its provisional landmark count" % str(profile["name"]))
+		var signature: Array = []
+		for edge in profile_model.get("road_edges", []):
+			signature.append([edge["edge_id"], edge["start_node_id"], edge["end_node_id"]])
+		topology_signatures.append(signature)
+		var ownership: Dictionary = {}
+		for landmark in profile_landmarks:
+			ownership[str(landmark["landmark_id"])] = 0
+		for chunk_x in range(1, 4):
+			for chunk_z in range(-1, 2):
+				var profile_descriptor: Dictionary = P2ChunkWorld.generate_chunk_descriptor(
+					profile_model, {"x": chunk_x, "z": chunk_z}, 4.0 * scale, 4.0 * scale
+				)
+				for projected in profile_descriptor.get("landmark_descriptors", []):
+					ownership[str(projected["landmark_id"])] = int(ownership.get(str(projected["landmark_id"]), 0)) + 1
+		var unique_owner: bool = true
+		for owner_count in ownership.values():
+			unique_owner = unique_owner and int(owner_count) == 1
+		_check(unique_owner, "DB-17 %s profile preserves half-open single-chunk landmark ownership" % str(profile["name"]))
+	_check(topology_signatures.size() == 3 and topology_signatures[0] == topology_signatures[1] and topology_signatures[1] == topology_signatures[2], "DB-17 scale profiles preserve the same logical road topology")
+
 	_finish()
 
 
