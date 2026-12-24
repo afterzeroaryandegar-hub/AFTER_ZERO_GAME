@@ -545,7 +545,6 @@ static func _validate_optional_records(records: Dictionary) -> bool:
 static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 	var entries: Array = []
 	var macro_envelope: Variant = JSON.parse_string(str(snapshot_data.get("macro_snapshot", "")))
-	var macro_model: Dictionary = macro_envelope.get("model", {}) if macro_envelope is Dictionary else {}
 	_append_manifest_entry(entries, "macro_snapshot", "macro", int(macro_envelope.get("macro_schema_version", 0)) if macro_envelope is Dictionary else 0, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("macro_snapshot", ""))
 	_append_manifest_entry(entries, "district_region_catalog", "region_catalog", 1, int(snapshot_data.get("world_revision", 0)), snapshot_data.get("district_region_catalog", {}))
 	_append_array_manifest_entries(entries, "chunk_descriptors", snapshot_data.get("chunk_descriptors", []), "chunk_key", "descriptor_schema_version", int(snapshot_data.get("world_revision", 0)))
@@ -561,7 +560,7 @@ static func _build_record_manifest(snapshot_data: Dictionary) -> Dictionary:
 		"world_id": str(snapshot_data.get("world_id", "")),
 		"snapshot_revision": int(snapshot_data.get("snapshot_revision", 0)),
 		"world_revision": int(snapshot_data.get("world_revision", 0)),
-		"macro_model_hash": str(macro_model.get("canonical_model_hash", ""))
+		"macro_model_hash": str(macro_envelope.get("canonical_model_hash", "")) if macro_envelope is Dictionary else ""
 	}
 	_append_manifest_entry(entries, "metadata", "world", SNAPSHOT_SCHEMA_VERSION, int(snapshot_data.get("world_revision", 0)), metadata)
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
