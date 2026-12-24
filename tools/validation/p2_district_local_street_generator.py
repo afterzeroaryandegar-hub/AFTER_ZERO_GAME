@@ -41,6 +41,7 @@ def generate_local_streets(
                         if attempts > max_segments:
                             raise MacroGenerationError("LOCAL_STREET_BUDGET_EXCEEDED", (district_id,))
                         normal = (-dz / length * side, dx / length * side)
+                        tangent = (dx / length, dz / length)
                         destination = (origin[0] + normal[0] * street_length,
                                        origin[1] + normal[1] * street_length)
                         half = road_width / 2
