@@ -1,6 +1,6 @@
 # AFTER ZERO — P2-D Chunk Foundation Contract
 
-**Status:** Engine-independent reference implementation in progress; physical chunk dimensions remain OPEN under DB-04. This contract does not select a production chunk size, load radius, vertical layer policy, save-file partitioning or frame budget.
+**Status:** Engine-independent data/persistence reference in progress, with an explicit-input GDScript scene materializer adapter; scene publication and engine validation remain NOT RUN. Physical chunk dimensions remain OPEN under DB-04. This contract does not select a production chunk size, load radius, vertical layer policy, save-file partitioning or frame budget.
 
 ## 1. Scope and authority
 
