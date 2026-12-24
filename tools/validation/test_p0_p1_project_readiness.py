@@ -311,7 +311,9 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn('"integrity_hash"', snapshot)
         restore = function_body(self.persistence, "restore_snapshot")
         self.assertIn("_validate_optional_records(stored_optional_records)", restore)
-        self.assertIn("_canonical_json(_build_record_manifest(parsed))", restore)
+        self.assertIn("_build_record_manifest(parsed, true)", restore)
+        self.assertIn("_build_record_manifest(parsed)", restore)
+        self.assertIn("_canonical_json(expected_manifest)", restore)
         self.assertIn("P2WorldEventQueue.restore_snapshot(event_queue_data)", restore)
         self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
 
