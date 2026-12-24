@@ -104,6 +104,56 @@ static func generate_chunk_descriptor(macro_model: Dictionary, key: Dictionary, 
 	return base if validation.get("ok", false) else validation
 
 
+
+
+static func project_district_placements(
+	compositions: Array,
+	key: Dictionary,
+	width: float,
+	depth: float
+) -> Dictionary:
+	var bounds_result: Dictionary = chunk_bounds(key, width, depth)
+	if not bounds_result.get("ok", false):
+		return bounds_result
+	var bounds: Array = bounds_result["bounds"]
+	var placements: Array = []
+	var district_ids: Dictionary = {}
+	var world_seed: String = ""
+	var generator_version: String = ""
+	var catalog_version: String = ""
+	for composition in compositions:
+		if not (composition is Dictionary):
+			return _failure("INVALID_DISTRICT_COMPOSITION")
+		var validation: Dictionary = P2DistrictComposer.validate_composition(composition)
+		if not validation.get("ok", false):
+			return _failure("INVALID_DISTRICT_COMPOSITION", [str(validation.get("error", ""))])
+		if world_seed.is_empty():
+			world_seed = str(composition["world_seed"])
+			generator_version = str(composition["generator_version"])
+			catalog_version = str(composition["content_catalog_version"])
+		elif world_seed != str(composition["world_seed"]) or generator_version != str(composition["generator_version"]) or catalog_version != str(composition["content_catalog_version"]):
+			return _failure("MIXED_DISTRICT_COMPOSITION_PROVENANCE")
+		var district_id: String = str(composition["district_id"])
+		if district_ids.has(district_id):
+			return _failure("DUPLICATE_DISTRICT_COMPOSITION", [district_id])
+		district_ids[district_id] = true
+		for placement in composition["placements"]:
+			var position: Array = placement["position"]
+			var x: float = float(position[0])
+			var z: float = float(position[1])
+			if float(bounds[0]) <= x and x < float(bounds[2]) and float(bounds[1]) <= z and z < float(bounds[3]):
+				placements.append(placement.duplicate(true))
+	placements.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["placement_id"]) < str(b["placement_id"])
+	)
+	var ids: Array = []
+	for placement in placements:
+		ids.append(str(placement["placement_id"]))
+	if ids.size() != _sorted_unique_strings(ids).size():
+		return _failure("DUPLICATE_CHUNK_DISTRICT_PLACEMENT")
+	return {"ok": true, "chunk_key": key.duplicate(true), "placements": placements}
+
+
 static func validate_chunk_descriptor(descriptor: Dictionary) -> Dictionary:
 	var base: Dictionary = descriptor.duplicate(true)
 	var digest: String = str(base.get("descriptor_hash", ""))
