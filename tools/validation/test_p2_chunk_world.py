@@ -746,7 +746,20 @@ class ChunkWorldFixtures(unittest.TestCase):
         migrated_v2 = WorldPersistenceStore.restore_snapshot(canonical_json(legacy_v2))
         self.assertIn("persisted-event", migrated_v2.event_queue.events)
         self.assertEqual(migrated_v2.region_aggregate_store.aggregates, {})
-        self.assertEqual(json.loads(migrated_v2.snapshot().decode("utf-8"))["snapshot_schema_version"], 3)
+        self.assertEqual(json.loads(migrated_v2.snapshot().decode("utf-8"))["snapshot_schema_version"], 4)
+
+
+
+    def test_world_snapshot_v3_migrates_with_empty_region_catalog(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        envelope = json.loads(store.snapshot().decode("utf-8"))
+        envelope["snapshot_schema_version"] = 3
+        envelope.pop("district_region_catalog", None)
+        base = {key: value for key, value in envelope.items() if key != "integrity_hash"}
+        envelope["integrity_hash"] = hashlib.sha256(canonical_json(base)).hexdigest()
+        restored = WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
+        self.assertEqual(restored.district_region_catalog, {})
+        self.assertEqual(json.loads(restored.snapshot().decode("utf-8"))["snapshot_schema_version"], 4)
 
 
 
