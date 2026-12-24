@@ -143,7 +143,7 @@ static func generate(
 								continue
 							site["parcel_polygon"] = parcel_polygon
 							district_parcels.append(parcel_polygon)
-								parcel_polygons_by_district[district_id] = district_parcels
+							parcel_polygons_by_district[district_id] = district_parcels
 						if _point_in_polygon(parcel_center, polygon):
 							sites.append(site)
 						else:
