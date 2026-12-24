@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Restore Coordinator Contract
 
-**Status:** P2-A technical contract proposal; implementation not started.  
+**Status:** P2-A source implementation integrated; runtime acceptance pending. The implementation and latest readiness/rollback integration records below supersede the original proposal-only checkpoint.  
 **Authority:** P1 SaveManager/SimulationClock source audit, P2 Architecture Design, World Data Contract, Save/Restore Boundary Audit, Version Compatibility Policy.  
 **Purpose:** Define one implementable restore protocol that prevents a partially restored world from becoming playable or advancing simulation.
 
@@ -204,3 +204,10 @@ Added `scripts/p2_world_session.gd` as a RefCounted aggregate that owns the vali
 ## Runtime-readiness activation barrier — 2026-12-24
 
 The coordinator now tracks P2 world-runtime readiness separately from lifecycle ACTIVE. Attaching or restoring a P2 world closes this gate; the main-scene bootstrap opens it only after successful initial chunk streaming/materialization. SimulationClock checks the gate before accumulating or dispatching authoritative steps, and player physics independently checks bootstrap readiness. A later streaming failure closes the gate until recovery. The readiness bit is included in the coordinator's captured world-persistence rollback checkpoint, so failed staged restores reinstate the prior readiness state together with the prior session reference. A scene with no active P2 session retains the default ready state unless its P2 bootstrap explicitly closes the gate.
+
+
+## Current source implementation reconciliation — 2026-12-24
+
+The original contract above is retained as the normative design. The active branch now implements the staged SaveManager candidate path, coordinator lifecycle stages, world-persistence prepare/commit, prior-state rollback checkpoint, deferred-notification suppression, clock-last rollback, and coordinator-owned runtime-readiness checkpoint. Player physics, fixed-step clock advancement, chunk streaming and distant event dispatch are gated until the P2 runtime is ready. Startup runtime initialization occurs only after the PlayerController callback following SaveManager restore.
+
+The guarantee is source-integrated, not runtime-accepted. The GDScript regression fixture and unified Godot 4.8 runner are committed but NOT RUN. Do not interpret the historical "implementation not started" or early checkpoint limitations as current branch status; likewise, do not interpret source integration as proof that RC-001..RC-014 have passed.
