@@ -198,11 +198,11 @@ func _run() -> void:
 	_check(is_equal_approx(SurvivalState.environmental_exposure_index, 0.0), "Exact approved 5°C and 30°C boundaries remain outside the danger bands")
 	SurvivalState.set_environment_snapshot(2.0, true, true, true, false, false, false, false, false)
 	SurvivalState._on_simulation_step(3_600_000_000)
-	_check(is_equal_approx(SurvivalState.environmental_exposure_index, 1.0875), "Clothing, shelter and heat-source protection multiply exposure rates")
+	_check(is_equal_approx(SurvivalState.environmental_exposure_index, 1.0875), "Provisional clothing, shelter and heat-source coefficients compose multiplicatively")
 	SurvivalState.reset()
 	SurvivalState.set_environment_snapshot(2.0, false, false, false, true, true, true, false, false)
 	SurvivalState._on_simulation_step(3_600_000_000)
-	_check(is_equal_approx(SurvivalState.environmental_exposure_index, 1.953125), "Wind, rain and wetness multiply exposure rates")
+	_check(is_equal_approx(SurvivalState.environmental_exposure_index, 1.953125), "Provisional wind, rain and wetness coefficients compose multiplicatively")
 	SurvivalState.reset()
 	SurvivalState.environmental_exposure_index = 10.0
 	SurvivalState.set_environment_snapshot(20.0, false, true, false, false, false, false, true, true)
@@ -212,11 +212,11 @@ func _run() -> void:
 	SurvivalState.reset()
 	SurvivalState.environmental_exposure_index = 75.0
 	SurvivalState._on_simulation_step(3_600_000_000)
-	_check(is_equal_approx(HealthAuthority.current_health, 99.0), "Exposure index 75 applies one Health damage per hour")
+	_check(is_equal_approx(HealthAuthority.current_health, 99.0), "Provisional exposure-index 75 damage rate is routed through HealthAuthority")
 	HealthAuthority.reset()
 	SurvivalState.environmental_exposure_index = 90.0
 	SurvivalState._on_simulation_step(3_600_000_000)
-	_check(is_equal_approx(HealthAuthority.current_health, 98.0), "Exposure index 90 applies two Health damage per hour")
+	_check(is_equal_approx(HealthAuthority.current_health, 98.0), "Provisional exposure-index 90 damage rate is routed through HealthAuthority")
 	HealthAuthority.reset()
 	SurvivalState.reset()
 
@@ -305,7 +305,7 @@ func _run() -> void:
 	_check(not injury_id.is_empty(), "InjurySystem creates a validated independent injury case")
 	_check(InjurySystem.has_source_event("p1_leg_test"), "InjurySystem exposes persistent source-event identity for one-shot hazards")
 	_check(InjurySystem.add_injury("p1_leg_test", "impact", "serious", "leg").is_empty(), "InjurySystem rejects duplicate source events")
-	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 0.9), "Serious leg injury applies only its approved movement penalty")
+	_check(is_equal_approx(InjurySystem.get_movement_multiplier(), 0.9), "Serious leg injury applies its provisional movement penalty")
 	var injury_snapshot: Array[Dictionary] = InjurySystem.snapshot()
 	_check(InjurySystem.is_valid_snapshot(injury_snapshot), "InjurySystem snapshot passes structural validation")
 	_check(InjurySystem.complete_injury(injury_id), "InjurySystem can complete an injury case")
@@ -317,7 +317,7 @@ func _run() -> void:
 	SurvivalState.environmental_exposure_index = 75.0
 	var critical_rate_injury: String = InjurySystem.add_injury("p1_damage_rate_test", "impact", "serious", "torso")
 	_check(not critical_rate_injury.is_empty(), "Combined damage-rate fixture creates a serious torso injury")
-	_check(is_equal_approx(HealthAuthority.get_total_periodic_damage_rate_per_hour(), 4.25), "Health authority aggregates independent active periodic damage rates")
+	_check(is_equal_approx(HealthAuthority.get_total_periodic_damage_rate_per_hour(), 4.25), "Health authority aggregates independent provisional active damage rates")
 	_check(is_equal_approx(HealthAuthority.get_estimated_time_to_zero_hours(), 100.0 / 4.25), "Critical rescue estimate uses current Health divided by combined damage rate")
 	SurvivalState.reset()
 	InjurySystem.reset()
@@ -385,7 +385,7 @@ func _run() -> void:
 		if str(treatment["target_id"]) == bite_injury:
 			bite_treatment = treatment
 	_check(not bite_treatment.is_empty(), "Bite-wound treatment has its own persistent treatment record")
-	_check(int(bite_treatment.get("duration_usec", 0)) == roundi(6.0 * 3_600_000_000.0 * 0.75 * 0.75), "Facility level one and doctor apply multiplicative treatment reductions")
+	_check(int(bite_treatment.get("duration_usec", 0)) == roundi(6.0 * 3_600_000_000.0 * 0.75 * 0.75), "Provisional facility and doctor treatment-time modifiers compose multiplicatively")
 	_check(TreatmentSystem.get_active_treatment_count() == 2, "Independent injury treatments run concurrently")
 	var active_records: Array[Dictionary] = InjurySystem.get_active_injuries()
 	var bite_record: Dictionary = {}
@@ -413,7 +413,7 @@ func _run() -> void:
 	TreatmentSystem.configure_medical_support(2, true)
 	_check(TreatmentSystem.start_doctor_infection_treatment(true), "Doctor can start the active-infection treatment at the shelter")
 	var infection_treatment: Dictionary = TreatmentSystem.treatments.back()
-	_check(int(infection_treatment["duration_usec"]) == roundi(12.0 * 3_600_000_000.0 * 0.5 * 0.75), "Doctor infection treatment applies approved facility and doctor multipliers")
+	_check(int(infection_treatment["duration_usec"]) == roundi(12.0 * 3_600_000_000.0 * 0.5 * 0.75), "Doctor infection treatment uses provisional facility and doctor time modifiers")
 	SimulationClock.simulation_time_usec = int(infection_treatment["due_at_usec"])
 	TreatmentSystem._on_simulation_step(1_000_000)
 	_check(ZombieInfectionSystem.get_stage() == &"clear", "Doctor treatment clears active infection when completed before its deadline")
