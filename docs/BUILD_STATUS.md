@@ -3,7 +3,7 @@
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
 **Current code/test source baseline:** `77eaede01b96e357bd93c92ebfe45f0f52742083`  
-**Latest branch HEAD (documentation follow-ups included):** `b3059d6dcbdd3e447cb8b56e99d1c92111bbb428`  
+  
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
 ## Current project state
@@ -866,4 +866,4 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Fixed the GDScript local-street acceptance block indentation so each accepted corridor is registered inside its side/slot loop. Fixed two Godot fixture local-variable declaration-order defects (`first`, `catalog`, `weighted_a`) that would otherwise threaten fixture parsing/execution.
 - Added Python and Godot fixtures for corridor dimensions/containment, invalid polygon rejection, exact generation-version projection, and legacy version rejection. The GDScript test-source inventory was statically scanned for suspicious re-indentation across 54 script/test files; no additional candidates were found. This is not a substitute for the Godot parser.
 - P2 world record-manifest sub-schema advanced to v2 with composite region-aggregate identity `[domain_namespace, region_id]`; verified v1 manifests remain restorable and re-snapshot as v2. Python/GDScript fixtures cover identity collision avoidance and migration.
-- Latest code/test-source baseline is `77eaede01b96e357bd93c92ebfe45f0f52742083`; latest branch HEAD after documentation-only reconciliations is `b3059d6dcbdd3e447cb8b56e99d1c92111bbb428`. The 196 Python methods and all eight Godot SceneTree fixtures are authored but not executed on this latest baseline.
+- Latest code/test-source baseline is `77eaede01b96e357bd93c92ebfe45f0f52742083`. Documentation-only reconciliation commits follow that baseline. The 196 Python methods and all eight Godot SceneTree fixtures are authored but not executed on this latest baseline.
