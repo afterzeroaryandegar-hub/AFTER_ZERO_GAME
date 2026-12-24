@@ -1,6 +1,6 @@
 # AFTER ZERO — Distant Simulation and Catch-up Contract
 
-**Status:** P2-A framework-level technical contract. DB-12/DB-13 logical policies selected; P3/P4 domain behavior, numeric cadence and performance acceptance remain open. No gameplay simulation implementation is claimed.
+**Status:** P2-E generic region-aggregate storage foundation implemented at source level; no P3/P4 gameplay simulation or catch-up adapter is implemented. DB-12/DB-13 logical policies selected; numeric cadence and performance acceptance remain open.
 
 ## 1. Scope and ownership
 
@@ -70,3 +70,10 @@ These are required future fixtures; none are claimed executed.
 ## 7. Non-goals
 
 This contract does not define zombie ecology, community/faction behavior, combat/encounters, population density, event rates, aggregate formulas, exact region dimensions, update cadence values, or a Godot runtime implementation.
+
+
+## Generic region aggregate storage checkpoint — 2026-12-24
+
+Added `P2RegionAggregateStore` in GDScript and a matching Python reference. P2 treats the domain payload as opaque and validates only world identity, owning domain namespace (P3/P4), stable region ID, aggregate schema version, monotonic revision, non-regressing authoritative simulation timestamp, canonical payload and SHA-256 integrity. Updates use compare-and-swap; records are canonically ordered and included in P2 world snapshot schema v3.
+
+World snapshot schema v1 migrates to v3 with an empty event queue and empty aggregate registry. Schema v2 preserves its event queue and initializes an empty aggregate registry. Both migrations verify the original outer integrity hash before upgrade. These are storage hooks only: no zombie/community formulas, catch-up cadence, approximation, active/distant handoff, or P3/P4 adapter behavior is invented. Python/GDScript fixtures are authored/read back but NOT RUN; engine/runtime validation remains NOT RUN.
