@@ -397,7 +397,15 @@ func _run() -> void:
 	var migrated_v2_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v2_world))
 	_check(migrated_v2_world.get("ok", false) and migrated_v2_world["store"].event_queue.events.has("event_world_checkpoint"), "World snapshot v2 migration preserves its event queue")
 	_check(migrated_v2_world.get("ok", false) and migrated_v2_world["store"].region_aggregate_store.aggregates.is_empty(), "World snapshot v2 migration initializes empty region aggregates")
-	_check(migrated_v2_world.get("ok", false) and int(JSON.parse_string(migrated_v2_world["store"].snapshot())["snapshot_schema_version"]) == 4, "World snapshot v2 migrates to schema v3")
+	_check(migrated_v2_world.get("ok", false) and int(JSON.parse_string(migrated_v2_world["store"].snapshot())["snapshot_schema_version"]) == 4, "World snapshot v2 migrates to schema v4")
+
+	var legacy_v3_world: Dictionary = JSON.parse_string(world_snapshot)
+	legacy_v3_world["snapshot_schema_version"] = 3
+	legacy_v3_world.erase("district_region_catalog")
+	legacy_v3_world.erase("integrity_hash")
+	legacy_v3_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_v3_world).to_utf8_buffer())
+	var migrated_v3_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v3_world))
+	_check(migrated_v3_world.get("ok", false) and migrated_v3_world["store"].district_region_catalog.is_empty() and int(JSON.parse_string(migrated_v3_world["store"].snapshot())["snapshot_schema_version"]) == 4, "World snapshot v3 migrates to schema v4 with an empty optional region catalog")
 	var legacy_world: Dictionary = JSON.parse_string(world_snapshot)
 	var legacy_macro_envelope: Dictionary = JSON.parse_string(str(legacy_world["macro_snapshot"]))
 	var legacy_macro_model: Dictionary = legacy_macro_envelope["model"]
