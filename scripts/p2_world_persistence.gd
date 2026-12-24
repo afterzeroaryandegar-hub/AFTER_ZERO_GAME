@@ -256,6 +256,10 @@ func snapshot() -> String:
 	var event_queue_snapshot: Dictionary = event_queue.snapshot()
 	if event_queue_snapshot.is_empty():
 		return ""
+	for event_id in event_queue.events:
+		var event_scope: Dictionary = event_queue.events[event_id].get("scope", {})
+		if event_scope.has("world_id") and str(event_scope["world_id"]) != world_id:
+			return ""
 	if region_aggregate_store.world_id != world_id:
 		return ""
 	var region_aggregate_snapshot: Dictionary = region_aggregate_store.snapshot_records()
