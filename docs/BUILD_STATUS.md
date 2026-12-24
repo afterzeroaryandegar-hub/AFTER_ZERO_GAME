@@ -814,3 +814,11 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - Exact GitHub readback verified for the changed GDScript, Python reference and fixture/test files. The current Python validation tree contains 10 test modules and 187 test methods. This is a source inventory, not a test execution: the Python runner and eight Godot SceneTree fixtures remain NOT RUN. No fresh PASS is claimed.
 - Latest game branch HEAD: 354fadea5f011c490355b15757d190f7843149ea. No gameplay/product or city/chunk scale decision changed; no merge/PR.
 - Agency profile lenses applied: Spatial Data Engineer, GIS QA Engineer, Code Reviewer, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker. Profile-guided review only; no autonomous parallel execution is claimed.
+
+
+### P2 record-manifest v2 and legacy v1 compatibility — 2026-12-24
+- The composite region-aggregate key correction changes manifest record identity semantics, so the manifest schema is now explicitly version 2. Snapshot schema remains v5; restore accepts and validates both manifest v1 (using its exact legacy `district_id` key derivation) and v2 (using canonical `[domain_namespace, region_id]` identity). New snapshots emit v2. This avoids silently invalidating existing v5 snapshots that carry v1 manifests.
+- Added Python regression coverage for same-region-ID aggregates across both domains and a legacy-v1 restore → v2 resnapshot round-trip. Added equivalent Godot fixture coverage and static cross-language/source-contract assertions. GDScript/Python implementations and all changed test files were read back and exact-content verified.
+- No Python suite or Godot fixture has run in this environment; these additions remain NOT RUN, with no fresh PASS claim. No gameplay design, world scale, or save snapshot schema decision changed. No merge/PR.
+- Agency profile lenses applied: Database Reliability Engineer, Codebase Archaeologist, Code Reviewer, Software Architect, Godot Gameplay Scripter, Test Automation Engineer, Evidence Collector and Reality Checker.
+- Code/test checkpoint before this documentation update: 2bb1253bdaa55f8e466a1b23c2e26c512f6b24a6.
