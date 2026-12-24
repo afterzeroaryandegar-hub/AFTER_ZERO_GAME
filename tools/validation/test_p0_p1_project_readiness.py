@@ -232,6 +232,7 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         cls.session = read("scripts/p2_world_session.gd")
         cls.registry = read("scripts/p2_content_catalog_registry.gd")
         cls.persistence = read("scripts/p2_world_persistence.gd")
+        cls.py_chunk = read("tools/validation/p2_chunk_world.py")
         cls.runtime = read("scripts/p2_chunk_scene_runtime.gd")
         cls.events = read("scripts/p2_distant_simulation_coordinator.gd")
         cls.bootstrap = read("scripts/p2_startup_bootstrap.gd")
@@ -399,6 +400,19 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("REGION_AGGREGATE_INTEGRITY_MISMATCH", validate)
         restore = function_body(self.region_store, "restore_records")
         self.assertIn("NONCANONICAL_REGION_AGGREGATE_ORDER", restore)
+
+    def test_event_queue_snapshot_rejects_unrestorable_live_receipts(self):
+        snapshot = function_body(self.event_queue, "snapshot")
+        self.assertIn("if not (receipt is Dictionary)", snapshot)
+        self.assertIn("not _is_lowercase_hex_digest(str(receipt[\\"result_hash\\"]))", snapshot)
+        self.assertIn("str(key) != _receipt_key(consumer_id, event_id)", snapshot)
+        self.assertIn("event_id <= prior_receipt_event", snapshot)
+        python_snapshot_start = self.py_chunk.index("    def snapshot(self)")
+        python_snapshot_end = self.py_chunk.index("    @classmethod", python_snapshot_start)
+        python_snapshot = self.py_chunk[python_snapshot_start:python_snapshot_end]
+        self.assertIn('raise ChunkValidationError("INVALID_INBOX_RECEIPT")', python_snapshot)
+        self.assertIn('len(result_hash) != 64', python_snapshot)
+        self.assertIn('self._receipt_key(consumer_id, event_id) != key', python_snapshot)
 
     def test_event_queue_idempotency_quarantine_and_restore_receipts_are_guarded(self):
         schedule = function_body(self.event_queue, "schedule")
