@@ -208,13 +208,13 @@ Only a zombie actively pursuing/attacking the player as a direct threat should r
 
 ### P1 decision/source reconciliation gates
 
-Two source discrepancies must be resolved by the owning P1/product decision process before P3-B attack integration is accepted:
+One traceability issue remains:
 
-1. The current `تصمیم های نهایی.md` contains DEC-029 and DEC-037, and DEC-095 refers to DEC-075, but the fetched decision log has no standalone `## DEC-075` record. The current code does contain `SAFE_EXIT_USEC = 10_000_000`. Until the authoritative DEC-075 record is located or restored, describe ten seconds as an observed source compatibility invariant, not as a verified standalone decision-log citation.
-2. DEC-031/DEC-037 describe a 48-in-game-hour active infection treatment window, while the inspected `zombie_infection_system.gd` currently defines `ACTIVE_WINDOW_USEC = 24 hours` and a separate `CRITICAL_WINDOW_USEC = 48 hours`. P3 must not silently choose which is correct or modify P1. The P1 owner must reconcile the decision/code discrepancy and record the result before the integrated attack/bite path is certified.
+- DEC-095 references DEC-075, but the currently fetched `تصمیم های نهایی.md` has no standalone `## DEC-075` section. The current code does contain `EncounterCoordinator.SAFE_EXIT_USEC = 10_000_000`. Until the authoritative DEC-075 record is located or restored, describe ten seconds as an observed source compatibility invariant, not as a verified standalone decision-log citation.
 
-These are not reasons to stop P3-A contract work; they are explicit P3-B integration gates.
+The infection deadline is **not** a current decision/code discrepancy. DEC-041 explicitly supersedes the earlier 48-hour active-window wording in DEC-031 and conflicting parts of DEC-039/040: the active treatment window is 24 in-game hours, followed by the separate 48-hour critical rescue window from DEC-040. The inspected `zombie_infection_system.gd` constants (`ACTIVE_WINDOW_USEC = 24 * HOUR_USEC`, `CRITICAL_WINDOW_USEC = 48 * HOUR_USEC`) match that latest decision. P3-B must preserve DEC-037 bite accumulation together with DEC-040/041 stage/deadline semantics and add regression fixtures; it must not revert to the superseded 48-hour active window.
 
+This does not block P3-A contract work. P3-B must include the DEC-029/037/040/041 encounter and infection regressions.
 ## 9. P2 transaction capability required by P3-D
 
 ### 9.1 Current gap
