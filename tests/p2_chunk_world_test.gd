@@ -147,6 +147,15 @@ func _run() -> void:
 		var placement_node: Node = district_materialized["node"].get_node_or_null("Placement_%s" % str(projected_placements["placements"][0]["placement_id"]))
 		_check(placement_node is Node3D and str(placement_node.get_meta("stable_site_id", "")) == "site_municipal_hall", "Chunk scene preserves stable district placement identity and site metadata")
 		district_materialized["node"].free()
+
+	var district_runtime_store := P2WorldPersistence.new("landmark-world", landmark_macro)
+	var district_runtime := P2ChunkSceneRuntime.new(district_runtime_store, runtime_parent, 2.0, 0.2, {"building.municipal_hall": landmark_scene})
+	var district_runtime_activation: Dictionary = district_runtime.activate_chunk({"x": 2, "z": 0}, 4.0, 4.0, [district_composition])
+	_check(district_runtime_activation.get("ok", false), "P2-D runtime activation accepts canonical P2-C district compositions")
+	if district_runtime_activation.get("ok", false):
+		var runtime_placement: Node = district_runtime_activation["node"].get_node_or_null("Placement_%s" % str(projected_placements["placements"][0]["placement_id"]))
+		_check(runtime_placement is Node3D, "P2-C district placement survives the full chunk lifecycle bridge")
+		_check(district_runtime.release_chunk({"x": 2, "z": 0}, int(district_runtime_activation["token"])).get("ok", false), "District-composed chunk releases through the existing persistence lifecycle")
 	var invalid_landmark_macro: Dictionary = P2MacroWorld.generate("invalid-landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [{"landmark_id": "bad", "district_id": "missing", "archetype_id": "building.bad", "x": 0, "z": 0}])
 	_check(invalid_landmark_macro.has("ok") and not invalid_landmark_macro.get("ok", true), "Landmarks with dangling district references fail closed")
 	var feature_ids: Array = []
