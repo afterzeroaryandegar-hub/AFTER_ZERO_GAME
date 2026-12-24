@@ -79,6 +79,7 @@ Dependency rules:
 ## 5. Immediate work packages
 
 ### AZ-START-002 — Documentation and decision reconciliation
+<badge>Completed 2026-12-24</badge>
 **Priority:** Critical  
 **Purpose:** Remove stale status statements without changing approved decisions.
 
@@ -192,4 +193,4 @@ Routine fixes within approved contracts may proceed with small diffs, regression
 
 ## 8. Next active workstream
 
-**AZ-START-002 — Documentation and decision reconciliation** is the next active work package. Do not start implementation work in another package until this controlled reconciliation is reviewed and recorded. Existing source and design artifacts remain intact.
+**AZ-START-003 — Exact-revision validation readiness** is the next active work package. The documentation reconciliation is complete and read-back verified. Existing source and design artifacts remain intact; no test result is inferred from documentation work.
