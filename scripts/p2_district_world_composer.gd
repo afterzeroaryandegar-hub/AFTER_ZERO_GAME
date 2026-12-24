@@ -147,6 +147,8 @@ static func compose_candidate_sites(
 		"macro_model_hash": str(macro_model["canonical_model_hash"]),
 		"content_catalog_version": str(content_catalog["catalog_version"]),
 		"site_generation_hash": site_digest,
+		"local_street_generation_hash": str(site_generation.get("local_street_generation", {}).get("local_street_generation_hash", "")),
+		"local_streets": site_generation.get("local_street_generation", {}).get("local_streets", []).duplicate(true),
 		"district_compositions": compositions
 	}
 	result["world_composition_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(result).to_utf8_buffer())
