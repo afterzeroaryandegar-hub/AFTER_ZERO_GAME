@@ -20,6 +20,7 @@ from p2_chunk_world import (
     empty_chunk_delta,
     generate_chunk_descriptor,
     project_district_placements,
+    project_district_surfaces,
     project_local_streets,
     move_entity_transaction,
     seal_chunk_delta,
@@ -38,6 +39,30 @@ class ChunkWorldFixtures(unittest.TestCase):
 
 
 
+
+
+    def test_district_surfaces_clip_to_chunk_bounds_with_stable_area(self):
+        regions = [
+            {"district_id": "district_inside", "family": "residential",
+             "polygon": [[-10, -10], [10, -10], [10, 10], [-10, 10]]},
+            {"district_id": "district_outside", "family": "industrial",
+             "polygon": [[20, 20], [30, 20], [30, 30], [20, 30]]},
+        ]
+        projected = project_district_surfaces(regions, ChunkKey(0, 0), 4.0, 4.0)
+        self.assertEqual([item["district_id"] for item in projected["surfaces"]], ["district_inside"])
+        surface = projected["surfaces"][0]
+        self.assertAlmostEqual(surface["area"], 16.0)
+        self.assertEqual(
+            {tuple(point) for point in surface["points"]},
+            {(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)},
+        )
+
+    def test_district_surface_projection_rejects_invalid_region(self):
+        with self.assertRaisesRegex(ChunkValidationError, "INVALID_DISTRICT_SURFACE_POLYGON"):
+            project_district_surfaces(
+                [{"district_id": "bad", "family": "residential", "polygon": [[0, 0], [float("nan"), 1], [1, 0]]}],
+                ChunkKey(0, 0), 4.0, 4.0,
+            )
 
     def test_local_street_segments_clip_cleanly_at_chunk_boundaries(self):
         generation = {
