@@ -176,14 +176,26 @@ def validate_chunk_descriptor(descriptor: dict[str, Any]) -> None:
     if feature_ids != sorted(set(feature_ids)) or seam_ids != sorted(set(seam_ids)):
         raise ChunkValidationError("NONCANONICAL_CHUNK_DESCRIPTOR_ORDER")
     for feature in descriptor.get("feature_descriptors", []):
-        if not feature.get("feature_id") or not feature.get("source_road_id"):
+        if not feature.get("feature_id") or not feature.get("source_road_id") or not feature.get("road_class"):
             raise ChunkValidationError("INVALID_CHUNK_FEATURE")
         geometry = feature.get("geometry", [])
-        if len(geometry) != 2 or geometry[0] == geometry[1]:
+        if not isinstance(geometry, list) or len(geometry) != 2 or geometry[0] == geometry[1]:
             raise ChunkValidationError("INVALID_CHUNK_FEATURE_GEOMETRY", (feature["feature_id"],))
+        for point in geometry:
+            if (not isinstance(point, list) or len(point) != 2
+                or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in point)
+                or not (min_x <= point[0] <= max_x and min_z <= point[1] <= max_z)):
+                raise ChunkValidationError("CHUNK_FEATURE_OUT_OF_BOUNDS", (feature["feature_id"],))
     for seam in descriptor.get("seam_connectors", []):
-        if len(seam.get("position", [])) != 2:
+        position = seam.get("position", [])
+        if (not isinstance(position, list) or len(position) != 2
+            or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in position)):
             raise ChunkValidationError("INVALID_SEAM_CONNECTOR", (seam.get("connector_id", ""),))
+        seam_x, seam_z = position
+        on_boundary = (math.isclose(seam_x, min_x, abs_tol=1e-9) or math.isclose(seam_x, max_x, abs_tol=1e-9)
+            or math.isclose(seam_z, min_z, abs_tol=1e-9) or math.isclose(seam_z, max_z, abs_tol=1e-9))
+        if not on_boundary or not (min_x <= seam_x <= max_x and min_z <= seam_z <= max_z):
+            raise ChunkValidationError("SEAM_CONNECTOR_OUT_OF_BOUNDS", (seam.get("connector_id", ""),))
 
 
 def seal_chunk_delta(delta: dict[str, Any]) -> dict[str, Any]:
