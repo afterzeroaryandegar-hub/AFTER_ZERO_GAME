@@ -146,7 +146,13 @@ func _run() -> void:
 			"macro_ref_v1", "catalog_v1", str(profile_catalog["catalog_version"]),
 			profile_anchors, profile_catalog["constraints"], "", profile_landmarks
 		)
+		var repeated_profile_model: Dictionary = P2MacroWorld.generate(
+			"db17-" + str(profile["name"]), "00000000000000000000000000000001",
+			"macro_ref_v1", "catalog_v1", str(profile_catalog["catalog_version"]),
+			profile_anchors, profile_catalog["constraints"], "", profile_landmarks
+		)
 		_check(profile_model.has("canonical_model_hash") and P2MacroWorld.validate_model(profile_model).get("ok", false), "DB-17 %s profile generates a valid macro model" % str(profile["name"]))
+		_check(profile_model.get("canonical_model_hash", "") == repeated_profile_model.get("canonical_model_hash", ""), "DB-17 %s profile is deterministic across repeated construction" % str(profile["name"]))
 		_check(profile_model.get("landmark_anchors", []).size() == int(profile["landmark_count"]), "DB-17 %s profile carries its provisional landmark count" % str(profile["name"]))
 		var signature: Array = []
 		for edge in profile_model.get("road_edges", []):
