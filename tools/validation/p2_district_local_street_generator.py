@@ -117,17 +117,23 @@ def _valid_polygon(polygon: Any) -> bool:
     if not isinstance(polygon, list) or len(polygon) < 3:
         return False
     points = []
-    area = 0.0
-    for index, point in enumerate(polygon):
-        next_point = polygon[(index + 1) % len(polygon)]
+    for point in polygon:
         if (not isinstance(point, list) or len(point) != 2
-                or not isinstance(next_point, list) or len(next_point) != 2
                 or any(type(value) not in (int, float) or not math.isfinite(value) for value in point)):
             return False
-        current, following = (float(point[0]), float(point[1])), (float(next_point[0]), float(next_point[1]))
+        points.append((float(point[0]), float(point[1])))
+    area = 0.0
+    for index, current in enumerate(points):
+        previous = points[(index - 1) % len(points)]
+        following = points[(index + 1) % len(points)]
         if math.dist(current, following) <= EPSILON:
             return False
-        points.append(current)
+        incoming = (current[0] - previous[0], current[1] - previous[1])
+        outgoing = (following[0] - current[0], following[1] - current[1])
+        cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0]
+        dot = incoming[0] * outgoing[0] + incoming[1] * outgoing[1]
+        if abs(cross) <= EPSILON and dot < -EPSILON:
+            return False
         area += current[0] * following[1] - following[0] * current[1]
     if abs(area) <= EPSILON:
         return False
@@ -148,10 +154,21 @@ def _segments_intersect(a: tuple[float, float], b: tuple[float, float],
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
     ab_c, ab_d = orient(a, b, c), orient(a, b, d)
     cd_a, cd_b = orient(c, d, a), orient(c, d, b)
-    return (((ab_c > EPSILON and ab_d < -EPSILON)
-             or (ab_c < -EPSILON and ab_d > EPSILON))
-            and ((cd_a > EPSILON and cd_b < -EPSILON)
-                 or (cd_a < -EPSILON and cd_b > EPSILON)))
+    proper_crossing = (
+        ((ab_c > EPSILON and ab_d < -EPSILON) or (ab_c < -EPSILON and ab_d > EPSILON))
+        and ((cd_a > EPSILON and cd_b < -EPSILON) or (cd_a < -EPSILON and cd_b > EPSILON))
+    )
+    if proper_crossing:
+        return True
+    if abs(ab_c) <= EPSILON and (c[0] - a[0]) * (c[0] - b[0]) + (c[1] - a[1]) * (c[1] - b[1]) <= EPSILON:
+        return True
+    if abs(ab_d) <= EPSILON and (d[0] - a[0]) * (d[0] - b[0]) + (d[1] - a[1]) * (d[1] - b[1]) <= EPSILON:
+        return True
+    if abs(cd_a) <= EPSILON and (a[0] - c[0]) * (a[0] - d[0]) + (a[1] - c[1]) * (a[1] - d[1]) <= EPSILON:
+        return True
+    if abs(cd_b) <= EPSILON and (b[0] - c[0]) * (b[0] - d[0]) + (b[1] - c[1]) * (b[1] - d[1]) <= EPSILON:
+        return True
+    return False
 
 
 def _polygon_inside_polygon(inner: list[list[float]], outer: list[list[float]]) -> bool:
