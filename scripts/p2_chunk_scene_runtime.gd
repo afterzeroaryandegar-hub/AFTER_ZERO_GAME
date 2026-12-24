@@ -57,6 +57,9 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float) -> 
 		return _abort_activation(key, token, identity, "CHUNK_DELTA_TRANSITION_FAILED")
 	var chunk_root: Node3D = materialized["node"]
 	chunk_root.set_meta("persistent_delta_revision", int(effective.get("revision", 0)))
+	chunk_root.set_meta("persistent_mutations_by_id", effective.get("mutations_by_id", {}).duplicate(true))
+	chunk_root.set_meta("persistent_entities_by_id", effective.get("chunk_entities_by_id", {}).duplicate(true))
+	chunk_root.set_meta("persistent_tombstones", effective.get("tombstones", []).duplicate())
 	scene_parent.add_child(chunk_root)
 	if not lifecycle.transition(key, token, "ACTIVE"):
 		scene_parent.remove_child(chunk_root)
