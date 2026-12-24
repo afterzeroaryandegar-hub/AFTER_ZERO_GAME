@@ -37,7 +37,7 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float) -> 
 	if not lifecycle.transition(key, token, "GENERATING_DATA"):
 		return _abort_activation(key, token, identity, "CHUNK_GENERATION_TRANSITION_FAILED")
 	var effective: Dictionary = world_store.load_chunk(key, chunk_width, chunk_depth)
-	if not effective.get("ok", false):
+	if effective.has("error"):
 		return _abort_activation(key, token, identity, str(effective.get("error", "CHUNK_DATA_GENERATION_FAILED")))
 	if not lifecycle.transition(key, token, "VALIDATING_DATA"):
 		return _abort_activation(key, token, identity, "CHUNK_VALIDATION_TRANSITION_FAILED")
@@ -67,9 +67,13 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float) -> 
 
 
 func release_chunk(key: Dictionary, token: int) -> Dictionary:
+	if key.size() != 2 or typeof(key.get("x", null)) != TYPE_INT or typeof(key.get("z", null)) != TYPE_INT:
+		return _failure("INVALID_CHUNK_KEY")
 	var identity: String = _key_string(key)
 	if not active_nodes.has(identity) or int(active_nodes[identity]["token"]) != token:
 		return _failure("CHUNK_SCENE_TOKEN_MISMATCH")
+	if not world_store.loaded_chunks.has(identity):
+		return _failure("CHUNK_NOT_ACTIVE_IN_PERSISTENCE")
 	if world_store.dirty_chunks.has(identity):
 		return _failure("CHUNK_HAS_UNCOMMITTED_MUTATIONS")
 	if not lifecycle.request_unload(key, token):
