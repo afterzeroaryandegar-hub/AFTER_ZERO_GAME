@@ -390,3 +390,16 @@ The previously documented P1-A through P1-E source implementations and world pro
 - SaveManager verifies general-illness stage and critical-start timestamps do not lie in the future relative to the authoritative simulation clock.
 - Six smoke assertions added for these boundaries. Current authored source counts: Smoke **196**, P1 Foundation **115**; both **NOT RUN**.
 - Latest game head: `e70bafa114a5fe5f1b84b575e24cb10687cfc18d`. Runtime acceptance remains NOT RUN / NOT VERIFIED.
+
+
+## Current implementation and balance-status reconciliation — 2026-12-24
+
+This section supersedes earlier statements in this specification that P1-A–P1-E implementation had not started. Approved DEC values remain authoritative; open balance values remain open.
+
+- P1-A–P1-E source integration is present: authoritative fixed-step clock, centralized Health, hunger/thirst/fatigue, environmental exposure, general illness, physical injury, encounter aggregation, zombie infection, independent treatment routes and schema-v7 staged SaveManager restore.
+- Current implementation-only numeric values for unapproved depletion rates, exposure coefficients, Health damage magnitudes, injury impairment/damage, and treatment durations/multipliers are explicitly catalogued in `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`. They are provisional integration scaffolding, not user-approved final balance. Do not cite them as approved DEC values or release-ready tuning.
+- Approved temperature thresholds (<5°C and >30°C) are now enforced continuously for fractional ambient samples; exactly 5°C and 30°C remain outside the danger bands. Exposure accumulation/protection coefficients and Health-damage magnitudes remain provisional.
+- Approved fatigue/sleep baselines, illness stage/recovery durations, infection bite thresholds/windows, warning milestones and encounter safe-exit policy remain governed by the DEC register. Unapproved balance values and domain spawn/dose rates remain open.
+- P1 foundation fixture currently contains 151 assertion call sites. The Python project inventory is 196 unittest methods across 10 files plus RNG vectors; latest-head Python execution is NOT RUN. Godot 4.8 parser/import, P1 foundation/smoke fixtures, save/load runtime, Windows export and performance remain NOT RUN.
+
+**Disposition:** P1 source integration is complete for the connected sample; Godot runtime acceptance and explicit balance approval remain separate later gates.
