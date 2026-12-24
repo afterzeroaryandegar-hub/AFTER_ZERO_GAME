@@ -167,6 +167,10 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn("tangent = (dx / length, dz / length)", python)
         self.assertIn("origin[0] - tangent[0] * half", python)
         self.assertIn("destination[0] + tangent[0] * half", python)
+        accepted_append = next(line for line in gdscript.splitlines() if "existing.append(corridor)" in line)
+        declaration = next(line for line in gdscript.splitlines() if "var existing: Array" in line)
+        self.assertEqual(len(accepted_append) - len(accepted_append.lstrip("\\t")),
+                         len(declaration) - len(declaration.lstrip("\\t")))
 
     def test_godot_fixture_locals_are_declared_before_their_first_use(self):
         macro_fixture = read("tests/p2_macro_world_test.gd")
