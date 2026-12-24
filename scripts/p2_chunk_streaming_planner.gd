@@ -39,6 +39,16 @@ static func plan(
 		if active_by_id.has(identity):
 			return _failure("DUPLICATE_ACTIVE_CHUNK_KEY", [identity])
 		active_by_id[identity] = state
+	var route_ids: Dictionary = {}
+	for key in route_relevance_keys:
+		if not _valid_key(key):
+			return _failure("INVALID_ROUTE_RELEVANCE_CHUNK_KEY")
+		route_ids[_identity(key)] = true
+	var safety_ids: Dictionary = {}
+	for key in safety_priority_keys:
+		if not _valid_key(key):
+			return _failure("INVALID_SAFETY_PRIORITY_CHUNK_KEY")
+		safety_ids[_identity(key)] = true
 	var candidates: Dictionary = {}
 	for key in candidate_keys:
 		if not _valid_key(key):
@@ -61,15 +71,12 @@ static func plan(
 		var distance_sq: float = nearest.distance_squared_to(player_position)
 		if distance_sq > enter_radius * enter_radius and not (int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z):
 			continue
-		var safety_rank: int = 0 if int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z else (1 if safety_priority_keys.has(identity) else 2)
+		var safety_rank: int = 0 if int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z else (1 if safety_ids.has(identity) else 2)
 		var direction_score: float = offset.normalized().dot(direction) if velocity_length > VECTOR_EPSILON and distance_sq > VECTOR_EPSILON else 0.0
-		var explicit_safety_rank: int = safety_priority_keys.find(identity)
-		if explicit_safety_rank >= 0:
-			safety_rank = mini(safety_rank, 1)
 		load_candidates.append({
 			"identity": identity, "chunk_key": key,
 			"safety_rank": safety_rank, "direction_score": direction_score,
-			"route_rank": 0 if route_relevance_keys.has(identity) else 1,
+			"route_rank": 0 if route_ids.has(identity) else 1,
 			"distance_sq": distance_sq
 		})
 	load_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
