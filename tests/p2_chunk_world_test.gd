@@ -345,6 +345,10 @@ func _run() -> void:
 	var startup_content_catalog := {"catalog_version": "catalog_v1", "archetype_ids": ["building.municipal_hall"]}
 	var startup_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_from_authored_catalog("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", startup_catalog, startup_content_catalog)
 	_check(startup_session_result.get("ok", false) and startup_session_result["session"].is_valid(), "Authored catalog startup path resolves content and creates a coherent world session")
+	var landmark_session_snapshot: String = startup_session_result["session"].snapshot()
+	_check(not P2WorldSession.restore_snapshot(landmark_session_snapshot).get("ok", true), "DB-19 landmark restore fails closed without its exact content catalog")
+	_check(not P2WorldSession.restore_snapshot(landmark_session_snapshot, "wrong_catalog", ["building.municipal_hall"]).get("ok", true), "DB-19 landmark restore rejects a catalog version mismatch")
+	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "DB-19 landmark restore accepts only explicitly resolved stable archetype IDs")
 	_check(not WorldSessionCoordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
