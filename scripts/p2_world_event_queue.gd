@@ -180,7 +180,7 @@ func snapshot() -> Dictionary:
 
 
 static func restore_snapshot(snapshot_data: Dictionary) -> Dictionary:
-	if int(snapshot_data.get("envelope_schema_version", -1)) != ENVELOPE_SCHEMA_VERSION:
+	if typeof(snapshot_data.get("envelope_schema_version", null)) != TYPE_INT or int(snapshot_data["envelope_schema_version"]) != ENVELOPE_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_EVENT_QUEUE_SNAPSHOT")
 	var event_records: Variant = snapshot_data.get("events", null)
 	var receipt_records: Variant = snapshot_data.get("inbox_receipts", null)
@@ -200,10 +200,12 @@ static func restore_snapshot(snapshot_data: Dictionary) -> Dictionary:
 	for receipt in receipt_records:
 		if not (receipt is Dictionary):
 			return _failure("INVALID_STORED_INBOX_RECEIPT")
-		var consumer_id: String = str(receipt.get("consumer_id", ""))
-		var event_id: String = str(receipt.get("event_id", ""))
-		var resolution_id: String = str(receipt.get("resolution_id", ""))
-		var result_hash: String = str(receipt.get("result_hash", ""))
+		if typeof(receipt.get("consumer_id", null)) != TYPE_STRING or typeof(receipt.get("event_id", null)) != TYPE_STRING or typeof(receipt.get("resolution_id", null)) != TYPE_STRING or typeof(receipt.get("result_hash", null)) != TYPE_STRING:
+			return _failure("INVALID_STORED_INBOX_RECEIPT")
+		var consumer_id: String = str(receipt["consumer_id"])
+		var event_id: String = str(receipt["event_id"])
+		var resolution_id: String = str(receipt["resolution_id"])
+		var result_hash: String = str(receipt["result_hash"])
 		if consumer_id.is_empty() or event_id.is_empty() or resolution_id.is_empty() or not _is_lowercase_hex_digest(result_hash) or not queue.events.has(event_id) or str(queue.events[event_id]["consumer_id"]) != consumer_id:
 			return _failure("INVALID_STORED_INBOX_RECEIPT")
 		var key: String = _receipt_key(consumer_id, event_id)
