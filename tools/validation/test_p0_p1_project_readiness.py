@@ -358,6 +358,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         cls.world_composer = read("scripts/p2_district_world_composer.gd")
         cls.region_store = read("scripts/p2_region_aggregate_store.gd")
         cls.event_queue = read("scripts/p2_world_event_queue.gd")
+        cls.persistence = read("scripts/p2_world_persistence.gd")
 
     def test_static_function_extractor_handles_gdscript_static_methods(self):
         body = function_body(self.district, "compose")
@@ -410,6 +411,39 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("NONCANONICAL_EVENT_ORDER", restore)
         self.assertIn("NONCANONICAL_INBOX_ORDER", restore)
         self.assertIn("RESOLVED_EVENT_MISSING_INBOX_RECEIPT", restore)
+
+
+    def test_world_snapshot_restore_rejects_cross_record_identity_mismatches(self):
+        restore = function_body(self.persistence, "restore_snapshot")
+        self.assertIn("WORLD_MACRO_IDENTITY_MISMATCH", restore)
+        self.assertIn("STORED_EVENT_WORLD_MISMATCH", restore)
+        self.assertIn("STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", restore)
+        self.assertIn("ORPHAN_OR_DUPLICATE_CHUNK_DELTA", restore)
+        self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
+        self.assertIn("P2ChunkWorld.validate_entity_registry(registry, stored_world_id)", restore)
+
+    def test_world_snapshot_requires_quiescent_valid_records_and_seals_manifest(self):
+        snapshot = function_body(self.persistence, "snapshot")
+        self.assertIn("if not dirty_chunks.is_empty():", snapshot)
+        self.assertIn("P2MacroWorld.validate_model(macro_model)", snapshot)
+        self.assertIn("event_queue.snapshot()", snapshot)
+        self.assertIn("region_aggregate_store.world_id != world_id", snapshot)
+        self.assertIn("region_aggregate_store.snapshot_records()", snapshot)
+        self.assertIn('base["record_manifest"] = _build_record_manifest(base)', snapshot)
+        self.assertIn('envelope["integrity_hash"] = _sha256_hex(canonical_base.to_utf8_buffer())', snapshot)
+
+    def test_region_event_transaction_publishes_only_after_staged_acknowledgement(self):
+        transaction = function_body(self.persistence, "commit_region_aggregate_and_receipt")
+        self.assertIn("P2RegionAggregateStore.restore_records(", transaction)
+        self.assertIn("P2WorldEventQueue.restore_snapshot(queue_snapshot)", transaction)
+        self.assertIn("staged_aggregates[\\"store\\"].commit(candidate, expected_revision)", transaction)
+        receipt = transaction.index("record_inbox_receipt(")
+        acknowledgement = transaction.index("acknowledge_resolution(event_id)")
+        aggregate_publish = transaction.index('region_aggregate_store = staged_aggregates["store"]')
+        queue_publish = transaction.index('event_queue = staged_queue["queue"]')
+        self.assertLess(receipt, acknowledgement)
+        self.assertLess(acknowledgement, aggregate_publish)
+        self.assertLess(acknowledgement, queue_publish)
 
 
 if __name__ == "__main__":
