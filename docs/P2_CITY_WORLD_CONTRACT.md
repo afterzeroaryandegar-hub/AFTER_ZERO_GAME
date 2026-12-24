@@ -269,3 +269,10 @@ No value, production asset, topology, storage layout, density, budget or compati
 Added `P2DistrictWorldComposer` and the Python reference `p2_district_world_composer.py`. The bridge validates the exact macro model and content-catalog version, groups explicitly authored macro landmarks by their owning district, derives one explicit candidate site per landmark, and delegates deterministic selection/identity/hash generation to `P2DistrictComposer`. The aggregate output binds to the macro canonical hash and exact content-catalog version; validation recomputes the entire result from those inputs, so a caller cannot make a forged placement acceptable merely by recalculating the outer hash.
 
 The bridge deliberately does not synthesize non-landmark candidate sites, parcels, secondary streets, district boundaries or density. It is a source-level integration step, not completion of P2-C. GDScript conformance fixtures and Python unit tests have been authored; neither has been executed in this checkpoint.
+
+
+### Geometry-derived district candidate-site pipeline — 2026-12-24
+
+Added `P2DistrictSiteGenerator` and its Python reference. Given a validated macro road graph, an explicit content catalog, authored district polygons, explicit frontage spacing/road half-width/setback and a hard candidate-count budget, it deterministically samples both road frontages, clips candidate positions to the owning district polygon, assigns stable source-road/segment/side/slot IDs, and emits a canonical provenance envelope. The downstream `P2DistrictWorldComposer.compose_candidate_sites` revalidates the complete site-generation derivation against the same authored region inputs before seeded archetype selection.
+
+All spatial parameters and the output budget are mandatory inputs; there are no hidden production defaults. This generates frontage candidate points, not parcel polygons or secondary street geometry. District polygon authoring, parcel topology, overlap/spacing conflict resolution, all-six-family production regions, content-to-scene materialization, and persistence/chunk integration remain open. Source and conformance fixtures are authored but NOT RUN.
