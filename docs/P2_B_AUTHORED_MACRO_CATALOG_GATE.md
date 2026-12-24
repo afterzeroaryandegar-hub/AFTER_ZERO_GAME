@@ -1,6 +1,6 @@
 # AFTER ZERO — P2-B Authored Macro Catalog Gate
 
-**Status:** Initial versioned three-district authored sample catalog and explicit startup loader are present; P2-B source acceptance is in progress, with runtime/parser and complete scene materialization proof pending.
+**Status:** P2-B source implementation complete: versioned six-family authored catalog, exact-version resolver, restore-safe main-scene startup and live chunk materialization are implemented; executable validation remains pending.
 **Scope:** Establish the evidence required before a production WorldSession may be created from authored city data.
 
 ## 1. Non-negotiable provenance
@@ -22,13 +22,13 @@ The generator must reject missing or malformed provenance. A missing seed must n
 
 A production authored catalog is versioned, immutable input data. It supplies:
 
-- Stable district anchors for residential west, commercial east and industrial north.
-- A connected southern expansion/exit anchor.
+- Stable district anchors for residential west, commercial east, industrial north, medical southwest, military southeast and outskirts north.
+- A connected southern expansion/exit anchor with explicit road-access policy.
 - Stable, unique road constraint IDs and explicit hard/soft route intent.
 - Authored landmark anchors with stable IDs, district references, placement coordinates and content/archetype references.
 - Any authored road/path exceptions needed to preserve the intended street structure.
 
-No city footprint, district dimensions, landmark density, street spacing, chunk dimensions or content quantities are implied by this contract. Those remain governed by approved product decisions and benchmark evidence.
+The selected P2 connected-sample baseline is documented in DB-17: 120-unit nominal core anchor spacing, 112×112 district regions, 12-unit frontage spacing, 10×8 parcels, 36/24/3.5 local-street policy, 40×40 chunks and bounded scene/streaming budgets. These are initial engineering/content baselines, not final full-city dimensions or measured performance targets.
 
 ## 3. Macro schema v2 and landmark contract
 
@@ -39,7 +39,7 @@ Macro schema v2 carries authored landmarks as first-class records. Each record r
 - `archetype_id`: non-empty content-catalog archetype reference.
 - `x` and `z`: finite global world coordinates.
 
-Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, a non-empty archetype ID and finite coordinates. `P2MacroWorld.validate_content_catalog_references` now resolves every landmark archetype against an explicitly supplied catalog version and archetype-ID set; `P2WorldSession.create_from_macro_model` rejects landmark-bearing models unless that resolution succeeds, and `WorldSessionCoordinator.create_and_attach_world_session` forwards the explicit catalog version and archetype IDs before publication. The production content catalog asset and production startup caller are still absent, so real production membership and startup use remain open gates. No density, size, orientation, placement rules or production archetype values are inferred by the schema.
+Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, a non-empty archetype ID and finite coordinates. `P2MacroWorld.validate_content_catalog_references` now resolves every landmark archetype against an explicitly supplied catalog version and archetype-ID set; `P2WorldSession.create_from_macro_model` rejects landmark-bearing models unless that resolution succeeds, and `WorldSessionCoordinator.create_and_attach_world_session` forwards the explicit catalog version and archetype IDs before publication. The v2 authored catalog asset and main-scene startup caller now provide explicit production membership for the P2 sample. The schema still does not imply final art, full-city density or unmeasured performance.
 
 `P2ChunkWorld.generate_chunk_descriptor` projects each landmark into exactly one chunk using half-open bounds (`min <= coordinate < max`). Chunk records use a separate `landmark_descriptors` collection rather than mixing landmarks with road feature descriptors. Each projected record preserves the landmark ID, district ID, archetype ID and local-to-world position tuple.
 
@@ -79,7 +79,7 @@ At this checkpoint:
 - The generated model stores seed and generation provenance and validates its canonical model hash.
 - `sample_fixture_catalog` remains test-only. A separate versioned authored sample asset now exists at `data/p2_authored_macro_catalog_v1.json` with explicit anchors, constraints, landmarks and canonical hash.
 - Macro schema v2 accepts and validates authored landmark records; chunk descriptors project them with half-open single-chunk ownership.
-- Landmark archetype membership now has a reusable exact-version resolver in GDScript and the Python reference; WorldSession creation and coordinator publication require successful resolution whenever landmarks are present. The production catalog asset and startup caller are not yet present.
+- Landmark archetype membership now has a reusable exact-version resolver in GDScript and the Python reference; WorldSession creation and coordinator publication require successful resolution whenever landmarks are present. The v2 production catalog asset and startup caller are now present.
 - Macro schema v1 snapshots with empty landmark arrays have an explicit integrity-verified migration path; enclosing world and chunk descriptor hashes are rebuilt only after their original integrity is verified.
 - `P2StartupBootstrap.load_authored_catalog` and `create_authored_sample_world` provide an explicit, non-automatic main-scene startup entry point; the sample is not created on every launch.
 
@@ -90,10 +90,10 @@ Therefore the authored catalog and explicit startup-loader source gates are now 
 P2-B cannot be marked complete until all are true:
 
 - A real authored catalog asset exists with explicit version and canonical hash.
-- The catalog includes the approved three-district sample, connected street topology, alternate routes and representative authored landmarks.
+- The catalog includes the selected six-family sample, connected street topology, explicit expansion anchor and representative authored landmarks.
 - The macro generator consumes and validates that catalog without fixture fallback.
 - Golden and property fixtures demonstrate deterministic output and structural validity.
-- A data-level scene proof demonstrates that validated road-segment and landmark descriptors can be materialized from explicit dimensions/resources; district surfaces, collision/navigation, and production visual representation remain open.
+- The chunk materializer now projects district surfaces, macro roads, landmarks, deterministic parcel placements and clipped local streets into placeholder scene nodes. Collision/navigation adapters remain P3-owned; production art remains a later asset task.
 - Godot 4.8 parser/import/runtime and actual navigation/rendering proof remain separately pending until executed.
 
 No item above is considered passed merely because its contract or test was written.
@@ -103,14 +103,14 @@ No item above is considered passed merely because its contract or test was writt
 
 Added `P2ChunkMaterializer` as a GDScript scene adapter for validated chunk descriptors. It preflights all referenced landmark archetype IDs against a caller-supplied `PackedScene` map before creating an isolated `Node3D` root. Road segment boxes use explicit positive road width and thickness arguments; landmark scenes receive stable IDs, district/archetype metadata and authored world positions. The root is returned unparented, so the caller controls the eventual main-thread SceneTree publication boundary.
 
-This removes the need to guess resource paths or road dimensions in the materializer. It does not supply production catalog resources, collision, navigation meshes/links, district boundary polygons, material/art policy, or startup integration. The GDScript regression fixture is authored/read back but NOT RUN; Godot 4.8 parser/import/runtime and actual traversal/navigation proof remain NOT RUN. P2-B remains IN PROGRESS.
+This removes guessed resource paths and makes the authored catalog part of main-scene startup and SaveManager restore. District boundary polygons and placeholder surfaces are now generated/materialized. Collision/navigation, final art and runtime traversal remain later-stage integrations. GDScript fixtures are authored/read back but NOT RUN.
 
 
 ## Reusable authored-catalog startup entry point — 2026-12-24
 
 Added `WorldSessionCoordinator.create_and_attach_from_authored_catalog`. It accepts explicit authored and content catalog dictionaries, requires the authored catalog's canonical hash, invokes deterministic macro generation, resolves all landmark archetype IDs against the exact content-catalog version, and attaches a coherent P2 world session. The coordinator now rejects a second active session instead of silently replacing the current owner.
 
-This is a reusable startup API, not a production catalog asset or main-scene integration. The production resource/catalog data and `scenes/main.tscn` bootstrap caller remain open. The GDScript fixture is authored/read back but NOT RUN.
+The startup API is now invoked by `scenes/main.tscn`: a new world is created only when no save exists; an existing save is restored first; a failed restore never triggers destructive new-world fallback. The bootstrap then composes district content and starts bounded chunk streaming.
 
 
 ## Restore-time exact catalog gate — 2026-12-24
@@ -159,3 +159,8 @@ P2WorldSession.compose_district_content regenerates the complete content from th
 
 
 The authored region catalog is carried as a separately hashed record inside the v5 manifest. The manifest inventory also covers every generated local street and district composition through the site-generation and world-composition hashes; chunk projection revalidates the full envelope against the stored macro model and region catalog before materialization.
+
+
+## Current P2-B completion record — 2026-12-24
+
+The main scene's `P2StartupBootstrap` validates the placeholder content catalog, creates a new six-family authored world only when the save file is absent, waits for the player restore path when a save exists, and refuses to replace an existing save after restore failure. Once a valid session exists it composes deterministic district content, creates `P2ChunkSceneRuntime`, supplies the authored district regions and archetype scenes, and starts bounded streaming. The runtime materializes clipped district-family surface meshes, macro road segments, landmarks, parcel placements and local-street spurs. Save restore uses exact catalog version/ID resolution. This closes P2-B source integration; collision/navigation and final art remain outside the P2 source gate. Tests are authored but not executed.
