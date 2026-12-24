@@ -39,6 +39,12 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         self.assertIn("P2WorldTimePresentationController.apply_current", frame_process)
         self.assertNotIn("if chunk_runtime == null:\n\t\treturn", frame_process)
 
+    def test_chunk_streaming_respects_world_lifecycle_barrier(self):
+        frame_start = self.bootstrap.index("func _process")
+        frame_end = self.bootstrap.find("\\n\\nfunc ", frame_start + 1)
+        frame_process = self.bootstrap[frame_start:frame_end if frame_end >= 0 else None]
+        self.assertIn("chunk_runtime != null and WorldSessionCoordinator.is_active()", frame_process)
+
     def test_player_notifies_bootstrap_after_restore_returns(self):
         load_index = self.player.index("SaveManager.load_game(self)")
         notify_index = self.player.index('startup_bootstrap.call("on_player_restore_finished")')
