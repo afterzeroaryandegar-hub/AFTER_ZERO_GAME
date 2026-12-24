@@ -210,6 +210,116 @@ static func project_local_streets(
 	return {"ok": true, "chunk_key": key.duplicate(true), "streets": projected}
 
 
+static func project_district_surfaces(
+	regions: Array,
+	key: Dictionary,
+	width: float,
+	depth: float
+) -> Dictionary:
+	var bounds_result: Dictionary = chunk_bounds(key, width, depth)
+	if not bounds_result.get("ok", false):
+		return bounds_result
+	var bounds: Array = bounds_result["bounds"]
+	var projected: Array = []
+	var seen_ids: Dictionary = {}
+	for region in regions:
+		if not (region is Dictionary):
+			return _failure("INVALID_DISTRICT_SURFACE_REGION")
+		var district_id: String = str(region.get("district_id", ""))
+		var family: String = str(region.get("family", ""))
+		var raw_polygon: Array = region.get("polygon", [])
+		if district_id.is_empty() or family.is_empty() or raw_polygon.size() < 3 or seen_ids.has(district_id):
+			return _failure("INVALID_DISTRICT_SURFACE_REGION")
+		seen_ids[district_id] = true
+		var polygon: Array[Vector2] = []
+		for point in raw_polygon:
+			if not (point is Array) or point.size() != 2:
+				return _failure("INVALID_DISTRICT_SURFACE_POLYGON")
+			if (typeof(point[0]) != TYPE_INT and typeof(point[0]) != TYPE_FLOAT) or (typeof(point[1]) != TYPE_INT and typeof(point[1]) != TYPE_FLOAT):
+				return _failure("INVALID_DISTRICT_SURFACE_POLYGON")
+			var x: float = float(point[0])
+			var z: float = float(point[1])
+			if not is_finite(x) or not is_finite(z):
+				return _failure("INVALID_DISTRICT_SURFACE_POLYGON")
+			polygon.append(Vector2(x, z))
+		var clipped: Array[Vector2] = _clip_polygon_to_bounds(polygon, bounds)
+		clipped = _deduplicate_polygon_points(clipped)
+		if clipped.size() < 3:
+			continue
+		var area: float = _polygon_area(clipped)
+		if not is_finite(area) or area <= 0.000000001:
+			continue
+		var points: Array = []
+		for point in clipped:
+			points.append([point.x, point.y])
+		projected.append({"district_id": district_id, "family": family, "points": points, "area": area})
+	projected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["district_id"]) < str(b["district_id"])
+	)
+	return {"ok": true, "chunk_key": key.duplicate(true), "surfaces": projected}
+
+
+static func _clip_polygon_to_bounds(polygon: Array[Vector2], bounds: Array) -> Array[Vector2]:
+	var clipped: Array[Vector2] = polygon.duplicate()
+	clipped = _clip_polygon_axis(clipped, 0, float(bounds[0]), true)
+	clipped = _clip_polygon_axis(clipped, 0, float(bounds[2]), false)
+	clipped = _clip_polygon_axis(clipped, 1, float(bounds[1]), true)
+	clipped = _clip_polygon_axis(clipped, 1, float(bounds[3]), false)
+	return clipped
+
+
+static func _clip_polygon_axis(
+	polygon: Array[Vector2], axis: int, limit: float, keep_greater: bool
+) -> Array[Vector2]:
+	var output: Array[Vector2] = []
+	if polygon.size() < 3:
+		return output
+	for index in range(polygon.size()):
+		var current: Vector2 = polygon[index]
+		var previous: Vector2 = polygon[(index - 1 + polygon.size()) % polygon.size()]
+		var previous_value: float = previous.x if axis == 0 else previous.y
+		var current_value: float = current.x if axis == 0 else current.y
+		var previous_inside: bool = previous_value >= limit - 0.000000001 if keep_greater else previous_value <= limit + 0.000000001
+		var current_inside: bool = current_value >= limit - 0.000000001 if keep_greater else current_value <= limit + 0.000000001
+		if previous_inside and current_inside:
+			output.append(current)
+		elif previous_inside and not current_inside:
+			output.append(_polygon_boundary_intersection(previous, current, axis, limit))
+		elif not previous_inside and current_inside:
+			output.append(_polygon_boundary_intersection(previous, current, axis, limit))
+			output.append(current)
+	return output
+
+
+static func _polygon_boundary_intersection(start: Vector2, finish: Vector2, axis: int, limit: float) -> Vector2:
+	var start_value: float = start.x if axis == 0 else start.y
+	var finish_value: float = finish.x if axis == 0 else finish.y
+	var denominator: float = finish_value - start_value
+	if absf(denominator) <= 0.000000001:
+		return start
+	var t: float = (limit - start_value) / denominator
+	return start.lerp(finish, clampf(t, 0.0, 1.0))
+
+
+static func _deduplicate_polygon_points(points: Array[Vector2]) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for point in points:
+		if result.is_empty() or result[result.size() - 1].distance_to(point) > 0.000000001:
+			result.append(point)
+	if result.size() > 1 and result[0].distance_to(result[result.size() - 1]) <= 0.000000001:
+		result.pop_back()
+	return result
+
+
+static func _polygon_area(points: Array[Vector2]) -> float:
+	var signed_area: float = 0.0
+	for index in range(points.size()):
+		var current: Vector2 = points[index]
+		var next: Vector2 = points[(index + 1) % points.size()]
+		signed_area += current.x * next.y - next.x * current.y
+	return absf(signed_area) * 0.5
+
+
 static func _clip_segment_to_bounds(start: Array, finish: Array, bounds: Array) -> Variant:
 	var x0: float = float(start[0])
 	var z0: float = float(start[1])
