@@ -80,8 +80,10 @@ static func generate(
 	var by_id: Dictionary = {}
 	var district_ids: Dictionary = {}
 	var required: Array = []
+	var secondary: Array = []
 	var expansion: Dictionary = {}
 	var family_sides := {"residential": "west", "commercial": "east", "industrial": "north"}
+	var supported_families: Array[String] = ["residential", "commercial", "industrial", "medical", "military", "outskirts"]
 	for anchor in anchors:
 		if not (anchor is Dictionary):
 			return _failure("INVALID_ANCHOR_RECORD")
@@ -99,6 +101,8 @@ static func generate(
 					return _failure("DUPLICATE_SOUTH_EXPANSION_ANCHOR")
 				expansion = anchor
 		else:
+			if not supported_families.has(family):
+				return _failure("UNSUPPORTED_DISTRICT_FAMILY", [family])
 			if district_ids.has(district_id):
 				return _failure("DUPLICATE_DISTRICT_ID")
 			district_ids[district_id] = true
@@ -106,6 +110,8 @@ static func generate(
 				if str(anchor.get("side", "")) != str(family_sides[family]):
 					return _failure("REQUIRED_DISTRICT_SIDE_MISMATCH")
 				required.append(anchor)
+			else:
+				secondary.append(anchor)
 	for family in family_sides.keys():
 		var matches: int = 0
 		for anchor in required:
@@ -116,6 +122,9 @@ static func generate(
 	if expansion.is_empty():
 		return _failure("SOUTHERN_EXPANSION_ANCHOR_MISSING")
 	required.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a["anchor_id"]) < str(b["anchor_id"])
+	)
+	secondary.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["anchor_id"]) < str(b["anchor_id"])
 	)
 
@@ -140,6 +149,18 @@ static func generate(
 		nodes[anchor_id] = {"node_id": anchor_id, "x": int(anchor["x"]), "z": int(anchor["z"]), "role": "expansion_anchor" if str(anchor["family"]) == "expansion" else "district_anchor", "connected_edge_ids": []}
 		adjacency[anchor_id] = []
 	var edges: Dictionary = {}
+	var network_anchors: Array = required.duplicate(true)
+	for secondary_anchor in secondary:
+		var nearest_anchor: Dictionary = network_anchors[0]
+		var nearest_distance: int = 0x7FFFFFFF
+		for network_anchor in network_anchors:
+			var distance: int = absi(int(network_anchor["x"]) - int(secondary_anchor["x"])) + absi(int(network_anchor["z"]) - int(secondary_anchor["z"]))
+			if distance < nearest_distance or (distance == nearest_distance and str(network_anchor["anchor_id"]) < str(nearest_anchor["anchor_id"])):
+				nearest_anchor = network_anchor
+				nearest_distance = distance
+		if not _add_edge(nearest_anchor, secondary_anchor, "district_connector", geometry_seed, edges, adjacency):
+			return _failure("SECONDARY_DISTRICT_EDGE_CREATION_FAILED", [str(secondary_anchor["district_id"])])
+		network_anchors.append(secondary_anchor)
 	for i in range(required.size()):
 		for j in range(i + 1, required.size()):
 			var left: Dictionary = required[i]
@@ -204,6 +225,8 @@ static func generate(
 			return _failure("DISTRICT_ROAD_ACCESS_MISSING", [str(anchor["anchor_id"])])
 	var districts: Array = []
 	for anchor in required:
+		districts.append({"district_id": str(anchor["district_id"]), "family": str(anchor["family"]), "anchor_id": str(anchor["anchor_id"]), "x": int(anchor["x"]), "z": int(anchor["z"]), "conceptual_side": str(anchor["side"])})
+	for anchor in secondary:
 		districts.append({"district_id": str(anchor["district_id"]), "family": str(anchor["family"]), "anchor_id": str(anchor["anchor_id"]), "x": int(anchor["x"]), "z": int(anchor["z"]), "conceptual_side": str(anchor["side"])})
 	districts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["district_id"]) < str(b["district_id"])
@@ -319,8 +342,8 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	for district in model.get("districts", []):
 		var district_id: String = str(district.get("district_id", ""))
 		var anchor_id: String = str(district.get("anchor_id", ""))
-		if district_id.is_empty() or district_anchor_ids.has(anchor_id):
-			return _failure("DUPLICATE_DISTRICT_ID", [district_id])
+		if district_id.is_empty() or district_anchor_ids.has(anchor_id) or not supported_families.has(str(district.get("family", ""))):
+			return _failure("DUPLICATE_OR_UNSUPPORTED_DISTRICT", [district_id])
 		district_ids.append(district_id)
 		known_districts[district_id] = true
 		district_anchor_ids[anchor_id] = true
