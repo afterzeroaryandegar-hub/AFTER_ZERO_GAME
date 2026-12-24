@@ -83,7 +83,7 @@ static func validate_composition(composition: Dictionary) -> Dictionary:
 	base.erase("composition_hash")
 	if digest.length() != 64 or P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(base).to_utf8_buffer()) != digest:
 		return _failure("DISTRICT_COMPOSITION_HASH_MISMATCH")
-	if int(composition.get("composition_algorithm_version", -1)) != COMPOSITION_ALGORITHM_VERSION:
+	if typeof(composition.get("composition_algorithm_version", null)) != TYPE_INT or int(composition["composition_algorithm_version"]) != COMPOSITION_ALGORITHM_VERSION:
 		return _failure("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION")
 	if P2SeedRng.parse_seed(str(composition.get("world_seed", ""))).size() != 16:
 		return _failure("INVALID_DISTRICT_COMPOSITION_SEED")
