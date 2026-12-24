@@ -945,8 +945,12 @@ class WorldPersistenceStore:
         if self.district_region_catalog:
             region_base = dict(self.district_region_catalog)
             region_digest = region_base.pop("canonical_catalog_hash", None)
-            if (not self.district_region_catalog.get("catalog_version") or not isinstance(region_digest, str)
-                    or len(region_digest) != 64 or _digest(region_base) != region_digest):
+            region_ids = sorted(item.get("district_id", "") for item in self.district_region_catalog.get("regions", []) if isinstance(item, dict))
+            expected_region_ids = sorted(item["district_id"] for item in self.macro_model.districts)
+            if (not self.district_region_catalog.get("catalog_version")
+                    or self.district_region_catalog.get("content_catalog_version") != self.macro_model.content_catalog_version
+                    or region_ids != expected_region_ids or len(region_ids) != len(self.district_region_catalog.get("regions", []))
+                    or not isinstance(region_digest, str) or len(region_digest) != 64 or _digest(region_base) != region_digest):
                 raise ChunkValidationError("INVALID_DISTRICT_REGION_CATALOG")
         base = {
             "snapshot_schema_version": 4,
@@ -1016,8 +1020,12 @@ class WorldPersistenceStore:
             if region_catalog:
                 region_base = dict(region_catalog)
                 region_digest = region_base.pop("canonical_catalog_hash", None)
-                if (not region_catalog.get("catalog_version") or not isinstance(region_digest, str)
-                        or len(region_digest) != 64 or _digest(region_base) != region_digest):
+                region_ids = sorted(item.get("district_id", "") for item in region_catalog.get("regions", []) if isinstance(item, dict))
+                expected_region_ids = sorted(item["district_id"] for item in macro_model.districts)
+                if (not region_catalog.get("catalog_version")
+                        or region_catalog.get("content_catalog_version") != macro_model.content_catalog_version
+                        or region_ids != expected_region_ids or len(region_ids) != len(region_catalog.get("regions", []))
+                        or not isinstance(region_digest, str) or len(region_digest) != 64 or _digest(region_base) != region_digest):
                     raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
             store.district_region_catalog = deepcopy(region_catalog)
         if snapshot_version >= 2:
