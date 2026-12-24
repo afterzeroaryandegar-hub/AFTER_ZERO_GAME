@@ -288,6 +288,17 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("P2WorldEventQueue.restore_snapshot(event_queue_data)", restore)
         self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
 
+    def test_region_aggregate_manifest_uses_composite_domain_identity_in_both_references(self):
+        manifest = function_body(self.persistence, "_build_record_manifest")
+        self.assertIn("_append_region_aggregate_manifest_entries(", manifest)
+        region_entries = function_body(self.persistence, "_append_region_aggregate_manifest_entries")
+        self.assertIn('record.get("domain_namespace", "")', region_entries)
+        self.assertIn('record.get("region_id", "")', region_entries)
+        python_manifest = self.py_chunk[self.py_chunk.index("def _build_record_manifest"): ]
+        self.assertIn('if record_type == "region_aggregates":', python_manifest)
+        self.assertIn('record.get("domain_namespace", "")', python_manifest)
+        self.assertIn('record.get("region_id", "")', python_manifest)
+
     def test_chunk_activation_failure_releases_clean_persistence_and_invalidates_token(self):
         abort = function_body(self.runtime, "_abort_activation")
         self.assertIn("world_store.unload_chunk(key)", abort)
