@@ -472,6 +472,20 @@ class ChunkWorldFixtures(unittest.TestCase):
         self.assertEqual(restored.event_queue.events["region-event"]["status"], "resolved")
 
 
+    def test_DB19_restore_preserves_stored_generator_without_regeneration(self):
+        stored_macro = generate_macro_world(
+            "fixture-world", SEED, generator_version="generator_legacy_v1"
+        )
+        store = WorldPersistenceStore("fixture-world", stored_macro)
+        raw_snapshot = store.snapshot()
+        restored = WorldPersistenceStore.restore_snapshot(raw_snapshot)
+        self.assertEqual(restored.macro_model.generator_version, "generator_legacy_v1")
+        self.assertEqual(
+            restored.macro_model.canonical_model_hash,
+            stored_macro.canonical_model_hash,
+        )
+        self.assertEqual(restored.snapshot(), raw_snapshot)
+
     def test_legacy_macro_v1_snapshot_migrates_chunk_descriptor_hashes(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
         store.load_chunk(ChunkKey(0, 0), 4, 4)
