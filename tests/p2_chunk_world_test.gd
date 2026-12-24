@@ -404,16 +404,17 @@ func _run() -> void:
 	_check(resolved_landmark_session.get("ok", false), "World coordinator forwards catalog resolution before publishing a landmark session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Catalog-resolved test session can be detached cleanly")
 	var startup_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
-	startup_catalog["landmarks"] = [authored_landmark]
-	var startup_preview: Dictionary = P2MacroWorld.generate("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(startup_catalog["catalog_version"]), startup_catalog["anchors"], startup_catalog["constraints"], "", startup_catalog["landmarks"])
+	var retained_landmark: Dictionary = {"landmark_id": "landmark_retained_market", "district_id": "district_commercial", "archetype_id": "placeholder.commercial.v1", "x": 8.0, "z": 1.5}
+	startup_catalog["landmarks"] = [retained_landmark]
+	var startup_preview: Dictionary = P2MacroWorld.generate("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", "placeholder_content_v1", str(startup_catalog["catalog_version"]), startup_catalog["anchors"], startup_catalog["constraints"], "", startup_catalog["landmarks"])
 	startup_catalog["canonical_catalog_hash"] = str(startup_preview["authored_catalog_hash"])
-	var startup_content_catalog := {"catalog_version": "catalog_v1", "archetype_ids": ["building.municipal_hall"]}
+	var startup_content_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
 	var startup_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_from_authored_catalog("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", startup_catalog, startup_content_catalog)
 	_check(startup_session_result.get("ok", false) and startup_session_result["session"].is_valid(), "Authored catalog startup path resolves content and creates a coherent world session")
 	var landmark_session_snapshot: String = startup_session_result["session"].snapshot()
 	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot).get("ok", false), "DB-19 restore resolves the exact retained content catalog version")
-	_check(not P2WorldSession.restore_snapshot(landmark_session_snapshot, "wrong_catalog", ["building.municipal_hall"]).get("ok", true), "DB-19 landmark restore rejects a catalog version mismatch")
-	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "DB-19 landmark restore accepts only explicitly resolved stable archetype IDs")
+	_check(not P2WorldSession.restore_snapshot(landmark_session_snapshot, "wrong_catalog", ["placeholder.commercial.v1"]).get("ok", true), "DB-19 landmark restore rejects a catalog version mismatch")
+	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot, "placeholder_content_v1", P2PlaceholderContentCatalog.archetype_ids()).get("ok", false), "DB-19 landmark restore accepts only the exact retained archetype set")
 	_check(not WorldSessionCoordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
