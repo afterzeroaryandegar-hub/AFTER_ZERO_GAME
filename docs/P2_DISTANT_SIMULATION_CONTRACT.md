@@ -112,3 +112,8 @@ Added `WorldSessionCoordinator.process_distant_world_events_for_current_step`, w
 ## P2-F time adapter source checkpoint — 2026-12-24
 
 Added `P2WorldTimeAdapter` as a read-only adapter over the authoritative `SimulationClock.simulation_time_usec`. The caller must supply a positive day duration and an authored `Curve`; the adapter computes normalized phase with integer modulo and samples the supplied curve. It does not own or mutate gameplay time, select day length, invent a sunrise/sunset curve, or alter gameplay systems. GDScript regression fixtures are authored/read back but NOT RUN. DB-15 and P2-F remain OPEN pending curve/day-length approval, renderer/readability review and world-event behavior contracts.
+
+
+## Atomic transaction failure fixtures — 2026-12-24
+
+Extended the producer/consumer transaction fixtures to force failure after the staged aggregate update has succeeded: a duplicate outbox event must leave the original aggregate and world revision unchanged; an inbox consumer mismatch must leave the aggregate unchanged and the event dispatched for retry. The positive path then commits the consumer aggregate, receipt and resolution. Both Python and GDScript fixtures are authored/read back but NOT RUN.
