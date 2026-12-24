@@ -16,7 +16,10 @@ static func materialize(
 	for landmark in descriptor.get("landmark_descriptors", []):
 		var archetype_id: String = str(landmark.get("archetype_id", ""))
 		var scene: Variant = archetype_scenes.get(archetype_id, null)
-		if not (scene is PackedScene) or not scene.can_instantiate():
+		if not (scene is PackedScene):
+			return _failure("LANDMARK_SCENE_UNRESOLVED", [str(landmark.get("landmark_id", "")), archetype_id])
+		var packed_scene: PackedScene = scene as PackedScene
+		if not packed_scene.can_instantiate():
 			return _failure("LANDMARK_SCENE_UNRESOLVED", [str(landmark.get("landmark_id", "")), archetype_id])
 
 	var root := Node3D.new()
@@ -46,18 +49,19 @@ static func materialize(
 
 	for landmark in descriptor.get("landmark_descriptors", []):
 		var archetype_id: String = str(landmark["archetype_id"])
-		var scene: PackedScene = archetype_scenes[archetype_id]
+		var scene: PackedScene = archetype_scenes[archetype_id] as PackedScene
 		var instance: Node = scene.instantiate()
 		if not (instance is Node3D):
 			if is_instance_valid(instance):
 				instance.free()
 			root.free()
 			return _failure("LANDMARK_SCENE_ROOT_NOT_3D", [str(landmark["landmark_id"]), archetype_id])
-		instance.name = "Landmark_%s" % str(landmark["landmark_id"])
-		instance.position = Vector3(float(landmark["position"][0]), 0.0, float(landmark["position"][1]))
-		instance.set_meta("stable_landmark_id", str(landmark["landmark_id"]))
-		instance.set_meta("district_id", str(landmark["district_id"]))
-		instance.set_meta("archetype_id", archetype_id)
+		var landmark_node: Node3D = instance as Node3D
+		landmark_node.name = "Landmark_%s" % str(landmark["landmark_id"])
+		landmark_node.position = Vector3(float(landmark["position"][0]), 0.0, float(landmark["position"][1]))
+		landmark_node.set_meta("stable_landmark_id", str(landmark["landmark_id"]))
+		landmark_node.set_meta("district_id", str(landmark["district_id"]))
+		landmark_node.set_meta("archetype_id", archetype_id)
 		root.add_child(instance)
 	return {"ok": true, "node": root, "descriptor_hash": str(descriptor["descriptor_hash"])}
 
