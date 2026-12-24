@@ -1148,7 +1148,7 @@ class WorldPersistenceStore:
         if not isinstance(region_records, list) or any(not isinstance(item, dict) for item in region_records):
             return False
         region_ids = sorted(str(item.get("district_id", "")) for item in region_records)
-        expected_region_ids = sorted(item.district_id for item in macro_model.districts)
+        expected_region_ids = sorted(str(item.get("district_id", "")) for item in macro_model.districts)
         if region_ids != expected_region_ids or len(region_ids) != len(region_records):
             return False
         version = catalog.get("catalog_version")
