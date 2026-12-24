@@ -142,3 +142,10 @@ P2StartupBootstrap.load_authored_catalog loads and parses this asset, and create
 ## Exact-version catalog retention implementation — 2026-12-24
 
 Added P2ContentCatalogRegistry. World restore now resolves the content catalog version stored in the persisted macro model rather than assuming the currently loaded catalog version. The registry returns only exact retained versions; it validates the complete stable archetype-ID set and landmark references. SaveManager passes no guessed current version and delegates resolution to this registry. An unavailable catalog version returns CONTENT_CATALOG_VERSION_UNAVAILABLE and leaves the original save untouched; there is no silent archetype remap. The initial registry retains placeholder_content_v1. Future catalog releases must add an immutable version entry before they can replace the current one.
+
+
+## Six-district authored catalog v2 and persisted region provenance — 2026-12-24
+
+Added data/p2_authored_macro_catalog_v2.json. It includes all six district families, three core topology constraints, the southern expansion interface, six stable placeholder landmarks and a separately versioned/hash-protected district-region catalog. Region polygons are explicit 112×112 world-unit regions aligned to the 120-unit core anchor spacing; the site-generation policy is explicit (12-unit frontage spacing, 2.5-unit road half-width, 2-unit setback, 512-site hard budget). These are initial sample authoring parameters, not measured final density or city scale.
+
+P2WorldPersistence schema v4 persists this exact region catalog; P2WorldSession can regenerate candidate sites and seeded compositions after restore. The v2 catalog is now the explicit startup loader target. Schema v1/v2/v3 migration preserves existing saves with an empty region catalog and does not regenerate old worlds.
