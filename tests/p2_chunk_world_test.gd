@@ -10,6 +10,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check(P2ChunkScalePolicy.dimensions() == Vector2(40.0, 40.0), "P2-D uses the versioned 40x40 initial chunk geometry baseline")
+	_check(P2ChunkScalePolicy.validate_dimensions(P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH), "P2-D chunk scale policy validates positive finite dimensions")
 	_check(P2ChunkWorld.chunk_key_for_position(-0.1, 0.0, 10.0, 10.0)["key"] == {"x": -1, "z": 0}, "Negative fractional coordinates use mathematical floor")
 	_check(P2ChunkWorld.chunk_key_for_position(-10.0, 10.0, 10.0, 10.0)["key"] == {"x": -1, "z": 1}, "Exact negative boundary maps to negative-side cell")
 	_check(not P2ChunkWorld.chunk_key_for_position(0.0, 0.0, 0.0, 10.0).get("ok", true), "Invalid chunk dimensions fail closed")
