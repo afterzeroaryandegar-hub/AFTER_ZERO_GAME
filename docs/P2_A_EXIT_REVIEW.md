@@ -80,7 +80,7 @@ P2-A may exit only when:
 - **P2-E:** source integration complete: versioned aggregates, outbox/inbox transaction hooks, bounded event dispatch/reconciliation, retry-safe adapter validation and fixture reducer parity. P3/P4 domain handlers are outside P2 scope. Execution remains pending.
 - **P2-F:** source integration complete: read-only authoritative-clock adapter, cached presentation curve, renderer controller and startup integration. Visual/readability and runtime acceptance remain pending.
 - **P2-G:** initial engineering scale baselines and comparative fixtures are integrated; no runtime performance benchmark is claimed. Target-device frame-time, memory, Navigation, streaming and persistence measurements remain pending.
-- The previously recorded unified Python pre-Godot runner **PASS** is historical (all discovered tests plus RNG vectors; exit code 0) and predates the current 198-method inventory. Latest-head Python execution is **NOT RUN**. The Godot unified runner remains **NOT RUN**. No P2 section is runtime-accepted.
+- The previously recorded unified Python pre-Godot runner **PASS** is historical (all discovered tests plus RNG vectors; exit code 0) and predates the current 199-method inventory. Latest-head Python execution is **NOT RUN**. The Godot unified runner remains **NOT RUN**. No P2 section is runtime-accepted.
 - P0/P1 runtime acceptance remains separate and open; user manual testing remains reserved for the first deliverable build.
 
 
