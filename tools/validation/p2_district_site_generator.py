@@ -7,7 +7,7 @@ from typing import Any
 
 from p2_macro_world import MacroGenerationError, canonical_json, stable_id, validate_model
 
-GENERATION_VERSION = 1
+GENERATION_VERSION = 2
 BOUNDARY_EPSILON = 1e-9
 
 
