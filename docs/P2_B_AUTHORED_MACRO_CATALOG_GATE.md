@@ -179,3 +179,6 @@ The startup handshake now exposes an explicit world-runtime readiness state. It 
 ## Restore catalog-gate status reconciliation — 2026-12-24
 
 The earlier checkpoint above stating that SaveManager supplied no catalog data is superseded by the later P2ContentCatalogRegistry integration: SaveManager now delegates restore-time lookup to the registry, which resolves the exact catalog version and archetype-ID set recorded by the stored macro. The registry currently retains the placeholder_content_v1 release. Missing versions/IDs still fail closed; no implicit remap is permitted.
+
+
+The readiness state is coordinator-owned and participates in restore rollback checkpoints. SimulationClock does not advance while the P2 runtime is unready, so a failed startup cannot continue P1 fixed-step progression behind the blocked player. Scenes without an active P2 runtime retain the coordinator's default ready state unless the main-scene bootstrap explicitly closes the gate.
