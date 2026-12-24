@@ -64,9 +64,24 @@ func _run() -> void:
 	var runtime_parent := Node3D.new()
 	root.add_child(runtime_parent)
 	var runtime_store := P2WorldPersistence.new("fixture-world", macro)
+	var runtime_delta: Dictionary = P2ChunkWorld.empty_chunk_delta({"x": 0, "z": 0})
+	runtime_delta["revision"] = 1
+	runtime_delta["mutations"] = [{"mutation_id": "mutation_door_01", "mutation_type_id": "door_state", "state_schema_version": 1, "payload": {"open": true}}]
+	runtime_delta["entity_records"] = [{"entity_id": "fixture_anchor_01", "entity_type_id": "fixture_anchor", "entity_schema_version": 1, "state_revision": 0}]
+	runtime_delta["tombstones"] = ["removed_fixture_feature"]
+	runtime_delta = P2ChunkWorld.seal_chunk_delta(runtime_delta)
+	runtime_store.chunk_deltas["0,0"] = runtime_delta
 	var chunk_runtime := P2ChunkSceneRuntime.new(runtime_store, runtime_parent, 2.0, 0.2)
 	var runtime_activation: Dictionary = chunk_runtime.activate_chunk({"x": 0, "z": 0}, 4.0, 4.0)
 	_check(runtime_activation.get("ok", false) and chunk_runtime.lifecycle.is_active({"x": 0, "z": 0}), "P2-D scene runtime joins persisted descriptor, lifecycle and SceneTree publication")
+	if runtime_activation.get("ok", false):
+		var runtime_node: Node3D = runtime_activation["node"]
+		var runtime_mutations: Dictionary = runtime_node.get_meta("persistent_mutations_by_id", {})
+		var runtime_entities: Dictionary = runtime_node.get_meta("persistent_entities_by_id", {})
+		var runtime_tombstones: Array = runtime_node.get_meta("persistent_tombstones", [])
+		_check(runtime_mutations.get("mutation_door_01", {}).get("payload", {}).get("open", false), "P2-D activation carries committed mutation payloads onto the published chunk root")
+		_check(runtime_entities.has("fixture_anchor_01"), "P2-D activation carries chunk-local persistent entity records onto the published root")
+		_check(runtime_tombstones == ["removed_fixture_feature"], "P2-D activation carries canonical tombstones onto the published root")
 	if runtime_activation.get("ok", false):
 		_check(chunk_runtime.release_chunk({"x": 0, "z": 0}, int(runtime_activation["token"])).get("ok", false), "P2-D scene runtime unloads a clean chunk through the lifecycle barrier")
 		_check(not runtime_store.loaded_chunks.has("0,0") and chunk_runtime.lifecycle.state({"x": 0, "z": 0}) == "UNLOADED", "P2-D clean unload releases persistence and scene ownership together")
