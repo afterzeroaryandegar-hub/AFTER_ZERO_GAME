@@ -176,3 +176,15 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 - Both needs are capped at 100. Consumption is disallowed when the corresponding need is already 100, preventing item waste.
 - Depletion follows the authoritative in-game clock, including sleep/rest progression under DEC-073.
 - Design approval only. Implementation, automated tests, balance validation and Godot runtime verification remain NOT STARTED / NOT VERIFIED.
+
+## Current implementation reconciliation — 2026-12-24
+
+This section supersedes the historical status labels above; approved DEC values remain authoritative, and open balance values remain open.
+
+- P1-B source implementation is integrated through `SurvivalState`: hunger/thirst, fatigue, environmental exposure, general illness, Health damage routing, recovery and snapshot validation.
+- The main scene includes a deterministic configurable `WorldClimateController`; the current blockout uses a neutral static sample. A dynamic weather/time-of-day climate model is not claimed.
+- Contaminated-water exposure sources, safehouse shelter/rest interactions, general medicine, and the approved need/illness effects are connected to the survival state. Zombie infection remains separately owned by P1-D; physical injuries remain separately owned by P1-C.
+- Current persistence is Save schema v7, not the historical v4/v5 described in earlier sections. SaveManager and the P1 readiness contracts validate the current persisted representation and migrations.
+- The Python project validation runner previously completed with EXIT_CODE=0, including all discovered Python tests and P2 RNG vectors. Godot/GDScript execution is not inferred from that result.
+- **Godot-only pending:** runtime verification of clock-driven depletion/recovery, environment producer integration, illness transitions, Health routing, save/load restoration and all P1 foundation/smoke fixtures. These remain NOT RUN / NOT VERIFIED.
+- Open spawn rates, dose counts and unapproved balance coefficients remain deferred; no implementation baseline should be misrepresented as a newly approved product decision.
