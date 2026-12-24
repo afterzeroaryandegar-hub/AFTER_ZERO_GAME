@@ -50,6 +50,16 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
         with self.assertRaises(MacroGenerationError):
             generate_candidate_sites(self.model, self.catalog, self.regions, 0.0, 1.0, 1.0, 1000)
 
+    def test_self_intersecting_polygon_and_duplicate_content_options_fail_closed(self):
+        bad_polygon = copy.deepcopy(self.regions)
+        bad_polygon[0]["polygon"] = [[-20.0, -20.0], [20.0, 20.0], [20.0, -20.0], [-20.0, 20.0]]
+        with self.assertRaises(MacroGenerationError):
+            generate_candidate_sites(self.model, self.catalog, bad_polygon, 2.0, 1.0, 1.0, 1000)
+        bad_options = copy.deepcopy(self.regions)
+        bad_options[0]["content_options"].append(dict(bad_options[0]["content_options"][0]))
+        with self.assertRaises(MacroGenerationError):
+            generate_candidate_sites(self.model, self.catalog, bad_options, 2.0, 1.0, 1.0, 1000)
+
     def test_explicit_site_budget_is_enforced(self):
         with self.assertRaises(MacroGenerationError):
             generate_candidate_sites(self.model, self.catalog, self.regions, 2.0, 1.0, 1.0, 1)
