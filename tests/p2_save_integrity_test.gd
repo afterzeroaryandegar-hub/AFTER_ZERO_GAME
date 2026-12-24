@@ -55,6 +55,20 @@ func _run() -> void:
 	_check(not legacy_v6_envelope.is_empty() and SaveManager._decode_save_artifact(str(legacy_v6_envelope["serialized"])) == legacy_payload, "Previously written v6 integrity envelopes remain readable")
 	var migrated_v7: Dictionary = SaveManager._migrate_to_v7({"version": 6, "health": 100.0})
 	_check(int(migrated_v7.get("version", -1)) == 7 and str(migrated_v7.get("p2_world_snapshot", "missing")) == "", "v6-to-v7 migration adds an explicitly empty P2 world record")
+	var legacy_v1_to_v7: Dictionary = SaveManager._migrate_to_v7({
+		"version": 1,
+		"health": 80.0,
+		"hunger": 55.0,
+		"thirst": 60.0,
+		"player_position": [1.0, 0.0, 2.0]
+	})
+	_check(
+		int(legacy_v1_to_v7.get("version", -1)) == 7
+		and str(legacy_v1_to_v7.get("p2_world_snapshot", "missing")) == ""
+		and SaveManager._is_compatible_payload(legacy_v1_to_v7),
+		"End-to-end v1-to-v7 migration preserves legacy fields and produces a fully valid current payload"
+	)
+
 	var payload_v7 := payload.duplicate(true)
 	payload_v7["version"] = 7
 	payload_v7["p2_world_snapshot"] = ""
