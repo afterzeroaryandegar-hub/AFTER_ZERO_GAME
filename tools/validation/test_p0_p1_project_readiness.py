@@ -298,6 +298,9 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn('if record_type == "region_aggregates":', python_manifest)
         self.assertIn('record.get("domain_namespace", "")', python_manifest)
         self.assertIn('record.get("region_id", "")', python_manifest)
+        godot_fixture = read("tests/p2_macro_world_test.gd")
+        self.assertIn("P2RegionAggregateStore._canonical_json", godot_fixture)
+        self.assertIn("World record manifest preserves composite region aggregate identity", godot_fixture)
 
     def test_chunk_activation_failure_releases_clean_persistence_and_invalidates_token(self):
         abort = function_body(self.runtime, "_abort_activation")
