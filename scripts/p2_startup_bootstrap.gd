@@ -40,6 +40,7 @@ func _process(delta: float) -> void:
 			var player_velocity := Vector2(player.velocity.x, player.velocity.z)
 			var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
 			world_runtime_ready = bool(streaming.get("ok", false))
+			WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)
 			if not world_runtime_ready:
 				push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
 	var directional_light: DirectionalLight3D = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
@@ -70,6 +71,7 @@ func _initialize_world_runtime() -> void:
 	if chunk_runtime != null:
 		return
 	world_runtime_ready = false
+	WorldSessionCoordinator.set_world_runtime_ready(false)
 	var session: P2WorldSession = WorldSessionCoordinator.get_active_world_session()
 	if session == null or not session.is_valid():
 		push_error("P2StartupBootstrap: no valid world session is available; existing saves are never replaced automatically.")
@@ -93,6 +95,7 @@ func _initialize_world_runtime() -> void:
 		Vector2(player.velocity.x, player.velocity.z)
 	)
 	world_runtime_ready = bool(initial_stream.get("ok", false))
+	WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)
 	if not world_runtime_ready:
 		push_warning("P2StartupBootstrap: initial chunk streaming reported failures: " + str(initial_stream.get("failures", [])))
 
