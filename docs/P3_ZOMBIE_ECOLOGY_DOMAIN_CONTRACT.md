@@ -220,7 +220,7 @@ Each package requires all applicable layers; authored tests are not evidence of 
 
 - **PER-***: vision range/angle boundaries, occlusion, stable observation ordering, hearing validation, duplicate/conflicting stimulus IDs, expiry, hearing-only uncertainty, competing stimuli delivered under different P2 dispatch budgets, late delivery and memory decay/expiry.
 - **FSM-***: every declared transition, simultaneous trigger priority, target lost/reacquired, unreachable path, invalid target, attack boundary delegation and no unseen direct damage.
-- **GRP-***: stable membership, coordinator tie-break, shared memory provenance, bounded alert propagation, conflict resolution, merge/split, stale revision and duplicate events.
+- **GRP-***: stable membership, stateless coordinator service output, shared memory provenance, bounded alert propagation, conflict resolution, merge/split, stale revision and duplicate events.
 - **MIG-***: individual-to-aggregate and aggregate-to-individual round-trip, stable IDs, interrupted pre/post commit, duplicate request, chunk unload, Save/Load, no double ownership/counting and no lost/deferred work.
 - **REG-***: deterministic regional reducers, time partition equivalence, event/catch-up ordering, seed-stream stability, active/distant parity and world-response boundaries.
 - **INT-***: DEC-029/037/075 regressions, P1 clock pause/stall behavior, P2 envelope/receipt behavior, P2 aggregate revision/CAS behavior and unknown adapter/schema fail-closed behavior.
