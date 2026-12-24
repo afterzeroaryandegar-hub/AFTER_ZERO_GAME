@@ -311,7 +311,8 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         restore = function_body(self.persistence, "restore_snapshot")
         self.assertIn("manifest_version == 1", restore)
         self.assertIn("manifest_version == RECORD_MANIFEST_SCHEMA_VERSION", restore)
-        self.assertIn("manifest_schema_version == 1", python_manifest)
+        self.assertIn("manifest_version not in {1, 2}", python_manifest)
+        self.assertIn("cls._build_record_manifest(envelope, manifest_version)", python_manifest)
 
     def test_chunk_activation_failure_releases_clean_persistence_and_invalidates_token(self):
         abort = function_body(self.runtime, "_abort_activation")
