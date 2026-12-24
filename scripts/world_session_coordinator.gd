@@ -106,7 +106,7 @@ func capture_world_persistence_snapshot() -> Dictionary:
 	return {"ok": true, "present": true, "snapshot": raw_snapshot}
 
 
-func prepare_world_persistence_restore(raw_snapshot: String) -> Dictionary:
+func prepare_world_persistence_restore(raw_snapshot: String, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
 	if lifecycle != Lifecycle.PREPARING:
 		return {"ok": false, "error": "WORLD_RESTORE_REQUIRES_PREPARING"}
 	if raw_snapshot.is_empty():
@@ -119,7 +119,7 @@ func prepare_world_persistence_restore(raw_snapshot: String) -> Dictionary:
 			"candidate_session": null,
 			"previous_session": _active_world_session
 		}
-	var restored: Dictionary = P2WorldSession.restore_snapshot(raw_snapshot)
+	var restored: Dictionary = P2WorldSession.restore_snapshot(raw_snapshot, catalog_version, archetype_ids)
 	if not restored.get("ok", false) or not (restored.get("session") is P2WorldSession):
 		return {"ok": false, "error": str(restored.get("error", "INVALID_WORLD_SNAPSHOT"))}
 	return {
