@@ -1,6 +1,6 @@
 # AFTER ZERO — Distant Simulation and Catch-up Contract
 
-**Status:** P2-E generic region-aggregate storage foundation implemented at source level; no P3/P4 gameplay simulation or catch-up adapter is implemented. DB-12/DB-13 logical policies selected; numeric cadence and performance acceptance remain open.
+**Status:** P2-E generic region-aggregate storage foundation implemented at source level; no P3/P4 domain handler or continuous aggregate catch-up implementation is present. DB-12/DB-13 logical policies selected; numeric cadence and performance acceptance remain open.
 
 ## 1. Scope and ownership
 
@@ -88,3 +88,10 @@ The P2 world store now exposes staged transaction APIs for domain-owned region a
 - Both paths validate against staged copies and publish one aggregate world revision. Aggregate payloads remain opaque; the P3/P4 adapter must compute the candidate state and its canonical integrity hash.
 
 These hooks provide a reference atomic boundary inside the in-memory P2 world snapshot. They do not prove physical disk transaction durability or atomically include arbitrary external P3/P4 state held outside the region aggregate. P3/P4 adapters and active-vs-distant parity remain unimplemented.
+
+
+## Bounded event-driven coordinator checkpoint — 2026-12-24
+
+Added `P2DistantSimulationCoordinator` in GDScript and a matching Python reference. Callers provide the authoritative simulation timestamp and an explicit per-pass event budget; the coordinator combines due scheduled events with unreceipted dispatched events, orders by (due simulation time, stable event ID), and returns unprocessed IDs as deferred work. Domain handlers are registered by consumer ID and return a candidate opaque region aggregate, expected revision and resolution ID. Successful handlers commit aggregate effect + inbox receipt + event resolution through the atomic store API.
+
+Unknown required adapters are quarantined without deleting the event. Transient/invalid handler results leave dispatched events pending for deterministic redelivery. No numeric budget is selected by P2; the caller must supply it. The coordinator does not advance continuous aggregate formulas, choose time-step approximation, or implement P3/P4 behavior. GDScript/Python fixtures are authored/read back but NOT RUN.
