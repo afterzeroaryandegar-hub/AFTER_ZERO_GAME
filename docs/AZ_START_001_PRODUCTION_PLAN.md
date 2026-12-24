@@ -118,7 +118,7 @@ Acceptance:
 - No manual user playtest is requested for intermediate builds.
 
 ### AZ-START-004 — P2/P3 interface closure
-**Status:** Option A APPROVED; implementation contract drafted; optional-record deletion policy awaiting product-owner decision  
+**Status:** Option A AND VERSIONED TOMBSTONES APPROVED; P2 implementation authorized under contract  
 **Priority:** High  
 **Purpose:** Close the P2 persistence capability gaps without adding a parallel transaction authority or authorizing P3 gameplay.
 
