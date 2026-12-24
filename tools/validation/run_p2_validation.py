@@ -13,7 +13,14 @@ def main() -> int:
         top_level_dir=str(validation_dir),
     )
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    return 0 if result.wasSuccessful() else 1
+    if not result.wasSuccessful():
+        return 1
+    rng_verifier = subprocess.run(
+        [sys.executable, str(validation_dir / "verify_p2_rng_vectors.py")],
+        cwd=root,
+        check=False,
+    )
+    return 0 if rng_verifier.returncode == 0 else 1
 
 
 if __name__ == "__main__":
