@@ -132,7 +132,7 @@ Source edits or static inspection alone do not satisfy runtime acceptance.
 - P2-C: **NOT STARTED** — seeded district expansion/local composition remains open.
 - P2-D: **IN PROGRESS** — chunk descriptors, deltas, entity registry, lifecycle, persistence snapshot v3 and explicit-input materializer exist; production SceneTree/navigation integration and DB-04/07/11 budgets remain open.
 - P2-E: **IN PROGRESS** — opaque aggregate storage, atomic aggregate/event transactions and bounded event-driven dispatch exist; P3/P4 domain adapters and continuous catch-up remain open.
-- P2-F: **NOT STARTED** — day/night presentation curve and complete world-event integration remain open under DB-15.
+- P2-F: **IN PROGRESS at adapter source level** — read-only SimulationClock phase adapter samples an explicit caller-supplied Curve/day length; DB-15 approval, renderer/readability review and complete world-event integration remain open.
 - P2-G: **NOT STARTED** — scale, physical persistence and performance acceptance remain open under DB-04/07/09/11/17.
 - Source implementations and fixtures are not runtime-test evidence; no P2 engine/runtime validation is claimed.
 
