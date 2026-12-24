@@ -61,6 +61,20 @@ class P2DistrictSiteGeneratorTests(unittest.TestCase):
             self.assertAlmostEqual(length, 5.0)
             self.assertTrue(_local_polygon_inside_polygon(corridor, regions[0]["polygon"]))
 
+    def test_local_street_generator_rejects_malformed_and_self_intersecting_regions(self):
+        from types import SimpleNamespace
+        from p2_district_local_street_generator import generate_local_streets
+
+        model = SimpleNamespace(
+            road_edges=[{"edge_id": "road_horizontal", "points": [[0.0, 0.0], [20.0, 0.0]]}],
+            canonical_model_hash="a" * 64,
+        )
+        with self.assertRaises(MacroGenerationError):
+            generate_local_streets(model, [{"district_id": "bad", "polygon": "not-a-polygon"}], 10.0, 5.0, 4.0, 8)
+        self_intersecting = [[0.0, 0.0], [6.0, 6.0], [6.0, 0.0], [0.0, 6.0]]
+        with self.assertRaises(MacroGenerationError):
+            generate_local_streets(model, [{"district_id": "bad", "polygon": self_intersecting}], 10.0, 5.0, 4.0, 8)
+
     def test_local_street_corridor_containment_rejects_concave_notch_crossing(self):
         concave = [[0.0, 0.0], [6.0, 0.0], [6.0, 6.0], [4.0, 6.0],
                    [4.0, 2.0], [2.0, 2.0], [2.0, 6.0], [0.0, 6.0]]
