@@ -38,6 +38,13 @@ func process_distant_world_events(simulation_time_usec: int, max_events: int) ->
 	return _active_world_session.process_distant_events(simulation_time_usec, max_events)
 
 
+
+func process_distant_world_events_for_current_step(max_events: int) -> Dictionary:
+	if not SimulationClock.is_dispatching_step():
+		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
+	return process_distant_world_events(SimulationClock.simulation_time_usec, max_events)
+
+
 func get_active_world_session() -> P2WorldSession:
 	return _active_world_session
 
