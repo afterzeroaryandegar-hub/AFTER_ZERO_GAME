@@ -102,9 +102,9 @@ A decision is not closed by a prototype screenshot, a single timing, static reas
 ## 5. Current disposition
 
 - DB-18 is CLOSED at the logical architecture-contract level only. Its implementation and fault-injection acceptance remain open before P2-D.
-- DB-01, DB-02, DB-03, DB-05, DB-06, DB-08, DB-10, DB-12, DB-13, DB-14, DB-18 and DB-20 safety behavior are CLOSED at logical/framework-contract level only; implementation/conformance gates remain open.
+- DB-01 through DB-20 decisions required for the P2 connected sample are selected and documented. Source implementations are complete; automated/engine/visual/performance acceptance remains pending.
 - DB-09 is PARTIAL: logical record decomposition selected; physical packing/journal choice remains benchmark-open.
-- DB-03, DB-04, DB-06, DB-07, DB-09, DB-11, DB-15 through DB-17 and DB-19 remain OPEN or PARTIAL as specified in their rows; DB-09 is PARTIAL.
+- DB-04/07/09/10/11/13/15/16/17/19 source baselines are CLOSED for the P2 connected sample. Their runtime measurements or later full-city/product boundaries are explicitly identified in the table.
 - DB-20 safety behavior is CLOSED at logical level: preserve source, try verified backup, then block activation; user-facing recovery wording and any explicitly confirmed destructive-reset UX remain open.
 - No numeric chunk size, city footprint, load radius, concurrency cap, event cadence, memory budget or physical serialization layout is approved by this register.
 - Godot 4.8 runtime benchmarking and minimum-target profiling have not been executed in this environment.
@@ -191,7 +191,7 @@ Required PS-001..PS-014 fixtures are in `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRIT
 
 **DB-12:** hybrid framework selected: durable events for discrete transitions, domain-owned region aggregates for large/distant continuous state, and canonical individual entity records for unique persistent entities. P3/P4 own all domain rules and parity semantics.
 
-**DB-13:** event-driven wakeups with deterministic bounded catch-up/reconciliation on activation and explicit maintenance boundaries. No numeric cadence, region size or catch-up budget is approved; remaining work stays durable and is never silently skipped.
+**DB-13:** event-driven wakeups with deterministic bounded catch-up/reconciliation; initial caps are 8 due events and 4 domain-owned catch-up steps per pass. Remaining work stays durable and is never silently skipped.
 
 **DB-20 safety behavior:** preserve the source world, attempt only a fully verified backup, and otherwise block activation with data intact. Never auto-reset, silently regenerate or overwrite the only recoverable source. Player-facing recovery presentation and any explicitly confirmed destructive reset flow remain product decisions.
 
@@ -200,7 +200,7 @@ Contracts and fixtures: `docs/P2_DISTANT_SIMULATION_CONTRACT.md` (DS-001..DS-010
 
 ## DB-16 product decision packet — 2026-12-23
 
-Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca7c8d65ec122bb576e2fc0e`). Option B (authored macro anchors/constraints + deterministic procedural road graph and detail) is recommended, but not approved. Option A is fully procedural constrained graph; Option C is authored macro map with procedural local detail. DB-17 numeric city scale/density is intentionally deferred until comparable P2-B/G samples provide traversal, readability, generation and memory evidence.
+Created `docs/P2_MACRO_AUTHORING_DECISION_PROPOSAL.md` (blob `fda34703bc2c47d9ca7c8d65ec122bb576e2fc0e`). Option B (authored macro anchors/constraints + deterministic procedural road graph and detail) is APPROVED. DB-17 selects the explicit six-family P2 sample baseline in the v2 authored catalog; the 1×/2×/3× profiles remain test-only and full-city scale remains later content scaling.
 
 
 ## DB-04 initial geometry screening — 2026-12-23
