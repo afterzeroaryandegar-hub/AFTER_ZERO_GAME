@@ -139,18 +139,40 @@ def _segments_intersect(a: tuple[float, float], b: tuple[float, float],
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
     ab_c, ab_d = orient(a, b, c), orient(a, b, d)
     cd_a, cd_b = orient(c, d, a), orient(c, d, b)
-    return (((ab_c > BOUNDARY_EPSILON and ab_d < -BOUNDARY_EPSILON)
-             or (ab_c < -BOUNDARY_EPSILON and ab_d > BOUNDARY_EPSILON))
-            and ((cd_a > BOUNDARY_EPSILON and cd_b < -BOUNDARY_EPSILON)
-                 or (cd_a < -BOUNDARY_EPSILON and cd_b > BOUNDARY_EPSILON)))
+    proper_crossing = (
+        ((ab_c > BOUNDARY_EPSILON and ab_d < -BOUNDARY_EPSILON)
+         or (ab_c < -BOUNDARY_EPSILON and ab_d > BOUNDARY_EPSILON))
+        and ((cd_a > BOUNDARY_EPSILON and cd_b < -BOUNDARY_EPSILON)
+             or (cd_a < -BOUNDARY_EPSILON and cd_b > BOUNDARY_EPSILON))
+    )
+    if proper_crossing:
+        return True
+    if abs(ab_c) <= BOUNDARY_EPSILON and (c[0] - a[0]) * (c[0] - b[0]) + (c[1] - a[1]) * (c[1] - b[1]) <= BOUNDARY_EPSILON:
+        return True
+    if abs(ab_d) <= BOUNDARY_EPSILON and (d[0] - a[0]) * (d[0] - b[0]) + (d[1] - a[1]) * (d[1] - b[1]) <= BOUNDARY_EPSILON:
+        return True
+    if abs(cd_a) <= BOUNDARY_EPSILON and (a[0] - c[0]) * (a[0] - d[0]) + (a[1] - c[1]) * (a[1] - d[1]) <= BOUNDARY_EPSILON:
+        return True
+    if abs(cd_b) <= BOUNDARY_EPSILON and (b[0] - c[0]) * (b[0] - d[0]) + (b[1] - c[1]) * (b[1] - d[1]) <= BOUNDARY_EPSILON:
+        return True
+    return False
 
 
 def _valid_polygon(polygon: list[list[float]]) -> bool:
+    if len(polygon) < 3:
+        return False
     points = [(float(point[0]), float(point[1])) for point in polygon]
     twice_area = 0.0
     for index, a in enumerate(points):
+        previous = points[(index - 1) % len(points)]
         b = points[(index + 1) % len(points)]
+        incoming = (a[0] - previous[0], a[1] - previous[1])
+        outgoing = (b[0] - a[0], b[1] - a[1])
         if math.dist(a, b) <= BOUNDARY_EPSILON:
+            return False
+        cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0]
+        dot = incoming[0] * outgoing[0] + incoming[1] * outgoing[1]
+        if abs(cross) <= BOUNDARY_EPSILON and dot < -BOUNDARY_EPSILON:
             return False
         twice_area += a[0] * b[1] - b[0] * a[1]
     if abs(twice_area) <= BOUNDARY_EPSILON:
