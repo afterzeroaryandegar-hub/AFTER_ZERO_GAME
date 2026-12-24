@@ -29,6 +29,12 @@ func _run() -> void:
 	var local_street_right: Dictionary = P2ChunkWorld.project_local_streets(local_street_fixture, {"x": 1, "z": 0}, 40.0, 40.0, "fixture-macro-hash")
 	_check(local_street_left.get("ok", false) and local_street_left["streets"].size() == 1 and local_street_left["streets"][0]["points"] == [[35.0, 5.0], [40.0, 5.0]], "Local street geometry clips to the first half-open chunk")
 	_check(local_street_right.get("ok", false) and local_street_right["streets"].size() == 1 and local_street_right["streets"][0]["points"] == [[40.0, 5.0], [45.0, 5.0]], "Local street geometry continues in the adjacent chunk without overlap")
+	var legacy_local_street_fixture: Dictionary = local_street_fixture.duplicate(true)
+	legacy_local_street_fixture["local_street_generation_version"] = 1
+	legacy_local_street_fixture.erase("local_street_generation_hash")
+	legacy_local_street_fixture["local_street_generation_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(legacy_local_street_fixture).to_utf8_buffer())
+	var stale_local_street_result: Dictionary = P2ChunkWorld.project_local_streets(legacy_local_street_fixture, {"x": 0, "z": 0}, 40.0, 40.0, "fixture-macro-hash")
+	_check(str(stale_local_street_result.get("error", "")) == "LOCAL_STREET_GENERATION_PROVENANCE_MISMATCH", "Chunk projection rejects stale local-street generation v1 after the v2 corridor correction")
 	_check(P2ChunkWorld.chunk_key_for_position(-10.0, 10.0, 10.0, 10.0)["key"] == {"x": -1, "z": 1}, "Exact negative boundary maps to negative-side cell")
 	_check(not P2ChunkWorld.chunk_key_for_position(0.0, 0.0, 0.0, 10.0).get("ok", true), "Invalid chunk dimensions fail closed")
 	_check(P2ChunkWorld.chunk_bounds({"x": -1, "z": 2}, 10.0, 5.0)["bounds"] == [-10.0, 10.0, 0.0, 15.0], "Chunk bounds use the global origin")
