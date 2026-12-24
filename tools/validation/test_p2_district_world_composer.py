@@ -50,7 +50,7 @@ class P2DistrictWorldComposerTests(unittest.TestCase):
             "content_options": [{"id": "building.home", "weight": 3}, {"id": "building.shop", "weight": 1}],
         }]
         sites = generate_candidate_sites(model, catalog, regions, 2.0, 1.0, 1.0, 1000)
-        composed = compose_candidate_sites(model, catalog, sites)
+        composed = compose_candidate_sites(model, catalog, sites, regions)
         self.assertEqual(composed["site_generation_hash"], sites["site_generation_hash"])
         self.assertEqual(len(composed["district_compositions"]), 1)
         self.assertEqual(len(composed["district_compositions"][0]["placements"]), len(sites["candidate_sites"]))
