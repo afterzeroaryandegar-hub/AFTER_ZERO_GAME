@@ -47,8 +47,15 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, dis
 		return _abort_activation(key, token, identity, str(validation.get("error", "INVALID_CHUNK_DESCRIPTOR")))
 	if not lifecycle.transition(key, token, "INSTANTIATING"):
 		return _abort_activation(key, token, identity, "CHUNK_INSTANTIATION_TRANSITION_FAILED")
+	if not local_street_generation.is_empty():
+		var local_validation: Dictionary = P2DistrictLocalStreetGenerator.validate_generation(
+			local_street_generation, world_store.macro_model,
+			world_store.district_region_catalog.get("regions", [])
+		)
+		if not local_validation.get("ok", false):
+			return local_validation
 	var materialized: Dictionary = P2ChunkMaterializer.materialize(
-		descriptor, road_width, road_thickness, archetype_scenes, district_compositions
+		descriptor, road_width, road_thickness, archetype_scenes, district_compositions, local_street_generation
 	)
 	if not materialized.get("ok", false):
 		return _abort_activation(key, token, identity, str(materialized.get("error", "CHUNK_MATERIALIZATION_FAILED")))
