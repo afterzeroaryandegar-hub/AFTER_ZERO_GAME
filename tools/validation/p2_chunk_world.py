@@ -739,6 +739,14 @@ class WorldPersistenceStore:
             raise ChunkValidationError("CHUNK_NOT_ACTIVE")
         self.dirty_chunks.add(identity)
 
+    def capture_chunk_delta(self, key: ChunkKey) -> dict[str, Any]:
+        identity = self._identity(key)
+        if identity not in self.loaded_chunks or identity not in self.deltas:
+            raise ChunkValidationError("CHUNK_NOT_ACTIVE")
+        delta = deepcopy(self.deltas[identity])
+        validate_chunk_delta(delta)
+        return {"delta": delta, "revision": delta["revision"]}
+
     def unload_chunk(self, key: ChunkKey) -> bool:
         identity = self._identity(key)
         if identity not in self.loaded_chunks or identity in self.dirty_chunks:
