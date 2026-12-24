@@ -73,6 +73,31 @@ func _run() -> void:
 	for corner in crossing_parcel:
 		crossing_corners_inside = crossing_corners_inside and P2DistrictSiteGenerator._point_in_polygon_closed(Vector2(float(corner[0]), float(corner[1])), concave_region)
 	_check(crossing_corners_inside and not P2DistrictSiteGenerator._polygon_inside_polygon(crossing_parcel, concave_region), "P2-C rejects a parcel crossing a concave district notch even when all four corners are inside")
+	var street_model: Dictionary = {
+		"road_edges": [{"edge_id": "road_horizontal", "points": [[0.0, 0.0], [20.0, 0.0]]}],
+		"canonical_model_hash": "a".repeat(64)
+	}
+	var street_regions: Array = [{
+		"district_id": "district_fixture",
+		"polygon": [[-5.0, -15.0], [25.0, -15.0], [25.0, 15.0], [-5.0, 15.0]]
+	}]
+	var generated_local_streets: Dictionary = P2DistrictLocalStreetGenerator.generate(
+		street_model, street_regions, 10.0, 5.0, 4.0, 8
+	)
+	var street_corridors_valid: bool = generated_local_streets.get("local_streets", []).size() == 4
+	for street in generated_local_streets.get("local_streets", []):
+		var corridor: Array = street["corridor_polygon"]
+		var width: float = Vector2(float(corridor[1][0]), float(corridor[1][1])).distance_to(
+			Vector2(float(corridor[0][0]), float(corridor[0][1]))
+		)
+		var length: float = Vector2(float(corridor[2][0]), float(corridor[2][1])).distance_to(
+			Vector2(float(corridor[1][0]), float(corridor[1][1]))
+		)
+		street_corridors_valid = street_corridors_valid and is_equal_approx(width, 4.0) and is_equal_approx(length, 5.0)
+		street_corridors_valid = street_corridors_valid and P2DistrictLocalStreetGenerator._polygon_inside_polygon(
+			corridor, street_regions[0]["polygon"]
+		)
+	_check(generated_local_streets.get("local_street_generation_version", -1) == 2 and street_corridors_valid, "P2-C generated local-street corridors preserve the explicit width, length and district containment")
 	var contained_parcel: Array = [[0.5, 3.0], [1.5, 3.0], [1.5, 5.0], [0.5, 5.0]]
 	_check(P2DistrictSiteGenerator._polygon_inside_polygon(contained_parcel, concave_region), "P2-C accepts a parcel fully contained in one concave district arm")
 	_check(not P2DistrictLocalStreetGenerator._polygon_inside_polygon(crossing_parcel, concave_region), "P2-C rejects a local-street corridor crossing a concave district notch")
