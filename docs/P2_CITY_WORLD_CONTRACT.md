@@ -126,15 +126,16 @@ Source edits or static inspection alone do not satisfy runtime acceptance.
 
 ## 8. Current status
 
-- P2 workstream: **INITIATED**.
-- P2-A: **IN PROGRESS** — architecture and interfaces specified; logical event/aggregate transport and world snapshot migration have source implementations; DB-09 physical persistence and DB-19 compatibility policy remain open.
-- P2-B: **IN PROGRESS** — deterministic macro generator, schema-v2 landmarks, exact catalog resolver, authored-catalog startup API and explicit-input scene materializer exist; restore now fails closed without exact landmark catalog resolution; production catalog asset, SaveManager catalog injection and main.tscn bootstrap remain open.
-- P2-C: **IN PROGRESS at data-composition source level** — deterministic seeded local content selection over explicit authored candidate sites supports all six approved district families; parcel/site generation, production content catalog, district graph expansion and scale/density remain open.
-- P2-D: **IN PROGRESS** — chunk descriptors, deltas, entity registry, lifecycle, persistence snapshot v3, explicit-input materializer and a lifecycle-to-SceneTree runtime bridge exist; main-scene integration, navigation acceptance and DB-04/07/11 budgets remain open.
-- P2-E: **IN PROGRESS** — opaque aggregate storage, atomic aggregate/event transactions and bounded event-driven dispatch exist; P3/P4 domain adapters and continuous catch-up remain open.
-- P2-F: **IN PROGRESS at adapter source level** — read-only SimulationClock phase adapter samples an explicit caller-supplied Curve/day length; DB-15 approval, renderer/readability review and complete world-event integration remain open.
-- P2-G: **NOT STARTED** — scale, physical persistence and performance acceptance remain open under DB-04/07/09/11/17.
-- Source implementations and fixtures are not runtime-test evidence; no P2 engine/runtime validation is claimed.
+- P2 workstream: **IN PROGRESS**.
+- P2-A: **IN PROGRESS** — architecture, persistence integrity and world/session interfaces have source implementations; DB-09 physical layout/journal policy, SaveManager end-to-end persistence integration and full transaction proof remain open.
+- P2-B: **IN PROGRESS** — versioned authored three-district sample catalog with canonical hash, explicit startup loader, six-family macro topology, landmark archetype resolver and placeholder scenes exist. Exact restore catalog gating is implemented; SaveManager catalog injection, full startup/materialization proof and executed conformance remain open.
+- P2-C: **IN PROGRESS** — geometry-derived road-frontage candidate sites, explicit region polygon/content validation, six-family macro anchor support and deterministic seeded composition are implemented at source level. Parcel polygons, secondary local-street generation, overlap policy, persisted region/catalog provenance and chunk projection/materialization remain open.
+- P2-D: **IN PROGRESS** — descriptors, sparse deltas, world entity registry, lifecycle, persistence snapshot v3, SceneTree bridge and deterministic hysteresis streaming planner exist. Domain visual/navigation adapters, planner-to-runtime orchestration, physical chunk dimensions and measured load/unload budgets remain open.
+- P2-E: **IN PROGRESS** — opaque aggregates, atomic aggregate/event transactions, bounded event dispatch and generic bounded aggregate reconciliation are implemented at source level. P3/P4 handlers, active/distant parity and durable on-disk transaction proof remain open.
+- P2-F: **IN PROGRESS** — read-only authoritative clock adapter and versioned 24-hour daylight presentation baseline exist. Renderer/environment integration, readability/performance acceptance and domain event consequences remain open.
+- P2-G: **IN PROGRESS** — deterministic geometric chunk benchmark fixtures and comparative profiles exist; physical persistence-layout benchmarks, runtime performance measurements and final acceptance remain open.
+- All newly authored Python/GDScript conformance fixtures referenced in the latest changes remain NOT RUN unless explicitly identified otherwise. No Godot parser/import/runtime or visual acceptance is claimed.
+
 
 ## 9. Authoritative references
 
