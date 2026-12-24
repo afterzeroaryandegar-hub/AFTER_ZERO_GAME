@@ -18,11 +18,11 @@ def read(relative: str) -> str:
 
 def function_body(source: str, function_name: str) -> str:
     # GDScript class methods may be declared with either "func" or "static func".
-    signature = rf"^(?:static\\s+)?func {re.escape(function_name)}\\b"
+    signature = rf"^(?:static\s+)?func {re.escape(function_name)}\b"
     match = re.search(signature, source, re.MULTILINE)
     if not match:
         raise AssertionError(f"Missing function: {function_name}")
-    end = re.search(r"^(?:static\\s+)?func ", source[match.end():], re.MULTILINE)
+    end = re.search(r"^(?:static\s+)?func ", source[match.end():], re.MULTILINE)
     return source[match.start(): match.end() + end.start()] if end else source[match.start():]
 
 
