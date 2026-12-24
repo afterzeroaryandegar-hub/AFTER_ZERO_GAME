@@ -63,8 +63,17 @@ static func generate(
 			for coordinate in point:
 				if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 					return _failure("INVALID_DISTRICT_REGION_GEOMETRY", [district_id])
+		if not _valid_polygon(polygon):
+			return _failure("INVALID_DISTRICT_REGION_POLYGON", [district_id])
+		var option_ids: Dictionary = {}
+		var total_weight: int = 0
 		for option in options:
-			if not (option is Dictionary) or not allowed.has(str(option.get("id", ""))) or typeof(option.get("weight", null)) != TYPE_INT or int(option["weight"]) <= 0:
+			var option_id: String = str(option.get("id", "")) if option is Dictionary else ""
+			if not (option is Dictionary) or not allowed.has(option_id) or option_ids.has(option_id) or typeof(option.get("weight", null)) != TYPE_INT or int(option["weight"]) <= 0:
+				return _failure("DISTRICT_REGION_CONTENT_OPTIONS_INVALID", [district_id])
+			option_ids[option_id] = true
+			total_weight += int(option["weight"])
+			if total_weight > 4294967296:
 				return _failure("DISTRICT_REGION_CONTENT_OPTIONS_INVALID", [district_id])
 		for edge in road_edges:
 			var points: Array = edge.get("points", [])
@@ -145,6 +154,40 @@ static func validate_generation(
 	if P2MacroWorld._canonical_json(expected) != P2MacroWorld._canonical_json(generation):
 		return _failure("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
 	return {"ok": true}
+
+
+static func _valid_polygon(polygon: Array) -> bool:
+	var twice_area: float = 0.0
+	for index in range(polygon.size()):
+		var a: Vector2 = Vector2(float(polygon[index][0]), float(polygon[index][1]))
+		var b: Vector2 = Vector2(float(polygon[(index + 1) % polygon.size()][0]), float(polygon[(index + 1) % polygon.size()][1]))
+		if a.distance_to(b) <= BOUNDARY_EPSILON:
+			return false
+		twice_area += a.x * b.y - b.x * a.y
+	if absf(twice_area) <= BOUNDARY_EPSILON:
+		return false
+		for left_index in range(polygon.size()):
+			var left_next: int = (left_index + 1) % polygon.size()
+			for right_index in range(left_index + 1, polygon.size()):
+				var right_next: int = (right_index + 1) % polygon.size()
+				if left_index == right_index or left_next == right_index or right_next == left_index:
+					continue
+				if _segments_intersect(
+					Vector2(float(polygon[left_index][0]), float(polygon[left_index][1])),
+					Vector2(float(polygon[left_next][0]), float(polygon[left_next][1])),
+					Vector2(float(polygon[right_index][0]), float(polygon[right_index][1])),
+					Vector2(float(polygon[right_next][0]), float(polygon[right_next][1]))
+				):
+					return false
+	return true
+
+
+static func _segments_intersect(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
+	var ab_c: float = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+	var ab_d: float = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x)
+	var cd_a: float = (d.x - c.x) * (a.y - c.y) - (d.y - c.y) * (a.x - c.x)
+	var cd_b: float = (d.x - c.x) * (b.y - c.y) - (d.y - c.y) * (b.x - c.x)
+	return ((ab_c > BOUNDARY_EPSILON and ab_d < -BOUNDARY_EPSILON) or (ab_c < -BOUNDARY_EPSILON and ab_d > BOUNDARY_EPSILON)) and ((cd_a > BOUNDARY_EPSILON and cd_b < -BOUNDARY_EPSILON) or (cd_a < -BOUNDARY_EPSILON and cd_b > BOUNDARY_EPSILON))
 
 
 static func _point_in_polygon(point: Vector2, polygon: Array) -> bool:
