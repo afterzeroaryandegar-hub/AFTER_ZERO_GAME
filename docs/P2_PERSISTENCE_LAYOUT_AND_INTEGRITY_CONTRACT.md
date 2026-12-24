@@ -146,3 +146,12 @@ Use the existing SaveManager artifact as the sole physical commit unit for P2 v1
 ## Schema v4 region catalog persistence
 
 Snapshot schema v4 adds the canonical authored district-region catalog as an optional versioned field. Its canonical hash, content-catalog version and exact macro district coverage are validated before snapshot capture; P2WorldSession performs full polygon, content-option and generated-site validation using the retained content catalog before activation. v1/v2/v3 snapshots migrate in memory with an empty region catalog. The catalog is persisted in the existing single atomic SaveManager artifact; no separate physical record or journal is introduced.
+
+
+## Snapshot schema v5 — record manifest and optional-record preservation
+
+Snapshot schema v5 adds a deterministic record manifest inside the single atomic SaveManager artifact. The manifest inventories macro snapshot, district-region catalog, each chunk descriptor and delta, each entity-registry record, event queue, region aggregates, metadata and optional extension records. Each entry records stable type/key, schema version, byte length, revision and SHA-256 of canonical record bytes. Entries are sorted by `(record_type, stable_key)`; the manifest header includes required record types and record count; `manifest_root` hashes the canonical header+inventory. The outer snapshot integrity hash then covers the manifest and all payload fields.
+
+Restore verifies the outer envelope first, then independently rebuilds and compares the complete record manifest before constructing a store. Missing required inventory, record mutation, byte-length/hash mismatch, or stale manifest root is fail-closed. `optional_records` is an opaque dictionary preserved byte-for-byte at the canonical data level across restore/re-save; future unknown optional record keys are not discarded. Schema v1–v4 migrate in memory with an empty optional-record set and a newly generated v5 manifest on the next save. No legacy snapshot is rewritten during restore.
+
+The manifest is a corruption/integrity inventory, not an authenticity signature: a party able to replace the entire save and recompute all hashes can still forge a complete snapshot. Atomic write/replace remains the physical commit boundary selected by DB-09.
