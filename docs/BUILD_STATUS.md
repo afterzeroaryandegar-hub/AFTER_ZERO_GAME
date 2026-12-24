@@ -131,7 +131,7 @@ The safehouse/save milestone was checked against the committed source files. Sce
 
 - Added `tests/smoke_test.gd` for headless scene instantiation, required actor/object presence, group registration, save/load round-trip, backup rotation, corrupt-primary fallback, dead-save rejection, and starvation damage.
 - Updated GitHub Actions to run the test script after project import and headless scene launch; changes under `tests/**` now trigger the workflow.
-- The test script preserves existing local primary/backup saves before testing and restores them afterward; if it cannot safely preserve existing files, it aborts rather than overwriting them.
+- The test script preserves existing local primary, temporary and backup saves before testing and restores them afterward; if it cannot safely preserve or restore any artifact, it aborts rather than overwriting it.
 - The suite has been committed but has NOT RUN yet. GitHub Actions runner provisioning remains the execution blocker. No automated test is marked Passed until actual Godot output is available.
 
 
@@ -187,7 +187,7 @@ The safehouse/save milestone was checked against the committed source files. Sce
 - Expanded `tests/smoke_test.gd` to exercise the zombie's pursue/attack state transitions and damage application against the player.
 - Added integration checks for safehouse interaction and save feedback, plus food and water pickup restoration of hunger/thirst.
 - Retained the existing save/load round-trip, backup rotation, corrupt-primary fallback, dead-save rejection, and starvation-damage checks.
-- The suite preserves pre-existing primary/backup save files before execution and restores them afterward; inability to preserve them safely aborts the run.
+- The suite preserves pre-existing primary, temporary and backup save files before execution and restores them afterward; inability to preserve or restore them safely aborts the run.
 - Static review confirms the new test references the existing scene nodes, script methods, and player properties. This is a source-level review only; the expanded suite has **NOT RUN** because GitHub Actions quota remains exhausted and no local Godot execution has been performed by the assistant.
 - Next test gate: run Godot 4.8 headless import, main-scene launch, then `res://tests/smoke_test.gd`; do not mark any check passed until its actual output is captured.
 
