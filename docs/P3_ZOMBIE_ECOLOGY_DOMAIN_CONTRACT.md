@@ -25,7 +25,7 @@ Non-negotiable invariants:
 - Every zombie that retains individually persistent or gameplay-significant state has one stable world-scoped canonical entity identity in the P2 registry. Chunk/scene nodes and spatial indexes are not authorities. Bulk anonymous population represented only by a regional aggregate is not silently treated as a set of individually persistent entities.
 - A zombie may be authoritative as an individual entity OR as a member of a distant aggregate at a given committed world snapshot boundary, never both.
 - Event delivery is at-least-once. P3 effects must be idempotent through the P2-compatible inbox/domain transaction boundary; exactly-once transport must not be claimed.
-- Identical seed, canonical starting state, simulation timestamp and ordered event stream must produce identical canonical P3 results.
+- P3 pure domain reducers, event ordering, memory ranking, state transitions, group decisions and aggregate reducers must produce identical canonical results for identical canonical input records, recorded sensor observations, seed streams, simulation timestamps and ordered events. Godot physics sensor-query outputs are external runtime observations and are not assumed bitwise-identical across engine versions or CPU architectures unless separately proven.
 - Existing approved encounter, bite, infection, injury, Health and safe-close semantics remain unchanged, including DEC-029, DEC-037 and DEC-075. P3 may call those systems through their approved interfaces but may not redefine them.
 - No final perception radius, hearing threshold, memory lifetime, decay coefficient, group capacity, migration rate, population cap, spawn rate or performance budget is selected here. Such values remain `[PLACEHOLDER]` until separately justified, approved where required, and measured.
 - Multiplayer remains outside current scope. No online dependency, paid middleware or paid service may be introduced.
@@ -132,16 +132,16 @@ Required transition semantics:
 | DISENGAGING | no actionable threat remains | WANDERING | Resume ambient behavior |
 | Any | entity is dead, despawned, invalid, or ownership transfer begins | terminal/transfer path | Stop AI mutation; handoff is coordinated by P3-D |
 
-All transitions must be explicit, versioned and testable as pure domain decisions where possible. Simultaneous triggers are resolved by a documented priority table and stable IDs. Invalid/missing navigation data produces a typed nonfatal outcome (e.g. remain in a safe state or enter SEARCHING/DISENGAGING); it must not teleport, damage through walls or corrupt memory.
+All transitions must be explicit, versioned and testable as pure domain decisions where possible. Simultaneous triggers are resolved by a documented priority table and stable IDs. Invalid/missing navigation data produces a typed nonfatal outcome (e.g. remain in a safe state or enter SEARCHING/DISENGAGING); it must not teleport, damage through walls or corrupt memory. An ATTACKING transition emits a versioned attack intent with stable attacker/target IDs, attacker revision, evidence ID, authoritative simulation timestamp, monotonically increasing per-attacker attack sequence and stable request ID. The AI does not apply damage or register bites directly; it waits for a typed encounter/combat result and duplicate requests must return the prior result.
 
-The state machine must preserve the approved ten-second continuous no-threat safe-close rule in DEC-075 and existing bite/infection boundaries. It does not redefine attack cadence, damage values, infection timing or encounter closure.
+The state machine must preserve the current 10-second continuous no-threat safe-close behavior observed in `EncounterCoordinator.SAFE_EXIT_USEC`, plus DEC-029 and DEC-037 bite/infection boundaries. The current decision-log snapshot contains a reference to DEC-075 in DEC-095 but no standalone DEC-075 section; see the runtime/integration contract for this source discrepancy. P3 does not redefine attack cadence, damage values, infection timing or encounter closure.
 
 ## 5. P3-C — Deterministic group coordination contract
 
 A group is a P3 domain object with a stable `group_id`, schema version, world/region scope, monotonically increasing revision, canonical member-ID set and shared threat-memory records. Group state is not a second canonical owner of member zombies.
 
 - Membership is canonicalized by stable ascending entity ID. Duplicate members are rejected.
-- The group coordinator is selected deterministically from eligible members using a versioned policy and stable-ID tie-break. No wall-clock election, scene-tree order or random unseeded choice is allowed.
+- Group coordination is performed by a stateless P3 service, not by electing a zombie leader. No member gains canonical authority or gameplay privileges by coordinating. The service processes canonical sorted member IDs; no scene-tree order or unseeded random choice is allowed.
 - Shared threat memory stores evidence provenance and last-known information; it must not upgrade hearing-only evidence into visual identification.
 - Alert propagation is bounded by an explicit domain policy. A member may reject or fail to receive an alert for typed reasons; group membership alone does not grant omniscience.
 - Target selection and conflicting-alert resolution use a versioned deterministic ranking function, with stable IDs as final tie-breaks.
@@ -150,7 +150,7 @@ A group is a P3 domain object with a stable `group_id`, schema version, world/re
 - A group overlay in near simulation coordinates canonical individual entities; a distant regional aggregate may summarize population and group-level pressure. The same zombie cannot be counted in both.
 - Group coordination must not cause every member to run a full independent copy of the same stimulus-ranking and path-planning work when a shared group result is sufficient.
 
-Required fixtures include deterministic membership ordering, leader/coordinator tie-break, competing stimuli, partial alert propagation, merge/split idempotency, stale group revision rejection and Save/Load round-trip.
+Required fixtures include deterministic membership ordering, stable service output, competing stimuli, partial alert propagation, merge/split idempotency, stale group revision rejection and Save/Load round-trip.
 
 ## 6. P3-D — Individual / group / regional handoff and migration
 
@@ -160,7 +160,7 @@ Permitted representation modes:
 
 - `INDIVIDUAL_ACTIVE`: canonical entity record plus active runtime presentation/AI.
 - `GROUP_COORDINATED`: canonical individual member records with a P3 group coordination overlay.
-- `REGIONAL_AGGREGATE`: aggregate-owned population summary; no simultaneously authoritative individual records for those members.
+- `REGIONAL_AGGREGATE`: P3 aggregate for anonymous bulk cohorts only. Individually persistent zombies retain their canonical P2 entity records while distant; the first P3 implementation must not collapse individual IDs into anonymous counts.
 
 Handoff invariants:
 
@@ -179,7 +179,7 @@ P3 migration event type IDs and payload schemas are P3-owned, versioned and name
 
 **Current P2 transaction limitation:** the existing P2 aggregate/outbox/inbox hooks commit an aggregate with its event or receipt inside the P2 world snapshot, but they do not prove atomic inclusion of the canonical entity registry plus arbitrary P3 domain state, nor physical disk durability. Therefore the logical handoff above is a required invariant, not a claim that current hooks already satisfy it. Before P3-D implementation, the architecture must choose and validate a compatible expanded coordinator transaction or an explicit recoverable multi-record protocol with crash-point fixtures. P3-D is blocked from implementation until that gap is closed.
 
-The exact population thresholds, region dimensions, migration radius, group capacity and catch-up integration policy remain open pending evidence. P3-A/P3-D design review must also finalize the boundary between individually persistent zombies and anonymous bulk population, including whether any cohort-level identity ledger is required. Until that rule is approved, no implementation may collapse canonical individual records into anonymous counts.
+The exact population thresholds, region dimensions, migration radius, group capacity and catch-up integration policy remain open pending evidence. The first implementation uses stable anonymous cohort records for bulk regional populations and preserves canonical individual records permanently; converting individual records back into anonymous cohorts is out of scope until a separate retention/product decision.
 
 ## 7. P3-E — Regional threat distribution and world response
 
