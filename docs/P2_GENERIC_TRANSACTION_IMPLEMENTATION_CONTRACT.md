@@ -1,6 +1,6 @@
 # AFTER ZERO — P2 Generic Transaction Implementation Contract
 
-**Status:** APPROVED FOR P2 IMPLEMENTATION — Option A placement and versioned-tombstone deletion policy approved by product owner on 2026-12-24  
+**Status:** APPROVED; IMPLEMENTATION IN PROGRESS — Option A placement and versioned-tombstone deletion policy approved by product owner on 2026-12-24  
 **Date:** 2026-12-24  
 **Target branch:** `work/p2-b-catalog-integration`  
 **Authority:** User approval of Option A on 2026-12-24; DEC-065; DEC-095; current P2 source contracts  
@@ -187,3 +187,19 @@ Before commit:
 - GitHub read-back of every changed file.
 
 **Specialist review guides consulted:** Agency Agents Software Architect, Minimal Change Engineer, Code Reviewer, Database Reliability Engineer, Technical Writer, Senior Project Manager and Game Designer. These are role-specific review guides applied by the project coordinator, not autonomous workers. The browser-oriented Test Automation Engineer profile was reviewed but not treated as a Godot testing specialist.
+
+## 11. Implementation progress — 2026-12-24
+
+**Completed in the first implementation slice:**
+- Added update_entity_domain_payload to P2WorldPersistence; it uses expected entity revision, validates the opaque envelope, stages a candidate registry/index and preserves entity identity/type/position/owner data.
+- Added create_optional_record, update_optional_record, delete_optional_record and get_optional_record; create/update/delete use candidate-map publication and advance the world snapshot revision only after validation.
+- Implemented approved versioned tombstones with reserved stable identity, revision increment and snapshot/restore persistence using the existing snapshot v5 / manifest v2 envelope.
+- Added GDScript acceptance cases for payload revision/preservation, stale updates, optional-record CAS, tombstone deletion, identity reservation and snapshot/restore.
+
+**Not yet implemented:**
+- One composite transaction API spanning entity payloads, optional records, aggregates, event outbox, inbox receipts and event resolution.
+- Transaction idempotency receipt storage/replay and cross-participant atomic publication.
+- Failure-injection fixtures covering each composite participant boundary.
+- Python reference parity for the composite transaction contract.
+
+The new per-participant methods are individually staged; they are **not** a substitute for the composite transaction and must not be used to claim P3-A/C/D integration acceptance. P3 gameplay remains unauthorized. All authored GDScript fixtures remain unexecuted until the exact-revision Godot 4.8 validation environment is available.
