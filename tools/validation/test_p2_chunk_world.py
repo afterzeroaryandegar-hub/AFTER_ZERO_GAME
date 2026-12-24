@@ -783,5 +783,34 @@ class ChunkWorldFixtures(unittest.TestCase):
 
 
 
+    def test_record_manifest_detects_record_mutation_after_outer_rehash(self):
+        store = WorldPersistenceStore("fixture-world", self.macro)
+        store.optional_records = {"future_record": {"schema_version": 7, "payload": {"value": "stable"}}}
+        envelope = json.loads(store.snapshot().decode("utf-8"))
+        self.assertGreater(envelope["record_manifest"]["header"]["record_count"], 8)
+        envelope["optional_records"]["future_record"]["payload"]["value"] = "tampered"
+        base = {key: value for key, value in envelope.items() if key != "integrity_hash"}
+        envelope["integrity_hash"] = hashlib.sha256(canonical_json(base)).hexdigest()
+        with self.assertRaisesRegex(ChunkValidationError, "WORLD_RECORD_MANIFEST_MISMATCH"):
+            WorldPersistenceStore.restore_snapshot(canonical_json(envelope))
+
+    def test_unknown_optional_records_roundtrip_and_manifest_order_is_canonical(self):
+        left = WorldPersistenceStore("fixture-world", self.macro)
+        right = WorldPersistenceStore("fixture-world", self.macro)
+        left.optional_records = {
+            "future_z": {"schema_version": 9, "payload": {"z": 1}},
+            "future_a": {"schema_version": 3, "payload": {"a": 2}},
+        }
+        right.optional_records = {
+            "future_a": {"schema_version": 3, "payload": {"a": 2}},
+            "future_z": {"schema_version": 9, "payload": {"z": 1}},
+        }
+        left_snapshot = left.snapshot()
+        self.assertEqual(left_snapshot, right.snapshot())
+        restored = WorldPersistenceStore.restore_snapshot(left_snapshot)
+        self.assertEqual(restored.optional_records, left.optional_records)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
