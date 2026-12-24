@@ -63,7 +63,7 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         clock_process = self.clock[process_start:process_end if process_end >= 0 else None]
         self.assertIn("not WorldSessionCoordinator.is_world_runtime_ready()", clock_process)
         self.assertIn("func set_world_runtime_ready(ready: bool) -> bool:", self.coordinator)
-        self.assertIn("func is_world_runtime_ready() -> bool:\\n\\treturn _world_runtime_ready", self.coordinator)
+        self.assertIn("func is_world_runtime_ready() -> bool:\n\treturn _world_runtime_ready", self.coordinator)
 
     def test_player_notifies_bootstrap_after_restore_returns(self):
         load_index = self.player.index("SaveManager.load_game(self)")
