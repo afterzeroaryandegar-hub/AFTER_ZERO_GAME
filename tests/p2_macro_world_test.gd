@@ -10,6 +10,23 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var district_sites: Array = [
+		{"site_id": "site_hospital", "district_id": "district_medical", "family": "medical", "position": [12.0, 4.0], "content_options": [{"id": "building.clinic", "weight": 2}, {"id": "building.hospital", "weight": 1}]},
+		{"site_id": "site_pharmacy", "district_id": "district_medical", "family": "medical", "position": [16.0, 5.0], "content_options": [{"id": "building.pharmacy", "weight": 1}, {"id": "building.clinic", "weight": 1}]}
+	]
+	var district_composition: Dictionary = P2DistrictComposer.compose("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_medical", "medical", district_sites)
+	var reversed_sites: Array = district_sites.duplicate(true)
+	reversed_sites.reverse()
+	var reordered_composition: Dictionary = P2DistrictComposer.compose("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_medical", "medical", reversed_sites)
+	_check(P2DistrictComposer.validate_composition(district_composition).get("ok", false), "P2-C local district composition validates its canonical integrity envelope")
+	_check(district_composition.get("composition_hash", "") == reordered_composition.get("composition_hash", ""), "P2-C seeded site composition is independent of authored insertion order")
+	_check(district_composition.get("placements", []).size() == 2, "P2-C composer produces one stable placement per explicit authored site")
+	_check(not P2DistrictComposer.compose("00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", "district_unknown", "unknown", []).get("ok", true), "P2-C composer rejects unsupported district families")
+	var tampered_composition: Dictionary = district_composition.duplicate(true)
+	if not tampered_composition.get("placements", []).is_empty():
+		tampered_composition["placements"][0]["archetype_id"] = "building.unapproved"
+	_check(not P2DistrictComposer.validate_composition(tampered_composition).get("ok", true), "P2-C composition integrity detects content placement mutation")
+
 	var first: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	_check(bool(first.get("ok", true)) and first.has("canonical_model_hash"), "Fixture catalog generates a validated macro model")
 	if first.is_empty() or not first.has("canonical_model_hash"):
