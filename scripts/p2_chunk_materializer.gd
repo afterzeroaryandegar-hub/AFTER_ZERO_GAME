@@ -6,13 +6,38 @@ static func materialize(
 	descriptor: Dictionary,
 	road_width: float,
 	road_thickness: float,
-	archetype_scenes: Dictionary
+	archetype_scenes: Dictionary,
+	district_placements: Array = []
 ) -> Dictionary:
 	if not is_finite(road_width) or not is_finite(road_thickness) or road_width <= 0.0 or road_thickness <= 0.0:
 		return _failure("INVALID_ROAD_MATERIALIZATION_DIMENSIONS")
 	var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 	if not validation.get("ok", false):
 		return _failure("INVALID_CHUNK_DESCRIPTOR", [str(validation.get("error", ""))])
+	var placement_ids: Dictionary = {}
+	var bounds_result: Dictionary = P2ChunkWorld.chunk_bounds(descriptor["chunk_key"], float(descriptor["chunk_width"]), float(descriptor["chunk_depth"]))
+	if not bounds_result.get("ok", false):
+		return _failure("INVALID_CHUNK_DESCRIPTOR_BOUNDS")
+	var chunk_bounds: Array = bounds_result["bounds"]
+	for placement in district_placements:
+		if not (placement is Dictionary):
+			return _failure("INVALID_DISTRICT_PLACEMENT")
+		var placement_id: String = str(placement.get("placement_id", ""))
+		var site_id: String = str(placement.get("site_id", ""))
+		var district_id: String = str(placement.get("district_id", ""))
+		var archetype_id: String = str(placement.get("archetype_id", ""))
+		var position: Array = placement.get("position", [])
+		if placement_id.is_empty() or site_id.is_empty() or district_id.is_empty() or archetype_id.is_empty() or placement_id != P2MacroWorld._stable_id("placement", [district_id, site_id]) or position.size() != 2 or placement_ids.has(placement_id):
+			return _failure("INVALID_DISTRICT_PLACEMENT")
+		for coordinate in position:
+			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+				return _failure("INVALID_DISTRICT_PLACEMENT")
+		if not (float(chunk_bounds[0]) <= float(position[0]) and float(position[0]) < float(chunk_bounds[2]) and float(chunk_bounds[1]) <= float(position[1]) and float(position[1]) < float(chunk_bounds[3])):
+			return _failure("DISTRICT_PLACEMENT_OUT_OF_CHUNK", [placement_id])
+		var placement_scene: Variant = archetype_scenes.get(archetype_id, null)
+		if not (placement_scene is PackedScene) or not (placement_scene as PackedScene).can_instantiate():
+			return _failure("DISTRICT_PLACEMENT_SCENE_UNRESOLVED", [placement_id, archetype_id])
+		placement_ids[placement_id] = true
 	for landmark in descriptor.get("landmark_descriptors", []):
 		var archetype_id: String = str(landmark.get("archetype_id", ""))
 		var scene: Variant = archetype_scenes.get(archetype_id, null)
@@ -62,6 +87,22 @@ static func materialize(
 		landmark_node.set_meta("stable_landmark_id", str(landmark["landmark_id"]))
 		landmark_node.set_meta("district_id", str(landmark["district_id"]))
 		landmark_node.set_meta("archetype_id", archetype_id)
+		root.add_child(instance)
+	for placement in district_placements:
+		var archetype_id: String = str(placement["archetype_id"])
+		var instance: Node = (archetype_scenes[archetype_id] as PackedScene).instantiate()
+		if not (instance is Node3D):
+			if is_instance_valid(instance):
+				instance.free()
+			root.free()
+			return _failure("DISTRICT_PLACEMENT_SCENE_ROOT_NOT_3D", [str(placement["placement_id"]), archetype_id])
+		var placement_node: Node3D = instance as Node3D
+		placement_node.name = "Placement_%s" % str(placement["placement_id"])
+		placement_node.position = Vector3(float(placement["position"][0]), 0.0, float(placement["position"][1]))
+		placement_node.set_meta("stable_placement_id", str(placement["placement_id"]))
+		placement_node.set_meta("stable_site_id", str(placement["site_id"]))
+		placement_node.set_meta("district_id", str(placement["district_id"]))
+		placement_node.set_meta("archetype_id", archetype_id)
 		root.add_child(instance)
 	return {"ok": true, "node": root, "descriptor_hash": str(descriptor["descriptor_hash"])}
 
