@@ -81,7 +81,7 @@ static func generate(
 						if overlaps:
 							rejected.append({"street_id": street_id, "district_id": district_id, "reason": "LOCAL_STREET_OVERLAP"})
 							continue
-					existing.append(corridor)
+						existing.append(corridor)
 						corridors_by_district[district_id] = existing
 						streets.append({
 							"street_id": street_id,
