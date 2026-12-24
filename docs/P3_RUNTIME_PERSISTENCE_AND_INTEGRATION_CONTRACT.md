@@ -293,7 +293,7 @@ All fixtures begin as **NOT RUN** until executed against a recorded commit and e
 ## 12. Package exit dependencies
 
 - **P3-A:** Must settle sensor sampling boundary, canonical observation format, sound event mapping, memory schema and deterministic reducer inputs. Its runtime implementation is blocked until P2 exposes a staged canonical entity-payload update with expected revision; threat memory cannot live only in a Node or a second SaveManager map. It may proceed with recorded-observation fixtures; no cross-platform physics determinism claim.
-- **P3-B:** Must settle movement/physics adapter ordering, attack-intent/result contract, unique attack IDs, encounter mapping and the P1 DEC-031/DEC-037 source discrepancy. No direct damage from AI.
+- **P3-B:** Must settle movement/physics adapter ordering, attack-intent/result contract, unique attack IDs and encounter mapping; include DEC-029/037/040/041 regression fixtures and preserve the current 10-second source-backed safe-close behavior pending DEC-075 traceability. No direct damage from AI.
 - **P3-C:** Must use the stateless group coordinator model and provenance-preserving shared alerts. No leader-election mechanic is required. Runtime implementation also requires a P2 staged optional-record transaction for group state.
 - **P3-D:** Blocked until canonical zombie Save migration and generic P2 entity+optional-record+aggregate+event transaction capability are specified and tested. No identity collapse into anonymous cohorts in the first implementation.
 - **P3-E:** Must build on P3 cohort schema and P2 aggregate catch-up; active/distant parity is defined over equivalent canonical inputs, with any approximation explicit and separately approved.
