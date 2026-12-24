@@ -36,6 +36,8 @@ def validate_region_catalog(
         region_catalog.get("setback", -1),
         region_catalog.get("max_candidate_sites", 0),
         region_catalog.get("parcel_frontage_width", 0.0), region_catalog.get("parcel_depth", 0.0),
+        region_catalog.get("local_street_spacing", 0.0), region_catalog.get("local_street_length", 0.0),
+        region_catalog.get("local_road_width", 0.0), region_catalog.get("max_local_street_segments", 0),
     )
     return {"candidate_site_count": len(generated["candidate_sites"]), "catalog_hash": digest}
 
@@ -135,6 +137,10 @@ def generate_candidate_sites(
     max_candidate_sites: int,
     parcel_frontage_width: float = 0.0,
     parcel_depth: float = 0.0,
+    local_street_spacing: float = 0.0,
+    local_street_length: float = 0.0,
+    local_road_width: float = 0.0,
+    max_local_street_segments: int = 0,
 ) -> dict[str, Any]:
     validate_model(macro_model)
     if content_catalog.get("catalog_version") != macro_model.content_catalog_version:
@@ -153,7 +159,12 @@ def generate_candidate_sites(
             or not math.isfinite(parcel_frontage_width) or not math.isfinite(parcel_depth)
             or parcel_frontage_width < 0 or parcel_depth < 0
             or ((parcel_frontage_width == 0) != (parcel_depth == 0))
-            or (parcel_frontage_width > 0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0))):
+            or (parcel_frontage_width > 0 and (parcel_frontage_width > frontage_spacing or parcel_depth <= 0))
+            or any(type(value) not in (int, float) or not math.isfinite(value) or value < 0
+                   for value in (local_street_spacing, local_street_length, local_road_width))
+            or ((local_street_spacing == 0 or local_street_length == 0 or local_road_width == 0 or max_local_street_segments == 0)
+                and (local_street_spacing != 0 or local_street_length != 0 or local_road_width != 0 or max_local_street_segments != 0))
+            or (local_street_spacing > 0 and (type(max_local_street_segments) is not int or max_local_street_segments <= 0))):
         raise MacroGenerationError("INVALID_SITE_GENERATION_DIMENSIONS")
     allowed = set(archetype_ids)
     macro_districts = {item["district_id"]: item["family"] for item in macro_model.districts}
@@ -163,6 +174,16 @@ def generate_candidate_sites(
     seen_districts: set[str] = set()
     sites = []
     rejected_sites = []
+    local_street_generation = {}
+    if local_street_spacing > 0:
+        from p2_district_local_street_generator import generate_local_streets
+        local_street_generation = generate_local_streets(
+            macro_model, regions, local_street_spacing, local_street_length,
+            local_road_width, max_local_street_segments,
+        )
+    local_streets_by_district: dict[str, list[dict[str, Any]]] = {}
+    for street in local_street_generation.get("local_streets", []):
+        local_streets_by_district.setdefault(street["district_id"], []).append(street)
     parcel_polygons_by_district: dict[str, list[list[list[float]]]] = {}
     attempts = 0
     road_edges = sorted(macro_model.road_edges, key=lambda item: str(item.get("edge_id", "")))
@@ -241,6 +262,11 @@ def generate_candidate_sites(
                                 rejected_sites.append({"site_id": site_id, "district_id": district_id,
                                                        "reason": "PARCEL_OUTSIDE_DISTRICT_REGION"})
                                 continue
+                            if any(_polygons_overlap(parcel_polygon, street["corridor_polygon"])
+                                   for street in local_streets_by_district.get(district_id, [])):
+                                rejected_sites.append({"site_id": site_id, "district_id": district_id,
+                                                       "reason": "PARCEL_OVERLAPS_LOCAL_STREET"})
+                                continue
                             existing = parcel_polygons_by_district.setdefault(district_id, [])
                             if any(_polygons_overlap(parcel_polygon, previous) for previous in existing):
                                 rejected_sites.append({"site_id": site_id, "district_id": district_id,
@@ -268,6 +294,11 @@ def generate_candidate_sites(
         "setback": setback,
         "parcel_frontage_width": parcel_frontage_width,
         "parcel_depth": parcel_depth,
+        "local_street_spacing": local_street_spacing,
+        "local_street_length": local_street_length,
+        "local_road_width": local_road_width,
+        "max_local_street_segments": max_local_street_segments,
+        "local_street_generation": local_street_generation,
         "max_candidate_sites": max_candidate_sites,
         "candidate_sites": sites,
         "rejected_sites": rejected_sites,
@@ -292,6 +323,8 @@ def validate_generation(
         generation.get("road_half_width", -1),
         generation.get("setback", -1), generation.get("max_candidate_sites", 0),
         generation.get("parcel_frontage_width", 0.0), generation.get("parcel_depth", 0.0),
+        generation.get("local_street_spacing", 0.0), generation.get("local_street_length", 0.0),
+        generation.get("local_road_width", 0.0), generation.get("max_local_street_segments", 0),
     )
     if canonical_json(expected) != canonical_json(generation):
         raise MacroGenerationError("DISTRICT_SITE_GENERATION_DERIVATION_MISMATCH")
