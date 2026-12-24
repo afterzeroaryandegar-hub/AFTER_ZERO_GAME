@@ -85,6 +85,8 @@ func _run() -> void:
 	SimulationClock.simulation_time_usec = prior_simulation_time
 
 	var macro: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
+	var mismatched_world_store := P2WorldPersistence.new("different-world", macro)
+	_check(mismatched_world_store.snapshot().is_empty(), "World snapshot rejects a persistence-store identity that differs from its authoritative macro world")
 	var legacy_generator_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
 	var legacy_generator_macro: Dictionary = P2MacroWorld.generate(
 		"legacy-generator-world", "00000000000000000000000000000001",
