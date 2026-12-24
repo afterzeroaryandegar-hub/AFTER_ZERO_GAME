@@ -295,10 +295,13 @@ func _run() -> void:
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
 	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
+	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Active world session exposes bounded distant event processing")
 	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
+	_check(str(WorldSessionCoordinator.process_distant_world_events(0, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD", "Snapshot quiescence freezes distant event dispatch")
 	var captured_world: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
 	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_session.snapshot(), "Coordinator captures the registered world session only while quiesced")
 	WorldSessionCoordinator.end_snapshot()
+	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Distant event processing resumes after snapshot barrier closes")
 	var prior_clock_enabled: bool = SimulationClock.simulation_enabled
 	var world_restore_generation: int = WorldSessionCoordinator.begin_restore()
 	_check(world_restore_generation > 0, "Coordinator opens a generation for world restore")
