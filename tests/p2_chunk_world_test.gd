@@ -14,6 +14,15 @@ func _run() -> void:
 	_check(P2ChunkWorld.chunk_key_for_position(-10.0, 10.0, 10.0, 10.0)["key"] == {"x": -1, "z": 1}, "Exact negative boundary maps to negative-side cell")
 	_check(not P2ChunkWorld.chunk_key_for_position(0.0, 0.0, 0.0, 10.0).get("ok", true), "Invalid chunk dimensions fail closed")
 	_check(P2ChunkWorld.chunk_bounds({"x": -1, "z": 2}, 10.0, 5.0)["bounds"] == [-10.0, 10.0, 0.0, 15.0], "Chunk bounds use the global origin")
+	var presentation_curve := Curve.new()
+	presentation_curve.add_point(Vector2(0.0, 0.0))
+	presentation_curve.add_point(Vector2(1.0, 1.0))
+	var time_sample: Dictionary = P2WorldTimeAdapter.sample(150, 100, presentation_curve)
+	_check(time_sample.get("ok", false) and is_equal_approx(float(time_sample["day_phase"]), 0.5), "World time adapter derives normalized phase from explicit duration")
+	_check(is_equal_approx(float(time_sample.get("presentation_value", -1.0)), presentation_curve.sample_baked(0.5)), "World time adapter samples only the caller-supplied presentation curve")
+	_check(not P2WorldTimeAdapter.sample(-1, 100, presentation_curve).get("ok", true), "World time adapter rejects negative simulation time")
+	_check(not P2WorldTimeAdapter.sample(0, 0, presentation_curve).get("ok", true), "World time adapter rejects missing day duration")
+	_check(not P2WorldTimeAdapter.sample(0, 100, null).get("ok", true), "World time adapter rejects missing presentation curve")
 
 	var macro: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	var key := {"x": 0, "z": 0}
