@@ -117,6 +117,22 @@ static func validate_composition(composition: Dictionary) -> Dictionary:
 		for coordinate in position:
 			if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
 				return _failure("INVALID_DISTRICT_PLACEMENT_POSITION", [site_id])
+		if placement.has("parcel_polygon"):
+			var frontage_position: Variant = placement.get("frontage_position", null)
+			var parcel_polygon: Variant = placement.get("parcel_polygon", null)
+			if not (frontage_position is Array) or frontage_position.size() != 2 or not (parcel_polygon is Array) or parcel_polygon.size() != 4:
+				return _failure("INVALID_DISTRICT_PARCEL_GEOMETRY", [site_id])
+			for coordinate in frontage_position:
+				if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+					return _failure("INVALID_DISTRICT_PARCEL_GEOMETRY", [site_id])
+			for point in parcel_polygon:
+				if not (point is Array) or point.size() != 2:
+					return _failure("INVALID_DISTRICT_PARCEL_GEOMETRY", [site_id])
+				for coordinate in point:
+					if (typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT) or not is_finite(float(coordinate)):
+						return _failure("INVALID_DISTRICT_PARCEL_GEOMETRY", [site_id])
+			if not P2DistrictSiteGenerator._valid_polygon(parcel_polygon) or not P2DistrictSiteGenerator._point_in_polygon(Vector2(float(position[0]), float(position[1])), parcel_polygon):
+				return _failure("INVALID_DISTRICT_PARCEL_GEOMETRY", [site_id])
 	return {"ok": true}
 
 
