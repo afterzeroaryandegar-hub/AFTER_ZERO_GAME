@@ -323,6 +323,17 @@ func _run() -> void:
 	_check(restored_store.event_queue.events.has("event_world_checkpoint"), "World snapshot preserves scheduled event state and replay identity")
 	_check(restored_store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 3, "World snapshot preserves opaque region aggregate state")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
+	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
+	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
+	var forged_snapshot: Dictionary = JSON.parse_string(semantic_store.snapshot())
+	var forged_descriptor: Dictionary = forged_snapshot["chunk_descriptors"][0]
+	forged_descriptor["district_refs"].append("forged_district")
+	forged_descriptor.erase("descriptor_hash")
+	forged_descriptor["descriptor_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_descriptor).to_utf8_buffer())
+	forged_snapshot.erase("integrity_hash")
+	forged_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot).to_utf8_buffer())
+	var forged_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(forged_snapshot))
+	_check(str(forged_restore.get("error", "")) == "STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", "World restore rejects a rehashed descriptor that is not derived from its stored macro")
 	var legacy_v2_world: Dictionary = JSON.parse_string(world_snapshot)
 	legacy_v2_world["snapshot_schema_version"] = 2
 	legacy_v2_world.erase("region_aggregates")
