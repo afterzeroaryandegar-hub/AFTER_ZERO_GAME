@@ -135,3 +135,10 @@ The aggregate world snapshot is now schema v2 and includes the canonical event-q
 The aggregate world snapshot now uses schema v3. Schema v1 migrates to v3 with empty event and region-aggregate collections; schema v2 preserves its event queue and initializes an empty region-aggregate registry. The original snapshot integrity hash is verified before either migration. Schema v3 includes canonical event queue and opaque P3/P4 region aggregate records alongside macro, chunk and entity state.
 
 This versioning change does not select a physical file layout or journal. The store remains an in-memory reference; platform durability and multi-record atomic commit remain open.
+
+
+## Scene runtime bridge checkpoint — 2026-12-24
+
+Added `P2ChunkSceneRuntime` to connect the existing persistence store, tokenized lifecycle state machine, descriptor validation, explicit-input materializer and caller-provided in-tree `Node3D` parent. Activation is one caller-triggered chunk at a time and performs data load → validation → materialization → persistent-delta state → SceneTree publication → ACTIVE. Clean unload follows QUIESCING → CAPTURING_DELTA → SAVING → persistence unload → UNLOADED. Uncommitted dirty chunks are refused and remain active.
+
+This bridge does not choose chunk dimensions, load radii, object budgets, worker threading, catalog assets, road dimensions or navigation policy; those remain explicit inputs or open decisions. The caller must invoke SceneTree publication on the main thread. Regression fixtures are authored/read back but NOT RUN; Godot 4.8 parser/runtime, Navigation connectivity, seam rendering and performance remain NOT RUN.
