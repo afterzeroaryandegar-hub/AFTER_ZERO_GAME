@@ -211,3 +211,8 @@ The same audit also reconciled the load-priority calculation: movement direction
 ## Streaming quiescence barrier integration — 2026-12-24
 
 The main-scene bootstrap now skips chunk streaming while WorldSessionCoordinator is outside ACTIVE lifecycle. This prevents unload/activation SceneTree work from racing a snapshot capture or staged restore; the presentation-only time adapter continues independently. This enforces the existing save/capture safety gate at the production call site instead of passing false in-flight flags to the pure planner. Source readback verified; Godot lifecycle execution remains NOT RUN.
+
+
+## Player activation readiness gate — 2026-12-24
+
+P2StartupBootstrap publishes world_runtime_ready only after a successful initial chunk streaming/materialization pass. A later failed streaming pass clears readiness; a successful retry restores it. PlayerController holds physics movement/input while the P2 runtime is not ready, in addition to the existing WorldSessionCoordinator lifecycle gate. This prevents partial or failed chunk activation from presenting a playable-but-incomplete world. This is a source-level activation guard; runtime recovery behavior remains NOT RUN.
