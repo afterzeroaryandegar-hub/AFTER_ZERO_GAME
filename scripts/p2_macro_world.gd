@@ -339,6 +339,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	var district_anchor_ids: Dictionary = {}
 	var known_districts: Dictionary = {}
 	var required_sides := {"residential": "west", "commercial": "east", "industrial": "north"}
+	var supported_families: Array[String] = ["residential", "commercial", "industrial", "medical", "military", "outskirts"]
 	for district in model.get("districts", []):
 		var district_id: String = str(district.get("district_id", ""))
 		var anchor_id: String = str(district.get("anchor_id", ""))
