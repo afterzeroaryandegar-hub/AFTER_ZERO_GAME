@@ -156,6 +156,10 @@ func _run() -> void:
 	var landmark_session_model: Dictionary = P2MacroWorld.generate("landmark-session-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(landmark_catalog["catalog_version"]), landmark_catalog["anchors"], landmark_catalog["constraints"], "", [session_landmark])
 	_check(not P2WorldSession.create_from_macro_model(landmark_session_model).get("ok", true), "World session factory refuses landmarks without an explicit content catalog")
 	_check(P2WorldSession.create_from_macro_model(landmark_session_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "World session factory accepts landmarks only after archetype resolution")
+	_check(not WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model).get("ok", true), "World coordinator refuses unresolved landmark archetypes")
+	var resolved_landmark_session: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model, "catalog_v1", ["building.municipal_hall"])
+	_check(resolved_landmark_session.get("ok", false), "World coordinator forwards catalog resolution before publishing a landmark session")
+	_check(WorldSessionCoordinator.clear_active_world_session(), "Catalog-resolved test session can be detached cleanly")
 	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
