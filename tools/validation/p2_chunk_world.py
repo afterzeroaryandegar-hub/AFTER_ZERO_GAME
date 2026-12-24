@@ -776,6 +776,8 @@ class WorldPersistenceStore:
         self.snapshot_revision += 1
 
     def commit_region_aggregate(self, candidate: dict[str, Any], expected_revision: int) -> dict[str, Any]:
+        if self.region_aggregate_store.world_id != self.world_id:
+            raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
         result = self.region_aggregate_store.commit(candidate, expected_revision)
         self.snapshot_revision += 1
         return result
@@ -783,6 +785,8 @@ class WorldPersistenceStore:
     def commit_region_aggregate_and_event(
         self, candidate: dict[str, Any], expected_revision: int, event: dict[str, Any]
     ) -> dict[str, Any]:
+        if self.region_aggregate_store.world_id != self.world_id:
+            raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
         staged_aggregates = P2RegionAggregateStore.restore_records(
             self.region_aggregate_store.snapshot_records(), self.world_id
         )
@@ -800,6 +804,8 @@ class WorldPersistenceStore:
         self, candidate: dict[str, Any], expected_revision: int,
         consumer_id: str, event_id: str, resolution_id: str,
     ) -> dict[str, Any]:
+        if self.region_aggregate_store.world_id != self.world_id:
+            raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
         staged_aggregates = P2RegionAggregateStore.restore_records(
             self.region_aggregate_store.snapshot_records(), self.world_id
         )
@@ -854,6 +860,8 @@ class WorldPersistenceStore:
         return changed
 
     def snapshot(self) -> bytes:
+        if self.region_aggregate_store.world_id != self.world_id:
+            raise ChunkValidationError("REGION_AGGREGATE_STORE_WORLD_MISMATCH")
         if self.dirty_chunks:
             raise ChunkValidationError("UNCOMMITTED_CHUNK_MUTATIONS", tuple(self.dirty_chunks))
         for descriptor in self.descriptors.values():
@@ -929,6 +937,10 @@ class WorldPersistenceStore:
             if not isinstance(event_queue_data, dict):
                 raise ChunkValidationError("INVALID_STORED_EVENT_QUEUE")
             store.event_queue = P2WorldEventQueue.restore_snapshot(event_queue_data)
+            for event_id, event in store.event_queue.events.items():
+                event_world_id = event.get("scope", {}).get("world_id")
+                if event_world_id is not None and event_world_id != store.world_id:
+                    raise ChunkValidationError("STORED_EVENT_WORLD_MISMATCH", (event_id,))
         else:
             store.event_queue = P2WorldEventQueue()
         if snapshot_version >= 3:
