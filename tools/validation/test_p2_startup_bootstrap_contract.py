@@ -41,7 +41,7 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
 
     def test_chunk_streaming_respects_world_lifecycle_barrier(self):
         frame_start = self.bootstrap.index("func _process")
-        frame_end = self.bootstrap.find("\\n\\nfunc ", frame_start + 1)
+        frame_end = self.bootstrap.find("\n\nfunc ", frame_start + 1)
         frame_process = self.bootstrap[frame_start:frame_end if frame_end >= 0 else None]
         self.assertIn("chunk_runtime != null and WorldSessionCoordinator.is_active()", frame_process)
 
