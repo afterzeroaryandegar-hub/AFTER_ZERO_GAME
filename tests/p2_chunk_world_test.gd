@@ -505,9 +505,9 @@ func _run() -> void:
 	})
 	parity_active_store.commit_region_aggregate(parity_initial, 0)
 	parity_distant_store.commit_region_aggregate(parity_initial, 0)
-	var parity_reducer: Callable = func(payload: Dictionary, delta: int) -> Dictionary:
+	var parity_reducer: Callable = func(payload: Dictionary, reducer_delta: int) -> Dictionary:
 		var result: Dictionary = payload.duplicate(true)
-		result["counter"] = int(result.get("counter", 0)) + delta
+		result["counter"] = int(result.get("counter", 0)) + reducer_delta
 		return result
 	var parity_active_candidate := P2RegionAggregateStore.seal_aggregate({
 		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
