@@ -306,6 +306,19 @@ func _run() -> void:
 	var store := P2WorldPersistence.new("fixture-world", macro)
 	var loaded: Dictionary = store.load_chunk(key, 4.0, 4.0)
 	_check(loaded.has("descriptor_hash"), "World persistence store generates and registers an immutable chunk descriptor")
+
+	var mismatched_descriptor_store := P2WorldPersistence.new("fixture-world", macro)
+	mismatched_descriptor_store.load_chunk(key, 4.0, 4.0)
+	mismatched_descriptor_store.chunk_descriptors["wrong-index"] = mismatched_descriptor_store.chunk_descriptors["0,0"].duplicate(true)
+	_check(mismatched_descriptor_store.snapshot().is_empty(), "World snapshot rejects descriptor dictionary identity mismatch")
+	var forged_descriptor_store := P2WorldPersistence.new("fixture-world", macro)
+	forged_descriptor_store.load_chunk(key, 4.0, 4.0)
+	var forged_descriptor: Dictionary = forged_descriptor_store.chunk_descriptors["0,0"].duplicate(true)
+	forged_descriptor["content_catalog_version"] = "forged_catalog"
+	forged_descriptor.erase("descriptor_hash")
+	forged_descriptor["descriptor_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(forged_descriptor).to_utf8_buffer())
+	forged_descriptor_store.chunk_descriptors["0,0"] = forged_descriptor
+	_check(forged_descriptor_store.snapshot().is_empty(), "World snapshot rejects rehashed descriptors not derived from the macro model")
 	_check(store.mark_chunk_dirty(key), "Loaded chunk can be marked dirty after an authoritative mutation")
 	_check(not store.unload_chunk(key) and store.snapshot().is_empty(), "Dirty chunk blocks unload and application snapshot until delta commit")
 	var persistent_delta: Dictionary = P2ChunkWorld.empty_chunk_delta(key)
