@@ -57,7 +57,8 @@ static func plan(
 		var key: Dictionary = candidates[identity]
 		var center := Vector2((float(key["x"]) + 0.5) * chunk_width, (float(key["z"]) + 0.5) * chunk_depth)
 		var offset: Vector2 = center - player_position
-		var distance_sq: float = offset.length_squared()
+		var nearest := Vector2(clampf(player_position.x, float(key["x"]) * chunk_width, (float(key["x"]) + 1.0) * chunk_width), clampf(player_position.y, float(key["z"]) * chunk_depth, (float(key["z"]) + 1.0) * chunk_depth))
+		var distance_sq: float = nearest.distance_squared_to(player_position)
 		if distance_sq > enter_radius * enter_radius and not (int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z):
 			continue
 		var safety_rank: int = 0 if int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z else (1 if safety_priority_keys.has(identity) else 2)
@@ -88,7 +89,8 @@ static func plan(
 		var state: Dictionary = active_by_id[identity]
 		var key: Dictionary = state["chunk_key"]
 		var center := Vector2((float(key["x"]) + 0.5) * chunk_width, (float(key["z"]) + 0.5) * chunk_depth)
-		var distance_sq: float = center.distance_squared_to(player_position)
+		var nearest := Vector2(clampf(player_position.x, float(key["x"]) * chunk_width, (float(key["x"]) + 1.0) * chunk_width), clampf(player_position.y, float(key["z"]) * chunk_depth, (float(key["z"]) + 1.0) * chunk_depth))
+		var distance_sq: float = nearest.distance_squared_to(player_position)
 		if (int(key["x"]) == player_chunk_x and int(key["z"]) == player_chunk_z) or distance_sq <= release_radius * release_radius:
 			retained.append(key)
 			continue
