@@ -73,7 +73,7 @@ P2-A may exit only when:
 ## 6. Current status
 
 - P2-A: **IN PROGRESS**.
-- P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog/startup/materialization gates remain open.
+- P2-B: **IN PROGRESS** — macro reference/GDScript generator, authored landmark schema and catalog resolver exist; production catalog/startup and navigation acceptance gates remain open; an explicit-input, unparented chunk scene materializer now exists.
 - P2-D: **IN PROGRESS** — chunk descriptor/delta/entity registry/lifecycle and world snapshot reference exist; runtime scene activation and engine proof remain open.
 - P2-E: **IN PROGRESS** — opaque region aggregate envelope/CAS/snapshot hooks exist; no P3/P4 domain simulation, catch-up adapter or active/distant parity proof exists.
 - P2-C, P2-F and P2-G: **NOT STARTED / NOT ACCEPTED**.
@@ -213,3 +213,10 @@ This closes a source-level generic transport gap only. It does not complete the 
 Added an opaque P3/P4 region aggregate envelope with canonical integrity, stable domain/region identity, schema version, monotonic revision and authoritative simulation timestamp. The Python and GDScript stores enforce compare-and-swap and persist aggregates in world snapshot schema v3. Schema-v1 and schema-v2 world snapshots have explicit integrity-first migrations to v3.
 
 This does not implement domain aggregate semantics, deterministic catch-up, active/distant conversion or P3/P4 adapter parity. P2-E remains IN PROGRESS; tests are authored/read back but NOT RUN.
+
+
+## P2-B chunk scene materializer checkpoint — 2026-12-24
+
+Added `P2ChunkMaterializer`: validated road descriptors become simple box-mesh scene nodes using explicit caller-supplied road dimensions, and landmarks instantiate only from an explicit archetype-to-PackedScene map. The materialized root remains unparented until the caller publishes it on the main thread. No resource path, road width, art asset, collision, navigation or production startup default is inferred.
+
+The GDScript fixture is authored/read back but NOT RUN. This is a source implementation, not engine-tested scene/navigation proof. Production catalog and startup integration remain open; P2-B remains IN PROGRESS.
