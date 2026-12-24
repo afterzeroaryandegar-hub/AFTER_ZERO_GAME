@@ -473,7 +473,9 @@ class ChunkWorldFixtures(unittest.TestCase):
 
     def test_world_snapshot_persists_event_queue_and_migrates_schema_v1(self):
         store = WorldPersistenceStore("fixture-world", self.macro)
-        store.event_queue.schedule(self._event("persisted-event"))
+        revision_before_event = store.snapshot_revision
+        store.schedule_event(self._event("persisted-event"))
+        self.assertEqual(store.snapshot_revision, revision_before_event + 1)
         raw = store.snapshot()
         restored = WorldPersistenceStore.restore_snapshot(raw)
         self.assertIn("persisted-event", restored.event_queue.events)
