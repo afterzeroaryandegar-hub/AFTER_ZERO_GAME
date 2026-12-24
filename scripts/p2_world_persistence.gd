@@ -77,6 +77,20 @@ func mark_chunk_dirty(key: Dictionary) -> bool:
 	return true
 
 
+
+func capture_chunk_delta(key: Dictionary) -> Dictionary:
+	if not _valid_key(key):
+		return _failure("INVALID_CHUNK_KEY")
+	var identity: String = _key_string(key)
+	if not loaded_chunks.has(identity) or not chunk_deltas.has(identity):
+		return _failure("CHUNK_NOT_ACTIVE")
+	var delta: Dictionary = chunk_deltas[identity].duplicate(true)
+	var validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
+	if not validation.get("ok", false):
+		return validation
+	return {"ok": true, "delta": delta, "revision": int(delta.get("revision", -1))}
+
+
 func unload_chunk(key: Dictionary) -> bool:
 	if not _valid_key(key):
 		return false
