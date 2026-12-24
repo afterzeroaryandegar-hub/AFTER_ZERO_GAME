@@ -1103,10 +1103,10 @@ class WorldPersistenceStore:
         event_queue = snapshot_data.get("event_queue", {})
         if not isinstance(event_queue, dict):
             event_queue = {}
-        append("event_queue", "event_queue", int(event_queue.get("schema_version", 1)),
+        append("event_queue", "event_queue", int(event_queue.get("envelope_schema_version", 1)),
                world_revision, event_queue)
         append_sequence("region_aggregates", snapshot_data.get("region_aggregates", []),
-                        "district_id", "schema_version", world_revision)
+                        "district_id", "aggregate_schema_version", world_revision)
         append_mapping("optional_records", snapshot_data.get("optional_records", {}),
                        "schema_version", world_revision)
         metadata = {
