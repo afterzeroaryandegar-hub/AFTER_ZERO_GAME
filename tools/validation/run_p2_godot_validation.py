@@ -30,6 +30,20 @@ def main() -> int:
     if version.returncode != 0 or not version_text.startswith("4.8"):
         print(f"ERROR: Godot 4.8 required; found {version_text or 'unknown version'}.", file=sys.stderr)
         return 2
+    import_result = subprocess.run(
+        [executable, "--headless", "--editor", "--path", str(root), "--quit"],
+        cwd=root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    import_output = (import_result.stdout + import_result.stderr).strip()
+    print(f"=== Godot 4.8 project import (exit {import_result.returncode}) ===")
+    if import_output:
+        print(import_output)
+    if import_result.returncode != 0:
+        print("FAIL: Godot project import/parser stage.", file=sys.stderr)
+        return 1
     failures = []
     for relative_path in TESTS:
         test_path = root / relative_path
