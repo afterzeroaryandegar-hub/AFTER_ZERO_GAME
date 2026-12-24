@@ -192,3 +192,11 @@ Runtime initialization is now performed exclusively from PlayerController's post
 ## Save-artifact-aware first-world creation guard — 2026-12-24
 
 First-world creation now occurs only when no active P2 session exists and none of the primary, backup or temporary SaveManager artifacts exists. A missing primary file with a surviving backup or interrupted temporary artifact therefore cannot trigger a fresh world that masks the recovery case. The existing SaveManager restore path remains responsible for primary/backup validation; if neither can restore, the P2 runtime stays unready and simulation remains gated. Source-contract fixture coverage was added; execution remains NOT RUN.
+
+
+## Local-street generation v2 and district geometry QA — 2026-12-24
+
+- P2-C site generation and local-street generation now carry explicit versions: site generation v2 and local-street generation v2. The local-street corridor is a true rectangle whose width axis follows the source-road tangent; its length follows the perpendicular spur direction. This corrects the earlier degenerate corridor and changes derived parcel rejection/placement accordingly.
+- Local-street generation validates district polygons before processing: finite coordinate pairs, nonzero edges/area, no repeated/adjacent-backtracking vertices, no collinear overlaps and no self-intersections. Concave containment checks test complete edges, not only vertices or sample points.
+- P2-D chunk projection accepts only the exact current local-street generation version. Python and GDScript use the same version constant and provenance/hash contract; stale v1 derived geometry fails closed rather than being rendered as if it were current.
+- Python and Godot fixtures now cover generated corridor width/length/area, containment, malformed polygon rejection, exact version projection and stale-version rejection. These tests are authored/read back but latest-head execution remains NOT RUN.
