@@ -76,6 +76,23 @@ func _run() -> void:
 	_check(first["road_edges"] != changed_seed.get("road_edges", []), "World seed changes procedural road geometry")
 	_check(first["districts"].size() == 3 and first["expansion_anchors"].size() == 1, "Required district anchors and southern expansion are present")
 	_check(first["road_edges"].size() >= 4, "Core district graph includes alternate connectivity and expansion connector")
+
+	var extended_anchors: Array = catalog["anchors"].duplicate(true)
+	extended_anchors.append_array([
+		{"anchor_id": "anchor_medical", "district_id": "district_medical", "family": "medical", "x": -12, "z": -8, "side": "southwest", "required_road_access": true},
+		{"anchor_id": "anchor_military", "district_id": "district_military", "family": "military", "x": 12, "z": -8, "side": "southeast", "required_road_access": true},
+		{"anchor_id": "anchor_outskirts", "district_id": "district_outskirts", "family": "outskirts", "x": 0, "z": 16, "side": "north", "required_road_access": true}
+	])
+	var extended_model: Dictionary = P2MacroWorld.generate("fixture-six", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(catalog["catalog_version"]), extended_anchors, catalog["constraints"])
+	_check(extended_model.get("districts", []).size() == 6, "P2-B macro catalog supports all six district families")
+	var secondary_connected: bool = true
+	for district in extended_model.get("districts", []):
+		var connected_anchor: bool = false
+		for node in extended_model.get("road_nodes", []):
+			if str(node.get("node_id", "")) == str(district.get("anchor_id", "")):
+				connected_anchor = not node.get("connected_edge_ids", []).is_empty()
+		secondary_connected = secondary_connected and connected_anchor
+	_check(secondary_connected and P2MacroWorld.validate_model(extended_model).get("ok", false), "Secondary district anchors receive deterministic connectors and validate")
 	_check(P2MacroWorld.validate_model(first).get("ok", false), "Macro graph validator accepts generated model")
 
 
