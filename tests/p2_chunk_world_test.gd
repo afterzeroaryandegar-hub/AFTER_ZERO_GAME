@@ -29,6 +29,19 @@ func _run() -> void:
 	var landmark_non_owner: Dictionary = P2ChunkWorld.generate_chunk_descriptor(landmark_macro, {"x": 1, "z": 0}, 4.0, 4.0)
 	_check(landmark_owner.get("landmark_descriptors", []).size() == 1 and landmark_non_owner.get("landmark_descriptors", []).is_empty(), "Landmark on an exact chunk boundary has one half-open owner")
 	_check(landmark_owner["landmark_descriptors"][0] == {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "position": [8.0, 1.5]}, "Landmark chunk materialization preserves stable identity, archetype and global position")
+	var landmark_scene_root := Node3D.new()
+	var landmark_scene := PackedScene.new()
+	_check(landmark_scene.pack(landmark_scene_root) == OK, "Fixture landmark scene packs for explicit catalog binding")
+	landmark_scene_root.free()
+	var materialized := P2ChunkMaterializer.materialize(landmark_owner, 2.0, 0.2, {"building.municipal_hall": landmark_scene})
+	_check(materialized.get("ok", false), "Validated chunk descriptors materialize into an isolated scene root")
+	if materialized.get("ok", false):
+		var materialized_root: Node3D = materialized["node"]
+		var landmark_node: Node3D = materialized_root.get_node_or_null("Landmark_landmark_municipal_hall")
+		_check(landmark_node != null and landmark_node.position == Vector3(8.0, 0.0, 1.5), "Landmark scene uses the stable descriptor identity and authored world position")
+		materialized_root.free()
+	_check(not P2ChunkMaterializer.materialize(landmark_owner, 2.0, 0.2, {}).get("ok", true), "Missing landmark scene mapping fails before scene publication")
+	_check(not P2ChunkMaterializer.materialize(landmark_owner, 0.0, 0.2, {"building.municipal_hall": landmark_scene}).get("ok", true), "Materializer requires explicit positive road dimensions")
 	var invalid_landmark_macro: Dictionary = P2MacroWorld.generate("invalid-landmark-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1", str(authored_catalog["catalog_version"]), authored_catalog["anchors"], authored_catalog["constraints"], "", [{"landmark_id": "bad", "district_id": "missing", "archetype_id": "building.bad", "x": 0, "z": 0}])
 	_check(invalid_landmark_macro.has("ok") and not invalid_landmark_macro.get("ok", true), "Landmarks with dangling district references fail closed")
 	var feature_ids: Array = []
