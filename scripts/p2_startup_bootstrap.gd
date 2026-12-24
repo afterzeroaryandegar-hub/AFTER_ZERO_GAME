@@ -2,7 +2,7 @@ extends Node
 ## P2 startup adapter. World creation requires an explicit authored macro catalog.
 
 const GENERATOR_VERSION: String = "macro_ref_v1"
-const AUTHORED_CATALOG_PATH: String = "res://data/p2_authored_macro_catalog_v1.json"
+const AUTHORED_CATALOG_PATH: String = "res://data/p2_authored_macro_catalog_v2.json"
 
 var content_catalog: Dictionary = {}
 
