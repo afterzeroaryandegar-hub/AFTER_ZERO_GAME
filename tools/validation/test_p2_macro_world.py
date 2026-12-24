@@ -3,6 +3,7 @@ import json
 import unittest
 
 from p2_chunk_benchmark import split_segment_geometry
+from p2_chunk_world import ChunkKey, generate_chunk_descriptor
 from p2_macro_world import (
     Anchor,
     MacroGenerationError,
