@@ -11,6 +11,34 @@ GENERATION_VERSION = 1
 BOUNDARY_EPSILON = 1e-9
 
 
+def validate_region_catalog(
+    region_catalog: dict[str, Any], macro_model: Any, content_catalog: dict[str, Any]
+) -> dict[str, Any]:
+    base = dict(region_catalog)
+    digest = base.pop("canonical_catalog_hash", None)
+    if (not region_catalog.get("catalog_version") or not isinstance(digest, str) or len(digest) != 64
+            or hashlib.sha256(canonical_json(base)).hexdigest() != digest):
+        raise MacroGenerationError("DISTRICT_REGION_CATALOG_HASH_MISMATCH")
+    if (region_catalog.get("content_catalog_version") != content_catalog.get("catalog_version")
+            or region_catalog.get("content_catalog_version") != macro_model.content_catalog_version):
+        raise MacroGenerationError("DISTRICT_REGION_CATALOG_CONTENT_VERSION_MISMATCH")
+    regions = region_catalog.get("regions")
+    if not isinstance(regions, list):
+        raise MacroGenerationError("INVALID_DISTRICT_REGION_CATALOG")
+    expected_ids = sorted(item["district_id"] for item in macro_model.districts)
+    actual_ids = sorted(item.get("district_id", "") for item in regions if isinstance(item, dict))
+    if len(actual_ids) != len(regions) or actual_ids != expected_ids:
+        raise MacroGenerationError("DISTRICT_REGION_CATALOG_COVERAGE_MISMATCH")
+    generated = generate_candidate_sites(
+        macro_model, content_catalog, regions,
+        region_catalog.get("frontage_spacing", 0),
+        region_catalog.get("road_half_width", -1),
+        region_catalog.get("setback", -1),
+        region_catalog.get("max_candidate_sites", 0),
+    )
+    return {"candidate_site_count": len(generated["candidate_sites"]), "catalog_hash": digest}
+
+
 def _segments_intersect(a: tuple[float, float], b: tuple[float, float],
                         c: tuple[float, float], d: tuple[float, float]) -> bool:
     def orient(p, q, r):
