@@ -24,9 +24,7 @@ func _ready() -> void:
 		if not created.get("ok", false):
 			push_error("P2StartupBootstrap: new authored world creation failed: " + str(created.get("error", "")))
 			return
-	await get_tree().process_frame
-	if WorldSessionCoordinator.get_active_world_session() != null:
-		_initialize_world_runtime()
+	# PlayerController notifies this bootstrap after SaveManager restore returns.
 
 
 func _process(delta: float) -> void:
