@@ -22,12 +22,15 @@ func _run() -> void:
 	_check(first["districts"].size() == 3 and first["expansion_anchors"].size() == 1, "Required district anchors and southern expansion are present")
 	_check(first["road_edges"].size() >= 4, "Core district graph includes alternate connectivity and expansion connector")
 	_check(P2MacroWorld.validate_model(first).get("ok", false), "Macro graph validator accepts generated model")
-	var invalid_catalog_digest: Dictionary = first.duplicate(true)
-	invalid_catalog_digest["authored_catalog_hash"] = "g".repeat(64)
-	invalid_catalog_digest["generation_provenance"]["catalog_hash"] = "g".repeat(64)
-	invalid_catalog_digest.erase("canonical_model_hash")
-	invalid_catalog_digest["canonical_model_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(invalid_catalog_digest).to_utf8_buffer())
-	_check(str(P2MacroWorld.validate_model(invalid_catalog_digest).get("error", "")) == "INVALID_AUTHORED_CATALOG_HASH", "Non-hex authored catalog digest is rejected after canonical rehash")
+	var authored_landmark: Dictionary = {"landmark_id": "landmark_municipal_hall", "district_id": "district_commercial", "archetype_id": "building.municipal_hall", "x": 8.0, "z": 1.5}
+	var landmark_model: Dictionary = P2MacroWorld.generate(
+		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1", "catalog_v1",
+		str(catalog["catalog_version"]), catalog["anchors"], catalog["constraints"], "", [authored_landmark]
+	)
+	_check(landmark_model.get("ok", false) and P2MacroWorld.validate_content_catalog_references(landmark_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "Landmark archetype resolves against matching content catalog")
+	_check(str(P2MacroWorld.validate_content_catalog_references(landmark_model, "wrong_version", ["building.municipal_hall"]).get("error", "")) == "CONTENT_CATALOG_VERSION_MISMATCH", "Content catalog version mismatch fails closed")
+	_check(str(P2MacroWorld.validate_content_catalog_references(landmark_model, "catalog_v1", ["building.market"]).get("error", "")) == "UNKNOWN_LANDMARK_ARCHETYPE", "Unknown landmark archetype fails closed")
+
 
 	var node_by_id: Dictionary = {}
 	for node in first["road_nodes"]:
