@@ -790,6 +790,11 @@ func _run() -> void:
 	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Successful rollback reinstates the exact prior P2 world session")
 	_check(WorldSessionCoordinator.is_world_runtime_ready() == prior_world_runtime_ready, "Successful rollback restores the prior P2 runtime-readiness gate")
 	_check(WorldSessionCoordinator.clear_active_world_session(), "Coordinator can detach the test world session after rollback")
+	var clock_time_before_runtime_gate: int = SimulationClock.simulation_time_usec
+	_check(WorldSessionCoordinator.set_world_runtime_ready(false), "Coordinator can close the runtime-readiness gate")
+	SimulationClock._process(1.0)
+	_check(SimulationClock.simulation_time_usec == clock_time_before_runtime_gate, "Authoritative clock does not advance while P2 runtime is unready")
+	_check(WorldSessionCoordinator.set_world_runtime_ready(true), "Coordinator can reopen the runtime-readiness gate")
 	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":%d' % store.snapshot_revision, '"snapshot_revision":%d' % (store.snapshot_revision + 1))
 	_check(not P2WorldPersistence.restore_snapshot(tampered_snapshot).get("ok", true), "World snapshot integrity rejects payload tampering")
 
