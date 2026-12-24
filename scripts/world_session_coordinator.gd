@@ -17,10 +17,10 @@ func set_active_world_session(session: P2WorldSession) -> bool:
 	return true
 
 
-func create_and_attach_world_session(macro_model: Dictionary) -> Dictionary:
+func create_and_attach_world_session(macro_model: Dictionary, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
 	if lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "WORLD_SESSION_ATTACH_REQUIRES_ACTIVE"}
-	var created: Dictionary = P2WorldSession.create_from_macro_model(macro_model)
+	var created: Dictionary = P2WorldSession.create_from_macro_model(macro_model, catalog_version, archetype_ids)
 	if not created.get("ok", false):
 		return created
 	var session: P2WorldSession = created["session"]
