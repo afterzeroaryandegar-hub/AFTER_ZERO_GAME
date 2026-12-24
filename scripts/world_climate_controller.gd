@@ -1,5 +1,6 @@
 extends Node
 ## Deterministic world-climate producer. Scene exports are the authoritative local weather sample.
+## PROVISIONAL INTEGRATION SAMPLE: neutral 20°C, 1s sample cadence and 5-unit safehouse proximity are placeholders, not final weather, shelter or world-scale decisions.
 
 @export_range(-50.0, 60.0, 0.5) var ambient_temperature_c: float = 20.0
 @export var clothing_protection: bool = false
