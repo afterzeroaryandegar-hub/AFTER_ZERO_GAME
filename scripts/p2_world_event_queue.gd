@@ -104,9 +104,11 @@ func mark_dispatched(event_id: String) -> Dictionary:
 	if not events.has(event_id):
 		return _failure("UNKNOWN_EVENT")
 	var event: Dictionary = events[event_id]
-	if str(event["status"]) != "scheduled":
-		return _failure("EVENT_NOT_SCHEDULED")
-	event["status"] = "dispatched"
+	var receipt_key: String = _receipt_key(str(event["consumer_id"]), event_id)
+	if str(event["status"]) == "scheduled":
+		event["status"] = "dispatched"
+	elif str(event["status"]) != "dispatched" or inbox_receipts.has(receipt_key):
+		return _failure("EVENT_NOT_DISPATCHABLE")
 	event["attempt_count"] = int(event["attempt_count"]) + 1
 	return {"ok": true, "event": event.duplicate(true)}
 
@@ -115,7 +117,7 @@ func mark_dispatched(event_id: String) -> Dictionary:
 func record_inbox_receipt(consumer_id: String, event_id: String, resolution_id: String, result_hash: String) -> Dictionary:
 	if consumer_id.is_empty() or event_id.is_empty() or resolution_id.is_empty() or not _is_lowercase_hex_digest(result_hash):
 		return _failure("INVALID_INBOX_RECEIPT")
-	if not events.has(event_id) or str(events[event_id]["consumer_id"]) != consumer_id:
+	if not events.has(event_id) or str(events[event_id]["consumer_id"]) != consumer_id or str(events[event_id]["status"]) != "dispatched":
 		return _failure("INBOX_EVENT_CONSUMER_MISMATCH")
 	var key: String = _receipt_key(consumer_id, event_id)
 	var receipt := {
@@ -155,6 +157,8 @@ func quarantine(event_id: String, error_code: String) -> bool:
 	if not events.has(event_id) or error_code.is_empty():
 		return false
 	if str(events[event_id]["status"]) in ["resolved", "cancelled"]:
+		return false
+	if inbox_receipts.has(_receipt_key(str(events[event_id]["consumer_id"]), event_id)):
 		return false
 	events[event_id]["status"] = "quarantined"
 	events[event_id]["last_error_code"] = error_code
@@ -212,7 +216,14 @@ static func restore_snapshot(snapshot_data: Dictionary) -> Dictionary:
 		if not prior_receipt_key.is_empty() and key <= prior_receipt_key:
 			return _failure("NONCANONICAL_INBOX_ORDER")
 		prior_receipt_key = key
+		if str(queue.events[event_id]["status"]) not in ["dispatched", "resolved"] or (str(queue.events[event_id]["status"]) == "resolved" and str(queue.events[event_id].get("resolution_id", "")) != resolution_id):
+			return _failure("INBOX_EVENT_STATE_MISMATCH")
 		queue.inbox_receipts[key] = receipt.duplicate(true)
+	for event_id in queue.events:
+		var event: Dictionary = queue.events[event_id]
+		var receipt_key: String = _receipt_key(str(event["consumer_id"]), str(event_id))
+		if str(event["status"]) == "resolved" and not queue.inbox_receipts.has(receipt_key):
+			return _failure("RESOLVED_EVENT_MISSING_INBOX_RECEIPT")
 	return {"ok": true, "queue": queue}
 
 
