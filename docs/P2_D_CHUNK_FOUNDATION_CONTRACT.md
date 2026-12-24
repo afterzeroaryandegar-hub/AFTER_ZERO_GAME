@@ -147,3 +147,10 @@ This bridge does not choose chunk dimensions, load radii, object budgets, worker
 ## Persistent-delta SceneTree handoff — 2026-12-24
 
 The chunk runtime bridge now attaches the validated effective sparse-delta state to the materialized chunk root before SceneTree publication: committed mutation records, chunk-local entity records, tombstones and delta revision are retained as root metadata. This closes the prior gap where activation restored the delta in the persistence layer but exposed only its revision to the scene. The metadata is a generic handoff contract; P2 does not instantiate domain-specific entity nodes or interpret owner-defined mutation payloads without their owning adapters. GDScript regression fixtures now assert all three collections survive activation. Fixtures are authored/read back but NOT RUN; Godot parser/runtime and domain-specific visual application remain NOT RUN.
+
+
+## Descriptor geometry semantic validation hardening — 2026-12-24
+
+A source audit found that a descriptor with a recomputed valid integrity hash could still carry road geometry outside its owning chunk, and seam connector positions were only checked for array length. Both GDScript and Python validators now require finite 2D road endpoints within the chunk's closed geometric bounds (shared boundaries are permitted), a non-empty road class, and finite seam positions lying on an actual chunk boundary and within that chunk. This complements integrity hashing with semantic ownership checks; it does not change the half-open ownership rule for positive-length road pieces or approve physical chunk dimensions.
+
+Regression fixtures rehash deliberately invalid road geometry before validation, proving that rejection is semantic rather than merely a stale-hash failure. Fixtures are authored/read back but NOT RUN; Python suite, GDScript suite and Godot parser/runtime remain NOT RUN.
