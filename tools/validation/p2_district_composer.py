@@ -125,8 +125,14 @@ def validate_composition(composition: dict[str, Any]) -> None:
         raise MacroGenerationError("DISTRICT_COMPOSITION_HASH_MISMATCH")
     if composition.get("composition_algorithm_version") != COMPOSITION_ALGORITHM_VERSION:
         raise MacroGenerationError("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION")
-    if composition.get("family") not in DISTRICT_FAMILIES:
+    family = composition.get("family")
+    district_id = composition.get("district_id")
+    if family not in DISTRICT_FAMILIES:
         raise MacroGenerationError("UNSUPPORTED_DISTRICT_FAMILY")
+    if (not isinstance(district_id, str) or not district_id
+            or not isinstance(composition.get("generator_version"), str) or not composition["generator_version"]
+            or not isinstance(composition.get("content_catalog_version"), str) or not composition["content_catalog_version"]):
+        raise MacroGenerationError("INVALID_DISTRICT_COMPOSITION_PROVENANCE")
     placements = composition.get("placements")
     if not isinstance(placements, list):
         raise MacroGenerationError("INVALID_DISTRICT_PLACEMENTS")
@@ -138,8 +144,14 @@ def validate_composition(composition: dict[str, Any]) -> None:
         if not isinstance(site_id, str) or not site_id or (previous and site_id <= previous):
             raise MacroGenerationError("NONCANONICAL_DISTRICT_PLACEMENT_ORDER", (str(site_id or ""),))
         previous = site_id
-        if (placement.get("district_id") != composition.get("district_id")
-                or placement.get("family") != composition.get("family")
+        if (placement.get("district_id") != district_id
+                or placement.get("family") != family
                 or not isinstance(placement.get("archetype_id"), str)
                 or not placement["archetype_id"]):
             raise MacroGenerationError("DISTRICT_PLACEMENT_SCOPE_MISMATCH", (site_id,))
+        if placement.get("placement_id") != stable_id("placement", district_id, site_id):
+            raise MacroGenerationError("DISTRICT_PLACEMENT_ID_MISMATCH", (site_id,))
+        position = placement.get("position")
+        if (not isinstance(position, list) or len(position) != 2
+                or any(type(value) not in (int, float) or not math.isfinite(value) for value in position)):
+            raise MacroGenerationError("INVALID_DISTRICT_PLACEMENT_POSITION", (site_id,))
