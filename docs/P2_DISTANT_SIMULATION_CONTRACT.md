@@ -95,3 +95,10 @@ These hooks provide a reference atomic boundary inside the in-memory P2 world sn
 Added `P2DistantSimulationCoordinator` in GDScript and a matching Python reference. Callers provide the authoritative simulation timestamp and an explicit per-pass event budget; the coordinator combines due scheduled events with unreceipted dispatched events, orders by (due simulation time, stable event ID), and returns unprocessed IDs as deferred work. Domain handlers are registered by consumer ID and return a candidate opaque region aggregate, expected revision and resolution ID. Successful handlers commit aggregate effect + inbox receipt + event resolution through the atomic store API.
 
 Unknown required adapters are quarantined without deleting the event. Transient/invalid handler results leave dispatched events pending for deterministic redelivery. No numeric budget is selected by P2; the caller must supply it. The coordinator does not advance continuous aggregate formulas, choose time-step approximation, or implement P3/P4 behavior. GDScript/Python fixtures are authored/read back but NOT RUN.
+
+
+## World-session barrier integration — 2026-12-24
+
+Each `P2WorldSession` now owns a `P2DistantSimulationCoordinator` bound to its persistence store and exposes explicit adapter registration and bounded processing methods. `WorldSessionCoordinator.process_distant_world_events` permits dispatch only while the world-session lifecycle is ACTIVE. Snapshot quiescence and restore preparation/commit therefore prevent new distant event dispatch through the coordinator API. The caller still supplies the authoritative SimulationClock timestamp and explicit event budget; no implicit wall-clock scheduling is introduced.
+
+No P3/P4 adapters are registered by the current main scene. The framework is callable and source-integrated, but automatic tick scheduling, domain simulation, active/distant parity and engine validation remain open.
