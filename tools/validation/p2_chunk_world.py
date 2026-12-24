@@ -634,6 +634,8 @@ class P2RegionAggregateStore:
             raise ChunkValidationError("REGION_AGGREGATE_INTEGRITY_MISMATCH")
 
     def commit(self, candidate: dict[str, Any], expected_revision: int) -> dict[str, Any]:
+        if type(expected_revision) is not int or expected_revision < 0:
+            raise ChunkValidationError("INVALID_EXPECTED_REGION_REVISION")
         self.validate_aggregate(candidate, self.world_id)
         identity = self._identity(candidate)
         current = self.aggregates.get(identity, {})
