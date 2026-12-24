@@ -122,3 +122,10 @@ Extended the producer/consumer transaction fixtures to force failure after the s
 ## Invalidated adapter dispatch guard — 2026-12-24
 
 The GDScript coordinator now validates the registered Callable immediately before changing an event from scheduled to dispatched. A Callable that becomes invalid after registration is reported as INVALID_DOMAIN_ADAPTER without incrementing attempt_count or moving the event into dispatched/redelivery state. A regression fixture explicitly invalidates the registered adapter and verifies the event remains scheduled with zero attempts. This guard preserves retry semantics and avoids manufacturing a failed delivery for a handler that was never invoked. Fixture authored/readback only; Godot execution remains NOT RUN.
+
+
+## Bounded aggregate reconciliation adapter — 2026-12-24
+
+Added `P2DistantSimulationCoordinator.reconcile_region` in GDScript and the Python reference. A domain adapter is registered by its P3/P4 namespace and receives the current sealed aggregate, authoritative target simulation timestamp and explicit maximum step count. P2 validates identity, revision, integrity, monotonic timestamp, reported work count and forward progress before committing the next aggregate revision through the world store. If the adapter stops before the target, the committed timestamp remains the durable resume cursor and the result is marked deferred. Invalid, over-budget, regressing or forged results are rejected without publishing an aggregate revision.
+
+`P2WorldSession` exposes registration/reconciliation, and `WorldSessionCoordinator` gates the operation through the active world-session lifecycle. The domain callback still owns all continuous formulas, step size, approximation and parity semantics; P2 validates only the bounded transaction contract. Python and GDScript regression fixtures cover partial progress, completion, budget rejection and no-mutation failure behavior. Fixtures are authored/readback only and NOT RUN; no P3/P4 handlers or outcome parity are claimed.
