@@ -1,11 +1,11 @@
 # AFTER ZERO — P2 World Data Contract
 
-**Status:** P2-A data-model baseline; partial P2-B/D/E reference implementation exists; full P2 contract and runtime validation remain open  
+**Status:** P2 world data source contracts implemented through schema v5; executable/runtime validation remains pending  
 **Date:** 2026-12-23  
 **Authority:** `docs/P2_CITY_WORLD_CONTRACT.md` and `docs/P2_ARCHITECTURE_DESIGN.md`  
 **Purpose:** Define the minimum logical data contracts required before generator, streamer, and world persistence implementation.
 
-This document defines logical fields and invariants, not a final JSON/binary encoding. Chunk dimensions, numeric budgets, physical save-file layout, and supported old-version retention policy remain open. Seed representation and coordinate mapping are defined in `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`.
+This document defines the logical fields and invariants beneath the implemented source format. Selected P2 baselines now include one atomic SaveManager artifact (DB-09), schema-v5 per-record SHA-256 manifest (DB-10), 40×40 chunks with bounded streaming policy (DB-04/11), and exact-version fail-closed compatibility (DB-19). Seed representation and coordinate mapping are defined in `P2_SEED_RNG_AND_COORDINATE_CONTRACT.md`.
 
 ## 1. Identity and version separation
 
@@ -56,8 +56,8 @@ The macro model is data-only and independent of scene nodes. It contains:
 
 Macro invariants:
 1. All required initial districts are connected through the global road/path graph.
-2. The first sample has residential west, commercial east, industrial north and southern future expansion routes.
-3. At least one meaningful alternate route exists between required district pairs; exact redundancy threshold remains a design decision.
+2. The connected P2 sample contains residential, commercial, industrial, medical, military and outskirts district families, with an explicit expansion anchor.
+3. Authored macro anchors and constraints are connected by deterministic procedural road geometry; a redundant alternate-route threshold is not required for this P2 sample and remains a later topology/content choice.
 4. Graph node/edge IDs are stable and collision-checked.
 5. The graph is independent of chunk request/load order.
 6. District membership is not required to align with chunk boundaries.
@@ -203,7 +203,7 @@ The following cannot be fixed by this logical data contract alone:
 - exact distant-region aggregate fields and P3/P4 event payload contracts;
 - save frequency/trigger and player-facing recovery policy.
 
-P2-A remains open until these are either resolved by prototype evidence or explicitly deferred with compatibility safeguards.
+P2-A source implementation is complete: the logical records below are persisted in one atomic artifact with schema-v5 per-record inventory, explicit migration gates and opaque optional-record preservation. Executable and power-loss acceptance remain pending.
 
 
 ## Version compatibility policy reference — 2026-12-23
@@ -228,12 +228,12 @@ See `docs/P2_SEED_RNG_AND_COORDINATE_CONTRACT.md` for the selected 128-bit seed 
 
 ## Canonical macro snapshot policy — 2026-12-23
 
-The generated macro world is stored as authoritative immutable per-world data after world creation: district/region anchors, global road topology, landmark and portal references, expansion corridors and stable macro IDs. The snapshot records generator/content provenance and a canonical integrity hash. Loading restores and validates the stored macro model; it does not silently regenerate it under a newer generator. Changes require an explicit versioned migration or a fail-closed incompatibility result. This closes DB-03 at logical-contract level; physical serialization size, integrity granularity and recovery remain under DB-09/DB-10.
+The generated macro world is stored as authoritative immutable per-world data after world creation: district/region anchors, global road topology, landmark and portal references, expansion corridors and stable macro IDs. The snapshot records generator/content provenance and a canonical integrity hash. Loading restores and validates the stored macro model; it does not silently regenerate it under a newer generator. Changes require an explicit versioned migration or a fail-closed incompatibility result. This closes DB-03 at source-contract level; DB-09 selects the atomic artifact and DB-10 selects the schema-v5 record manifest. Runtime size and power-loss measurements remain pending.
 
 
 ## Persistence record and integrity contract reference — 2026-12-23
 
-See `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` for the logical world record decomposition and DB-10 SHA-256 integrity scheme. The decomposition separates manifest, macro snapshot, sparse chunk deltas, world entity registry, durable event records, coordinator/session snapshot and recovery metadata. Physical storage alternatives remain benchmark-open; no runtime or power-loss guarantee is claimed.
+See `docs/P2_PERSISTENCE_LAYOUT_AND_INTEGRITY_CONTRACT.md` for the logical world record decomposition and DB-10 SHA-256 integrity scheme. The decomposition separates manifest, macro snapshot, district-region catalog, sparse chunk descriptors/deltas, world entity registry, durable event records, region aggregates, optional extension records and recovery metadata. The selected physical artifact is one atomic SaveManager record; internal logical records are individually hashed by the schema-v5 manifest. No power-loss guarantee is claimed without execution on target storage.
 
 
 ## Approved macro model authoring baseline — 2026-12-23
@@ -254,3 +254,8 @@ See docs/P2_D_CHUNK_FOUNDATION_CONTRACT.md for the engine-independent descriptor
 ### World snapshot and dirty-chunk barrier implementation — 2026-12-24
 
 P2-D reference stores now aggregate the macro snapshot, chunk descriptors, chunk deltas and world-level entity registry into a canonical integrity-checked world snapshot. Runtime loaded-chunk state and spatial indexes are omitted and rebuilt. Dirty chunks block unload and application snapshot until the delta is committed. Chunk descriptors persist the explicit width/depth inputs they were generated against; attempting to reuse a descriptor with different dimensions fails closed. These are source/reference semantics only; DB-09 physical persistence and DB-04 production dimensions remain open.
+
+
+## Current source implementation status — 2026-12-24
+
+P2-A through P2-G source contracts and selected initial baselines are implemented. World snapshots are schema v5; the manifest inventories required records with stable keys, schema versions, canonical byte lengths, revisions and SHA-256 hashes, then hashes the inventory root. `optional_records` preserves future unknown optional payloads. The macro/region catalog is restored by exact version and hash; no silent generator regeneration or archetype remap occurs. P2-C produces deterministic local streets and non-overlapping parcel placements; P2-D projects them into chunks and materializes them under bounded scene/streaming caps. Python/GDScript/engine and performance validation remains unexecuted.
