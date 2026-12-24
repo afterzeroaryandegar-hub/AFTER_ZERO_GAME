@@ -402,6 +402,32 @@ func _run() -> void:
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
 	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
+
+	var catch_up_initial: Dictionary = P2RegionAggregateStore.seal_aggregate({
+		"world_id": prior_world_session.world_id,
+		"domain_namespace": "p3.zombie_ecology",
+		"region_id": "region_catchup_fixture",
+		"aggregate_schema_version": 1,
+		"revision": 1,
+		"last_simulation_time_usec": 0,
+		"payload": {"ticks": 0}
+	})
+	_check(prior_world_session.persistence.commit_region_aggregate(catch_up_initial, 0).get("ok", false), "P2-E catch-up fixture registers an opaque domain aggregate")
+	var catch_up_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
+		var steps: int = mini(budget, int((target_usec - int(current["last_simulation_time_usec"])) / 1000000))
+		var next_time: int = int(current["last_simulation_time_usec"]) + steps * 1000000
+		var candidate: Dictionary = current.duplicate(true)
+		candidate["revision"] = int(candidate["revision"]) + 1
+		candidate["last_simulation_time_usec"] = next_time
+		candidate["payload"]["ticks"] = int(candidate["payload"]["ticks"]) + steps
+		return {"ok": true, "aggregate": P2RegionAggregateStore.seal_aggregate(candidate), "steps_processed": steps, "next_time_usec": next_time}
+	_check(prior_world_session.register_distant_catch_up_adapter("p3.zombie_ecology", catch_up_handler), "P2-E registers a domain-owned bounded catch-up adapter")
+	var catch_up_first: Dictionary = WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 2)
+	_check(catch_up_first.get("ok", false) and catch_up_first.get("deferred", false) and int(catch_up_first.get("next_time_usec", -1)) == 2000000, "P2-E catch-up commits bounded progress and preserves deferred simulation time")
+	var catch_up_second: Dictionary = WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 5)
+	_check(catch_up_second.get("ok", false) and not catch_up_second.get("deferred", true) and int(catch_up_second.get("next_time_usec", -1)) == 5000000, "P2-E repeated bounded catch-up reaches the requested authoritative timestamp")
+	_check(int(catch_up_second["aggregate"]["payload"]["ticks"]) == 5, "P2-E catch-up commits domain-owned aggregate state exactly once")
+	_check(not WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 0).get("ok", true), "P2-E rejects zero catch-up budget")
 	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Active world session exposes bounded distant event processing")
 	_check(str(WorldSessionCoordinator.process_distant_world_events_for_current_step(1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant events cannot advance outside the authoritative SimulationClock step")
 	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
