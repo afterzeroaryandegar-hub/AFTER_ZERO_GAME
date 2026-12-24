@@ -222,7 +222,7 @@ Before commit:
 
 **Still pending:**
 - Exact-revision Godot 4.8 parser/import and SceneTree execution; the current execution environment has no Godot binary or project checkout.
-- Review and execution of the queued Python pre-Godot CI workflow. Its result must be tied to the exact commit; it is not evidence for GDScript runtime correctness.
+- Recover the Python pre-Godot CI path: workflow runs #32, #35 and #36 completed with job failure before any job steps were reported (`steps: null`, no job log URL); log retrieval returned unavailable. The cause cannot be attributed to source/tests, and no Python test execution or PASS is evidenced.
 - Python reference parity only if a matching reference implementation is found in the repository; no such parity run is claimed here.
 
 No production fault-injection switch was added. Failure fixtures trigger deterministic validation failures at staged participant boundaries and assert that earlier candidates remain unpublished. These are authored tests, not passing test evidence. P3 gameplay remains unauthorized; SaveManager v7 migration remains unresolved and untouched.
