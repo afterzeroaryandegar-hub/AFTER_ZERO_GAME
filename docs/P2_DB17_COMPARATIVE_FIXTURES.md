@@ -42,3 +42,10 @@ Python and GDScript fixture assertions have been added to the existing macro tes
 ## P2-C composition fixture boundary — 2026-12-24
 
 The source now includes a deterministic local-content composer that selects weighted archetype IDs for explicit authored candidate sites using an isolated `district_detail` RNG stream per stable site. This can exercise medical, military and outskirts family inputs without selecting parcel geometry, candidate-site spacing, density, building counts or production content. Any site coordinates/options used in tests remain test fixtures, not production authored catalog data or DB-17 targets.
+
+
+## DB-17 selected initial sample baseline — 2026-12-24
+
+Selected for the P2 connected sample: six authored district families around the existing macro anchor graph; nominal core anchor spacing 120 world units; each district's authored region polygon is 112×112 world units; expansion remains a separate connected macro anchor rather than a final city boundary. The active region catalog v2 selects frontage spacing 12, road half-width 2.5, frontage setback 2, parcel dimensions 10×8, local-street spur spacing 36, spur length 24, and local road width 3.5. The P2 chunk policy selects 40×40 world-unit chunks. These values form an explicit, reproducible initial content baseline chosen from the authored topology; they are not claims of measured real-world density, final art scale, or final full-city footprint.
+
+The 1×/2×/3× comparative fixtures remain test-only normalized profiles. They are retained for topology, ownership and deterministic-hash comparisons and are not alternate production profiles. DB-17 is closed for the P2 connected sample; full-city expansion beyond the authored six-family sample remains a later content-scaling task.
