@@ -446,6 +446,7 @@ class ChunkWorldFixtures(unittest.TestCase):
             queue.record_inbox_receipt("p2.world.adapter", "event-a", "other", "b" * 64)
         queue.acknowledge_resolution("event-a")
         self.assertEqual(queue.events["event-a"]["status"], "resolved")
+        self.assertTrue(queue.record_inbox_receipt("p2.world.adapter", "event-a", "resolution-a", "a" * 64)["duplicate"])
         self.assertEqual(queue.pending_redelivery_batch(), [])
 
     def test_event_cancel_and_quarantine_preserve_terminal_semantics(self):
