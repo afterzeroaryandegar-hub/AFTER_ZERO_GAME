@@ -17,10 +17,12 @@ def read(relative: str) -> str:
 
 
 def function_body(source: str, function_name: str) -> str:
-    match = re.search(rf"^func {re.escape(function_name)}\b", source, re.MULTILINE)
+    # GDScript class methods may be declared with either "func" or "static func".
+    signature = rf"^(?:static\\s+)?func {re.escape(function_name)}\\b"
+    match = re.search(signature, source, re.MULTILINE)
     if not match:
         raise AssertionError(f"Missing function: {function_name}")
-    end = re.search(r"^func ", source[match.end():], re.MULTILINE)
+    end = re.search(r"^(?:static\\s+)?func ", source[match.end():], re.MULTILINE)
     return source[match.start(): match.end() + end.start()] if end else source[match.start():]
 
 
@@ -345,6 +347,69 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("chunk_runtime.update_streaming(", initialize)
         self.assertIn('world_runtime_ready = bool(initial_stream.get("ok", false))', initialize)
         self.assertIn("WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)", initialize)
+
+
+class P2DeterminismAndDurabilityContracts(unittest.TestCase):
+    """Static checks for deterministic composition and durable event/region state."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.district = read("scripts/p2_district_composer.gd")
+        cls.world_composer = read("scripts/p2_district_world_composer.gd")
+        cls.region_store = read("scripts/p2_region_aggregate_store.gd")
+        cls.event_queue = read("scripts/p2_world_event_queue.gd")
+
+    def test_static_function_extractor_handles_gdscript_static_methods(self):
+        body = function_body(self.district, "compose")
+        self.assertIn("P2SeedRng.derive_stream(", body)
+        self.assertIn("P2SeedRng.weighted_choice(stream, options)", body)
+
+    def test_district_composition_is_seeded_canonical_and_versioned(self):
+        compose = function_body(self.district, "compose")
+        self.assertIn("sites.sort_custom(", compose)
+        self.assertIn('"district_detail", district_id + "/" + site_id', compose)
+        self.assertIn('"composition_algorithm_version": COMPOSITION_ALGORITHM_VERSION', compose)
+        self.assertIn('composition["composition_hash"]', compose)
+        validate = function_body(self.district, "validate_composition")
+        self.assertIn("DISTRICT_COMPOSITION_HASH_MISMATCH", validate)
+        self.assertIn("UNSUPPORTED_DISTRICT_COMPOSITION_VERSION", validate)
+        self.assertIn("NONCANONICAL_DISTRICT_PLACEMENT_ORDER", validate)
+
+    def test_candidate_world_composition_is_bound_to_verified_inputs(self):
+        compose = function_body(self.world_composer, "compose_candidate_sites")
+        self.assertIn("P2DistrictSiteGenerator.validate_generation(", compose)
+        self.assertIn("DISTRICT_SITE_GENERATION_HASH_MISMATCH", compose)
+        self.assertIn("DISTRICT_SITE_GENERATION_MACRO_MISMATCH", compose)
+        self.assertIn("CONTENT_CATALOG_VERSION_MISMATCH", compose)
+        self.assertIn("district_ids.sort()", compose)
+        validate = function_body(self.world_composer, "validate_candidate_world_composition")
+        self.assertIn("compose_candidate_sites(", validate)
+        self.assertIn("DISTRICT_CONTENT_DERIVATION_MISMATCH", validate)
+
+    def test_region_aggregate_commit_uses_optimistic_revision_and_monotonic_time(self):
+        commit = function_body(self.region_store, "commit")
+        self.assertIn("validate_aggregate(candidate, world_id)", commit)
+        self.assertIn("expected_revision != current_revision", commit)
+        self.assertIn('candidate["revision"] != expected_revision + 1', commit)
+        self.assertIn("REGION_AGGREGATE_TIME_REGRESSION", commit)
+        validate = function_body(self.region_store, "validate_aggregate")
+        self.assertIn("DOMAIN_NAMESPACES.has(", validate)
+        self.assertIn("REGION_AGGREGATE_WORLD_MISMATCH", validate)
+        self.assertIn("REGION_AGGREGATE_INTEGRITY_MISMATCH", validate)
+        restore = function_body(self.region_store, "restore_records")
+        self.assertIn("NONCANONICAL_REGION_AGGREGATE_ORDER", restore)
+
+    def test_event_queue_idempotency_quarantine_and_restore_receipts_are_guarded(self):
+        schedule = function_body(self.event_queue, "schedule")
+        self.assertIn("_immutable_event_hash(events[event_id]) == _immutable_event_hash(candidate)", schedule)
+        self.assertIn("EVENT_ID_CONTENT_CONFLICT", schedule)
+        quarantine = function_body(self.event_queue, "quarantine")
+        self.assertIn('in ["resolved", "cancelled"]', quarantine)
+        self.assertIn("inbox_receipts.has(", quarantine)
+        restore = function_body(self.event_queue, "restore_snapshot")
+        self.assertIn("NONCANONICAL_EVENT_ORDER", restore)
+        self.assertIn("NONCANONICAL_INBOX_ORDER", restore)
+        self.assertIn("RESOLVED_EVENT_MISSING_INBOX_RECEIPT", restore)
 
 
 if __name__ == "__main__":
