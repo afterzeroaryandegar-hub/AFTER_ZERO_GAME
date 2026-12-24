@@ -261,14 +261,30 @@ func snapshot() -> String:
 		return ""
 	if world_id.is_empty() or macro_model.is_empty() or not P2MacroWorld.validate_model(macro_model).get("ok", false):
 		return ""
-	var descriptor_records: Array = _dictionary_values_sorted(chunk_descriptors)
-	var delta_records: Array = _dictionary_values_sorted(chunk_deltas)
-	for descriptor in descriptor_records:
+	for identity in chunk_descriptors:
+		if typeof(identity) != TYPE_STRING:
+			return ""
+		var descriptor: Variant = chunk_descriptors[identity]
+		if not (descriptor is Dictionary) or not _valid_key(descriptor.get("chunk_key", {})) or _key_string(descriptor["chunk_key"]) != identity:
+			return ""
 		if not P2ChunkWorld.validate_chunk_descriptor(descriptor).get("ok", false):
 			return ""
-	for delta in delta_records:
+		var regenerated: Dictionary = P2ChunkWorld.generate_chunk_descriptor(
+			macro_model, descriptor["chunk_key"],
+			float(descriptor["chunk_width"]), float(descriptor["chunk_depth"])
+		)
+		if regenerated.is_empty() or _canonical_json(regenerated) != _canonical_json(descriptor):
+			return ""
+	for identity in chunk_deltas:
+		if typeof(identity) != TYPE_STRING:
+			return ""
+		var delta: Variant = chunk_deltas[identity]
+		if not (delta is Dictionary) or not _valid_key(delta.get("chunk_key", {})) or _key_string(delta["chunk_key"]) != identity or not chunk_descriptors.has(identity):
+			return ""
 		if not P2ChunkWorld.validate_chunk_delta(delta).get("ok", false):
 			return ""
+	var descriptor_records: Array = _dictionary_values_sorted(chunk_descriptors)
+	var delta_records: Array = _dictionary_values_sorted(chunk_deltas)
 	var registry_validation: Dictionary = P2ChunkWorld.validate_entity_registry(entity_registry, world_id)
 	if not registry_validation.get("ok", false):
 		return ""
