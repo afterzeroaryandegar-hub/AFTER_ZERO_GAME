@@ -135,7 +135,7 @@ func restore_clock(time_usec: int, remainder_usec: int) -> bool:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		simulation_enabled = false
 		get_tree().paused = true
 		WorldSessionCoordinator.dispatch_signal(self, &"emergency_paused", ["APPLICATION_FOCUS_LOST"])
