@@ -295,7 +295,7 @@ All changed source and contract files were fetched again from the branch after w
 
 ### Unified validation entry points
 
-- Python reference suite: `python tools/validation/run_p2_validation.py`
+- Python reference suite plus RNG golden-vector verifier: `python tools/validation/run_p2_validation.py`
 - Godot 4.8 SceneTree suite: `python tools/validation/run_p2_godot_validation.py` (or set `GODOT_BIN` to the Godot 4.8 executable).
 
 Both runners are committed. Neither runner has been executed in this source-review checkpoint.
