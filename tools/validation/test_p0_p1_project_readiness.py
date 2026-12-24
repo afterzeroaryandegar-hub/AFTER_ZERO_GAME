@@ -218,6 +218,84 @@ class ProjectPythonSyntaxContracts(unittest.TestCase):
                 ast.parse(path.read_text(encoding="utf-8"), filename=str(relative))
 
 
+
+
+class P2CrossSystemIntegrationContracts(unittest.TestCase):
+    """Static guards for the seams between P2 persistence, catalog, streaming and events."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.save = read("scripts/save_manager.gd")
+        cls.coordinator = read("scripts/world_session_coordinator.gd")
+        cls.session = read("scripts/p2_world_session.gd")
+        cls.registry = read("scripts/p2_content_catalog_registry.gd")
+        cls.persistence = read("scripts/p2_world_persistence.gd")
+        cls.runtime = read("scripts/p2_chunk_scene_runtime.gd")
+        cls.events = read("scripts/p2_distant_simulation_coordinator.gd")
+        cls.bootstrap = read("scripts/p2_startup_bootstrap.gd")
+
+    def test_save_restore_resolves_exact_stored_content_catalog(self):
+        prepare = function_body(self.save, "_prepare_restore_plan")
+        self.assertIn("WorldSessionCoordinator.prepare_world_persistence_restore(", prepare)
+        coordinator_prepare = function_body(self.coordinator, "prepare_world_persistence_restore")
+        self.assertIn("P2WorldSession.restore_snapshot(raw_snapshot, catalog_version, archetype_ids)", coordinator_prepare)
+        restore = function_body(self.session, "restore_snapshot")
+        self.assertIn("P2ContentCatalogRegistry.resolve_for_macro_model(", restore)
+        registry = function_body(self.registry, "resolve_for_macro_model")
+        self.assertIn('macro_model.get("content_catalog_version", "")', registry)
+        self.assertIn("resolve(stored_version)", registry)
+        self.assertIn("P2MacroWorld.validate_content_catalog_references", registry)
+
+    def test_unknown_or_mismatched_catalogs_fail_closed(self):
+        resolve = function_body(self.registry, "resolve")
+        self.assertIn('"CONTENT_CATALOG_VERSION_UNAVAILABLE"', resolve)
+        resolve_model = function_body(self.registry, "resolve_for_macro_model")
+        self.assertIn('"CONTENT_CATALOG_VERSION_MISMATCH"', resolve_model)
+        self.assertIn('"CONTENT_CATALOG_ARCHETYPE_SET_MISMATCH"', resolve_model)
+        self.assertIn("if not validation.get(\"ok\", false):", resolve_model)
+
+    def test_world_snapshot_integrity_manifest_and_required_records_are_checked(self):
+        snapshot = function_body(self.persistence, "snapshot")
+        self.assertIn("_build_record_manifest(base)", snapshot)
+        self.assertIn('"integrity_hash"', snapshot)
+        restore = function_body(self.persistence, "restore_snapshot")
+        self.assertIn("_validate_optional_records(stored_optional_records)", restore)
+        self.assertIn("_canonical_json(_build_record_manifest(parsed))", restore)
+        self.assertIn("P2WorldEventQueue.restore_snapshot(event_queue_data)", restore)
+        self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
+
+    def test_chunk_activation_failure_releases_clean_persistence_and_invalidates_token(self):
+        abort = function_body(self.runtime, "_abort_activation")
+        self.assertIn("world_store.unload_chunk(key)", abort)
+        self.assertIn("lifecycle.cancel_load(key, token)", abort)
+        activate = function_body(self.runtime, "activate_chunk")
+        self.assertIn("return _abort_activation(key, token, identity", activate)
+        release = function_body(self.runtime, "release_chunk")
+        self.assertIn("CHUNK_HAS_UNCOMMITTED_MUTATIONS", release)
+        self.assertIn("CHUNK_SCENE_TOKEN_MISMATCH", release)
+
+    def test_distant_event_effect_and_receipt_commit_atomically(self):
+        process = function_body(self.events, "process_due_events")
+        self.assertIn("world_store.mark_event_dispatched(event_id)", process)
+        self.assertIn("world_store.commit_region_aggregate_and_receipt(", process)
+        transaction = function_body(self.persistence, "commit_region_aggregate_and_receipt")
+        self.assertIn("record_inbox_receipt(", transaction)
+        self.assertIn("acknowledge_resolution(", transaction)
+        self.assertLess(transaction.index("record_inbox_receipt("), transaction.index("acknowledge_resolution("))
+        self.assertIn("region_aggregate_store = staged_aggregates[\"store\"]", transaction)
+        self.assertIn("event_queue = staged_queue[\"queue\"]", transaction)
+
+    def test_startup_requires_restore_completion_and_successful_initial_stream(self):
+        ready = function_body(self.bootstrap, "_ready")
+        self.assertNotIn("_initialize_world_runtime()", ready)
+        self.assertIn("PlayerController notifies this bootstrap after SaveManager restore returns.", ready)
+        initialize = function_body(self.bootstrap, "_initialize_world_runtime")
+        self.assertIn("session.compose_district_content()", initialize)
+        self.assertIn("chunk_runtime.update_streaming(", initialize)
+        self.assertIn('world_runtime_ready = bool(initial_stream.get("ok", false))', initialize)
+        self.assertIn("WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)", initialize)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
