@@ -297,14 +297,14 @@ These are static repository observations. Godot 4.8 import/parser/runtime/perfor
 
 ## 14. P2-A status
 
-- System boundaries and data flow: **PROPOSED**.
-- Deterministic world identity/generation: **PROPOSED**.
-- Chunk data/lifecycle/streaming: **PROPOSED**.
-- World persistence and compatibility: **PROPOSED**.
-- Distant simulation: **PROPOSED; P3/P4 interfaces pending**.
-- Day/night/event architecture: **PROPOSED; numerical/player-facing parameters open**.
+- System boundaries and data flow: **SPECIFIED; partially source-integrated**.
+- Deterministic world identity/generation: **IMPLEMENTED at reference/source level; engine conformance NOT RUN**.
+- Chunk data/lifecycle/streaming: **PARTIALLY IMPLEMENTED; production SceneTree/navigation and budgets remain open**.
+- World persistence and compatibility: **PARTIALLY IMPLEMENTED; snapshot v3 and explicit migrations exist; DB-09 physical layout and DB-19 retention/remap remain open**.
+- Distant simulation: **PARTIALLY IMPLEMENTED; aggregate store, atomic event transactions, bounded dispatcher and clock-step gate exist; P3/P4 adapters/parity remain pending**.
+- Day/night/event architecture: **SPECIFIED; event transport implemented at reference level; day/night curve and DB-15 remain open**.
 - Godot prototype and runtime validation: **NOT RUN**.
-- P2-A: **IN PROGRESS pending architecture review and required approvals**.
+- P2-A: **IN PROGRESS pending DB-09/DB-19 decisions, full interface review and acceptance evidence**.
 
 
 ## 15. Detailed data contract reference
