@@ -102,7 +102,7 @@ func activate_chunk(key: Dictionary, chunk_width: float, chunk_depth: float, dis
 		scene_parent.remove_child(chunk_root)
 		chunk_root.free()
 		return _abort_activation(key, token, identity, "CHUNK_ACTIVATION_TRANSITION_FAILED")
-	active_nodes[identity] = {"token": token, "node": chunk_root}
+	active_nodes[identity] = {"token": token, "node": chunk_root, "chunk_key": key.duplicate(true)}
 	return {"ok": true, "token": token, "node": chunk_root, "descriptor_hash": descriptor["descriptor_hash"]}
 
 
