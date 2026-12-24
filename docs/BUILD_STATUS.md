@@ -2,7 +2,7 @@
 
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
-**Current code/test source baseline:** `93cd7a1ac15ea8b31c3d3761ffdd7df4cc109087`  
+**Current code/test source baseline:** `33cb70471baf1b78576b8e2c15535a6d042b4c52`  
   
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
@@ -901,3 +901,9 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - This independently reproduces the existing Actions infrastructure issue on a Python-only workflow; it does not establish a code defect or a test pass. Latest committed Python inventory remains 10 modules / 197 methods plus RNG vectors; latest-head execution remains NOT RUN.
 - P2-A through P2-G source integration remains complete for the approved connected sample. This entry does not mark any Godot parser, SceneTree, runtime, visual, Navigation, storage-durability, export or target-device performance gate as accepted.
 - Agency profile lenses applied: DevOps Automator (workflow/runner isolation), Test Results Analyzer (classify no-step failure correctly), Evidence Collector and Reality Checker (no PASS without executed evidence), Senior Project Manager (scope and gate tracking), Code Reviewer and Software Architect (minimal CI addition). Profiles are review guides, not autonomous agents.
+
+
+### Provisional climate producer boundary — 2026-12-24
+
+- Marked `WorldClimateController`'s 20°C neutral sample, 1-second sampling cadence and 5-world-unit safehouse proximity as provisional integration placeholders. The controller is not a dynamic weather model or final shelter/world-scale decision.
+- Extended the existing P1 readiness source contract to ensure the climate sample is explicitly labeled provisional. The 197-method Python inventory is unchanged; latest-head execution remains NOT RUN.
