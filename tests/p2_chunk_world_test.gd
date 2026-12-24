@@ -393,6 +393,25 @@ func _run() -> void:
 	_check(restored_store.snapshot() == world_snapshot, "World snapshot round-trip preserves canonical bytes")
 	_check(restored_store.event_queue.events.has("event_world_checkpoint"), "World snapshot preserves scheduled event state and replay identity")
 	_check(restored_store.get_region_aggregate("p3.zombie_ecology", "region_north").get("revision", -1) == 3, "World snapshot preserves opaque region aggregate state")
+
+	var manifest_store := P2WorldPersistence.new("fixture-world", macro)
+	manifest_store.optional_records = {"future_record": {"schema_version": 7, "payload": {"value": "stable"}}}
+	var manifest_snapshot: String = manifest_store.snapshot()
+	var manifest_envelope: Dictionary = JSON.parse_string(manifest_snapshot)
+	_check(manifest_envelope.get("record_manifest", {}).get("header", {}).get("record_count", 0) > 8, "World snapshot v5 contains a complete per-record manifest inventory")
+	var manifest_restore: Dictionary = P2WorldPersistence.restore_snapshot(manifest_snapshot)
+	_check(manifest_restore.get("ok", false) and manifest_restore["store"].optional_records == manifest_store.optional_records, "Unknown optional records survive snapshot restore unchanged")
+	var tampered_manifest_snapshot: Dictionary = JSON.parse_string(manifest_snapshot)
+	tampered_manifest_snapshot["optional_records"]["future_record"]["payload"]["value"] = "tampered"
+	tampered_manifest_snapshot.erase("integrity_hash")
+	tampered_manifest_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(tampered_manifest_snapshot).to_utf8_buffer())
+	var tampered_manifest_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(tampered_manifest_snapshot))
+	_check(not tampered_manifest_restore.get("ok", true) and tampered_manifest_restore.get("error", "") == "WORLD_RECORD_MANIFEST_MISMATCH", "Per-record manifest detects mutation even after outer envelope rehash")
+	var manifest_order_left := P2WorldPersistence.new("fixture-world", macro)
+	var manifest_order_right := P2WorldPersistence.new("fixture-world", macro)
+	manifest_order_left.optional_records = {"future_z": {"schema_version": 9, "payload": {"z": 1}}, "future_a": {"schema_version": 3, "payload": {"a": 2}}}
+	manifest_order_right.optional_records = {"future_a": {"schema_version": 3, "payload": {"a": 2}}, "future_z": {"schema_version": 9, "payload": {"z": 1}}}
+	_check(manifest_order_left.snapshot() == manifest_order_right.snapshot(), "Record manifest order is canonical across dictionary insertion order")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
 	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
