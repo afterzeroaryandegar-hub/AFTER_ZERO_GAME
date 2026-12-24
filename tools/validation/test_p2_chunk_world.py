@@ -455,12 +455,30 @@ class ChunkWorldFixtures(unittest.TestCase):
         revision_before = store.snapshot_revision
         store.commit_region_aggregate_and_event(aggregate_v2, 1, event)
         self.assertEqual(store.snapshot_revision, revision_before + 1)
+        failed_revision = store.snapshot_revision
+        aggregate_v3 = P2RegionAggregateStore.seal_aggregate({
+            "world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
+            "region_id": "region_north", "aggregate_schema_version": 1,
+            "revision": 3, "last_simulation_time_usec": 300, "payload": {"stage": 3},
+        })
+        with self.assertRaises(ChunkValidationError):
+            store.commit_region_aggregate_and_event(aggregate_v3, 2, event)
+        self.assertEqual(store.snapshot_revision, failed_revision)
+        self.assertEqual(store.get_region_aggregate("p3.zombie_ecology", "region_north"), aggregate_v2)
         store.mark_event_dispatched("region-event")
         aggregate_v3 = P2RegionAggregateStore.seal_aggregate({
             "world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
             "region_id": "region_north", "aggregate_schema_version": 1,
             "revision": 3, "last_simulation_time_usec": 300, "payload": {"stage": 3},
         })
+        failed_revision = store.snapshot_revision
+        with self.assertRaises(ChunkValidationError):
+            store.commit_region_aggregate_and_receipt(
+                aggregate_v3, 2, "wrong.consumer", "region-event", "invalid-resolution"
+            )
+        self.assertEqual(store.snapshot_revision, failed_revision)
+        self.assertEqual(store.get_region_aggregate("p3.zombie_ecology", "region_north"), aggregate_v2)
+        self.assertEqual(store.event_queue.events["region-event"]["status"], "dispatched")
         revision_before = store.snapshot_revision
         result = store.commit_region_aggregate_and_receipt(
             aggregate_v3, 2, "p3.region.adapter", "region-event", "region-resolution"
