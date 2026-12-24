@@ -162,6 +162,7 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         injury = read("scripts/injury_system.gd")
         treatment = read("scripts/treatment_system.gd")
         climate = read("scripts/world_climate_controller.gd")
+        infection = read("scripts/zombie_infection_system.gd")
         profile = read("docs/P1_PROVISIONAL_BALANCE_PROFILE.md")
         self.assertIn("ambient_temperature_c < 5.0 and ambient_temperature_c > 0.0", survival)
         self.assertIn("ambient_temperature_c > 30.0 and ambient_temperature_c <= 35.0", survival)
@@ -169,6 +170,9 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn("PROVISIONAL BALANCE ONLY", injury)
         self.assertIn("PROVISIONAL BALANCE ONLY", treatment)
         self.assertIn("PROVISIONAL INTEGRATION SAMPLE", climate)
+        self.assertIn("if not is_finite(value):", survival)
+        self.assertIn("encounter_id < 0", infection)
+        self.assertIn("Non-finite hunger/thirst inputs are rejected", read("tests/p1_foundation_test.gd"))
         self.assertIn("NOT A PRODUCT APPROVAL", profile)
         self.assertIn("exact coefficients remain open", profile)
 
