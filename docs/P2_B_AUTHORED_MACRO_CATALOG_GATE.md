@@ -39,7 +39,7 @@ Macro schema v2 carries authored landmarks as first-class records. Each record r
 - `archetype_id`: non-empty content-catalog archetype reference.
 - `x` and `z`: finite global world coordinates.
 
-Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, a non-empty archetype ID and finite coordinates. `P2MacroWorld.validate_content_catalog_references` now resolves every landmark archetype against an explicitly supplied catalog version and archetype-ID set; `P2WorldSession.create_from_macro_model` rejects landmark-bearing models unless that resolution succeeds. The production content catalog asset and production startup caller are still absent, so real production membership and startup use remain open gates. No density, size, orientation, placement rules or production archetype values are inferred by the schema.
+Landmarks are sorted by `landmark_id`, included in the authored-catalog hash and canonical macro-model hash, and persisted in `landmark_anchors`. The generator validates unique IDs, district references, a non-empty archetype ID and finite coordinates. `P2MacroWorld.validate_content_catalog_references` now resolves every landmark archetype against an explicitly supplied catalog version and archetype-ID set; `P2WorldSession.create_from_macro_model` rejects landmark-bearing models unless that resolution succeeds, and `WorldSessionCoordinator.create_and_attach_world_session` forwards the explicit catalog version and archetype IDs before publication. The production content catalog asset and production startup caller are still absent, so real production membership and startup use remain open gates. No density, size, orientation, placement rules or production archetype values are inferred by the schema.
 
 `P2ChunkWorld.generate_chunk_descriptor` projects each landmark into exactly one chunk using half-open bounds (`min <= coordinate < max`). Chunk records use a separate `landmark_descriptors` collection rather than mixing landmarks with road feature descriptors. Each projected record preserves the landmark ID, district ID, archetype ID and local-to-world position tuple.
 
@@ -79,7 +79,7 @@ At this checkpoint:
 - The generated model stores seed and generation provenance and validates its canonical model hash.
 - The only supplied catalog helper is explicitly named `sample_fixture_catalog`; its values are abstract fixture coordinates.
 - Macro schema v2 accepts and validates authored landmark records; chunk descriptors project them with half-open single-chunk ownership.
-- Landmark archetype membership now has a reusable exact-version resolver in GDScript and the Python reference; WorldSession creation requires successful resolution whenever landmarks are present. The production catalog asset and startup caller are not yet present.
+- Landmark archetype membership now has a reusable exact-version resolver in GDScript and the Python reference; WorldSession creation and coordinator publication require successful resolution whenever landmarks are present. The production catalog asset and startup caller are not yet present.
 - Macro schema v1 snapshots with empty landmark arrays have an explicit integrity-verified migration path; enclosing world and chunk descriptor hashes are rebuilt only after their original integrity is verified.
 - `scenes/main.tscn` remains the current MVP scene and does not create/attach a production P2 WorldSession.
 
