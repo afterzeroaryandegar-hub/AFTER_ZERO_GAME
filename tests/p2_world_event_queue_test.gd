@@ -87,6 +87,10 @@ func _run() -> void:
 	malformed_live_event_queue.events["broken-index"] = {"payload": "missing event envelope"}
 	_check(malformed_live_event_queue.snapshot().is_empty(), "Malformed live event prevents snapshot sorting and serialization")
 
+	var mismatched_event_key_queue := P2WorldEventQueue.new()
+	mismatched_event_key_queue.events[1] = _event("1")
+	_check(mismatched_event_key_queue.snapshot().is_empty(), "Non-string event index identity fails closed")
+
 	var malformed_live_queue := P2WorldEventQueue.new()
 	malformed_live_queue.schedule(_event("malformed-live-receipt"))
 	malformed_live_queue.mark_dispatched("malformed-live-receipt")
