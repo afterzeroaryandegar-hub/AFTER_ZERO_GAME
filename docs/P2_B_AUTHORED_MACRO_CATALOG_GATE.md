@@ -111,3 +111,8 @@ This removes the need to guess resource paths or road dimensions in the material
 Added `WorldSessionCoordinator.create_and_attach_from_authored_catalog`. It accepts explicit authored and content catalog dictionaries, requires the authored catalog's canonical hash, invokes deterministic macro generation, resolves all landmark archetype IDs against the exact content-catalog version, and attaches a coherent P2 world session. The coordinator now rejects a second active session instead of silently replacing the current owner.
 
 This is a reusable startup API, not a production catalog asset or main-scene integration. The production resource/catalog data and `scenes/main.tscn` bootstrap caller remain open. The GDScript fixture is authored/read back but NOT RUN.
+
+
+## Restore-time exact catalog gate — 2026-12-24
+
+`P2WorldSession.restore_snapshot` now accepts explicit catalog version and stable archetype IDs. If the stored macro contains landmarks, restore fails closed unless the exact stored content-catalog version and every referenced archetype ID are supplied and validated. `WorldSessionCoordinator.prepare_world_persistence_restore` forwards these inputs. The existing SaveManager call site currently supplies no production catalog, so a landmark-bearing world cannot yet be restored through the production save path; that remains an explicit startup/restore integration gate, not a silent fallback. The GDScript fixture is authored/read back but NOT RUN.
