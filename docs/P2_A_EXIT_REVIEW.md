@@ -26,7 +26,7 @@ Findings:
 
 ## 2. Validation status
 
-The committed unified runners are the authoritative validation entry points. The full Python pre-Godot runner has since been executed successfully on the working branch: all discovered Python validation tests and the P2 RNG golden-vector verifier passed with exit code 0. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
+The committed unified runners are the authoritative validation entry points. A previous Python pre-Godot runner execution returned exit code 0 and the P2 RNG golden-vector verifier passed; this is historical evidence only and predates the latest source/test additions. The current inventory is 196 Python unittest methods across 10 files plus the RNG verifier, and the latest-head suite is NOT RUN. This does not certify Godot parsing, GDScript parity, SceneTree/runtime behavior, storage durability, Windows export or performance.
 
 
 ## 3. P2-A architecture baseline and source implementation
