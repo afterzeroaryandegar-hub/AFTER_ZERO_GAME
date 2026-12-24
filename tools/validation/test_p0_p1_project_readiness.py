@@ -360,6 +360,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         cls.region_store = read("scripts/p2_region_aggregate_store.gd")
         cls.event_queue = read("scripts/p2_world_event_queue.gd")
         cls.persistence = read("scripts/p2_world_persistence.gd")
+        cls.py_chunk = read("tools/validation/p2_chunk_world.py")
 
     def test_static_function_extractor_handles_gdscript_static_methods(self):
         body = function_body(self.district, "compose")
