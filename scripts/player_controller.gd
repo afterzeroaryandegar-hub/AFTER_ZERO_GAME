@@ -61,6 +61,10 @@ func _physics_process(delta: float) -> void:
 	if not WorldSessionCoordinator.is_active():
 		velocity = Vector3.ZERO
 		return
+	var startup_bootstrap: Node = get_parent().get_node_or_null("P2StartupBootstrap")
+	if startup_bootstrap != null and startup_bootstrap.has_method("is_world_runtime_ready") and not bool(startup_bootstrap.call("is_world_runtime_ready")):
+		velocity = Vector3.ZERO
+		return
 	if is_dead or SessionController.objective_completed:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("restart"):
