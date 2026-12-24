@@ -29,6 +29,15 @@ func create_and_attach_world_session(macro_model: Dictionary, catalog_version: S
 	return {"ok": true, "session": session}
 
 
+
+func process_distant_world_events(simulation_time_usec: int, max_events: int) -> Dictionary:
+	if lifecycle != Lifecycle.ACTIVE:
+		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
+	if _active_world_session == null or not _active_world_session.is_valid():
+		return {"ok": false, "error": "NO_ACTIVE_WORLD_SESSION"}
+	return _active_world_session.process_distant_events(simulation_time_usec, max_events)
+
+
 func get_active_world_session() -> P2WorldSession:
 	return _active_world_session
 
