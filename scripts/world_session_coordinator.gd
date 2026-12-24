@@ -194,14 +194,14 @@ func is_active() -> bool:
 
 
 func set_world_runtime_ready(ready: bool) -> bool:
-	if lifecycle != Lifecycle.ACTIVE or _active_world_session == null:
+	if lifecycle != Lifecycle.ACTIVE:
 		return false
 	_world_runtime_ready = ready
 	return true
 
 
 func is_world_runtime_ready() -> bool:
-	return _active_world_session == null or _world_runtime_ready
+	return _world_runtime_ready
 
 
 func dispatch_signal(source: Object, signal_name: StringName, args: Array = []) -> void:
