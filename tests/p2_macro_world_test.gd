@@ -55,6 +55,9 @@ func _run() -> void:
 	_check(not generated_composition.has("error") and generated_composition.get("district_compositions", []).size() == 1, "P2-C geometry-derived sites compose into a district content catalog")
 	var site_budget_failure: Dictionary = P2DistrictSiteGenerator.generate(first, site_content_catalog, district_regions, 2.0, 1.0, 1.0, 1)
 	_check(str(site_budget_failure.get("error", "")) == "DISTRICT_SITE_BUDGET_EXCEEDED", "P2-C candidate site generation enforces an explicit output budget")
+	var invalid_polygon_regions: Array = district_regions.duplicate(true)
+	invalid_polygon_regions[0]["polygon"] = [[-20.0, -20.0], [20.0, 20.0], [20.0, -20.0], [-20.0, 20.0]]
+	_check(str(P2DistrictSiteGenerator.generate(first, site_content_catalog, invalid_polygon_regions, 2.0, 1.0, 1.0, 1000).get("error", "")) == "INVALID_DISTRICT_REGION_POLYGON", "P2-C rejects degenerate or self-intersecting district polygons")
 	var forged_sites: Dictionary = generated_sites.duplicate(true)
 	if not forged_sites.get("candidate_sites", []).is_empty():
 		forged_sites["candidate_sites"][0]["position"][0] += 0.25
