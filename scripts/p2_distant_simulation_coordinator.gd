@@ -153,7 +153,7 @@ func reconcile_region(
 		return _failure("CATCH_UP_AGGREGATE_REVISION_OR_TIME_MISMATCH")
 	var candidate_validation: Dictionary = P2RegionAggregateStore.validate_aggregate(candidate, world_store.world_id)
 	if not candidate_validation.get("ok", false):
-		return _failure("INVALID_CATCH_UP_AGGREGATE", [str(candidate_validation.get("error", ""))])
+		return _failure("INVALID_CATCH_UP_AGGREGATE: " + str(candidate_validation.get("error", "")))
 	var committed: Dictionary = world_store.commit_region_aggregate(candidate, int(current.get("revision", 0)))
 	if not committed.get("ok", false):
 		return committed
