@@ -2,7 +2,7 @@
 
 **Authoritative status:** 2026-12-24  
 **Active branch:** `work/p2-b-catalog-integration`  
-**Current code/test source baseline:** `77eaede01b96e357bd93c92ebfe45f0f52742083`  
+**Current code/test source baseline:** `93cd7a1ac15ea8b31c3d3761ffdd7df4cc109087`  
   
 **Engine baseline:** Godot 4.8; Compatibility renderer selected as the initial validation baseline, not benchmark-approved.
 
@@ -875,3 +875,12 @@ No runtime pass or deliverable executable is claimed. The first personal user te
 - A second source/runner audit passed **8/8** checks covering the Python unittest discovery entry point, Godot corridor fixture, current/stale projection fixtures, malformed-region tests, cross-system readiness guards and eight-fixture Godot runner wiring.
 - An independent geometry sanity calculation passed six representative cases: valid square accepted; bow-tie, adjacent backtracking and non-adjacent repeated touch rejected; concave-notch crossing rejected; fully contained concave polygon accepted. These were independent sanity checks, not executions of repository tests.
 - These checks do not replace execution of the 197 Python unittest methods or Godot 4.8 parser/SceneTree fixtures.
+
+
+### P1 temperature-boundary and provisional-balance audit — 2026-12-24
+
+- Fixed an approved-threshold boundary defect in `SurvivalState._advance_environment`: the old integer bands left fractional gaps between 4–5°C and 30–31°C. Source now applies cold exposure continuously below 5°C and heat exposure continuously above 30°C; exactly 5°C and 30°C remain outside the danger bands.
+- Added Godot P1 foundation fixture assertions for 4.5°C, 0.5°C, 30.5°C, and exact 5°C/30°C boundaries. The current P1 foundation fixture now has **151 assertion call sites** (smoke fixture remains 193).
+- Audited unapproved P1 tuning. Added `docs/P1_PROVISIONAL_BALANCE_PROFILE.md`, labeled current integration-only rates/coefficients/damage/treatment values as provisional in SurvivalState, InjurySystem and TreatmentSystem, and corrected fixture descriptions that had incorrectly called provisional rates or multipliers “approved”. No open balance value was promoted to a decision.
+- Added one Python source-contract test for continuous approved temperature thresholds and explicit provisional-balance labeling. Current Python inventory is **197 unittest methods across 10 files** plus the RNG verifier; latest-head execution remains NOT RUN.
+- Latest code/test-source baseline: `93cd7a1ac15ea8b31c3d3761ffdd7df4cc109087`. The latest Python suite and all eight Godot SceneTree fixtures remain NOT RUN. No balance approval, merge or PR was made.
