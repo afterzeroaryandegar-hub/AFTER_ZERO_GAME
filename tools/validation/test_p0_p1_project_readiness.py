@@ -157,6 +157,17 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn("not WorldSessionCoordinator.is_active()", physics)
         self.assertIn('startup_bootstrap.call("is_world_runtime_ready")', physics)
 
+    def test_local_street_corridor_uses_perpendicular_road_tangent_and_new_generation_version(self):
+        gdscript = read("scripts/p2_district_local_street_generator.gd")
+        python = read("tools/validation/p2_district_local_street_generator.py")
+        self.assertIn("const GENERATION_VERSION: int = 2", gdscript)
+        self.assertIn("GENERATION_VERSION = 2", python)
+        self.assertIn("origin.x - tangent.x * half_width", gdscript)
+        self.assertIn("destination.x + tangent.x * half_width", gdscript)
+        self.assertIn("tangent = (dx / length, dz / length)", python)
+        self.assertIn("origin[0] - tangent[0] * half", python)
+        self.assertIn("destination[0] + tangent[0] * half", python)
+
     def test_godot_fixture_locals_are_declared_before_their_first_use(self):
         macro_fixture = read("tests/p2_macro_world_test.gd")
         self.assertLess(macro_fixture.index("var first: Dictionary"), macro_fixture.index("P2DistrictSiteGenerator.generate(first"))
