@@ -43,22 +43,28 @@ P2 owns city structure, reproducible world construction, district composition, c
 - Do not port old 2D generator/streamer code as-is. Reuse only independently reviewed design logic/data where relevant; re-author the implementation for the current 3D Godot project.
 - No paid asset, plugin, service, API credit, hosted runtime, or cloud dependency.
 
-## 4. Open decisions — do not silently assume
+## 4. Remaining open decisions — do not silently assume
 
-The following remain OPEN until evidence and explicit approval where required:
-- Total city footprint, district count, and final world scale.
-- Chunk dimensions, coordinate granularity, load/unload radii, and concurrency limits.
-- Street-grid/topology rules, road hierarchy, traversal distances, and landmark density.
-- Generation algorithm and the boundary between authored macro-layout and procedural detail.
-- Building/interior density, building archetype catalog, and content quantities per district.
-- Seed format, generator versioning policy, deterministic guarantees across game versions, and compatibility/migration behavior.
-- Exact persistent state required per entity/chunk and the data format/partitioning strategy.
-- Distant simulation abstraction, update cadence, and which state changes are consequential.
-- Day length, time scale, lighting curve, and exact mechanical effects; coordinate with approved P1 clock decisions and DEC-013.
-- World-event catalog, frequency, eligibility, conflict resolution, and player notification policy.
-- Numerical performance, memory, and streaming-stutter thresholds beyond already approved platform targets.
+The connected P2 sample now has selected source-level engineering baselines. These are not final full-city scale decisions.
 
-Do not turn examples, provisional values, or benchmark settings into approved product decisions.
+**Selected for the connected sample (not measured optima):**
+- 40×40 world-space chunk dimensions with mathematical-floor coordinate ownership and half-open chunk bounds.
+- 60-unit enter / 80-unit release hysteresis, 24 active chunks, 128 materialized nodes per chunk, and at most 2 loads / 2 unloads per streaming pass.
+- Distant event dispatch capped at 8 events per pass and domain-owned catch-up capped at 4 steps per pass.
+- One atomic SaveManager v7 artifact containing the P2 world snapshot schema v5; the record-manifest sub-schema is v2, with v1 compatibility restore.
+- Macro schema v2, six-family authored macro catalog, district-region catalog v2, site generation v2 and local-street generation v2. The local-street corridor algorithm uses the main-road tangent for corridor width and rejects malformed/self-intersecting region polygons.
+- P2 world time presentation baseline v1 derives a 24-hour simulation day and normalized intensity values; it does not itself certify final lighting or gameplay effects.
+
+**Still OPEN for later product/runtime gates:**
+- Total city footprint, final world scale, and expansion beyond the connected six-family sample.
+- Detailed road hierarchy, final street-grid density, traversal distances, landmark density and full-city topology beyond the selected sample.
+- Final building/interior/prop/resource density, production archetype catalog, final art and authored content quantities. Current primitive scenes are explicitly replaceable placeholders.
+- Domain-specific distant simulation formulas/cadence and consequential state ownership for P3/P4.
+- Event catalog, frequency, eligibility, conflict resolution and player notification; P2 supplies generic durable transport, not P3/P4 event semantics.
+- Final day/night visuals, lighting tuning and gameplay effects beyond the versioned presentation adapter and approved P1 clock.
+- Target-device frame time, memory, streaming stutter, storage latency/write amplification and stability. The 40 FPS floor / 50 FPS preferred target remains an acceptance criterion, not a measured result.
+
+Do not reinterpret the selected connected-sample baselines as measured optima or final product scale. Any future algorithm change that alters deterministic output must advance its owning generator/catalog version and retain an explicit migration or fail-closed compatibility path.
 
 ## 5. Work packages
 
