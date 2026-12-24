@@ -1,0 +1,94 @@
+{
+  "catalog_version": "p2_authored_city_sample_v1",
+  "canonical_catalog_hash": "34145ed6ca8f8994f9c6cae9c07b9c155f072b0b4da23e02678801c5bab07c3d",
+  "layout_profile": "initial_connected_city_sample",
+  "coordinate_frame_id": "world_xz_origin_v1",
+  "unit_note": "Initial sample uses the project's 1 world unit = 1 scene meter convention. This is a bounded first playable topology, not a final city footprint or density decision.",
+  "anchors": [
+    {
+      "anchor_id": "anchor_commercial_east",
+      "district_id": "district_commercial",
+      "family": "commercial",
+      "x": 120,
+      "z": 0,
+      "side": "east",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_expansion_south",
+      "district_id": "expansion_south",
+      "family": "expansion",
+      "x": 0,
+      "z": -176,
+      "side": "south",
+      "required_road_access": false
+    },
+    {
+      "anchor_id": "anchor_industrial_north",
+      "district_id": "district_industrial",
+      "family": "industrial",
+      "x": 0,
+      "z": 120,
+      "side": "north",
+      "required_road_access": true
+    },
+    {
+      "anchor_id": "anchor_residential_west",
+      "district_id": "district_residential",
+      "family": "residential",
+      "x": -120,
+      "z": 0,
+      "side": "west",
+      "required_road_access": true
+    }
+  ],
+  "constraints": [
+    {
+      "constraint_id": "route_commercial_industrial_alternate",
+      "start_anchor_id": "anchor_commercial_east",
+      "end_anchor_id": "anchor_industrial_north",
+      "hard": false,
+      "allowed": false,
+      "priority": 1
+    },
+    {
+      "constraint_id": "route_residential_commercial",
+      "start_anchor_id": "anchor_residential_west",
+      "end_anchor_id": "anchor_commercial_east",
+      "hard": true,
+      "allowed": true,
+      "priority": 0
+    },
+    {
+      "constraint_id": "route_residential_industrial",
+      "start_anchor_id": "anchor_residential_west",
+      "end_anchor_id": "anchor_industrial_north",
+      "hard": true,
+      "allowed": true,
+      "priority": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "landmark_id": "landmark_commercial_market",
+      "district_id": "district_commercial",
+      "archetype_id": "placeholder.commercial.v1",
+      "x": 120,
+      "z": 0
+    },
+    {
+      "landmark_id": "landmark_industrial_depot",
+      "district_id": "district_industrial",
+      "archetype_id": "placeholder.industrial.v1",
+      "x": 0,
+      "z": 120
+    },
+    {
+      "landmark_id": "landmark_residential_civic",
+      "district_id": "district_residential",
+      "archetype_id": "placeholder.residential.v1",
+      "x": -120,
+      "z": 0
+    }
+  ]
+}
