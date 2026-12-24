@@ -134,3 +134,8 @@ Added `P2DistantSimulationCoordinator.reconcile_region` in GDScript and the Pyth
 ## P2-E completion record — 2026-12-24
 
 `P2DistantSimulationPolicy` supplies default limits of 8 event dispatches and 4 catch-up steps per pass. `P2DistantSimulationCoordinator` exposes default entry points while retaining explicit-budget APIs. A fixture-only deterministic reducer applies the same event effect through an active path and a distant aggregate/event receipt path; the canonical aggregate outputs must match. The resulting aggregate and resolved receipt are verified across the atomic v5 world snapshot. This proves P2 transport/transaction parity for the fixture reducer only; it does not claim P3 zombie or P4 community gameplay handlers exist.
+
+
+## Startup fixed-step dispatch integration — 2026-12-24
+
+A startup source audit found that the main-scene bootstrap invoked the lower-level explicit-timestamp event API from its wall-frame streaming timer. Although that API remains useful for deterministic fixtures and controlled orchestration, it bypassed the fixed-step guard at the production call site. `P2StartupBootstrap` now subscribes to `SimulationClock.step_advanced` and dispatches the bounded event pass through `WorldSessionCoordinator.process_distant_world_events_for_current_step`. Wall-frame cadence remains limited to chunk streaming and renderer presentation. This aligns production dispatch with the authoritative simulation-step barrier; source readback is verified, but Godot signal/runtime execution remains NOT RUN.
