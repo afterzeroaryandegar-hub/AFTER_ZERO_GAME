@@ -22,7 +22,7 @@ Non-negotiable invariants:
 - P1 `SimulationClock` is the only authoritative gameplay clock. All P3 timestamps are integer simulation microseconds from that clock; wall-clock time, frame count and OS elapsed time never advance P3 state.
 - P2 owns generic event envelopes, queue lifecycle, persistence boundaries, entity registry, aggregate storage and bounded dispatch/catch-up orchestration. P3 owns zombie event type IDs, payload schemas, validation, reducers, aggregate semantics and gameplay consequences.
 - P3 uses P2 namespace `p3.zombie_ecology`; it must not create a second scheduler, event queue, world clock, entity registry or save authority.
-- Every persistent zombie has one stable world-scoped canonical entity identity. Chunk/scene nodes and spatial indexes are not authorities.
+- Every zombie that retains individually persistent or gameplay-significant state has one stable world-scoped canonical entity identity in the P2 registry. Chunk/scene nodes and spatial indexes are not authorities. Bulk anonymous population represented only by a regional aggregate is not silently treated as a set of individually persistent entities.
 - A zombie may be authoritative as an individual entity OR as a member of a distant aggregate at a given committed world snapshot boundary, never both.
 - Event delivery is at-least-once. P3 effects must be idempotent through the P2-compatible inbox/domain transaction boundary; exactly-once transport must not be claimed.
 - Identical seed, canonical starting state, simulation timestamp and ordered event stream must produce identical canonical P3 results.
@@ -167,17 +167,17 @@ Handoff invariants:
 1. Determine the full candidate handoff set from a stable snapshot and deterministic eligibility rule.
 2. Validate every member ID, current owner/revision, group reference, memory record and target aggregate schema.
 3. Construct the candidate destination representation without mutating the committed source.
-4. Commit source ownership change, destination aggregate/entity revision, migration event and receipt under one coordinator snapshot boundary.
+4. Commit source ownership change, destination aggregate/entity revision, migration event and receipt under one coordinator snapshot boundary. For anonymous bulk population, this is an explicit P3 domain transition with count conservation and a stable cohort/aggregate identity; it must not pretend that per-zombie identity was preserved. For individually persistent zombies, retain the canonical P2 entity record and change only active/distant simulation responsibility.
 5. Only after successful commit may the SceneTree materialize or remove individual runtime nodes.
 6. On failure, retain the previous authoritative representation; do not partially convert, respawn, delete or silently approximate.
-7. Repeating the same migration request returns the prior receipt/result. Reusing an operation/event ID with different immutable content is rejected.
+7. Repeating the same migration request returns the prior receipt/result. Reusing an operation/event ID with different immutable content is rejected. Any conversion that retires individual identity or folds anonymous population into an aggregate requires an explicit versioned eligibility rule and auditable count/identity reconciliation; no implicit identity loss is allowed.
 8. Save/Load restores the committed representation and rebuilds derived spatial indexes/presentation without changing identity.
 9. Chunk unload never despawns canonical entities. Migration is a domain transition, not a side effect of unloading a chunk.
 10. A region activation materializes only the required individual detail and uses the authoritative SimulationClock plus bounded P2 catch-up; active and distant simulation never advance the same population concurrently.
 
 P3 migration event type IDs and payload schemas are P3-owned, versioned and namespaced `p3.zombie_ecology`. P2's 8-event/4-catch-up-step limits (where configured by its coordinator contract) are work-count caps, not P3 balance or elapsed-time settings. P3 must retain deferred work durably and never skip it.
 
-The exact population thresholds, region dimensions, migration radius, group capacity and catch-up integration policy remain open pending evidence.
+The exact population thresholds, region dimensions, migration radius, group capacity and catch-up integration policy remain open pending evidence. P3-A/P3-D design review must also finalize the boundary between individually persistent zombies and anonymous bulk population, including whether any cohort-level identity ledger is required. Until that rule is approved, no implementation may collapse canonical individual records into anonymous counts.
 
 ## 7. P3-E — Regional threat distribution and world response
 
@@ -265,4 +265,4 @@ These are review lenses, not autonomous workers or persistent agents. Profiles d
 
 ## 13. Change history
 
-- 2026-12-24: Product owner approved Option B, S2 and P3-A through P3-E sequence. This contract records the approved architecture and defines the first cross-cutting domain boundaries. Implementation and numerical balance remain unapproved.
+- 2026-12-24: Product owner approved Option B, S2 and P3-A through P3-E sequence. This contract records the approved architecture and defines the first cross-cutting domain boundaries. Implementation and numerical balance remain unapproved. Identity preservation versus anonymous regional population aggregation is explicitly left as a pre-implementation design gate.
