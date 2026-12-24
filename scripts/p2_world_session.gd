@@ -105,9 +105,9 @@ func reconcile_distant_region(domain_namespace: String, region_id: String, targe
 
 
 func process_distant_events_default(simulation_time_usec: int) -> Dictionary:
-	if distant_coordinator == null:
-		return {"ok": false, "error": "DISTANT_COORDINATOR_NOT_READY"}
-	return distant_coordinator.process_due_events_default(simulation_time_usec)
+	if distant_simulation == null:
+		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
+	return distant_simulation.process_due_events_default(simulation_time_usec)
 
 
 func process_distant_events(simulation_time_usec: int, max_events: int) -> Dictionary:
