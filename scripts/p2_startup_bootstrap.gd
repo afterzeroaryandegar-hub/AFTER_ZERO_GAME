@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 	if _runtime_update_elapsed < RUNTIME_UPDATE_INTERVAL_SEC:
 		return
 	_runtime_update_elapsed = 0.0
-	if chunk_runtime != null:
+	if chunk_runtime != null and WorldSessionCoordinator.is_active():
 		var player: CharacterBody3D = get_tree().get_first_node_in_group("player") as CharacterBody3D
 		if player != null:
 			var player_position := Vector2(player.global_position.x, player.global_position.z)
