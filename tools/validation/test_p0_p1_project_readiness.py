@@ -384,6 +384,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
     def setUpClass(cls):
         cls.district = read("scripts/p2_district_composer.gd")
         cls.site_generator = read("scripts/p2_district_site_generator.gd")
+        cls.local_street_generator = read("scripts/p2_district_local_street_generator.gd")
         cls.world_composer = read("scripts/p2_district_world_composer.gd")
         cls.region_store = read("scripts/p2_region_aggregate_store.gd")
         cls.event_queue = read("scripts/p2_world_event_queue.gd")
