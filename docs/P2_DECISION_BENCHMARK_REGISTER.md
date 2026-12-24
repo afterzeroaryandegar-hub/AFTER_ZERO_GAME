@@ -34,7 +34,7 @@ This register prevents provisional prototype settings from becoming accidental p
 | DB-12 | Distant simulation representation | CLOSED (framework contract): hybrid durable discrete events + domain-owned region aggregates + canonical unique entities | `P2_DISTANT_SIMULATION_CONTRACT.md`; P3/P4 semantics and parity/performance acceptance remain required | P2 with P3/P4 owners; before P2-E |
 | DB-13 | Distant update cadence | CLOSED (framework contract): event-driven wakeups plus deterministic bounded catch-up/reconciliation | `P2_DISTANT_SIMULATION_CONTRACT.md`; numeric cadence/budget and domain parity remain open | P2 with P3/P4 owners; before P2-E |
 | DB-14 | World event durable transport | CLOSED (logical contract): producer mutation+outbox commit together; consumer effect+inbox receipt commit atomically; at-least-once transport | `P2_ENTITY_OWNERSHIP_AND_EVENT_DURABILITY_CONTRACT.md`; physical snapshot/journal/hybrid layout, compaction and performance remain OPEN | P2 with P3/P4; before P2-F |
-| DB-15 | Day/night presentation curve | authored curve/resource vs deterministic formula sampled from clock | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/product review; before P2-F |
+| DB-15 | Day/night presentation curve | PARTIAL — versioned normalized Curve baseline and 24-hour simulation-day duration selected; renderer calibration/readability remains open | visual readability, transition continuity, renderer cost; gameplay timing unchanged | P2 visual/runtime acceptance pending |
 | DB-16 | Macro layout authoring/procedural split | APPROVED: Option B — authored macro anchors/constraints + deterministic procedural connective road graph and local detail | P2-B macro fixtures: readability, route alternatives, seed variation, constraint satisfaction; approval recorded 2026-12-23 | Product owner approved; P2-B implementation authorized |
 | DB-17 | District/landmark density and city scale | several controlled sample footprints and density profiles | route traversal, landmark readability, generation cost, memory, content workload | Product approval informed by P2-B/G measurements |
 
@@ -269,3 +269,8 @@ Adopt asymmetric hysteresis: a chunk enters the desired/retained set at an inner
 
 ### Approval scope and evidence boundary
 This delegated decision closes only the logical policies stated above. It does not claim benchmark execution, runtime conformance, product approval of new city scale, or closure of numeric/physical choices. Required benchmark fixtures and existing acceptance targets remain in force.
+
+
+## DB-15 delegated logical baseline — 2026-12-24
+
+**Disposition: CLOSED at the versioned logical/presentation-contract level; renderer acceptance remains OPEN.** Use the authoritative P1 SimulationClock and a 24-in-game-hour day (86,400,000,000 simulation microseconds, derived from DEC-068). The authored presentation curve v1 defines normalized scalar intensity 0.15 at midnight, 0.50 at dawn/dusk (phase 0.25/0.75) and 1.0 at noon (phase 0.50), with the same value at the day wrap. The curve is read-only and presentation-only; gameplay threat, visibility consequences, travel restrictions and event semantics remain outside this adapter. Rationale: preserve the approved P1 time conversion, use one deterministic curve contract, and avoid a second clock. The selected scalar values are initial content parameters, not measured luminance or a renderer benchmark. Godot visual/readability/performance validation remains NOT RUN.
