@@ -30,6 +30,15 @@ class P2ChunkStreamingTests(unittest.TestCase):
         self.assertEqual(len(plan["unload_now"]), 2)
         self.assertEqual(len(plan["unload_deferred"]), 0)
 
+    def test_malformed_candidate_route_and_safety_keys_fail_closed(self):
+        args = ((0.0, 0.0), (0.0, 0.0), 10.0, 10.0, 20.0, 30.0)
+        with self.assertRaisesRegex(ValueError, "INVALID_CANDIDATE_CHUNK_KEY"):
+            plan_streaming(*args, [{"x": 0, "z": 0}], [], [], [], 1, 1)
+        with self.assertRaisesRegex(ValueError, "INVALID_ROUTE_RELEVANCE_CHUNK_KEY"):
+            plan_streaming(*args, [], [], [ {"x": 0, "z": 0} ], [], 1, 1)
+        with self.assertRaisesRegex(ValueError, "INVALID_SAFETY_PRIORITY_CHUNK_KEY"):
+            plan_streaming(*args, [], [], [], [ {"x": 0, "z": 0} ], 1, 1)
+
     def test_invalid_hysteresis_and_duplicate_keys_fail_closed(self):
         with self.assertRaises(ValueError):
             plan_streaming((0.0, 0.0), (0.0, 0.0), 10.0, 10.0, 20.0, 20.0,
