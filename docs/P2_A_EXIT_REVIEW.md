@@ -252,3 +252,8 @@ This is a local content-selection primitive, not a production district generator
 
 
 P2-C source files: `scripts/p2_district_composer.gd`, `tools/validation/p2_district_composer.py`; regression fixtures: `tests/p2_macro_world_test.gd`, `tools/validation/test_p2_district_composer.py`. Python AST parsing was performed on the new reference module in this checkpoint; its unit suite and GDScript fixtures have NOT RUN.
+
+
+## P2-D SceneTree runtime bridge checkpoint — 2026-12-24
+
+Added `P2ChunkSceneRuntime` to orchestrate persisted chunk load, descriptor validation, explicit scene materialization, lifecycle token transitions, SceneTree publication under a caller-supplied in-tree Node3D parent, and clean unload. Dirty chunks cannot be released before their delta is committed. The fixture covers activation, clean unload and dirty-unload rejection; it is authored/read back but NOT RUN. This is source integration, not Godot-tested SceneTree/Navigation behavior. Main-scene startup and numeric budgets remain open.
