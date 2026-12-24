@@ -19,11 +19,13 @@ from p2_chunk_world import (
     commit_chunk_delta,
     empty_chunk_delta,
     generate_chunk_descriptor,
+    project_district_placements,
     move_entity_transaction,
     seal_chunk_delta,
     validate_chunk_delta,
 )
 from p2_macro_world import canonical_json, generate_macro_world
+from p2_district_composer import compose_district
 
 SEED = "00000000000000000000000000000001"
 
@@ -33,6 +35,30 @@ class ChunkWorldFixtures(unittest.TestCase):
     def setUpClass(cls):
         cls.macro = generate_macro_world("fixture-world", SEED)
 
+
+
+    def test_district_placements_project_to_exact_half_open_chunk_owner(self):
+        sites = [
+            {"site_id": "site_left", "district_id": "district_residential", "family": "residential",
+             "position": [8.0, 2.0], "content_options": [{"id": "placeholder.residential.v1", "weight": 1}]},
+            {"site_id": "site_right", "district_id": "district_residential", "family": "residential",
+             "position": [12.0, 2.0], "content_options": [{"id": "placeholder.residential.v1", "weight": 1}]},
+        ]
+        composition = compose_district(SEED, "macro_ref_v1", "placeholder_content_v1",
+                                        "district_residential", "residential", sites)
+        left_owner = project_district_placements([composition], ChunkKey(2, 0), 4.0, 4.0)
+        right_owner = project_district_placements([composition], ChunkKey(3, 0), 4.0, 4.0)
+        self.assertEqual([item["site_id"] for item in left_owner["placements"]], ["site_left"])
+        self.assertEqual([item["site_id"] for item in right_owner["placements"]], ["site_right"])
+
+    def test_district_placement_projection_rejects_tampered_composition(self):
+        sites = [{"site_id": "site_one", "district_id": "district_residential", "family": "residential",
+                  "position": [8.0, 2.0], "content_options": [{"id": "placeholder.residential.v1", "weight": 1}]}]
+        composition = compose_district(SEED, "macro_ref_v1", "placeholder_content_v1",
+                                        "district_residential", "residential", sites)
+        composition["placements"][0]["position"][0] = 9.0
+        with self.assertRaises(ChunkValidationError):
+            project_district_placements([composition], ChunkKey(2, 0), 4.0, 4.0)
 
     def test_bounded_distant_region_catch_up_commits_and_defers_remaining_time(self):
         store = WorldPersistenceStore("catchup-world", generate_macro_world("catchup-world", SEED))
