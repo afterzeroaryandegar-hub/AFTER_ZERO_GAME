@@ -1115,16 +1115,8 @@ class WorldPersistenceStore:
         macro_bytes = serialize_macro_snapshot(self.macro_model)
         if not self._validate_optional_records(self.optional_records):
             raise ChunkValidationError("INVALID_OPTIONAL_RECORDS")
-        if self.district_region_catalog:
-            region_base = dict(self.district_region_catalog)
-            region_digest = region_base.pop("canonical_catalog_hash", None)
-            region_ids = sorted(item.get("district_id", "") for item in self.district_region_catalog.get("regions", []) if isinstance(item, dict))
-            expected_region_ids = sorted(item["district_id"] for item in self.macro_model.districts)
-            if (not self.district_region_catalog.get("catalog_version")
-                    or self.district_region_catalog.get("content_catalog_version") != self.macro_model.content_catalog_version
-                    or region_ids != expected_region_ids or len(region_ids) != len(self.district_region_catalog.get("regions", []))
-                    or not isinstance(region_digest, str) or len(region_digest) != 64 or _digest(region_base) != region_digest):
-                raise ChunkValidationError("INVALID_DISTRICT_REGION_CATALOG")
+        if self.district_region_catalog and not self._validate_region_catalog_envelope(self.district_region_catalog, self.macro_model):
+            raise ChunkValidationError("INVALID_DISTRICT_REGION_CATALOG")
         base = {
             "snapshot_schema_version": 5,
             "world_id": self.world_id,
@@ -1146,6 +1138,53 @@ class WorldPersistenceStore:
 
 
 
+
+
+    @staticmethod
+    def _validate_region_catalog_envelope(catalog: dict[str, Any], macro_model: Any) -> bool:
+        if catalog.get("content_catalog_version") != macro_model.content_catalog_version:
+            return False
+        region_records = catalog.get("regions")
+        if not isinstance(region_records, list) or any(not isinstance(item, dict) for item in region_records):
+            return False
+        region_ids = sorted(str(item.get("district_id", "")) for item in region_records)
+        expected_region_ids = sorted(item.district_id for item in macro_model.districts)
+        if region_ids != expected_region_ids or len(region_ids) != len(region_records):
+            return False
+        version = catalog.get("catalog_version")
+        if version == "district_regions_v2":
+            numeric_fields = ("parcel_frontage_width", "parcel_depth", "local_street_spacing", "local_street_length", "local_road_width")
+            if any(type(catalog.get(field)) not in (int, float) or not math.isfinite(float(catalog[field])) or float(catalog[field]) <= 0 for field in numeric_fields):
+                return False
+            if type(catalog.get("max_candidate_sites")) is not int or catalog["max_candidate_sites"] <= 0:
+                return False
+            if type(catalog.get("max_local_street_segments")) is not int or catalog["max_local_street_segments"] <= 0:
+                return False
+        elif version != "district_regions_v1":
+            return False
+        base = dict(catalog)
+        digest = base.pop("canonical_catalog_hash", None)
+        return isinstance(digest, str) and len(digest) == 64 and _digest(base) == digest
+
+    @staticmethod
+    def _migrate_region_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
+        version = catalog.get("catalog_version")
+        if version == "district_regions_v2":
+            return deepcopy(catalog)
+        if version != "district_regions_v1":
+            return {}
+        migrated = deepcopy(catalog)
+        migrated["catalog_version"] = "district_regions_v2"
+        migrated["max_candidate_sites"] = max(int(migrated.get("max_candidate_sites", 0)), 2048)
+        migrated["parcel_frontage_width"] = 10.0
+        migrated["parcel_depth"] = 8.0
+        migrated["local_street_spacing"] = 36.0
+        migrated["local_street_length"] = 24.0
+        migrated["local_road_width"] = 3.5
+        migrated["max_local_street_segments"] = 512
+        migrated.pop("canonical_catalog_hash", None)
+        migrated["canonical_catalog_hash"] = _digest(migrated)
+        return migrated
 
     @staticmethod
     def _validate_optional_records(records: dict[str, Any]) -> bool:
@@ -1305,16 +1344,14 @@ class WorldPersistenceStore:
             if not isinstance(region_catalog, dict):
                 raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
             if region_catalog:
-                region_base = dict(region_catalog)
-                region_digest = region_base.pop("canonical_catalog_hash", None)
-                region_ids = sorted(item.get("district_id", "") for item in region_catalog.get("regions", []) if isinstance(item, dict))
-                expected_region_ids = sorted(item["district_id"] for item in macro_model.districts)
-                if (not region_catalog.get("catalog_version")
-                        or region_catalog.get("content_catalog_version") != macro_model.content_catalog_version
-                        or region_ids != expected_region_ids or len(region_ids) != len(region_catalog.get("regions", []))
-                        or not isinstance(region_digest, str) or len(region_digest) != 64 or _digest(region_base) != region_digest):
+                if not cls._validate_region_catalog_envelope(region_catalog, macro_model):
                     raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
-            store.district_region_catalog = deepcopy(region_catalog)
+                migrated_region_catalog = cls._migrate_region_catalog(region_catalog)
+                if not migrated_region_catalog or not cls._validate_region_catalog_envelope(migrated_region_catalog, macro_model):
+                    raise ChunkValidationError("INVALID_STORED_DISTRICT_REGION_CATALOG")
+                store.district_region_catalog = migrated_region_catalog
+            else:
+                store.district_region_catalog = {}
         if snapshot_version >= 5:
             store.optional_records = deepcopy(envelope["optional_records"])
         if snapshot_version >= 2:
