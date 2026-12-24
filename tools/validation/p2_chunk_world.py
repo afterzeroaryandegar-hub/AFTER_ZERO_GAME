@@ -1032,6 +1032,7 @@ class P2DistantSimulationCoordinator:
     def __init__(self, world_store: WorldPersistenceStore):
         self.world_store = world_store
         self.adapters: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+        self.catch_up_adapters: dict[str, Callable[[dict[str, Any], int, int], dict[str, Any]]] = {}
 
     def register_adapter(self, consumer_id: str, handler: Callable[[dict[str, Any]], dict[str, Any]]) -> bool:
         if not consumer_id or not callable(handler):
@@ -1106,6 +1107,70 @@ class P2DistantSimulationCoordinator:
         return {
             "processed": processed, "deferred": deferred,
             "quarantined": quarantined, "errors": errors,
+        }
+
+
+    def register_catch_up_adapter(
+        self, domain_namespace: str, handler: Callable[[dict[str, Any], int, int], dict[str, Any]]
+    ) -> bool:
+        if domain_namespace not in P2RegionAggregateStore.DOMAIN_NAMESPACES or not callable(handler):
+            return False
+        self.catch_up_adapters[domain_namespace] = handler
+        return True
+
+    def unregister_catch_up_adapter(self, domain_namespace: str) -> bool:
+        return self.catch_up_adapters.pop(domain_namespace, None) is not None
+
+    def reconcile_region(
+        self, domain_namespace: str, region_id: str,
+        target_simulation_time_usec: int, max_steps: int,
+    ) -> dict[str, Any]:
+        if (not region_id or type(target_simulation_time_usec) is not int
+                or target_simulation_time_usec < 0 or type(max_steps) is not int or max_steps <= 0):
+            raise ChunkValidationError("INVALID_DISTANT_CATCH_UP_BUDGET")
+        if domain_namespace not in self.catch_up_adapters:
+            raise ChunkValidationError("UNKNOWN_CATCH_UP_ADAPTER")
+        current = self.world_store.get_region_aggregate(domain_namespace, region_id)
+        if not current:
+            raise ChunkValidationError("REGION_AGGREGATE_NOT_FOUND")
+        current_time = current["last_simulation_time_usec"]
+        if target_simulation_time_usec < current_time:
+            raise ChunkValidationError("DISTANT_CATCH_UP_TIME_REGRESSION")
+        if target_simulation_time_usec == current_time:
+            return {"committed": False, "deferred": False, "steps_processed": 0,
+                    "next_time_usec": current_time}
+        handler = self.catch_up_adapters[domain_namespace]
+        if not callable(handler):
+            raise ChunkValidationError("INVALID_CATCH_UP_ADAPTER")
+        try:
+            response = handler(deepcopy(current), target_simulation_time_usec, max_steps)
+        except Exception as exc:
+            raise ChunkValidationError("CATCH_UP_ADAPTER_EXCEPTION") from exc
+        if not isinstance(response, dict) or not response.get("ok"):
+            raise ChunkValidationError(
+                str(response.get("error_code", "CATCH_UP_ADAPTER_RETRY_REQUIRED"))
+                if isinstance(response, dict) else "INVALID_CATCH_UP_ADAPTER_RESPONSE"
+            )
+        candidate, steps, next_time = (
+            response.get("aggregate"), response.get("steps_processed"), response.get("next_time_usec")
+        )
+        if not isinstance(candidate, dict) or type(steps) is not int or type(next_time) is not int:
+            raise ChunkValidationError("INVALID_CATCH_UP_COMMIT_RESULT")
+        if steps <= 0 or steps > max_steps or next_time <= current_time or next_time > target_simulation_time_usec:
+            raise ChunkValidationError("CATCH_UP_BUDGET_OR_PROGRESS_VIOLATION")
+        if (candidate.get("world_id") != self.world_store.world_id
+                or candidate.get("domain_namespace") != domain_namespace
+                or candidate.get("region_id") != region_id):
+            raise ChunkValidationError("CATCH_UP_AGGREGATE_IDENTITY_MISMATCH")
+        if (candidate.get("revision") != current["revision"] + 1
+                or candidate.get("last_simulation_time_usec") != next_time):
+            raise ChunkValidationError("CATCH_UP_AGGREGATE_REVISION_OR_TIME_MISMATCH")
+        P2RegionAggregateStore.validate_aggregate(candidate, self.world_store.world_id)
+        committed = self.world_store.commit_region_aggregate(candidate, current["revision"])
+        return {
+            "committed": True, "deferred": next_time < target_simulation_time_usec,
+            "steps_processed": steps, "next_time_usec": next_time,
+            "aggregate": committed["aggregate"],
         }
 
 
