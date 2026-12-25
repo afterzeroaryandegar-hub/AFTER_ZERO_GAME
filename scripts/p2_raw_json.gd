@@ -10,6 +10,58 @@ static func validate_canonical(raw_text: String) -> bool:
 	return end_index == raw_text.length()
 
 
+static func restore_numeric_types(parsed_value: Variant, raw_text: String) -> Variant:
+	var cursor: Array = [0]
+	return _restore_value(parsed_value, raw_text, cursor)
+
+
+static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Array) -> Variant:
+	var start_index: int = int(cursor[0])
+	var first: String = raw_text.substr(start_index, 1)
+	if first == "{":
+		cursor[0] = start_index + 1
+		if raw_text.substr(int(cursor[0]), 1) == "}":
+			cursor[0] = int(cursor[0]) + 1
+			return parsed_value
+		while int(cursor[0]) < raw_text.length():
+			var key_end: int = _scan_string(raw_text, int(cursor[0]))
+			var key_token: String = raw_text.substr(int(cursor[0]), key_end - int(cursor[0]))
+			var key: String = str(JSON.parse_string(key_token))
+			cursor[0] = key_end + 1
+			parsed_value[key] = _restore_value(parsed_value[key], raw_text, cursor)
+			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
+			cursor[0] = int(cursor[0]) + 1
+			if delimiter == "}":
+				return parsed_value
+		return parsed_value
+	if first == "[":
+		cursor[0] = start_index + 1
+		if raw_text.substr(int(cursor[0]), 1) == "]":
+			cursor[0] = int(cursor[0]) + 1
+			return parsed_value
+		for index in range(parsed_value.size()):
+			parsed_value[index] = _restore_value(parsed_value[index], raw_text, cursor)
+			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
+			cursor[0] = int(cursor[0]) + 1
+			if delimiter == "]":
+				break
+		return parsed_value
+	if first == "\"":
+		cursor[0] = _scan_string(raw_text, start_index)
+		return parsed_value
+	var scalar_end: int = start_index
+	while scalar_end < raw_text.length():
+		var character: String = raw_text.substr(scalar_end, 1)
+		if character == "," or character == "]" or character == "}":
+			break
+		scalar_end += 1
+	var scalar_token: String = raw_text.substr(start_index, scalar_end - start_index)
+	cursor[0] = scalar_end
+	if not scalar_token.is_empty() and not scalar_token.contains(".") and not scalar_token.contains("e") and not scalar_token.contains("E") and scalar_token != "true" and scalar_token != "false" and scalar_token != "null":
+		return scalar_token.to_int()
+	return parsed_value
+
+
 static func object_member(raw_text: String, member_name: String) -> String:
 	var members: Array = _object_members(raw_text)
 	for member in members:
