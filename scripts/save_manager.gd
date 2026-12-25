@@ -501,14 +501,25 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
+		if parsed.has("version"):
+			var legacy_version: Variant = parsed["version"]
+			if typeof(legacy_version) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(legacy_version)) and float(legacy_version) == floor(float(legacy_version)):
+				parsed["version"] = int(legacy_version)
 		return parsed
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
-	if typeof(parsed.get("envelope_version", null)) != TYPE_INT or int(parsed["envelope_version"]) != 1:
+	# JSON parsers may represent integral JSON numbers as floats. Normalize only
+	# the envelope's integer header fields before strict validation/canonical checks.
+	var canonical_envelope: Dictionary = parsed.duplicate(true)
+	for key in ["envelope_version", "record_schema_version", "record_revision", "record_length"]:
+		var numeric_value: Variant = canonical_envelope.get(key, null)
+		if typeof(numeric_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(numeric_value)) or float(numeric_value) != floor(float(numeric_value)):
+			return null
+		canonical_envelope[key] = int(numeric_value)
+	if canonical_envelope.size() != 10 or _canonical_json(canonical_envelope) != raw_text:
 		return null
-	if parsed.size() != 10 or _canonical_json(parsed) != raw_text:
-		return null
-	if typeof(parsed.get("record_schema_version", null)) != TYPE_INT or typeof(parsed.get("record_revision", null)) != TYPE_INT:
+	parsed = canonical_envelope
+	if int(parsed["envelope_version"]) != 1:
 		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
 		return null
@@ -518,7 +529,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if typeof(record_bytes_text) != TYPE_STRING:
 		return null
 	var record_bytes: PackedByteArray = str(record_bytes_text).to_utf8_buffer()
-	if typeof(parsed.get("record_length", null)) != TYPE_INT or int(parsed["record_length"]) != record_bytes.size():
+	if int(parsed["record_length"]) != record_bytes.size():
 		return null
 	var record_hash: String = _sha256_hex(record_bytes)
 	if record_hash.is_empty() or str(parsed.get("record_sha256", "")) != record_hash:
@@ -541,10 +552,16 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
 		return null
 	var payload: Variant = JSON.parse_string(str(record_bytes_text))
-	if not (payload is Dictionary) or int(payload.get("version", -1)) != int(parsed["record_schema_version"]):
+	if not (payload is Dictionary):
 		return null
-	if _canonical_json(payload) != str(record_bytes_text):
+	var payload_version: Variant = payload.get("version", null)
+	if typeof(payload_version) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(payload_version)) or float(payload_version) != floor(float(payload_version)):
 		return null
+	payload["version"] = int(payload_version)
+	if int(payload["version"]) != int(parsed["record_schema_version"]):
+		return null
+	# The record hash covers the exact canonical bytes. Do not re-serialize the
+	# parsed payload here: numeric JSON tokens can change Variant int/float form.
 	return payload
 
 
