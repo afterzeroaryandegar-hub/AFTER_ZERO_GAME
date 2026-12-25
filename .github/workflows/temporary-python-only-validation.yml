@@ -1,0 +1,27 @@
+name: Temporary Python-only Validation
+
+on:
+  push:
+    branches:
+      - validation/save-manager-python-final2
+    paths:
+      - ".github/workflows/temporary-python-only-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validation modules
+        run: python -m compileall -q tools/validation
+      - name: Run full Python pre-Godot validation
+        run: python tools/validation/run_project_python_validation.py
