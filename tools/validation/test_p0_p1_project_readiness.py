@@ -451,6 +451,18 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
             self.assertLess(lifecycle_guard, fixed_step_guard)
             self.assertLess(fixed_step_guard, session_guard)
             self.assertIn("DISTANT_SIMULATION_REQUIRES_FIXED_STEP", method)
+        session_source = read("scripts/p2_world_session.gd")
+        for method_name in (
+            "reconcile_distant_region_default",
+            "reconcile_distant_region",
+            "process_distant_events_default",
+            "process_distant_events",
+        ):
+            method = function_body(session_source, method_name)
+            fixed_step_guard = method.index("if not SimulationClock.is_dispatching_step():")
+            session_call = method.index("if distant_simulation == null:")
+            self.assertLess(fixed_step_guard, session_call)
+            self.assertIn("DISTANT_SIMULATION_REQUIRES_FIXED_STEP", method)
         coordinator = function_body(source, "process_distant_world_events_for_current_step")
         self.assertIn("SimulationClock.is_dispatching_step()", coordinator)
         self.assertIn("SimulationClock.simulation_time_usec", coordinator)
