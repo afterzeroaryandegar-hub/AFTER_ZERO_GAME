@@ -145,12 +145,14 @@ func _run() -> void:
 			"aggregate_schema_version": 1,
 			"revision": 1,
 			"last_simulation_time_usec": 100,
-			"payload": {"value": domain_namespace}
+			"payload": {"value": domain_namespace, "counter": 7, "integral_float": 2.0}
 		})
 		var aggregate_commit: Dictionary = aggregate_store.commit(aggregate_record, 0)
 		_check(aggregate_commit.get("ok", false), "Domain aggregate fixture commits with an independent namespace")
 	aggregate_persistence.region_aggregate_store = aggregate_store
 	var aggregate_snapshot: String = aggregate_persistence.snapshot()
+	var aggregate_restore: Dictionary = P2WorldPersistence.restore_snapshot(aggregate_snapshot)
+	_check(not aggregate_snapshot.is_empty() and aggregate_restore.get("ok", false), "World restore preserves integer and integral-float values inside opaque aggregate payloads")
 	var aggregate_payload: Variant = JSON.parse_string(aggregate_snapshot)
 	var aggregate_manifest: Dictionary = aggregate_payload.get("record_manifest", {}) if aggregate_payload is Dictionary else {}
 	var aggregate_manifest_keys: Array[String] = []
