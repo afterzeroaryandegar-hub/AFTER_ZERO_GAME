@@ -484,8 +484,9 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         initialize = function_body(self.bootstrap, "_initialize_world_runtime")
         self.assertIn("session.compose_district_content()", initialize)
         self.assertIn("chunk_runtime.update_streaming(", initialize)
-        self.assertIn('world_runtime_ready = bool(initial_stream.get("ok", false))', initialize)
-        self.assertIn("WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)", initialize)
+        self.assertNotIn("world_runtime_ready =", initialize)
+        self.assertIn('WorldSessionCoordinator.set_world_runtime_ready(bool(initial_stream.get("ok", false)))', initialize)
+        self.assertIn("WorldSessionCoordinator.is_world_runtime_ready()", self.bootstrap)
 
 
 class P2DeterminismAndDurabilityContracts(unittest.TestCase):
