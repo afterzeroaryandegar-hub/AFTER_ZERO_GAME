@@ -262,7 +262,7 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
 
     def test_godot_integrity_fixture_covers_end_to_end_v1_to_v7_migration(self):
         fixture = read("tests/p2_save_integrity_test.gd")
-        self.assertIn("SaveManager._migrate_to_v7", fixture)
+        self.assertIn("save_manager_autoload._migrate_to_v7", fixture)
         self.assertIn("legacy_v1_to_v7", fixture)
         self.assertIn("SaveManager._is_compatible_payload(legacy_v1_to_v7)", fixture)
         migration = function_body(self.save, "_migrate_to_v7")
