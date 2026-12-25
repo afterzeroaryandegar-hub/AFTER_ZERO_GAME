@@ -15,37 +15,69 @@ static func restore_numeric_types(parsed_value: Variant, raw_text: String) -> Va
 	return _restore_value(parsed_value, raw_text, cursor, 0)
 
 
+static func _skip_json_whitespace(raw_text: String, cursor: Array) -> void:
+	while int(cursor[0]) < raw_text.length():
+		var character: String = raw_text.substr(int(cursor[0]), 1)
+		if character != " " and character != "\t" and character != "\n" and character != "\r":
+			break
+		cursor[0] = int(cursor[0]) + 1
+
+
 static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Array, depth: int = 0) -> Variant:
 	if depth > 128:
-		return null
+		return parsed_value
+	_skip_json_whitespace(raw_text, cursor)
 	var start_index: int = int(cursor[0])
+	if start_index >= raw_text.length():
+		return parsed_value
 	var first: String = raw_text.substr(start_index, 1)
 	if first == "{":
 		cursor[0] = start_index + 1
+		_skip_json_whitespace(raw_text, cursor)
 		if raw_text.substr(int(cursor[0]), 1) == "}":
 			cursor[0] = int(cursor[0]) + 1
 			return parsed_value
 		while int(cursor[0]) < raw_text.length():
-			var key_end: int = _scan_string(raw_text, int(cursor[0]))
-			var key_token: String = raw_text.substr(int(cursor[0]), key_end - int(cursor[0]))
-			var key: String = str(JSON.parse_string(key_token))
-			cursor[0] = key_end + 1
+			_skip_json_whitespace(raw_text, cursor)
+			var key_start: int = int(cursor[0])
+			var key_end: int = _scan_string(raw_text, key_start)
+			if key_end <= key_start:
+				return parsed_value
+			var key_token: String = raw_text.substr(key_start, key_end - key_start)
+			var key_value: Variant = JSON.parse_string(key_token)
+			if typeof(key_value) != TYPE_STRING:
+				return parsed_value
+			var key: String = str(key_value)
+			cursor[0] = key_end
+			_skip_json_whitespace(raw_text, cursor)
+			if raw_text.substr(int(cursor[0]), 1) != ":":
+				return parsed_value
+			cursor[0] = int(cursor[0]) + 1
+			if not parsed_value.has(key):
+				return parsed_value
 			parsed_value[key] = _restore_value(parsed_value[key], raw_text, cursor, depth + 1)
+			_skip_json_whitespace(raw_text, cursor)
 			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
 			cursor[0] = int(cursor[0]) + 1
 			if delimiter == "}":
 				return parsed_value
+			if delimiter != ",":
+				return parsed_value
 		return parsed_value
 	if first == "[":
 		cursor[0] = start_index + 1
+		_skip_json_whitespace(raw_text, cursor)
 		if raw_text.substr(int(cursor[0]), 1) == "]":
 			cursor[0] = int(cursor[0]) + 1
 			return parsed_value
 		for index in range(parsed_value.size()):
 			parsed_value[index] = _restore_value(parsed_value[index], raw_text, cursor, depth + 1)
+			_skip_json_whitespace(raw_text, cursor)
 			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
 			cursor[0] = int(cursor[0]) + 1
 			if delimiter == "]":
+				break
+			if delimiter != ",":
 				break
 		return parsed_value
 	if first == "\"":
@@ -54,7 +86,7 @@ static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Arra
 	var scalar_end: int = start_index
 	while scalar_end < raw_text.length():
 		var character: String = raw_text.substr(scalar_end, 1)
-		if character == "," or character == "]" or character == "}":
+		if character == "," or character == "]" or character == "}" or character == " " or character == "\t" or character == "\n" or character == "\r":
 			break
 		scalar_end += 1
 	var scalar_token: String = raw_text.substr(start_index, scalar_end - start_index)
@@ -62,7 +94,6 @@ static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Arra
 	if not scalar_token.is_empty() and not scalar_token.contains(".") and not scalar_token.contains("e") and not scalar_token.contains("E") and scalar_token != "true" and scalar_token != "false" and scalar_token != "null":
 		return scalar_token.to_int()
 	return parsed_value
-
 
 static func object_member(raw_text: String, member_name: String) -> String:
 	var members: Array = _object_members(raw_text)
