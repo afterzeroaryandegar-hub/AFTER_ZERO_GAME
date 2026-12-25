@@ -805,8 +805,22 @@ func _run() -> void:
 	_check(catch_up_second.get("ok", false) and not catch_up_second.get("deferred", true) and int(catch_up_second.get("next_time_usec", -1)) == 5000000, "P2-E repeated bounded catch-up reaches the requested authoritative timestamp")
 	_check(int(catch_up_second["aggregate"]["payload"]["ticks"]) == 5, "P2-E catch-up commits domain-owned aggregate state exactly once")
 	_check(not world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 0).get("ok", true), "P2-E rejects zero catch-up budget")
-	_check(world_session_coordinator.process_distant_world_events(0, 0).get("ok", false), "Active world session exposes bounded distant event processing")
-	_check(str(world_session_coordinator.process_distant_world_events_for_current_step(1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant events cannot advance outside the authoritative SimulationClock step")
+	_check(str(world_session_coordinator.process_distant_world_events(0, 0).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant event dispatch rejects calls outside the authoritative SimulationClock step")
+	_check(str(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant region reconciliation rejects calls outside the authoritative SimulationClock step")
+	var prior_clock_snapshot: Dictionary = simulation_clock.snapshot()
+	var fixed_step_clock_state: Dictionary = prior_clock_snapshot.duplicate(true)
+	fixed_step_clock_state["simulation_step_remainder_usec"] = 0
+	fixed_step_clock_state["simulation_enabled"] = true
+	var fixed_step_results: Array[Dictionary] = []
+	var fixed_step_probe: Callable = func(_step_usec: int) -> void:
+		fixed_step_results.append(world_session_coordinator.process_distant_world_events(0, 0))
+		fixed_step_results.append(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 6000000, 1))
+	_check(simulation_clock.restore_snapshot(fixed_step_clock_state), "Fixed-step fixture prepares a valid isolated SimulationClock state")
+	simulation_clock.step_advanced.connect(fixed_step_probe)
+	simulation_clock._process(1.0 / 12.0)
+	simulation_clock.step_advanced.disconnect(fixed_step_probe)
+	_check(simulation_clock.restore_snapshot(prior_clock_snapshot), "Fixed-step fixture restores the exact prior SimulationClock state")
+	_check(fixed_step_results.size() == 2 and fixed_step_results[0].get("ok", false) and fixed_step_results[1].get("ok", false), "Both distant event dispatch and region reconciliation succeed only inside an authoritative fixed-step callback")
 	_check(world_session_coordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
 	_check(str(world_session_coordinator.process_distant_world_events(0, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD", "Snapshot quiescence freezes distant event dispatch")
 	var captured_world: Dictionary = world_session_coordinator.capture_world_persistence_snapshot()
