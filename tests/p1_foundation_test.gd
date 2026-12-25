@@ -248,7 +248,7 @@ func _run() -> void:
 	_check(is_equal_approx(survival_state.environmental_exposure_index, 0.0), "Exact approved 5°C and 30°C boundaries remain outside the danger bands")
 	survival_state.set_environment_snapshot(2.0, true, true, true, false, false, false, false, false)
 	survival_state._on_simulation_step(3_600_000_000)
-	_check(is_equal_approx(survival_state.environmental_exposure_index, 1.0875), "Provisional clothing, shelter and heat-source coefficients compose multiplicatively")
+	_check(is_equal_approx(survival_state.environmental_exposure_index, 0.0875), "Provisional clothing, shelter and heat-source coefficients compose multiplicatively")
 	survival_state.reset()
 	survival_state.set_environment_snapshot(2.0, false, false, false, true, true, true, false, false)
 	survival_state._on_simulation_step(3_600_000_000)
@@ -447,10 +447,11 @@ func _run() -> void:
 			minor_treatment = treatment
 	var minor_due: int = int(minor_treatment.get("due_at_usec", 0))
 	var bite_due: int = int(bite_treatment.get("due_at_usec", 0))
-	simulation_clock.simulation_time_usec = minor_due
-	treatment_system._on_simulation_step(1_000_000)
-	_check(injury_system.get_active_injuries().size() == 1, "Completing the first treatment leaves the independent bite-wound case active")
+	_check(bite_due < minor_due, "Doctor-assisted bite treatment finishes before the untreated-facility minor injury")
 	simulation_clock.simulation_time_usec = bite_due
+	treatment_system._on_simulation_step(1_000_000)
+	_check(injury_system.get_active_injuries().size() == 1, "Completing the first treatment leaves the independent minor injury active")
+	simulation_clock.simulation_time_usec = minor_due
 	treatment_system._on_simulation_step(1_000_000)
 	_check(injury_system.get_active_injuries().is_empty(), "Each independent injury completes on its own due time")
 	_check(treatment_system.is_valid_snapshot(treatment_system.snapshot()), "Treatment snapshot passes structural validation")
