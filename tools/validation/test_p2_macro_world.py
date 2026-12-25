@@ -28,7 +28,29 @@ SEED = "00000000000000000000000000000001"
 
 
 class MacroFixtures(unittest.TestCase):
+    def test_canonical_json_normalizes_integral_floats_for_godot_variant_parity(self):
+        value = {"x": -8.0, "nested": [0.0, 1.25, {"weight": 2.0}]}
+        self.assertEqual(
+            canonical_json(value),
+            b'{"nested":[0,1.25,{"weight":2}],"x":-8}',
+        )
+        # Simulate Godot's JSON parser exposing integer tokens as floats.
+        parsed_like_godot = {"x": -8.0, "nested": [0.0, 1.25, {"weight": 2.0}]}
+        self.assertEqual(canonical_json(parsed_like_godot), canonical_json(value))
+        with self.assertRaises(ValueError):
+            canonical_json({"unsafe_integer": 9_007_199_254_740_992})
 
+
+
+
+
+    def test_gdscript_sources_share_numeric_normalization_and_baked_curve_contract(self):
+        root = Path(__file__).resolve().parents[2]
+        macro_source = (root / "scripts" / "p2_macro_world.gd").read_text(encoding="utf-8")
+        time_source = (root / "scripts" / "p2_world_time_presentation_config.gd").read_text(encoding="utf-8")
+        self.assertIn("floor(float(value)) == float(value)", macro_source)
+        self.assertIn("9007199254740991.0", macro_source)
+        self.assertIn("_cached_daylight_curve.bake()", time_source)
 
     def test_world_snapshot_v5_roundtrips_exact_district_region_catalog(self):
         root = Path(__file__).resolve().parents[2]
