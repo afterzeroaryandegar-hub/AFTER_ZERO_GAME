@@ -25,6 +25,14 @@ func _run() -> void:
 	_check(canonical_a == canonical_b, "Canonical JSON sorts nested dictionary keys independent of insertion order")
 	_check(canonical_a == "{\"a\":{\"x\":1,\"y\":2},\"z\":2}", "Canonical JSON emits compact deterministic UTF-8 JSON")
 	_check(save_manager_autoload._canonical_json(NAN).is_empty(), "Canonical JSON rejects non-finite floating point values")
+	var parsed_numeric_payload: Variant = JSON.parse_string("{\"version\":6.0,\"inventory\":{\"water\":2.0},\"health\":87.5}")
+	var normalized_numeric_payload: Variant = save_manager_autoload._normalize_parsed_json_numbers(parsed_numeric_payload)
+	_check(typeof(normalized_numeric_payload["version"]) == TYPE_INT and typeof(normalized_numeric_payload["inventory"]["water"]) == TYPE_INT and typeof(normalized_numeric_payload["health"]) == TYPE_FLOAT, "Parsed JSON restores integer fields while preserving fractional values")
+	_check(
+		save_manager_autoload._normalize_json_numeric_tokens("{\"version\":6.0,\"label\":\"value 6.0\",\"health\":87.5}")
+		== "{\"version\":6,\"label\":\"value 6.0\",\"health\":87.5}",
+		"Canonical numeric normalization preserves string contents and fractional values"
+	)
 
 	var artifact: Dictionary = save_manager_autoload._build_integrity_envelope(payload)
 	_check(not artifact.is_empty(), "Valid v6 payload produces an integrity envelope")
@@ -34,6 +42,35 @@ func _run() -> void:
 	_check(str(envelope.get("record_sha256", "")).length() == 64 and str(envelope.get("manifest_root", "")).length() == 64, "Record and manifest digests are SHA-256 hex values")
 	var decoded: Variant = save_manager_autoload._decode_save_artifact(serialized)
 	_check_payload_match("Verified envelope round-trips the exact canonical payload", payload, decoded)
+
+	# Godot JSON may represent whole-number tokens as floats in legacy artifacts.
+	# Accept integral numeric metadata without weakening hash, length, or schema checks.
+	var integral_float_envelope: Dictionary = envelope.duplicate(true)
+	integral_float_envelope["envelope_version"] = 1.0
+	integral_float_envelope["record_schema_version"] = 6.0
+	integral_float_envelope["record_revision"] = 0.0
+	integral_float_envelope["record_length"] = float(str(integral_float_envelope["record_bytes"]).to_utf8_buffer().size())
+	var float_metadata_text: String = save_manager_autoload._canonical_json(integral_float_envelope)
+	_check(save_manager_autoload._decode_save_artifact(float_metadata_text) is Dictionary, "Integral floating-point envelope metadata remains readable")
+	var fractional_metadata: Dictionary = integral_float_envelope.duplicate(true)
+	fractional_metadata["record_revision"] = 0.5
+	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(fractional_metadata)) == null, "Fractional envelope metadata remains rejected")
+	var legacy_float_version: Dictionary = {
+		"version": 1.0,
+		"health": 100.0,
+		"hunger": 100.0,
+		"thirst": 100.0,
+		"player_position": [0.0, 0.0, 0.0]
+	}
+	_check(save_manager_autoload._is_compatible_payload(legacy_float_version), "Legacy payloads with whole-number float versions remain valid")
+	var float_version_artifact: Dictionary = save_manager_autoload._build_integrity_envelope({"version": 6.0, "health": 100.0})
+	_check(not float_version_artifact.is_empty(), "Integral floating-point legacy version can be enveloped")
+	if not float_version_artifact.is_empty():
+		var float_version_decoded: Variant = save_manager_autoload._decode_save_artifact(str(float_version_artifact["serialized"]))
+		_check(float_version_decoded is Dictionary and float(float_version_decoded.get("version", -1)) == 6.0, "Envelope payload with an integral floating-point version remains readable")
+	var fractional_version_artifact: Dictionary = save_manager_autoload._build_integrity_envelope({"version": 6.5})
+	_check(fractional_version_artifact.is_empty(), "Fractional schema versions cannot be enveloped")
+	_check(not save_manager_autoload._is_integral_number(6.5), "Fractional save versions are not treated as integers")
 
 	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
 	var extra_field: Dictionary = envelope.duplicate(true)
@@ -52,6 +89,41 @@ func _run() -> void:
 	var changed_schema: Dictionary = envelope.duplicate(true)
 	changed_schema["record_schema_version"] = 5
 	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
+
+
+	# Preserve readability of older canonical records that encoded integral float
+	# fields with a decimal token before Godot's parser normalized their Variants.
+	var legacy_record_text: String = "{\"health\":100.0,\"version\":6}"
+	var legacy_record_bytes: PackedByteArray = legacy_record_text.to_utf8_buffer()
+	var legacy_record_hash: String = save_manager_autoload._sha256_hex(legacy_record_bytes)
+	var legacy_inventory := {
+		"record_type": "session_snapshot",
+		"stable_record_key": "active_session",
+		"schema_version": 6,
+		"byte_length": legacy_record_bytes.size(),
+		"revision": 0,
+		"sha256": legacy_record_hash
+	}
+	var legacy_manifest := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"records": [legacy_inventory]
+	}
+	var legacy_root: String = save_manager_autoload._sha256_hex(save_manager_autoload._canonical_json(legacy_manifest).to_utf8_buffer())
+	var legacy_envelope := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"record_type": "session_snapshot",
+		"record_key": "active_session",
+		"record_schema_version": 6,
+		"record_revision": 0,
+		"record_length": legacy_record_bytes.size(),
+		"record_sha256": legacy_record_hash,
+		"manifest_root": legacy_root,
+		"record_bytes": legacy_record_text
+	}
+	var legacy_envelope_text: String = save_manager_autoload._canonical_json(legacy_envelope)
+	_check(save_manager_autoload._decode_save_artifact(legacy_envelope_text) is Dictionary, "Previously serialized v6 envelopes with integral float tokens remain readable")
 
 	var legacy_payload := {"version": 6, "health": 100.0}
 	var legacy_decoded: Variant = save_manager_autoload._decode_save_artifact(JSON.stringify(legacy_payload))
@@ -92,12 +164,13 @@ func _run() -> void:
 
 
 func _check_payload_match(label: String, expected: Variant, actual: Variant) -> void:
-	if actual != expected:
+	var equivalent: bool = save_manager_autoload._canonical_json(actual) == save_manager_autoload._canonical_json(expected)
+	if not equivalent:
 		push_warning(
 			"DIAGNOSTIC %s: expected_type=%d actual_type=%d expected_json=%s actual_json=%s"
 			% [label, typeof(expected), typeof(actual), JSON.stringify(expected), JSON.stringify(actual)]
 		)
-	_check(actual == expected, label)
+	_check(equivalent, label)
 
 
 func _check(condition: bool, label: String) -> void:

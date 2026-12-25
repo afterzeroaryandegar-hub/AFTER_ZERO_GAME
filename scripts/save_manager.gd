@@ -493,19 +493,27 @@ func _read_payload(path: String) -> Variant:
 	return _decode_save_artifact(raw_text)
 
 
+func _is_integral_number(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	if typeof(value) != TYPE_FLOAT or not is_finite(float(value)):
+		return false
+	return floor(float(value)) == float(value)
+
+
 func _decode_save_artifact(raw_text: String) -> Variant:
 	var parsed: Variant = JSON.parse_string(raw_text)
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
-		return parsed
+		return _normalize_parsed_json_numbers(parsed)
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
-	if typeof(parsed.get("envelope_version", null)) != TYPE_INT or int(parsed["envelope_version"]) != 1:
+	if not _is_integral_number(parsed.get("envelope_version", null)) or int(parsed["envelope_version"]) != 1:
 		return null
-	if parsed.size() != 10 or _canonical_json(parsed) != raw_text:
+	if parsed.size() != 10 or _canonical_json(parsed) != _normalize_json_numeric_tokens(raw_text):
 		return null
-	if typeof(parsed.get("record_schema_version", null)) != TYPE_INT or typeof(parsed.get("record_revision", null)) != TYPE_INT:
+	if not _is_integral_number(parsed.get("record_schema_version", null)) or not _is_integral_number(parsed.get("record_revision", null)):
 		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
 		return null
@@ -515,7 +523,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if typeof(record_bytes_text) != TYPE_STRING:
 		return null
 	var record_bytes: PackedByteArray = str(record_bytes_text).to_utf8_buffer()
-	if typeof(parsed.get("record_length", null)) != TYPE_INT or int(parsed["record_length"]) != record_bytes.size():
+	if not _is_integral_number(parsed.get("record_length", null)) or int(parsed["record_length"]) != record_bytes.size():
 		return null
 	var record_hash: String = _sha256_hex(record_bytes)
 	if record_hash.is_empty() or str(parsed.get("record_sha256", "")) != record_hash:
@@ -538,14 +546,79 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
 		return null
 	var payload: Variant = JSON.parse_string(str(record_bytes_text))
-	if not (payload is Dictionary) or int(payload.get("version", -1)) != int(parsed["record_schema_version"]):
+	if not (payload is Dictionary):
 		return null
-	if _canonical_json(payload) != str(record_bytes_text):
+	payload = _normalize_parsed_json_numbers(payload)
+	if not _is_integral_number(payload.get("version", null)) or int(payload["version"]) != int(parsed["record_schema_version"]):
+		return null
+	if _canonical_json(payload) != _normalize_json_numeric_tokens(str(record_bytes_text)):
 		return null
 	return payload
 
 
+func _normalize_parsed_json_numbers(value: Variant) -> Variant:
+	# Restore integer semantics lost by JSON.parse_string while preserving
+	# fractional values. Validators can then keep their strict TYPE_INT guards.
+	if typeof(value) == TYPE_FLOAT:
+		if is_finite(float(value)) and floor(float(value)) == float(value) and absf(float(value)) <= 9007199254740991.0:
+			return int(value)
+		return value
+	if value is Array:
+		var normalized_array: Array = []
+		for item in value:
+			normalized_array.append(_normalize_parsed_json_numbers(item))
+		return normalized_array
+	if value is Dictionary:
+		var normalized_dictionary: Dictionary = {}
+		for key in value:
+			normalized_dictionary[key] = _normalize_parsed_json_numbers(value[key])
+		return normalized_dictionary
+	return value
+
+func _normalize_json_numeric_tokens(raw_text: String) -> String:
+	# Preserve canonical whitespace/key ordering while normalizing only numeric
+	# lexemes. This avoids JSON.parse_string's loss of integer-vs-float token type.
+	var output: String = ""
+	var index: int = 0
+	var in_string: bool = false
+	var escaped: bool = false
+	while index < raw_text.length():
+		var character: String = raw_text.substr(index, 1)
+		if in_string:
+			output += character
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == "\"":
+				in_string = false
+			index += 1
+			continue
+		if character == "\"":
+			in_string = true
+			output += character
+			index += 1
+			continue
+		if character in "0123456789-":
+			var start: int = index
+			while index < raw_text.length() and raw_text.substr(index, 1) in "0123456789.eE+-":
+				index += 1
+			var token: String = raw_text.substr(start, index - start)
+			var numeric_value: float = token.to_float()
+			if not is_finite(numeric_value):
+				return ""
+			if floor(numeric_value) == numeric_value and absf(numeric_value) <= 9007199254740991.0:
+				output += str(int(numeric_value))
+			else:
+				output += JSON.stringify(numeric_value)
+			continue
+		output += character
+		index += 1
+	return output
+
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
+	if not _is_integral_number(payload.get("version", null)):
+		return {}
 	var record_schema_version: int = int(payload.get("version", -1))
 	if record_schema_version not in [6, SAVE_VERSION]:
 		return {}
@@ -598,6 +671,8 @@ func _canonical_json(value: Variant) -> String:
 		TYPE_FLOAT:
 			if not is_finite(float(value)):
 				return ""
+			if floor(float(value)) == float(value) and absf(float(value)) <= 9007199254740991.0:
+				return JSON.stringify(int(value))
 			return JSON.stringify(value)
 		TYPE_ARRAY:
 			var parts: PackedStringArray = PackedStringArray()
@@ -639,7 +714,7 @@ func _read_normalized_payload(path: String) -> Variant:
 	if not (payload is Dictionary):
 		return null
 	var source_version: Variant = payload.get("version", null)
-	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
+	if not _is_integral_number(source_version) or int(source_version) not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
 		return null
 	var normalized: Dictionary = _migrate_to_v7(payload)
 	return normalized if _is_compatible_payload(normalized) else null
@@ -650,6 +725,7 @@ func _migrate_to_v7(payload: Dictionary) -> Dictionary:
 	if source_version < 1 or source_version > SAVE_VERSION:
 		return {}
 	var data: Dictionary = payload.duplicate(true)
+	data["version"] = source_version
 	if source_version < SAVE_VERSION:
 		data = _migrate_to_v6(data)
 		data["p2_world_snapshot"] = ""
@@ -742,7 +818,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if not (payload is Dictionary):
 		return false
 	var data: Dictionary = payload
-	if typeof(data.get("version", null)) != TYPE_INT:
+	if not _is_integral_number(data.get("version", null)):
 		return false
 	var version: int = int(data["version"])
 	if version not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
@@ -787,12 +863,12 @@ func _is_compatible_payload(payload: Variant) -> bool:
 					return false
 				var zombie_state: Dictionary = zombies[zombie_id]
 				var zombie_health: Variant = zombie_state.get("health", null)
-				if typeof(zombie_health) != TYPE_INT or int(zombie_health) < 0 or int(zombie_health) > 100:
+				if not _is_integral_number(zombie_health) or int(zombie_health) < 0 or int(zombie_health) > 100:
 					return false
 				if typeof(zombie_state.get("is_dead", null)) != TYPE_BOOL:
 					return false
 		var level: Variant = data.get("safehouse_level", null)
-		if typeof(level) != TYPE_INT or int(level) < 0 or int(level) > 2:
+		if not _is_integral_number(level) or int(level) < 0 or int(level) > 2:
 			return false
 		if typeof(data.get("objective_completed", null)) != TYPE_BOOL:
 			return false
@@ -803,9 +879,9 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if version >= 5:
 		var simulation_time: Variant = data.get("simulation_time_usec", null)
 		var remainder: Variant = data.get("simulation_step_remainder_usec", null)
-		if typeof(simulation_time) != TYPE_INT or int(simulation_time) < 0 or int(simulation_time) % 1_000_000 != 0:
+		if not _is_integral_number(simulation_time) or int(simulation_time) < 0 or int(simulation_time) % 1_000_000 != 0:
 			return false
-		if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= 1_000_000:
+		if not _is_integral_number(remainder) or int(remainder) < 0 or int(remainder) >= 1_000_000:
 			return false
 		if not SurvivalState.is_valid_snapshot(data.get("p1_survival", null)):
 			return false
