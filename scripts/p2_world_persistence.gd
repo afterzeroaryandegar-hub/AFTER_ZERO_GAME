@@ -1048,6 +1048,8 @@ static func _apply_raw_manifest_record_hashes(manifest: Dictionary, snapshot_dat
 	var entries: Variant = manifest.get("records", null)
 	if not (entries is Array):
 		return false
+	var legacy_region_items: Array = P2RawJson.array_items(P2RawJson.object_member(raw_snapshot_text, "region_aggregates"))
+	var legacy_region_cursor: int = 0
 	for entry in entries:
 		if not (entry is Dictionary):
 			return false
@@ -1055,7 +1057,14 @@ static func _apply_raw_manifest_record_hashes(manifest: Dictionary, snapshot_dat
 		var stable_key: String = str(entry.get("stable_key", ""))
 		if record_type == "macro_snapshot" or record_type == "metadata":
 			continue
-		var raw_record: String = _raw_manifest_record_value(record_type, stable_key, snapshot_data, raw_snapshot_text)
+		var raw_record: String = ""
+		if record_type == "region_aggregates" and stable_key == "{}":
+			if legacy_region_cursor >= legacy_region_items.size():
+				return false
+			raw_record = str(legacy_region_items[legacy_region_cursor])
+			legacy_region_cursor += 1
+		else:
+			raw_record = _raw_manifest_record_value(record_type, stable_key, snapshot_data, raw_snapshot_text)
 		if raw_record.is_empty():
 			return false
 		var bytes: PackedByteArray = raw_record.to_utf8_buffer()
