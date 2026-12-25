@@ -13,7 +13,7 @@ static func sample(
 		return _failure("WORLD_PRESENTATION_CURVE_REQUIRED")
 	var phase_usec: int = simulation_time_usec % day_length_usec
 	var phase: float = float(phase_usec) / float(day_length_usec)
-	var value: float = presentation_curve.sample_baked(phase)
+	var value: float = presentation_curve.sample(phase)
 	if not is_finite(value):
 		return _failure("INVALID_WORLD_PRESENTATION_SAMPLE")
 	return {
