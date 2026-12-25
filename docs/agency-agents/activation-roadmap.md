@@ -13,14 +13,13 @@ This roadmap separates a usable human-directed workflow from true autonomous exe
 
 ## Phase 2 — Pin the role catalogue
 
-Before using upstream role prompts as project policy:
-1. Record the upstream repository URL and exact commit SHA.
-2. Select only the roles needed by AFTER ZERO.
-3. Preserve upstream attribution and license notices.
-4. Store project-specific adaptations separately from upstream source text.
-5. Review role prompts for unsafe tool instructions, excessive permissions, and conflicting project rules.
+**Status: pinned**
 
-Upstream source: https://github.com/msitarzewski/agency-agents
+- Upstream: https://github.com/msitarzewski/agency-agents
+- Exact revision: `20fd2f1b9838dca07b0946d2665d101e43c1a465`
+- License: MIT. Preserve the upstream LICENSE and attribution when copying role-prompt files.
+- Selected role prompt paths and permalinks are recorded in [the operating model](README.md#core-coordination-roles).
+- Project-specific rules remain in this repository and take precedence over conflicting generic role instructions.
 
 ## Phase 3 — Choose an execution runtime
 
