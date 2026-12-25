@@ -206,8 +206,11 @@ func _run() -> void:
 	var production_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v1.json", FileAccess.READ)
 	_check(production_catalog_file != null, "P2-B authored connected-city catalog asset is present")
 	if production_catalog_file != null:
-		var production_catalog: Variant = JSON.parse_string(production_catalog_file.get_as_text())
+		var production_catalog_text: String = production_catalog_file.get_as_text()
 		production_catalog_file.close()
+		var production_catalog: Variant = JSON.parse_string(production_catalog_text)
+		if production_catalog is Dictionary:
+			production_catalog = P2RawJson.restore_numeric_types(production_catalog, production_catalog_text)
 		_check(production_catalog is Dictionary, "P2-B authored catalog JSON parses into a dictionary")
 		if production_catalog is Dictionary:
 			var production_model: Dictionary = P2MacroWorld.generate(
@@ -222,8 +225,11 @@ func _run() -> void:
 	var six_catalog_file := FileAccess.open("res://data/p2_authored_macro_catalog_v2.json", FileAccess.READ)
 	_check(six_catalog_file != null, "P2-B six-family authored catalog asset is present")
 	if six_catalog_file != null:
-		var six_catalog: Variant = JSON.parse_string(six_catalog_file.get_as_text())
+		var six_catalog_text: String = six_catalog_file.get_as_text()
 		six_catalog_file.close()
+		var six_catalog: Variant = JSON.parse_string(six_catalog_text)
+		if six_catalog is Dictionary:
+			six_catalog = P2RawJson.restore_numeric_types(six_catalog, six_catalog_text)
 		if six_catalog is Dictionary:
 			var six_model: Dictionary = P2MacroWorld.generate(
 				"p2-six-district-fixture", "00000000000000000000000000000001", "macro_ref_v1",
