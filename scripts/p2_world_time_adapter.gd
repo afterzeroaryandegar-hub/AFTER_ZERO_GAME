@@ -26,7 +26,16 @@ static func sample(
 
 
 static func sample_current(day_length_usec: int, presentation_curve: Curve) -> Dictionary:
-	return sample(SimulationClock.simulation_time_usec, day_length_usec, presentation_curve)
+	var main_loop: MainLoop = Engine.get_main_loop()
+	if not main_loop is SceneTree:
+		return _failure("SIMULATION_CLOCK_SCENE_TREE_UNAVAILABLE")
+	var clock: Node = (main_loop as SceneTree).root.get_node_or_null("SimulationClock")
+	if clock == null:
+		return _failure("SIMULATION_CLOCK_AUTOLOAD_UNAVAILABLE")
+	var current_time: Variant = clock.get("simulation_time_usec")
+	if typeof(current_time) != TYPE_INT:
+		return _failure("SIMULATION_CLOCK_TIME_INVALID")
+	return sample(int(current_time), day_length_usec, presentation_curve)
 
 
 static func _failure(code: String) -> Dictionary:
