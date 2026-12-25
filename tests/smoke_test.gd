@@ -469,7 +469,7 @@ func _run_tests() -> void:
 		invalid_v4["zombies"]["zombie_01"]["health"] = 200
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v4)), "Save schema version 4 rejects invalid zombie health")
 		_check(inventory_manager.add_item(&"invalid_item", 1) == 0, "Inventory rejects unsupported item identifiers")
-		_check(inventory_manager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
+		_check(inventory_manager.add_item(&"food", 120) == inventory_manager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
 		_check(inventory_manager.get_count(&"food") == 99, "Inventory reports the clamped food stack")
 		inventory_manager.clear()
 		inventory_manager.add_item(&"food", 98)
@@ -540,7 +540,7 @@ func _run_tests() -> void:
 		water_pickup.call("restore_collected", false)
 		_check(save_manager.call("load_game", player), "Versioned save restores the MVP world-state snapshot")
 		await process_frame
-		_check(inventory_manager.get_count(&"food") == 1 and InventoryManager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
+		_check(inventory_manager.get_count(&"food") == 1 and inventory_manager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
 		_check(inventory_manager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
 		_check(bool(food_cache.get("searched")) and bool(water_cache.get("searched")) and bool(scrap_cache.get("searched")), "Save/load restores each searchable container state")
 		_check(bool(food_pickup.get("collected")) and bool(water_pickup.get("collected")), "Save/load restores consumed loose pickup states")
