@@ -18,11 +18,11 @@ def read(relative: str) -> str:
 
 def function_body(source: str, function_name: str) -> str:
     # GDScript class methods may be declared with either "func" or "static func".
-    signature = rf"^(?:static\s+)?func {re.escape(function_name)}\b"
+    signature = rf"^[ \t]*(?:static\s+)?(?:func|def) {re.escape(function_name)}\b"
     match = re.search(signature, source, re.MULTILINE)
     if not match:
         raise AssertionError(f"Missing function: {function_name}")
-    end = re.search(r"^(?:static\s+)?func ", source[match.end():], re.MULTILINE)
+    end = re.search(r"^[ \t]*(?:static\s+)?(?:func|def) ", source[match.end():], re.MULTILINE)
     return source[match.start(): match.end() + end.start()] if end else source[match.start():]
 
 
@@ -264,7 +264,7 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         fixture = read("tests/p2_save_integrity_test.gd")
         self.assertIn("save_manager_autoload._migrate_to_v7", fixture)
         self.assertIn("legacy_v1_to_v7", fixture)
-        self.assertIn("SaveManager._is_compatible_payload(legacy_v1_to_v7)", fixture)
+        self.assertIn("save_manager_autoload._is_compatible_payload(legacy_v1_to_v7)", fixture)
         migration = function_body(self.save, "_migrate_to_v7")
         self.assertIn("data = _migrate_to_v6(data)", migration)
         self.assertIn('data["p2_world_snapshot"] = ""', migration)
