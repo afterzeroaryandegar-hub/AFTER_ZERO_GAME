@@ -69,7 +69,9 @@ func _run() -> void:
 	var clock_source: Dictionary = simulation_clock.snapshot()
 	var clock_plan: Dictionary = simulation_clock.prepare_restore(clock_source)
 	clock_source["simulation_time_usec"] = 1
-	_check(int(clock_plan["snapshot"]["simulation_time_usec"]) != 1, "SimulationClock preparation isolates timing state")
+	clock_source["pending_simulation_usec"] = 1_000_000
+	_check(int(clock_plan["snapshot"]["simulation_time_usec"]) != 1, "SimulationClock preparation isolates committed timing state")
+	_check(int(clock_plan["snapshot"]["pending_simulation_usec"]) != 1_000_000, "SimulationClock preparation isolates pending backlog state")
 	var medical_plan: Dictionary = treatment_system.prepare_medical_restore({"facility_level": treatment_system.facility_level, "doctor_present": treatment_system.doctor_present})
 	var treatments_plan: Dictionary = treatment_system.prepare_treatments_restore(treatment_system.treatments)
 	_check(not medical_plan.is_empty() and not treatments_plan.is_empty(), "TreatmentSystem prepares medical and treatment participants independently")
