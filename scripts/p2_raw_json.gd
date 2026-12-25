@@ -210,7 +210,7 @@ static func _scan_value(raw_text: String, cursor: Array, depth: int = 0) -> int:
 			cursor[0] = int(cursor[0]) + 1
 			return int(cursor[0])
 		while int(cursor[0]) < raw_text.length():
-			if _scan_value(raw_text, cursor) < 0:
+			if _scan_value(raw_text, cursor, depth + 1) < 0:
 				return -1
 			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
 			cursor[0] = int(cursor[0]) + 1
