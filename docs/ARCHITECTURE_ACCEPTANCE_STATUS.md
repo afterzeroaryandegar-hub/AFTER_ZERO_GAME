@@ -68,7 +68,7 @@ These hypotheses are not approved fixes and must not be changed by assumption.
 
 ### Authored catalog hash reconciliation
 
-The earlier CI log token `AUTHORED_CATALOG_HASH_MISMATCH` is not, by itself, evidence that either checked-in authored catalog is corrupt. A source-level independent recomputation using the exact GDScript canonicalization contract (recursive arrays, lexicographically sorted string dictionary keys, compact JSON, SHA-256) produced matching results:
+**Correction to this subsection (2026-12-25):** the earlier independent recomputation matched the authored JSON's original numeric representation, but it did not reproduce Godot 4.8's JSON.parse_string() Variant representation. It therefore did not establish that the parsed catalog hashes match in GDScript. The matching values below are source-file-level checks only; they are not a Godot runtime parity result. The observed AUTHORED_CATALOG_HASH_MISMATCH must remain an active acceptance failure until canonical bytes are compared after Godot parsing.
 
 | Catalog payload | Declared SHA-256 | Independently recomputed | Result |
 |---|---|---|---|
@@ -76,7 +76,7 @@ The earlier CI log token `AUTHORED_CATALOG_HASH_MISMATCH` is not, by itself, evi
 | v2 `anchors + constraints + landmarks` | `acdc83aeb794271e03ed2fabe7aeb35461161402508f76de224f4d5d87744d67` | Same | Match |
 | v2 `district_region_catalog` payload excluding its own hash field | `5d5faddfca774283f798f908963cd19ec816ec4fb568d0caa8d58419361ef04b` | Same | Match |
 
-The v1/v2 catalog JSON, `P2MacroWorld`, startup bootstrap, and world-time source files have identical Git blob SHAs on the development branch and the CI-restoration branch. The macro-world test also contains an intentional negative case that supplies an all-zero expected hash and asserts that generation fails. Therefore, the CI log token must be traced to its fixture and surrounding assertion before treating it as a positive-path defect. **Do not edit authored catalog hashes or canonicalization based only on that token.**
+The v1/v2 catalog JSON, P2MacroWorld, startup bootstrap, and world-time source files have identical Git blob SHAs on the development branch and the CI-restoration branch. The macro-world test also contains an intentional negative case that supplies an all-zero expected hash and asserts that generation fails. However, the positive-path assertions at lines 184–205 also generate worlds from the parsed authored v1/v2 catalogs, and those assertions fail in the same fixture. A likely mechanism is integer-token normalization: authored coordinates/weights include integer JSON values, while Godot's parser can expose integer-looking values as floats; _canonical_json() then emits a different numeric token (for example -8 versus -8.0) before hashing. This is a high-confidence hypothesis, not yet a reproduced runtime fact. **Do not edit authored catalog hashes or canonicalization until the exact post-parse canonical bytes and cross-language contract are verified.**
 
 ### World-time presentation source observation
 
@@ -146,3 +146,30 @@ The provisional chunk policy (40×40 units, enter radius 60, release radius 80, 
 - No approved gameplay design or balance changes without explicit approval.
 - No destructive cleanup, history rewrite, force-push, or broad refactor.
 - Validation and documentation may proceed on isolated branches; runtime fixes must be scoped, reviewed, and supported by reproducible evidence.
+
+## Source/log diagnosis update (2026-12-25, after PR #4 log inspection)
+
+### SaveManager — integral-type acceptance is not the full issue
+
+The PR #4 Godot log gives three distinct observations:
+- Newly built v6 and v7 envelopes decode to null in the fixture.
+- An unwrapped legacy payload is parsed with version: 6.0, while the expected test dictionary contains integer version: 6; the test's strict Variant equality therefore fails even though the numeric values are equivalent.
+- The envelope decode failures also affect the existing v6 envelope round-trip and the new v7 envelope round-trip.
+
+PR #8 adds integral-float checks for metadata and normalizes the migrated version, but source review shows that it still requires both _canonical_json(parsed) == raw_text and _canonical_json(payload) == record_bytes_text. Those comparisons can still fail after Godot JSON parsing changes the numeric Variant representation. The current CI evidence predates PR #8, so it does not validate or invalidate the PR #8 head. PR #8 is explicitly blocked pending a corrected canonical-byte strategy and a Godot 4.8 run.
+
+Any follow-up must retain SHA-256 record verification, manifest-root verification, exact byte-length validation, fixed envelope fields, and rejection of fractional/non-finite values. Do not remove integrity checks as a shortcut. Save Schema and migration policy remain unchanged.
+
+### Macro World — positive-path catalog generation also fails
+
+The P2MacroWorld.generate() implementation hashes canonicalized dictionaries after catalog JSON parsing. The test's positive-path v1 and v2 generation assertions fail along with downstream region/site/composition checks. Since authored catalog values include integer-valued coordinates and weights, Godot's parsed numeric representation may produce canonical bytes different from the source JSON's original numeric representation. This explains the observed hash mismatch more directly than the earlier negative-fixture-only interpretation, but still requires a minimal Godot 4.8 reproduction and Python/GDScript byte-for-byte comparison.
+
+The persistence snapshot round-trip and legacy manifest assertions also fail in the same macro fixture. Treat them as separate failures to isolate after the catalog-generation path is made observable; do not assume all 13 failures share one cause.
+
+### World time
+
+All four dedicated presentation assertions (dawn, noon, dusk, renderer target application) fail. The config adds five points to a new Curve and the adapter calls sample_baked(); the config source does not explicitly call Curve.bake(). Verify the Godot 4.8 bake lifecycle and compare sample() against sample_baked() before changing the implementation.
+
+### SceneTree fixture / Autoload behavior
+
+The chunk fixture reports Identifier not found: WorldSessionCoordinator while compiling a dependent script. Other fixtures can access the SaveManager Autoload, and the logs show startup/bootstrap activity during fixture execution. This is evidence of a fixture invocation/initialization mismatch, not proof that the Autoload is globally absent. Inspect the exact runner invocation and isolate pure fixtures from project-main-scene startup before changing Autoload declarations or runtime code.
