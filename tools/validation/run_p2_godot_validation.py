@@ -11,14 +11,14 @@ import sys
 # cannot leak between suites. smoke_test.gd preserves and restores existing
 # primary/backup save artifacts before it exercises persistence.
 TESTS = (
-    "tests/smoke_test.gd",
-    "tests/p1_foundation_test.gd",
-    "tests/p2_seed_rng_test.gd",
-    "tests/p2_macro_world_test.gd",
-    "tests/p2_chunk_world_test.gd",
-    "tests/p2_world_event_queue_test.gd",
-    "tests/p2_world_time_presentation_test.gd",
-    "tests/p2_save_integrity_test.gd",
+    ("tests/smoke_test.gd", "P2SmokeTestLoop"),
+    ("tests/p1_foundation_test.gd", "P1FoundationTestLoop"),
+    ("tests/p2_seed_rng_test.gd", "P2SeedRngTestLoop"),
+    ("tests/p2_macro_world_test.gd", "P2MacroWorldTestLoop"),
+    ("tests/p2_chunk_world_test.gd", "P2ChunkWorldTestLoop"),
+    ("tests/p2_world_event_queue_test.gd", "P2WorldEventQueueTestLoop"),
+    ("tests/p2_world_time_presentation_test.gd", "P2WorldTimePresentationTestLoop"),
+    ("tests/p2_save_integrity_test.gd", "P2SaveIntegrityTestLoop"),
 )
 
 
@@ -50,20 +50,20 @@ def main() -> int:
         print("FAIL: Godot project import/parser stage.", file=sys.stderr)
         return 1
     failures = []
-    for relative_path in TESTS:
+    for relative_path, main_loop_class in TESTS:
         test_path = root / relative_path
         if not test_path.is_file():
             failures.append((relative_path, "MISSING_TEST_FILE"))
             continue
         result = subprocess.run(
-            [executable, "--headless", "--path", str(root), "--script", relative_path],
+            [executable, "--headless", "--path", str(root), "--main-loop", main_loop_class],
             cwd=root,
             text=True,
             capture_output=True,
             check=False,
         )
         output = (result.stdout + result.stderr).strip()
-        print(f"=== {relative_path} (exit {result.returncode}) ===")
+        print(f"=== {relative_path} via --main-loop {main_loop_class} (exit {result.returncode}) ===")
         if output:
             print(output)
         if result.returncode != 0:
