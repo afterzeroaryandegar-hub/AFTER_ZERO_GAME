@@ -12,7 +12,7 @@ const TRANSITIONS := {
 	"ACTIVE": ["QUIESCING"],
 	"QUIESCING": ["CAPTURING_DELTA"],
 	"CAPTURING_DELTA": ["SAVING"],
-	"SAVING": ["UNLOADED"]
+	"SAVING": ["UNLOADED", "ACTIVE"]
 }
 
 var _next_token: int = 1
@@ -66,6 +66,19 @@ func cancel_load(key: Dictionary, token: int) -> bool:
 
 func request_unload(key: Dictionary, token: int) -> bool:
 	return transition(key, token, "QUIESCING")
+
+
+func rollback_unload(key: Dictionary, token: int) -> bool:
+	if not _valid_key(key):
+		return false
+	var identity: String = _key_string(key)
+	if not _entries.has(identity):
+		return false
+	var entry: Dictionary = _entries[identity]
+	if int(entry["token"]) != token or str(entry["state"]) not in ["QUIESCING", "CAPTURING_DELTA", "SAVING"]:
+		return false
+	entry["state"] = "ACTIVE"
+	return true
 
 
 func state(key: Dictionary) -> String:
