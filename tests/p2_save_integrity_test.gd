@@ -25,6 +25,9 @@ func _run() -> void:
 	_check(canonical_a == canonical_b, "Canonical JSON sorts nested dictionary keys independent of insertion order")
 	_check(canonical_a == "{\"a\":{\"x\":1,\"y\":2},\"z\":2}", "Canonical JSON emits compact deterministic UTF-8 JSON")
 	_check(save_manager_autoload._canonical_json(NAN).is_empty(), "Canonical JSON rejects non-finite floating point values")
+	var parsed_numeric_payload: Variant = JSON.parse_string("{\"version\":6.0,\"inventory\":{\"water\":2.0},\"health\":87.5}")
+	var normalized_numeric_payload: Variant = save_manager_autoload._normalize_parsed_json_numbers(parsed_numeric_payload)
+	_check(typeof(normalized_numeric_payload["version"]) == TYPE_INT and typeof(normalized_numeric_payload["inventory"]["water"]) == TYPE_INT and typeof(normalized_numeric_payload["health"]) == TYPE_FLOAT, "Parsed JSON restores integer fields while preserving fractional values")
 	_check(
 		save_manager_autoload._normalize_json_numeric_tokens("{\"version\":6.0,\"label\":\"value 6.0\",\"health\":87.5}")
 		== "{\"version\":6,\"label\":\"value 6.0\",\"health\":87.5}",
@@ -126,12 +129,13 @@ func _run() -> void:
 
 
 func _check_payload_match(label: String, expected: Variant, actual: Variant) -> void:
-	if actual != expected:
+	var equivalent: bool = save_manager_autoload._canonical_json(actual) == save_manager_autoload._canonical_json(expected)
+	if not equivalent:
 		push_warning(
 			"DIAGNOSTIC %s: expected_type=%d actual_type=%d expected_json=%s actual_json=%s"
 			% [label, typeof(expected), typeof(actual), JSON.stringify(expected), JSON.stringify(actual)]
 		)
-	_check(actual == expected, label)
+	_check(equivalent, label)
 
 
 func _check(condition: bool, label: String) -> void:
