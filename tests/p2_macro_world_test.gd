@@ -134,6 +134,12 @@ func _run() -> void:
 		persisted_snapshot, str(first.get("world_id", "")), str(first.get("canonical_model_hash", ""))
 	)
 	_check(not persisted_snapshot.is_empty() and restored_persistence.get("ok", false), "Current-schema world snapshot restores against the exact canonical macro-model hash")
+	var chunk_persistence := P2WorldPersistence.new(str(first.get("world_id", "")), first)
+	var chunk_load_result: Dictionary = chunk_persistence.load_chunk({"x": 0, "z": 0}, 40.0, 40.0)
+	_check(not chunk_load_result.has("error") and chunk_persistence.chunk_descriptors.size() == 1 and chunk_persistence.chunk_deltas.size() == 1, "Chunk persistence fixture creates one descriptor and one sparse delta")
+	var chunk_snapshot: String = chunk_persistence.snapshot()
+	var chunk_restore: Dictionary = P2WorldPersistence.restore_snapshot(chunk_snapshot, str(first.get("world_id", "")), str(first.get("canonical_model_hash", "")))
+	_check(not chunk_snapshot.is_empty() and chunk_restore.get("ok", false) and chunk_restore["store"].chunk_descriptors.size() == 1 and chunk_restore["store"].chunk_deltas.size() == 1, "World restore preserves raw-integrity-checked chunk descriptor and delta records")
 
 	var aggregate_persistence := P2WorldPersistence.new(str(first.get("world_id", "")), first)
 	var aggregate_store := P2RegionAggregateStore.new(str(first.get("world_id", "")))
