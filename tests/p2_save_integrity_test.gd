@@ -77,6 +77,43 @@ func _run() -> void:
 		var legacy_v6_decoded: Variant = save_manager_autoload._decode_save_artifact(str(legacy_v6_envelope["serialized"]))
 		_check_payload_match("Previously written v6 integrity envelopes remain readable", legacy_payload, legacy_v6_decoded)
 
+	# Construct an envelope using the previous JSON.stringify-based canonical
+	# encoding so backward compatibility is tested against the real old format.
+	var legacy_record_text: String = save_manager_autoload._legacy_canonical_json(legacy_payload)
+	var legacy_record_bytes: PackedByteArray = legacy_record_text.to_utf8_buffer()
+	var legacy_record_hash: String = save_manager_autoload._sha256_hex(legacy_record_bytes)
+	var legacy_inventory_entry := {
+		"record_type": "session_snapshot",
+		"stable_record_key": "active_session",
+		"schema_version": 6,
+		"byte_length": legacy_record_bytes.size(),
+		"revision": 0,
+		"sha256": legacy_record_hash
+	}
+	var legacy_manifest_header := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"records": [legacy_inventory_entry]
+	}
+	var legacy_manifest_root: String = save_manager_autoload._sha256_hex(
+		save_manager_autoload._legacy_canonical_json(legacy_manifest_header).to_utf8_buffer()
+	)
+	var legacy_envelope := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"record_type": "session_snapshot",
+		"record_key": "active_session",
+		"record_schema_version": 6,
+		"record_revision": 0,
+		"record_length": legacy_record_bytes.size(),
+		"record_sha256": legacy_record_hash,
+		"manifest_root": legacy_manifest_root,
+		"record_bytes": legacy_record_text
+	}
+	var legacy_serialized: String = save_manager_autoload._legacy_canonical_json(legacy_envelope)
+	var legacy_format_decoded: Variant = save_manager_autoload._decode_save_artifact(legacy_serialized)
+	_check_payload_match("Previously written JSON.stringify-based v6 envelopes remain readable", legacy_payload, legacy_format_decoded)
+
 	var migrated_v7: Dictionary = save_manager_autoload._migrate_to_v7({"version": 6, "health": 100.0})
 	_check(int(migrated_v7.get("version", -1)) == 7 and str(migrated_v7.get("p2_world_snapshot", "missing")) == "", "v6-to-v7 migration adds an explicitly empty P2 world record")
 
