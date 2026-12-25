@@ -25,8 +25,17 @@ static func apply_current(
 	world_environment: Environment,
 	key_light: DirectionalLight3D
 ) -> Dictionary:
+	var main_loop: MainLoop = Engine.get_main_loop()
+	if not main_loop is SceneTree:
+		return _failure("SIMULATION_CLOCK_SCENE_TREE_UNAVAILABLE")
+	var clock: Node = (main_loop as SceneTree).root.get_node_or_null("SimulationClock")
+	if clock == null:
+		return _failure("SIMULATION_CLOCK_AUTOLOAD_UNAVAILABLE")
+	var current_time: Variant = clock.get("simulation_time_usec")
+	if typeof(current_time) != TYPE_INT:
+		return _failure("SIMULATION_CLOCK_TIME_INVALID")
 	return apply(
-		P2WorldTimePresentationConfig.sample(SimulationClock.simulation_time_usec),
+		P2WorldTimePresentationConfig.sample(int(current_time)),
 		world_environment,
 		key_light
 	)
