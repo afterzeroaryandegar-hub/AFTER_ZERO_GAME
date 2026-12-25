@@ -1,6 +1,6 @@
 # P1-A — State, Persistence and Simulation Clock Contract
 
-**Status:** P1-A through P1-E source integration is present in the current game branch; Godot runtime acceptance remains pending. Earlier source-audit sections below are historical snapshots unless superseded by the current reconciliation at the end.  
+**Status:** P1-A through P1-E source integration is present; SaveManager schema v8 now persists bounded fixed-step backlog; Godot runtime acceptance remains pending. Earlier source-audit sections below are historical snapshots unless superseded by the current reconciliation at the end.  
 **Date:** 2026-12-23  
 **Applies to:** P1 survival needs, injuries, zombie infection, treatment and save/load  
 **Authority:** P1 system specification; Technical Architecture Plan §§29–30; approved DEC-016–020, DEC-022, DEC-024, DEC-027–030, DEC-037–055. Later decisions supersede conflicting earlier decisions.
@@ -32,8 +32,10 @@ Gameplay domains must not directly mutate each other's internal state. Cross-dom
 ## 3. Simulation clock contract
 
 ### 3.1 Canonical representation
-- Persist one monotonic integer: simulation_time_usec (signed 64-bit integer, non-negative).
-- It represents accumulated in-game simulation time, not Unix time, local date/time, session analytics, physics frame count or wall-clock time.
+- Persist the committed simulation_time_usec plus the unprocessed pending_simulation_usec and sub-second simulation_step_remainder_usec as signed 64-bit non-negative integers.
+- simulation_time_usec represents committed whole in-game seconds; pending_simulation_usec represents accepted whole in-game seconds awaiting fixed-step processing; simulation_step_remainder_usec represents only the fractional interval below the next whole second.
+- The effective accepted clock is the sum of all three values. The pending field is always a multiple of 1,000,000; the fractional remainder is always in 0..999,999.
+- These values represent in-game simulation time, not Unix time, local date/time, session analytics, physics frame count or wall-clock time.
 - The clock only moves forward during an authorized Running state. Pause, menus, load, restart, run-ended and shutdown do not advance it.
 - A new run initializes it to zero. A valid load restores the saved value exactly.
 - The offline game does not advance while the process is closed. No system-clock subtraction is permitted.
@@ -45,7 +47,7 @@ Gameplay domains must not directly mutate each other's internal state. Cross-dom
 - The normal active-play conversion is approved by DEC-068 (2 real hours = 24 in-game hours). DEC-072 fixes the simulation quantum at one in-game second and the per-frame catch-up cap at six steps; see §14.
 - Approved in-game durations/deadlines use the authoritative simulation clock. Their normal active-play conversion follows DEC-068; pause and discarded-stall intervals do not advance them.
 - Do not silently interpret 24 in-game hours as 24 real-world hours, or as any arbitrary number of minutes.
-- The authoritative clock should retain fractional elapsed time internally and serialize a stable integer microsecond value. Rounding must not cause repeated small deltas to disappear.
+- The authoritative clock retains whole-step backlog and fractional elapsed time separately and serializes both as stable integer microsecond values. Rounding must not cause repeated small deltas to disappear.
 
 ### 3.3 Lifecycle and pause
 - SessionController is the only authority that advances or resets the clock.
@@ -346,19 +348,20 @@ For every schema-v4 Save migrated to schema v5:
 **Required implementation/QA coverage:** migrate representative v4 saves with varied file timestamps and prove the resulting clock is always zero; prove old player/world fields are preserved; validate all new P1 defaults; prove no synthetic deadline, treatment, infection, or ID is introduced; and prove migration output is deterministic and independent of OS time. This is a design contract only. Code implementation, automated execution, and Godot runtime verification remain NOT RUN.
 
 
-## 14. DEC-072 — fixed simulation quantum and bounded catch-up (approved)
+## 14. DEC-072 — fixed simulation quantum and bounded catch-up (approved; persistence clarification)
 
 - The survival simulation consumes elapsed simulation time in fixed quanta of exactly **1 in-game second**.
 - With DEC-068's 12× active-play conversion, each quantum corresponds to approximately **83.333333 milliseconds of real active-play time**.
-- Process no more than **6 simulation quanta per rendered frame**. A frame duration of exactly **0.5 real seconds** is allowed and may process all six quanta.
-- Preserve fractional elapsed simulation time without rounding or dropping it. Schema v5 must persist `simulation_step_remainder_usec` as a non-negative integer in the inclusive range `0..999999`. It is the accumulated in-game microsecond remainder below the next whole one-second simulation quantum. `simulation_time_usec` remains the canonical committed whole-second simulation timestamp; the effective accumulated clock is the sum of that timestamp and the remainder.
-- For v4→v5 migration, initialize both `simulation_time_usec` and `simulation_step_remainder_usec` to exactly `0`. No file timestamp, system clock, offline duration or other wall-clock source may contribute.
-- If a single rendered frame takes **more than 0.5 real seconds**, DEC-070 emergency Pause applies. Discard the entire elapsed interval associated with that long stall; do not retain any portion of it in the accumulator or carry it into a later frame.
+- Process no more than **6 simulation quanta per rendered frame**. A frame duration of exactly **0.5 real seconds** is allowed. The six-step limit is a processing budget, not permission to discard accepted elapsed time.
+- Accepted elapsed simulation time is split into three integer fields: simulation_time_usec (committed whole seconds), pending_simulation_usec (accepted whole seconds awaiting processing), and simulation_step_remainder_usec (fractional time below one second). The effective accepted clock is their sum.
+- pending_simulation_usec must be a non-negative integer multiple of 1,000,000. simulation_step_remainder_usec must be a non-negative integer in 0..999999. The pending backlog is processed FIFO on later rendered frames, still subject to the six-step cap. New accepted elapsed time is added behind the existing backlog; no accepted whole-step time may be dropped.
+- The current mode rate is applied only to each newly accepted frame delta: 12× during normal active gameplay and 60× during active sleep/rest. Backlog already expressed in simulation microseconds is not multiplied again when drained.
+- If a single rendered frame takes **more than 0.5 real seconds**, DEC-070 emergency Pause applies. Discard only the elapsed interval associated with that rejected frame. Preserve previously accepted pending whole steps and fractional remainder; do not clear or re-scale them.
 - This quantum applies only to authoritative survival-clock consumers and their deadlines. It does not alter Godot's physics tick rate, rendering rate, or player movement cadence.
-- The accumulator must convert each accepted active-play delta using the current approved mode rate: 12× in normal active gameplay (DEC-068) or 60× during active sleep/rest (DEC-073). Retain sub-quantum remainder exactly in integer microseconds and emit at most six one-second steps per frame. No domain may independently advance from render/physics delta.
-- **Required v5 validation:** `simulation_step_remainder_usec` must exist, be an exact integer, and be within `0..999999`; reject malformed values rather than clamp or repair them. The v4→v5 migration default is exactly zero.
-- **Required automated coverage:** below/equal/above 0.5-second frame boundaries; 1-second quantum boundaries; six-step maximum; repeated fractional deltas summing to a step; save/load preservation of remainder; deterministic v4 migration to zero; discarded-stall remainder isolation; and proof that Godot physics/movement rates are unchanged.
-- Design approval only. Implementation, automated execution and Godot runtime verification remain **NOT RUN**.
+- Save schema **v8** persists all three fields. A v7→v8 migration preserves the existing P2 world snapshot exactly and initializes pending_simulation_usec to 0; v1–v6 continue through their existing ordered migrations before the v8 extension. No file timestamp, system clock, offline duration or other wall-clock source may contribute.
+- **Required validation:** reject missing, non-integer, negative or non-whole-step pending backlog values; reject malformed fractional remainder rather than clamp or repair it. Legacy v1–v7 migration must be deterministic and idempotent.
+- **Required automated coverage:** below/equal/above 0.5-second frame boundaries; 1-second quantum boundaries; six-step maximum; 60× backlog accumulation and multi-frame draining; fractional deltas; snapshot/restore and save/load preservation of pending and fractional time; v7 world-snapshot preservation; malformed v8 rejection; and long-stall isolation without losing previously accepted time.
+- Design approval is recorded here. Source implementation is present; automated and Godot runtime verification remain pending.
 
 
 ## 15. DEC-073 — sleep/rest acceleration and fatigue recovery (approved)
@@ -430,3 +433,12 @@ This section supersedes the historical source-status statements in Sections 8–
 - Eight Godot SceneTree fixtures are wired in the unified Godot runner, including smoke, P1 foundation, RNG, macro, chunk/world, event queue, world-time presentation and save integrity. They remain NOT RUN on the current head. GDScript parser/import, runtime, Windows export and target-device performance are not certified.
 
 **Current disposition:** P1-A–P1-E source implementation is integrated; Python validation of the latest head and all Godot runtime acceptance remain pending. Do not infer gameplay correctness from source review alone.
+
+
+## 17. DEC-072 persistence clarification — Save schema v8
+
+The implementation reconciliation for DEC-072 adds pending_simulation_usec as a first-class clock field. It is required in v8 payloads, must be an exact non-negative integer divisible by 1,000,000, and is included in SimulationClock snapshot/restore and SaveManager's prepared restore and rollback checkpoint. The fractional remainder remains strictly below one second.
+
+Migration is ordered: v1–v6 pass through the established v7 migration; v7 saves preserve their existing p2_world_snapshot unchanged; every v1–v7 source then receives pending_simulation_usec = 0 and version 8. Existing v6 and v7 integrity envelopes remain readable. A malformed v8 pending field is rejected before live-state mutation.
+
+A long-stall frame is rejected before its delta is accumulated. It therefore cannot erase already accepted backlog or the previously accumulated fractional remainder. The six-step limit bounds work per frame while preserving all accepted simulation time for later frames.
