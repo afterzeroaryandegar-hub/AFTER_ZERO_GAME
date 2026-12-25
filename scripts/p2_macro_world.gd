@@ -92,7 +92,7 @@ static func generate(
 		var family: String = str(anchor.get("family", ""))
 		if anchor_id.is_empty() or district_id.is_empty() or family.is_empty() or by_id.has(anchor_id):
 			return _failure("DUPLICATE_OR_INVALID_ANCHOR")
-		if typeof(anchor.get("x", null)) != TYPE_INT or typeof(anchor.get("z", null)) != TYPE_INT:
+		if not _is_integral_number(anchor.get("x", null)) or not _is_integral_number(anchor.get("z", null)):
 			return _failure("INVALID_ANCHOR_COORDINATE")
 		by_id[anchor_id] = anchor
 		if family == "expansion":
@@ -569,12 +569,24 @@ static func _sorted_unique_strings(values: Array) -> Array:
 	return unique
 
 
+static func _is_integral_number(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	return typeof(value) == TYPE_FLOAT and is_finite(float(value)) and floor(float(value)) == float(value)
+
+
 static func _canonical_json(value: Variant) -> String:
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
 			return JSON.stringify(value)
 		TYPE_FLOAT:
-			return JSON.stringify(value) if is_finite(float(value)) else ""
+			if not is_finite(float(value)):
+				return ""
+			# JSON.parse_string may expose integer tokens as floats. Normalize exact
+			# whole-number values so authored hashes match the Python reference.
+			if floor(float(value)) == float(value) and absf(float(value)) <= 9007199254740991.0:
+				return JSON.stringify(int(value))
+			return JSON.stringify(value)
 		TYPE_ARRAY:
 			var parts: PackedStringArray = PackedStringArray()
 			for item in value:
