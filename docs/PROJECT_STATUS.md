@@ -101,7 +101,12 @@ A stage is completed only when its documented exit evidence is reviewed. A docum
 3. Continue the next approved governance deliverable without reopening completed code/tests unnecessarily.
 4. For any future technical validation, state the exact file/test/engine path and why it is needed before asking the user to run it.
 
-## 8. Authority map
+## 8. Documentation synchronization
+
+- Review PR: [#10 — synchronize project status and build records](https://github.com/afterzeroaryandegar-hub/AFTER_ZERO_GAME/pull/10).
+- State at snapshot: open draft, not merged. Production branch and game source remain unchanged.
+
+## 9. Authority map
 
 - Current game status: this file.
 - Technical test history and exact run evidence: `docs/BUILD_STATUS.md`.
