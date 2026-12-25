@@ -15,7 +15,22 @@ const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
 
 
+var health_authority: Variant
+var simulation_clock: Variant
+var survival_state: Variant
+var injury_system: Variant
+var zombie_infection_system: Variant
+var treatment_system: Variant
+var world_session_coordinator: Variant
+
 func _initialize() -> void:
+	health_authority = root.get_node("HealthAuthority")
+	simulation_clock = root.get_node("SimulationClock")
+	survival_state = root.get_node("SurvivalState")
+	injury_system = root.get_node("InjurySystem")
+	zombie_infection_system = root.get_node("ZombieInfectionSystem")
+	treatment_system = root.get_node("TreatmentSystem")
+	world_session_coordinator = root.get_node("WorldSessionCoordinator")
 	call_deferred("_run_tests")
 
 
@@ -171,69 +186,69 @@ func _run_tests() -> void:
 		player.set("health", 73.25)
 		player.set("hunger", 44.5)
 		player.set("thirst", 61.25)
-		SurvivalState.fatigue = 43.5
-		SurvivalState.environmental_exposure_index = 12.25
-		SimulationClock.simulation_time_usec = 987_000_000
-		SimulationClock.simulation_step_remainder_usec = 123_456
-		InjurySystem.add_injury("smoke_save_injury", "impact", "minor", "leg")
-		ZombieInfectionSystem.reset()
-		ZombieInfectionSystem.register_bite("smoke_save_bite_1")
-		ZombieInfectionSystem.register_bite("smoke_save_bite_2")
-		var saved_infection_deadline_usec: int = ZombieInfectionSystem.get_active_deadline_usec()
-		TreatmentSystem.configure_medical_support(1, true)
-		_check(TreatmentSystem.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
+		survival_state.fatigue = 43.5
+		survival_state.environmental_exposure_index = 12.25
+		simulation_clock.simulation_time_usec = 987_000_000
+		simulation_clock.simulation_step_remainder_usec = 123_456
+		injury_system.add_injury("smoke_save_injury", "impact", "minor", "leg")
+		zombie_infection_system.reset()
+		zombie_infection_system.register_bite("smoke_save_bite_1")
+		zombie_infection_system.register_bite("smoke_save_bite_2")
+		var saved_infection_deadline_usec: int = zombie_infection_system.get_active_deadline_usec()
+		treatment_system.configure_medical_support(1, true)
+		_check(treatment_system.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
 		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v6 save with P1 state")
 		player.set("health", 10)
 		player.set("hunger", 1.0)
 		player.set("thirst", 2.0)
-		SurvivalState.fatigue = 100.0
-		SurvivalState.environmental_exposure_index = 0.0
-		SimulationClock.simulation_time_usec = 0
-		SimulationClock.simulation_step_remainder_usec = 0
-		InjurySystem.reset()
-		TreatmentSystem.reset()
-		ZombieInfectionSystem.reset()
+		survival_state.fatigue = 100.0
+		survival_state.environmental_exposure_index = 0.0
+		simulation_clock.simulation_time_usec = 0
+		simulation_clock.simulation_step_remainder_usec = 0
+		injury_system.reset()
+		treatment_system.reset()
+		zombie_infection_system.reset()
 		# Inject a deterministic failure after the first committed participant; the
 		# candidate notification must not escape and the prior live state must return.
-		HealthAuthority.set_health(55.0)
+		health_authority.set_health(55.0)
 		player.set("health", 55.0)
 		save_manager.set("_test_failure_after_participant", &"health_authority")
 		_check(save_manager.call("load_game", player) == false, "Injected participant failure aborts restore")
-		_check(is_equal_approx(HealthAuthority.current_health, 55.0) and is_equal_approx(float(player.get("health")), 55.0), "Successful rollback restores canonical and player Health")
-		_check(WorldSessionCoordinator.is_active(), "Successful injected rollback returns coordinator to ACTIVE")
+		_check(is_equal_approx(health_authority.current_health, 55.0) and is_equal_approx(float(player.get("health")), 55.0), "Successful rollback restores canonical and player Health")
+		_check(world_session_coordinator.is_active(), "Successful injected rollback returns coordinator to ACTIVE")
 
 		# A forced rollback failure must fail closed and never reactivate a partial world.
-		HealthAuthority.set_health(45.0)
+		health_authority.set_health(45.0)
 		player.set("health", 45.0)
 		save_manager.set("_test_failure_after_participant", &"health_authority")
 		save_manager.set("_test_force_rollback_failure", true)
 		_check(save_manager.call("load_game", player) == false, "Forced rollback failure aborts restore")
-		_check(WorldSessionCoordinator.lifecycle == WorldSessionCoordinator.Lifecycle.NO_ACTIVE_WORLD and not SimulationClock.simulation_enabled, "Failed rollback leaves world inactive and clock disabled")
-		WorldSessionCoordinator.invalidate_pending_restore()
-		_check(WorldSessionCoordinator.is_active(), "Test harness explicitly resets fail-closed coordinator after assertion")
-		HealthAuthority.reset()
+		_check(world_session_coordinator.lifecycle == world_session_coordinator.Lifecycle.NO_ACTIVE_WORLD and not simulation_clock.simulation_enabled, "Failed rollback leaves world inactive and clock disabled")
+		world_session_coordinator.invalidate_pending_restore()
+		_check(world_session_coordinator.is_active(), "Test harness explicitly resets fail-closed coordinator after assertion")
+		health_authority.reset()
 		player.set("health", 100.0)
 		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v6 save after rollback tests")
 
-		var rollback_health_before: float = HealthAuthority.current_health
+		var rollback_health_before: float = health_authority.current_health
 		var rollback_position_before: Vector3 = player.global_position
 		for failure_point in [&"simulation_clock", &"health_authority", &"survival_state", &"injury_system", &"zombie_infection_system", &"treatment_medical", &"treatments", &"inventory", &"world_state", &"player_state"]:
 			save_manager.set("_test_failure_after_participant", failure_point)
 			_check(save_manager.call("load_game", player) == false, "Failure injection aborts after participant: " + str(failure_point))
-			_check(WorldSessionCoordinator.is_active(), "Rollback restores ACTIVE after participant: " + str(failure_point))
-			_check(is_equal_approx(HealthAuthority.current_health, rollback_health_before) and player.global_position.is_equal_approx(rollback_position_before), "Rollback restores canonical Health and transform after: " + str(failure_point))
+			_check(world_session_coordinator.is_active(), "Rollback restores ACTIVE after participant: " + str(failure_point))
+			_check(is_equal_approx(health_authority.current_health, rollback_health_before) and player.global_position.is_equal_approx(rollback_position_before), "Rollback restores canonical Health and transform after: " + str(failure_point))
 		_check(is_equal_approx(float(player.get("health")), 73.25), "Fractional Health value round-trips")
 		_check(is_equal_approx(float(player.get("hunger")), 44.5), "Hunger value round-trips")
 		_check(is_equal_approx(float(player.get("thirst")), 61.25), "Thirst value round-trips")
-		_check(is_equal_approx(SurvivalState.fatigue, 43.5), "P1 fatigue state round-trips")
-		_check(is_equal_approx(SurvivalState.environmental_exposure_index, 12.25), "P1 exposure index round-trips")
-		_check(SimulationClock.simulation_time_usec == 987_000_000, "Authoritative simulation time round-trips")
-		_check(SimulationClock.simulation_step_remainder_usec == 123_456, "Fixed-step fractional remainder round-trips")
-		_check(InjurySystem.get_active_injuries().size() == 1, "P1 injury cases round-trip")
-		_check(TreatmentSystem.get_active_treatment_count() == 1, "P1 background treatments round-trip")
-		_check(TreatmentSystem.facility_level == 1 and TreatmentSystem.doctor_present, "P1 medical facility state round-trips")
-		_check(ZombieInfectionSystem.get_stage() == &"active", "P1 active zombie-infection case round-trips")
-		_check(ZombieInfectionSystem.get_active_deadline_usec() == saved_infection_deadline_usec, "P1 infection treatment deadline round-trips exactly")
+		_check(is_equal_approx(survival_state.fatigue, 43.5), "P1 fatigue state round-trips")
+		_check(is_equal_approx(survival_state.environmental_exposure_index, 12.25), "P1 exposure index round-trips")
+		_check(simulation_clock.simulation_time_usec == 987_000_000, "Authoritative simulation time round-trips")
+		_check(simulation_clock.simulation_step_remainder_usec == 123_456, "Fixed-step fractional remainder round-trips")
+		_check(injury_system.get_active_injuries().size() == 1, "P1 injury cases round-trip")
+		_check(treatment_system.get_active_treatment_count() == 1, "P1 background treatments round-trip")
+		_check(treatment_system.facility_level == 1 and treatment_system.doctor_present, "P1 medical facility state round-trips")
+		_check(zombie_infection_system.get_stage() == &"active", "P1 active zombie-infection case round-trips")
+		_check(zombie_infection_system.get_active_deadline_usec() == saved_infection_deadline_usec, "P1 infection treatment deadline round-trips exactly")
 
 		if food_pickup != null and water_pickup != null:
 			var food_node := food_pickup as Node3D
@@ -316,38 +331,38 @@ func _run_tests() -> void:
 		player.set("is_dead", false)
 		player.set("hunger", 50.0)
 		player.set("thirst", 50.0)
-		SurvivalState._on_simulation_step(3_600_000_000)
+		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("hunger")), 49.0), "Hunger drains by one point per in-game hour")
 		_check(is_equal_approx(float(player.get("thirst")), 48.0), "Thirst drains by two points per in-game hour")
-		_check(is_equal_approx(SurvivalState.fatigue, 100.0 - (100.0 / 24.0)), "Fatigue drains across the authoritative simulation clock")
+		_check(is_equal_approx(survival_state.fatigue, 100.0 - (100.0 / 24.0)), "Fatigue drains across the authoritative simulation clock")
 		_check(bool(player.call("restore_stat", &"hunger", 100.0)), "Valid food restoration reports success")
 		_check(is_equal_approx(float(player.get("hunger")), 100.0), "Food restoration clamps hunger at its maximum")
 		_check(not bool(player.call("restore_stat", &"hunger", 0.0)), "Zero restoration amount is rejected")
 		_check(not bool(player.call("restore_stat", &"thirst", -10.0)), "Negative restoration amount is rejected")
 		_check(not bool(player.call("restore_stat", &"invalid", 10.0)), "Unsupported survival stat restoration is rejected")
 		_check(is_equal_approx(float(player.get("thirst")), 48.0), "Rejected restoration leaves thirst unchanged")
-		HealthAuthority.reset()
+		health_authority.reset()
 		player.set("hunger", 0.0)
 		player.set("thirst", 100.0)
-		SurvivalState.hunger_damage_remainder = 0.0
-		SimulationClock.simulation_time_usec += 3_600_000_000
-		SurvivalState._on_simulation_step(3_600_000_000)
+		survival_state.hunger_damage_remainder = 0.0
+		simulation_clock.simulation_time_usec += 3_600_000_000
+		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("health")), 99.0), "Depleted hunger applies one Health damage per in-game hour")
-		HealthAuthority.reset()
+		health_authority.reset()
 		player.set("hunger", 0.0)
 		player.set("thirst", 0.0)
-		SurvivalState.hunger_damage_remainder = 0.0
-		SurvivalState.thirst_damage_remainder = 0.0
-		SimulationClock.simulation_time_usec += 3_600_000_000
-		SurvivalState._on_simulation_step(3_600_000_000)
+		survival_state.hunger_damage_remainder = 0.0
+		survival_state.thirst_damage_remainder = 0.0
+		simulation_clock.simulation_time_usec += 3_600_000_000
+		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("health")), 97.0), "Hunger and thirst damage stack independently at one and two per hour")
-		HealthAuthority.reset()
+		health_authority.reset()
 		player.set("hunger", 0.0)
 		player.set("thirst", 100.0)
-		SurvivalState.hunger_damage_remainder = 0.0
+		survival_state.hunger_damage_remainder = 0.0
 		_check(bool(player.call("restore_stat", &"hunger", 25.0)), "Food can recover a depleted hunger stat")
-		SimulationClock.simulation_time_usec += 3_600_000_000
-		SurvivalState._on_simulation_step(3_600_000_000)
+		simulation_clock.simulation_time_usec += 3_600_000_000
+		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("health")), 100.0), "Recovering hunger stops its periodic Health damage")
 		if hud != null and status_label != null:
 			player.set("hunger", 0.0)
@@ -358,13 +373,13 @@ func _run_tests() -> void:
 			player.set("thirst", 100.0)
 			hud.call("_refresh_status")
 			_check(status_label.text.contains("SURVIVAL  STABLE"), "HUD reports stable survival needs after recovery")
-		HealthAuthority.reset()
+		health_authority.reset()
 		player.set("hunger", 0.0)
 		player.set("thirst", 100.0)
-		SurvivalState.hunger_damage_remainder = 0.0
+		survival_state.hunger_damage_remainder = 0.0
 		player.set("is_blocking", true)
-		SimulationClock.simulation_time_usec += 3_600_000_000
-		SurvivalState._on_simulation_step(3_600_000_000)
+		simulation_clock.simulation_time_usec += 3_600_000_000
+		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("health")), 99.0), "Guard does not mitigate centralized hunger damage")
 		player.set("is_blocking", false)
 
@@ -530,15 +545,15 @@ func _run_tests() -> void:
 		zombie.global_position = player.global_position + Vector3(0.0, 0.0, 1.0)
 		zombie.set("attack_cooldown", 0.0)
 		zombie.call("_physics_process", 0.1)
-		SimulationClock.simulation_time_usec += 1_000_000
+		simulation_clock.simulation_time_usec += 1_000_000
 		zombie.set("attack_cooldown", 0.0)
 		zombie.call("_physics_process", 0.1)
 		_check(EncounterCoordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
-		_check(ZombieInfectionSystem.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
-		_check(InjurySystem.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
+		_check(zombie_infection_system.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
+		_check(injury_system.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
 		var bite_defaults_valid: bool = true
 		var bite_default_count: int = 0
-		for injury in InjurySystem.get_active_injuries():
+		for injury in injury_system.get_active_injuries():
 			if str(injury["family"]) == "wound_bite":
 				bite_default_count += 1
 				if str(injury["severity"]) != "minor" or str(injury["location"]) != "other":
@@ -546,15 +561,15 @@ func _run_tests() -> void:
 		_check(bite_default_count == 2 and bite_defaults_valid, "Basic zombie bites create the approved minor/other physical injury default")
 		_check(int(safehouse.call("start_medical_treatment", player)) == 3, "Shelter starts independent bite-wound and doctor infection treatments")
 		var treated_bites: int = 0
-		for injury in InjurySystem.get_active_injuries():
+		for injury in injury_system.get_active_injuries():
 			if str(injury["family"]) == "wound_bite" and str(injury["status"]) == "under_treatment":
 				treated_bites += 1
 		_check(treated_bites == 2, "Physical bite-wound treatment is separate from infection treatment")
 		InventoryManager.add_item(&"zombie_antibiotic", 1)
-		_check(TreatmentSystem.use_special_anti_infection_medicine(), "Special anti-infection medicine can clear active infection")
-		_check(ZombieInfectionSystem.get_stage() == &"clear", "Anti-infection medicine clears infection without erasing physical bite wounds")
-		_check(InjurySystem.get_active_injuries().size() == 3, "Clearing infection leaves independent physical injury cases intact")
-		_check(TreatmentSystem.get_active_treatment_count() == 3, "Clearing infection cancels only its doctor treatment, not wound treatments")
+		_check(treatment_system.use_special_anti_infection_medicine(), "Special anti-infection medicine can clear active infection")
+		_check(zombie_infection_system.get_stage() == &"clear", "Anti-infection medicine clears infection without erasing physical bite wounds")
+		_check(injury_system.get_active_injuries().size() == 3, "Clearing infection leaves independent physical injury cases intact")
+		_check(treatment_system.get_active_treatment_count() == 3, "Clearing infection cancels only its doctor treatment, not wound treatments")
 		_check(_has_physical_key_binding(&"start_rest", KEY_J), "Rest action is bound to J")
 		_check(_has_physical_key_binding(&"start_sleep", KEY_K), "Safe sleep action is bound to K")
 		_check(_has_physical_key_binding(&"start_treatment", KEY_T), "Medical treatment action is bound to T")
