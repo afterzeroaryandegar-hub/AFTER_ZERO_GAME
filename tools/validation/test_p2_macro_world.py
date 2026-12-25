@@ -37,6 +37,8 @@ class MacroFixtures(unittest.TestCase):
         # Simulate Godot's JSON parser exposing integer tokens as floats.
         parsed_like_godot = {"x": -8.0, "nested": [0.0, 1.25, {"weight": 2.0}]}
         self.assertEqual(canonical_json(parsed_like_godot), canonical_json(value))
+        with self.assertRaises(ValueError):
+            canonical_json({"unsafe_integer": 9_007_199_254_740_992})
 
 
 
