@@ -1,0 +1,89 @@
+name: Agency Agent Task
+description: Create a scoped task for the AFTER ZERO specialist workflow.
+title: "[AGENCY] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for one bounded outcome. Do not include passwords, API keys, tokens, or other secrets.
+        The project director will select the specialist roles and confirm scope before implementation.
+  - type: textarea
+    id: objective
+    attributes:
+      label: Desired outcome
+      description: What concrete result should this task deliver?
+      placeholder: One outcome, stated in verifiable terms.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and source of truth
+      description: Link relevant issues, PRs, decisions, documents, commits, or files.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: In scope
+      description: List the exact systems, files, or behaviors that may be changed.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: Explicitly list adjacent work that must not be changed.
+      placeholder: Save schema changes, gameplay balance, unrelated refactors, main-branch merges, etc.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and invariants
+      description: Existing decisions, compatibility requirements, hardware limits, budget limits, or safety rules.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use checkable statements. State what evidence proves completion.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Change risk
+      description: Choose the highest plausible risk for this task.
+      options:
+        - Low — documentation or isolated tooling
+        - Medium — implementation with bounded interfaces
+        - High — persistence, architecture, security, migration, or broad integration
+        - Unknown — requires investigation first
+    validations:
+      required: true
+  - type: dropdown
+    id: validation
+    attributes:
+      label: Required validation
+      options:
+        - Static review only
+        - Python validation
+        - Godot headless/runtime validation
+        - Python and Godot validation
+        - Investigation first — recommend validation
+    validations:
+      required: true
+  - type: textarea
+    id: approval
+    attributes:
+      label: Approval gates
+      description: Identify decisions that must be returned to the owner before proceeding.
+      placeholder: Any main merge, design change, save migration, destructive action, permission grant, or scope expansion.
+    validations:
+      required: true
