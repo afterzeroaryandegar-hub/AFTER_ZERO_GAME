@@ -98,6 +98,11 @@ func _run() -> void:
 	var invalid_negative_backlog: Dictionary = legacy_v1_to_v8.duplicate(true)
 	invalid_negative_backlog["pending_simulation_usec"] = -1_000_000
 	_check(not save_manager_autoload._is_compatible_payload(invalid_negative_backlog), "v8 validator rejects a negative pending backlog")
+	var invalid_overflowing_clock: Dictionary = legacy_v1_to_v8.duplicate(true)
+	invalid_overflowing_clock["simulation_time_usec"] = 854_000_000
+	invalid_overflowing_clock["pending_simulation_usec"] = 9_223_372_036_000_000_000
+	invalid_overflowing_clock["simulation_step_remainder_usec"] = 999_999
+	_check(not save_manager_autoload._is_compatible_payload(invalid_overflowing_clock), "v8 validator rejects an effective clock total beyond signed 64-bit capacity")
 
 	var payload_v7 := payload.duplicate(true)
 	payload_v7["version"] = 7
