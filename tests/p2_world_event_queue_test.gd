@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2WorldEventQueueTestLoop
 ## GDScript fixtures for generic P2 event envelope, ordering and replay protection.
 
 var checks: int = 0
