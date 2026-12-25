@@ -26,7 +26,7 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
             "WorldSessionCoordinator.process_distant_world_events_for_current_step(",
             handler,
         )
-        self.assertIn("if chunk_runtime == null or not world_runtime_ready:", handler)
+        self.assertIn("if chunk_runtime == null or not WorldSessionCoordinator.is_world_runtime_ready():", handler)
         frame_start = self.bootstrap.index("func _process")
         frame_end = self.bootstrap.find("\n\nfunc ", frame_start + 1)
         frame_process = self.bootstrap[frame_start:frame_end if frame_end >= 0 else None]
@@ -49,9 +49,9 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         self.assertIn("chunk_runtime != null and WorldSessionCoordinator.is_active()", frame_process)
 
     def test_player_waits_for_successful_chunk_runtime_initialization(self):
-        self.assertIn("var world_runtime_ready: bool = false", self.bootstrap)
+        self.assertNotIn("var world_runtime_ready", self.bootstrap)
         self.assertIn("func is_world_runtime_ready() -> bool:", self.bootstrap)
-        self.assertIn("world_runtime_ready = bool(initial_stream.get(\"ok\", false))", self.bootstrap)
+        self.assertIn("WorldSessionCoordinator.set_world_runtime_ready(bool(initial_stream.get(\"ok\", false)))", self.bootstrap)
         physics_start = self.player.index("func _physics_process")
         physics_end = self.player.find("\n\nfunc ", physics_start + 1)
         physics = self.player[physics_start:physics_end if physics_end >= 0 else None]
@@ -83,6 +83,19 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         self.assertGreater(notify_index, load_index)
         self.assertIn("func on_player_restore_finished() -> void:", self.bootstrap)
         self.assertIn("if chunk_runtime != null:", self.bootstrap)
+
+    def test_coordinator_is_the_single_readiness_owner_and_lifecycle_is_read_only(self):
+        self.assertNotIn("var world_runtime_ready", self.bootstrap)
+        self.assertIn("WorldSessionCoordinator.is_world_runtime_ready()", self.bootstrap)
+        self.assertIn("var _world_runtime_ready: bool", self.coordinator)
+        self.assertIn("var _lifecycle: Lifecycle = Lifecycle.ACTIVE", self.coordinator)
+        self.assertIn(
+            "var lifecycle: Lifecycle:\\n\\tget:\\n\\t\\treturn _lifecycle",
+            self.coordinator,
+        )
+        self.assertNotIn("lifecycle = Lifecycle.", self.coordinator)
+        self.assertIn("_lifecycle = Lifecycle.QUIESCING", self.coordinator)
+        self.assertIn("_lifecycle = Lifecycle.ACTIVE", self.coordinator)
 
 
 if __name__ == "__main__":
