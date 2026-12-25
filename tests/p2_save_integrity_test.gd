@@ -60,7 +60,8 @@ func _run() -> void:
 	if not float_version_artifact.is_empty():
 		var float_version_decoded: Variant = save_manager_autoload._decode_save_artifact(str(float_version_artifact["serialized"]))
 		_check(float_version_decoded is Dictionary and float(float_version_decoded.get("version", -1)) == 6.0, "Envelope payload with an integral floating-point version remains readable")
-	_check(save_manager_autoload._build_integrity_envelope({"version": 6.5}) .is_empty(), "Fractional schema versions cannot be enveloped")
+	var fractional_version_artifact: Dictionary = save_manager_autoload._build_integrity_envelope({"version": 6.5})
+	_check(fractional_version_artifact.is_empty(), "Fractional schema versions cannot be enveloped")
 	_check(not save_manager_autoload._is_integral_number(6.5), "Fractional save versions are not treated as integers")
 
 	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
