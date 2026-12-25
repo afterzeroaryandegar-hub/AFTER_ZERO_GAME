@@ -35,6 +35,26 @@ func _run() -> void:
 	var decoded: Variant = save_manager_autoload._decode_save_artifact(serialized)
 	_check_payload_match("Verified envelope round-trips the exact canonical payload", payload, decoded)
 
+	# Godot JSON may represent whole-number tokens as floats in legacy artifacts.
+	# Accept integral numeric metadata without weakening hash, length, or schema checks.
+	var integral_float_envelope: Dictionary = envelope.duplicate(true)
+	integral_float_envelope["envelope_version"] = 1.0
+	integral_float_envelope["record_schema_version"] = 6.0
+	integral_float_envelope["record_revision"] = 0.0
+	integral_float_envelope["record_length"] = float(str(integral_float_envelope["record_bytes"]).to_utf8_buffer().size())
+	var float_metadata_text: String = save_manager_autoload._canonical_json(integral_float_envelope)
+	_check(save_manager_autoload._decode_save_artifact(float_metadata_text) is Dictionary, "Integral floating-point envelope metadata remains readable")
+	var fractional_metadata: Dictionary = integral_float_envelope.duplicate(true)
+	fractional_metadata["record_revision"] = 0.5
+	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(fractional_metadata)) == null, "Fractional envelope metadata remains rejected")
+	var legacy_float_version: Dictionary = {"version": 6.0, "health": 100.0}
+	_check(save_manager_autoload._is_compatible_payload(legacy_float_version) == false, "Incomplete legacy payload is still rejected after numeric version normalization")
+	legacy_float_version["hunger"] = 100.0
+	legacy_float_version["thirst"] = 100.0
+	legacy_float_version["player_position"] = [0.0, 0.0, 0.0]
+	_check(save_manager_autoload._is_integral_number(legacy_float_version["version"]), "Whole-number float save versions are recognized as integral")
+	_check(not save_manager_autoload._is_integral_number(6.5), "Fractional save versions are not treated as integers")
+
 	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
 	var extra_field: Dictionary = envelope.duplicate(true)
 	extra_field["unexpected"] = true
