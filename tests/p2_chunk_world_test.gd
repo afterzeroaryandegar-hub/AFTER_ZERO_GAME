@@ -802,6 +802,8 @@ func _run() -> void:
 	_check(str(world_session_coordinator.process_distant_world_events(0, 0).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant event dispatch rejects calls outside the authoritative SimulationClock step")
 	_check(str(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant region reconciliation rejects calls outside the authoritative SimulationClock step")
 	var prior_clock_snapshot: Dictionary = simulation_clock.snapshot()
+	var prior_world_runtime_ready: bool = world_session_coordinator.is_world_runtime_ready()
+	_check(world_session_coordinator.set_world_runtime_ready(true), "Fixed-step fixture opens the world-runtime readiness gate")
 	var fixed_step_clock_state: Dictionary = prior_clock_snapshot.duplicate(true)
 	fixed_step_clock_state["simulation_step_remainder_usec"] = 0
 	fixed_step_clock_state["simulation_enabled"] = true
@@ -816,6 +818,7 @@ func _run() -> void:
 	simulation_clock._process(1.0 / 12.0)
 	simulation_clock.step_advanced.disconnect(fixed_step_probe)
 	_check(simulation_clock.restore_snapshot(prior_clock_snapshot), "Fixed-step fixture restores the exact prior SimulationClock state")
+	_check(world_session_coordinator.set_world_runtime_ready(prior_world_runtime_ready), "Fixed-step fixture restores the prior world-runtime readiness gate")
 	_check(fixed_step_results.size() == 4 and fixed_step_results[0].get("ok", false), "Distant event dispatch succeeds inside an authoritative fixed-step callback")
 	var catch_up_first: Dictionary = fixed_step_results[1]
 	_check(catch_up_first.get("ok", false) and catch_up_first.get("deferred", false) and int(catch_up_first.get("next_time_usec", -1)) == 2000000, "P2-E catch-up commits bounded progress and preserves deferred simulation time")
@@ -833,7 +836,6 @@ func _run() -> void:
 	world_session_coordinator.end_snapshot()
 	_check(str(world_session_coordinator.process_distant_world_events(0, 0).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Closing the snapshot barrier does not permit distant event dispatch outside a fixed step")
 	var prior_clock_enabled: bool = simulation_clock.simulation_enabled
-	var prior_world_runtime_ready: bool = world_session_coordinator.is_world_runtime_ready()
 	var world_restore_generation: int = world_session_coordinator.begin_restore()
 	_check(world_restore_generation > 0, "Coordinator opens a generation for world restore")
 	world_session_coordinator.advance_restore(world_restore_generation, world_session_coordinator.Lifecycle.NORMALIZING)
