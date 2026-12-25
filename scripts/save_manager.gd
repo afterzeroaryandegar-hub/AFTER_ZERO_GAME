@@ -506,9 +506,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
-		if parsed.has("version") and _is_integral_number(parsed["version"]):
-			parsed["version"] = int(parsed["version"])
-		return parsed
+		return _normalize_parsed_json_numbers(parsed)
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
 	if not _is_integral_number(parsed.get("envelope_version", null)) or int(parsed["envelope_version"]) != 1:
@@ -548,15 +546,34 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
 		return null
 	var payload: Variant = JSON.parse_string(str(record_bytes_text))
-	if not (payload is Dictionary) or not _is_integral_number(payload.get("version", null)) or int(payload["version"]) != int(parsed["record_schema_version"]):
+	if not (payload is Dictionary):
+		return null
+	payload = _normalize_parsed_json_numbers(payload)
+	if not _is_integral_number(payload.get("version", null)) or int(payload["version"]) != int(parsed["record_schema_version"]):
 		return null
 	if _canonical_json(payload) != _normalize_json_numeric_tokens(str(record_bytes_text)):
 		return null
-	# JSON.parse_string normalizes JSON numbers to float Variants. Keep the
-	# schema version as an integer in the normalized in-memory payload.
-	payload["version"] = int(payload["version"])
 	return payload
 
+
+func _normalize_parsed_json_numbers(value: Variant) -> Variant:
+	# Restore integer semantics lost by JSON.parse_string while preserving
+	# fractional values. Validators can then keep their strict TYPE_INT guards.
+	if typeof(value) == TYPE_FLOAT:
+		if is_finite(float(value)) and floor(float(value)) == float(value) and absf(float(value)) <= 9007199254740991.0:
+			return int(value)
+		return value
+	if value is Array:
+		var normalized_array: Array = []
+		for item in value:
+			normalized_array.append(_normalize_parsed_json_numbers(item))
+		return normalized_array
+	if value is Dictionary:
+		var normalized_dictionary: Dictionary = {}
+		for key in value:
+			normalized_dictionary[key] = _normalize_parsed_json_numbers(value[key])
+		return normalized_dictionary
+	return value
 
 func _normalize_json_numeric_tokens(raw_text: String) -> String:
 	# Preserve canonical whitespace/key ordering while normalizing only numeric
