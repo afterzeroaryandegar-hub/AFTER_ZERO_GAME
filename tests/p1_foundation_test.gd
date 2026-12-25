@@ -161,12 +161,28 @@ func _run() -> void:
 	simulation_clock.reset_clock()
 	simulation_clock.set_sleep_rest_mode(true)
 	simulation_clock._process(0.5)
-	_check(simulation_clock.simulation_time_usec == 6_000_000, "Fixed-step catch-up is capped at six steps per frame even at 60x")
-	_check(simulation_clock.simulation_step_remainder_usec < 1_000_000, "Clock keeps persisted fractional remainder within the v6 range")
+	_check(simulation_clock.simulation_time_usec == 6_000_000, "60x frame processes no more than six fixed steps")
+	_check(simulation_clock.pending_simulation_usec == 24_000_000, "60x half-second hitch preserves all 24 unprocessed whole seconds")
+	_check(simulation_clock.simulation_step_remainder_usec == 0, "Whole-step backlog remains separate from the sub-second remainder")
+	var backlog_snapshot: Dictionary = simulation_clock.snapshot()
+	simulation_clock.reset_clock()
+	_check(simulation_clock.restore_snapshot(backlog_snapshot), "Clock snapshot restores a valid pending backlog")
+	_check(simulation_clock.pending_simulation_usec == 24_000_000, "Clock snapshot preserves pending simulation time")
+	simulation_clock._process(0.1)
+	_check(simulation_clock.simulation_time_usec == 12_000_000 and simulation_clock.pending_simulation_usec == 24_000_000, "Subsequent frame drains backlog at the six-step cap without dropping new elapsed time")
 	simulation_clock.reset_clock()
 	var aligned_clock_time: int = simulation_clock.simulation_time_usec
 	_check(not simulation_clock.restore_clock(1, 0) and simulation_clock.simulation_time_usec == aligned_clock_time, "Clock rejects off-quantum restore without mutating live time")
-	_check(simulation_clock.restore_clock(2_000_000, 999_999), "Clock restores aligned time with a valid fractional remainder")
+	_check(not simulation_clock.restore_clock(2_000_000, 999_999, 1), "Clock rejects a pending backlog that is not a whole-step multiple")
+	_check(simulation_clock.restore_clock(2_000_000, 999_999, 3_000_000), "Clock restores aligned time, pending whole steps and fractional remainder")
+	simulation_clock.pending_simulation_usec = 3_000_000
+	simulation_clock.simulation_step_remainder_usec = 250_000
+	var time_before_long_stall: int = simulation_clock.simulation_time_usec
+	simulation_clock._process(0.500001)
+	_check(simulation_clock.simulation_time_usec == time_before_long_stall, "Long-stall frame does not advance committed simulation time")
+	_check(simulation_clock.pending_simulation_usec == 3_000_000 and simulation_clock.simulation_step_remainder_usec == 250_000, "Long-stall rejection preserves previously accepted backlog and remainder")
+	root.get_tree().paused = false
+	simulation_clock.set_simulation_enabled(true)
 	simulation_clock.reset_clock()
 
 	survival_state.reset()
