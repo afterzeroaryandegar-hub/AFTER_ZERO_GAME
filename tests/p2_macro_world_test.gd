@@ -219,6 +219,9 @@ func _run() -> void:
 				production_catalog["anchors"], production_catalog["constraints"],
 				str(production_catalog["canonical_catalog_hash"]), production_catalog["landmarks"]
 			)
+			if not production_model.get("ok", false):
+				print("AUTHORED CATALOG V1 GENERATION ERROR: ", production_model.get("error", "UNKNOWN"))
+				print("AUTHORED CATALOG V1 ERROR REFS: ", production_model.get("refs", []))
 			_check(production_model.get("ok", false), "P2-B authored catalog generates without fixture fallback")
 			_check(P2MacroWorld.validate_content_catalog_references(production_model, "placeholder_content_v1", P2PlaceholderContentCatalog.archetype_ids()).get("ok", false), "P2-B authored landmarks resolve against exact placeholder catalog version")
 
@@ -237,6 +240,9 @@ func _run() -> void:
 				six_catalog["anchors"], six_catalog["constraints"],
 				str(six_catalog["canonical_catalog_hash"]), six_catalog["landmarks"]
 			)
+			if not six_model.get("ok", false):
+				print("AUTHORED CATALOG V2 GENERATION ERROR: ", six_model.get("error", "UNKNOWN"))
+				print("AUTHORED CATALOG V2 ERROR REFS: ", six_model.get("refs", []))
 			_check(six_model.get("ok", false) and six_model.get("districts", []).size() == 6, "P2-B authored sample generates all six connected district families")
 			var six_content_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
 			var region_catalog_validation: Dictionary = P2DistrictSiteGenerator.validate_region_catalog(six_catalog["district_region_catalog"], six_model, six_content_catalog)
