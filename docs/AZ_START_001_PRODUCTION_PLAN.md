@@ -1,5 +1,8 @@
 # AFTER ZERO — AZ-START-001 Production Plan
 
+> **Current status authority (2026-12-26):** use [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) for the reviewed branch/commit, actual package status and test evidence. This plan defines sequencing and acceptance discipline; dated package notes below are historical and must not override the current status snapshot.
+
+
 **Status:** Initial controlled production plan — baseline audit completed; work-package execution pending  
 **Date:** 2026-12-24  
 **Companion baseline:** `docs/AZ_START_001_BASELINE_AUDIT.md`  
