@@ -55,13 +55,25 @@ def main() -> int:
         if not test_path.is_file():
             failures.append((relative_path, "MISSING_TEST_FILE"))
             continue
-        result = subprocess.run(
-            [executable, "--headless", "--path", str(root), "--main-loop", main_loop_class],
-            cwd=root,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                [executable, "--headless", "--path", str(root), "--main-loop", main_loop_class],
+                cwd=root,
+                text=True,
+                capture_output=True,
+                check=False,
+                timeout=180,
+            )
+        except subprocess.TimeoutExpired as exc:
+            stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            print(f"=== {relative_path} via --main-loop {main_loop_class} (TIMEOUT after 180s) ===")
+            if stdout:
+                print(stdout)
+            if stderr:
+                print(stderr)
+            failures.append((relative_path, "TIMEOUT_180S"))
+            continue
         output = (result.stdout + result.stderr).strip()
         print(f"=== {relative_path} via --main-loop {main_loop_class} (exit {result.returncode}) ===")
         if output:
