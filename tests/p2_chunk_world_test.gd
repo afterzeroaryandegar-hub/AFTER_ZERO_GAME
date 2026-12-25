@@ -765,16 +765,17 @@ func _run() -> void:
 				var far_stream: Dictionary = six_runtime.update_streaming(Vector2(1000.0, 1000.0), Vector2.ZERO, far_candidates)
 				_check(far_stream.get("ok", false) and far_stream.get("unloaded", []).size() <= P2ChunkScalePolicy.MAX_UNLOADS_PER_PASS and far_stream.get("loaded", []).size() <= P2ChunkScalePolicy.MAX_LOADS_PER_PASS, "P2-D runtime bounds both unload and load work while moving across the world")
 
-				var isolated_runtime := P2ChunkSceneRuntime.new(six_world_session.persistence, runtime_parent, 2.0, 0.2, retained_content_catalog["archetype_scenes"])
+				var isolated_store := P2WorldPersistence.new(six_world_session.world_id, six_world_session.persistence.macro_model, six_world_session.persistence.district_region_catalog)
+				var isolated_runtime := P2ChunkSceneRuntime.new(isolated_store, runtime_parent, 2.0, 0.2, retained_content_catalog["archetype_scenes"])
 				var player_chunk_activation: Dictionary = isolated_runtime.activate_chunk({"x": 0, "z": 0}, 40.0, 40.0, [], {}, six_world_content)
 				_check(player_chunk_activation.get("ok", false), "Failure-isolation fixture activates the player-owned chunk")
 				if player_chunk_activation.get("ok", false):
 					var isolated_identity: String = "1,0"
-					six_world_session.persistence.chunk_deltas[isolated_identity] = {}
+					isolated_store.chunk_deltas[isolated_identity] = {}
 					var isolated_pass: Dictionary = isolated_runtime.update_streaming(Vector2.ZERO, Vector2.ZERO, [{"x": 0, "z": 0}, {"x": 1, "z": 0}])
 					_check(isolated_pass.get("ready", false) and isolated_pass.get("ok", false), "A failed non-player chunk does not close readiness for the active player chunk")
 					_check(isolated_pass.get("degraded", false) and isolated_pass.get("failures", []).size() == 1 and isolated_pass.get("critical_failures", []).is_empty(), "Non-critical chunk failure is reported separately from critical readiness")
-					six_world_session.persistence.chunk_deltas.erase(isolated_identity)
+					isolated_store.chunk_deltas.erase(isolated_identity)
 					var retry_pass: Dictionary = isolated_runtime.update_streaming(Vector2.ZERO, Vector2.ZERO, [{"x": 0, "z": 0}, {"x": 1, "z": 0}])
 					_check(retry_pass.get("ready", false) and retry_pass.get("loaded", []).size() == 1 and retry_pass.get("failures", []).is_empty(), "A failed chunk can be retried independently without disturbing the player chunk")
 					var isolated_player_record: Dictionary = isolated_runtime.active_nodes.get("0,0", {})
