@@ -89,6 +89,19 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
             self.assertIn(token, migration)
         self.assertIn('data["p2_world_snapshot"] = ""', function_body(self.save, "_migrate_to_v7"))
 
+
+    def test_save_json_numeric_token_normalization_preserves_canonical_integrity_checks(self):
+        save = read("scripts/save_manager.gd")
+        fixture = read("tests/p2_save_integrity_test.gd")
+        self.assertIn("func _normalize_json_numeric_tokens(raw_text: String)", save)
+        self.assertIn("func _normalize_parsed_json_numbers(value: Variant)", save)
+        self.assertIn("_canonical_json(parsed) != _normalize_json_numeric_tokens(raw_text)", save)
+        self.assertIn("_canonical_json(payload) != _normalize_json_numeric_tokens(str(record_bytes_text))", save)
+        self.assertIn("_sha256_hex(record_bytes)", save)
+        self.assertIn("_normalize_parsed_json_numbers(parsed)", save)
+        self.assertIn("_normalize_parsed_json_numbers(payload)", save)
+        self.assertIn("preserves string contents and fractional values", fixture)
+
     def test_save_integrity_envelope_and_primary_backup_fallback_exist(self):
         for token in ("func _build_integrity_envelope", "func _decode_save_artifact",
                       "func _canonical_json", "func _sha256_hex"):
