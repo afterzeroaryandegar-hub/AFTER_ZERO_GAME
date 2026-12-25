@@ -12,6 +12,7 @@ var simulation_clock: Variant
 var world_session_coordinator: Variant
 
 func _initialize() -> void:
+
 	simulation_clock = root.get_node("SimulationClock")
 	world_session_coordinator = root.get_node("WorldSessionCoordinator")
 	call_deferred("_run")
