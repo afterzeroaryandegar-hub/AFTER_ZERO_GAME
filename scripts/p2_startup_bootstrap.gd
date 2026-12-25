@@ -110,10 +110,12 @@ func load_authored_catalog() -> Dictionary:
 	var file := FileAccess.open(AUTHORED_CATALOG_PATH, FileAccess.READ)
 	if file == null:
 		return {"ok": false, "error": "AUTHORED_CATALOG_FILE_OPEN_FAILED"}
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	var raw_text: String = file.get_as_text()
 	file.close()
+	var parsed: Variant = JSON.parse_string(raw_text)
 	if not (parsed is Dictionary):
 		return {"ok": false, "error": "AUTHORED_CATALOG_JSON_INVALID"}
+	parsed = P2RawJson.restore_numeric_types(parsed, raw_text)
 	return {"ok": true, "catalog": parsed}
 
 
