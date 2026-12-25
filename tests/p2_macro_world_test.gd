@@ -338,6 +338,9 @@ func _run() -> void:
 
 	var scanner_fixture: String = P2MacroWorld._canonical_json({"a": 2, "b": "brace } { quote \" preserved"})
 	_check(P2RawJson.validate_canonical(scanner_fixture), "Raw JSON scanner accepts canonical integers and escaped structural characters inside strings")
+	var typed_fixture_text: String = "{\"integer\":2,\"integral_float\":2.0,\"nested\":[3,3.0]}"
+	var typed_fixture: Variant = P2RawJson.restore_numeric_types(JSON.parse_string(typed_fixture_text), typed_fixture_text)
+	_check(typeof(typed_fixture["integer"]) == TYPE_INT and typeof(typed_fixture["integral_float"]) == TYPE_FLOAT and typeof(typed_fixture["nested"][0]) == TYPE_INT and typeof(typed_fixture["nested"][1]) == TYPE_FLOAT, "Raw JSON restoration preserves integer tokens without coercing integral float tokens")
 	_check(P2RawJson.object_member(scanner_fixture, "a") == "2", "Raw JSON scanner extracts the original integer token without float conversion")
 	_check(P2RawJson.remove_object_member(scanner_fixture, "b") == "{\"a\":2}", "Raw JSON scanner removes one member while preserving canonical source bytes")
 	_check(not P2RawJson.validate_canonical("{\"a\":2,\"a\":3}"), "Raw JSON scanner rejects duplicate object keys")
