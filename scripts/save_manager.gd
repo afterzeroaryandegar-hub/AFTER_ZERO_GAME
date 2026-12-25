@@ -511,7 +511,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	if not _is_integral_number(parsed.get("envelope_version", null)) or int(parsed["envelope_version"]) != 1:
 		return null
-	if parsed.size() != 10 or _canonical_json(parsed) != raw_text:
+	if parsed.size() != 10 or _canonical_json(parsed) != _normalize_json_numeric_tokens(raw_text):
 		return null
 	if not _is_integral_number(parsed.get("record_schema_version", null)) or not _is_integral_number(parsed.get("record_revision", null)):
 		return null
@@ -548,10 +548,54 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	var payload: Variant = JSON.parse_string(str(record_bytes_text))
 	if not (payload is Dictionary) or not _is_integral_number(payload.get("version", null)) or int(payload["version"]) != int(parsed["record_schema_version"]):
 		return null
-	if _canonical_json(payload) != str(record_bytes_text):
+	if _canonical_json(payload) != _normalize_json_numeric_tokens(str(record_bytes_text)):
 		return null
+	# JSON.parse_string normalizes JSON numbers to float Variants. Keep the
+	# schema version as an integer in the normalized in-memory payload.
+	payload["version"] = int(payload["version"])
 	return payload
 
+
+func _normalize_json_numeric_tokens(raw_text: String) -> String:
+	# Preserve canonical whitespace/key ordering while normalizing only numeric
+	# lexemes. This avoids JSON.parse_string's loss of integer-vs-float token type.
+	var output: String = ""
+	var index: int = 0
+	var in_string: bool = false
+	var escaped: bool = false
+	while index < raw_text.length():
+		var character: String = raw_text.substr(index, 1)
+		if in_string:
+			output += character
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == "\"":
+				in_string = false
+			index += 1
+			continue
+		if character == "\"":
+			in_string = true
+			output += character
+			index += 1
+			continue
+		if character in "0123456789-":
+			var start: int = index
+			while index < raw_text.length() and raw_text.substr(index, 1) in "0123456789.eE+-":
+				index += 1
+			var token: String = raw_text.substr(start, index - start)
+			var numeric_value: float = token.to_float()
+			if not is_finite(numeric_value):
+				return ""
+			if floor(numeric_value) == numeric_value and absf(numeric_value) <= 9007199254740991.0:
+				output += str(int(numeric_value))
+			else:
+				output += JSON.stringify(numeric_value)
+			continue
+		output += character
+		index += 1
+	return output
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 	if not _is_integral_number(payload.get("version", null)):
@@ -608,6 +652,8 @@ func _canonical_json(value: Variant) -> String:
 		TYPE_FLOAT:
 			if not is_finite(float(value)):
 				return ""
+			if floor(float(value)) == float(value) and absf(float(value)) <= 9007199254740991.0:
+				return JSON.stringify(int(value))
 			return JSON.stringify(value)
 		TYPE_ARRAY:
 			var parts: PackedStringArray = PackedStringArray()
