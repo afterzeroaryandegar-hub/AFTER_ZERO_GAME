@@ -1049,7 +1049,9 @@ static func _raw_manifest_record_value(record_type: String, stable_key: String, 
 				var item_key: String = ""
 				if record_type == "region_aggregates":
 					item_key = _canonical_json([str(item.get("domain_namespace", "")), str(item.get("region_id", ""))])
-			else:
+					if item_key != stable_key:
+						item_key = _canonical_json(item.get("district_id", {}))
+				else:
 					item_key = _canonical_json(item.get("chunk_key", {}))
 				if item_key == stable_key:
 					return str(raw_item)
