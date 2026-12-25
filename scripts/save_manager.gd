@@ -501,7 +501,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
-		return _normalize_legacy_integral_floats(parsed)
+		return _normalize_legacy_payload(parsed)
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
 	# Accept both the exact-integer canonical format and older envelopes written
@@ -565,7 +565,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	elif _canonical_json(payload) != str(record_bytes_text):
 		return null
 	if uses_legacy_payload_encoding:
-		payload = _normalize_legacy_integral_floats(payload)
+		payload = _normalize_legacy_payload(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
 		return null
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
@@ -684,6 +684,18 @@ func _legacy_canonical_json(value: Variant) -> String:
 			return "{" + ",".join(members) + "}"
 		_:
 			return ""
+
+
+func _normalize_legacy_payload(payload: Dictionary) -> Dictionary:
+	# Legacy player health was serialized as a float (for example, 100.0).
+	# Normalize integral schema counters without changing this public float field.
+	var player_health: Variant = payload.get("health", null)
+	var normalized: Variant = _normalize_legacy_integral_floats(payload)
+	if not (normalized is Dictionary):
+		return {}
+	if payload.has("health"):
+		normalized["health"] = player_health
+	return normalized
 
 
 func _normalize_legacy_integral_floats(value: Variant) -> Variant:
