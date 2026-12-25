@@ -747,7 +747,10 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	if not P2RawJson.validate_canonical(raw_text):
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
 	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or not [1, 2, 3, 4, SNAPSHOT_SCHEMA_VERSION].has(int(parsed.get("snapshot_schema_version", -1))):
+	if not (parsed is Dictionary):
+		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
+	_normalize_snapshot_integer_contracts(parsed)
+	if not [1, 2, 3, 4, SNAPSHOT_SCHEMA_VERSION].has(int(parsed.get("snapshot_schema_version", -1))):
 		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	var original_snapshot_version: int = int(parsed["snapshot_schema_version"])
 	var digest: String = str(parsed.get("integrity_hash", ""))
@@ -1006,6 +1009,85 @@ static func _validate_optional_records(records: Dictionary) -> bool:
 			return false
 	return true
 
+
+static func _normalize_snapshot_integer_contracts(snapshot_data: Dictionary) -> void:
+	_normalize_integer_fields(snapshot_data, ["snapshot_schema_version", "snapshot_revision"])
+	var manifest: Variant = snapshot_data.get("record_manifest", null)
+	if manifest is Dictionary:
+		var header: Variant = manifest.get("header", null)
+		if header is Dictionary:
+			_normalize_integer_fields(header, ["manifest_schema_version", "snapshot_revision", "world_revision", "record_count"])
+		var manifest_records: Variant = manifest.get("records", null)
+		if manifest_records is Array:
+			for record in manifest_records:
+				if record is Dictionary:
+					_normalize_integer_fields(record, ["schema_version", "byte_length", "revision"])
+	var descriptors: Variant = snapshot_data.get("chunk_descriptors", null)
+	if descriptors is Array:
+		for descriptor in descriptors:
+			if descriptor is Dictionary:
+				_normalize_chunk_key(descriptor.get("chunk_key", null))
+				var features: Variant = descriptor.get("feature_descriptors", null)
+				if features is Array:
+					for feature in features:
+						if feature is Dictionary:
+							_normalize_integer_fields(feature, ["source_segment_index", "piece_index"])
+	var deltas: Variant = snapshot_data.get("chunk_deltas", null)
+	if deltas is Array:
+		for delta in deltas:
+			if delta is Dictionary:
+				_normalize_integer_fields(delta, ["delta_schema_version", "revision", "last_simulation_time_usec"])
+				_normalize_chunk_key(delta.get("chunk_key", null))
+				var mutations: Variant = delta.get("mutations", null)
+				if mutations is Array:
+					for mutation in mutations:
+						if mutation is Dictionary:
+							_normalize_integer_fields(mutation, ["state_schema_version"])
+				var delta_entities: Variant = delta.get("entity_records", null)
+				if delta_entities is Array:
+					for entity in delta_entities:
+						if entity is Dictionary:
+							_normalize_integer_fields(entity, ["entity_schema_version", "state_revision"])
+	var registry: Variant = snapshot_data.get("entity_registry", null)
+	if registry is Dictionary:
+		for entity_id in registry:
+			if registry[entity_id] is Dictionary:
+				_normalize_integer_fields(registry[entity_id], ["entity_schema_version", "state_revision"])
+	var queue: Variant = snapshot_data.get("event_queue", null)
+	if queue is Dictionary:
+		_normalize_integer_fields(queue, ["envelope_schema_version"])
+		var events: Variant = queue.get("events", null)
+		if events is Array:
+			for event in events:
+				if event is Dictionary:
+					_normalize_integer_fields(event, ["event_schema_version", "envelope_schema_version", "created_at_sim_usec", "due_at_sim_usec", "attempt_count"])
+	var aggregates: Variant = snapshot_data.get("region_aggregates", null)
+	if aggregates is Array:
+		for aggregate in aggregates:
+			if aggregate is Dictionary:
+				_normalize_integer_fields(aggregate, ["aggregate_schema_version", "revision", "last_simulation_time_usec"])
+	var optional_records_value: Variant = snapshot_data.get("optional_records", null)
+	if optional_records_value is Dictionary:
+		for record_id in optional_records_value:
+			if optional_records_value[record_id] is Dictionary:
+				_normalize_integer_fields(optional_records_value[record_id], ["schema_version", "revision"])
+	var region_catalog: Variant = snapshot_data.get("district_region_catalog", null)
+	if region_catalog is Dictionary:
+		_normalize_integer_fields(region_catalog, ["max_candidate_sites", "max_local_street_segments"])
+
+
+static func _normalize_chunk_key(value: Variant) -> void:
+	if value is Dictionary:
+		_normalize_integer_fields(value, ["x", "z"])
+
+
+static func _normalize_integer_fields(record: Dictionary, field_names: Array) -> void:
+	for field in field_names:
+		if not record.has(field) or typeof(record[field]) != TYPE_FLOAT:
+			continue
+		var numeric_value: float = float(record[field])
+		if is_finite(numeric_value) and floor(numeric_value) == numeric_value and numeric_value >= -9223372036854775808.0 and numeric_value < 9223372036854775808.0:
+			record[field] = int(numeric_value)
 
 static func _apply_raw_manifest_record_hashes(manifest: Dictionary, snapshot_data: Dictionary, raw_snapshot_text: String) -> bool:
 	var entries: Variant = manifest.get("records", null)
