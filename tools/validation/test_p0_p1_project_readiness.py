@@ -442,7 +442,16 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertNotIn("distant_coordinator", default_dispatch)
 
     def test_distant_events_are_dispatched_only_on_fixed_steps_and_budgeted(self):
-        coordinator = function_body(read("scripts/world_session_coordinator.gd"), "process_distant_world_events_for_current_step")
+        source = read("scripts/world_session_coordinator.gd")
+        for method_name in ("process_distant_world_events", "reconcile_distant_world_region"):
+            method = function_body(source, method_name)
+            lifecycle_guard = method.index("if lifecycle != Lifecycle.ACTIVE:")
+            fixed_step_guard = method.index("if not SimulationClock.is_dispatching_step():")
+            session_guard = method.index("if _active_world_session == null")
+            self.assertLess(lifecycle_guard, fixed_step_guard)
+            self.assertLess(fixed_step_guard, session_guard)
+            self.assertIn("DISTANT_SIMULATION_REQUIRES_FIXED_STEP", method)
+        coordinator = function_body(source, "process_distant_world_events_for_current_step")
         self.assertIn("SimulationClock.is_dispatching_step()", coordinator)
         self.assertIn("SimulationClock.simulation_time_usec", coordinator)
         bootstrap = function_body(read("scripts/p2_startup_bootstrap.gd"), "_on_simulation_step_advanced")
