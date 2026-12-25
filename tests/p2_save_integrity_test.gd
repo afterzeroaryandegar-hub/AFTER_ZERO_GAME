@@ -90,6 +90,41 @@ func _run() -> void:
 	changed_schema["record_schema_version"] = 5
 	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
 
+
+	# Preserve readability of older canonical records that encoded integral float
+	# fields with a decimal token before Godot's parser normalized their Variants.
+	var legacy_record_text: String = "{\"health\":100.0,\"version\":6}"
+	var legacy_record_bytes: PackedByteArray = legacy_record_text.to_utf8_buffer()
+	var legacy_record_hash: String = save_manager_autoload._sha256_hex(legacy_record_bytes)
+	var legacy_inventory := {
+		"record_type": "session_snapshot",
+		"stable_record_key": "active_session",
+		"schema_version": 6,
+		"byte_length": legacy_record_bytes.size(),
+		"revision": 0,
+		"sha256": legacy_record_hash
+	}
+	var legacy_manifest := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"records": [legacy_inventory]
+	}
+	var legacy_root: String = save_manager_autoload._sha256_hex(save_manager_autoload._canonical_json(legacy_manifest).to_utf8_buffer())
+	var legacy_envelope := {
+		"format": "AFZERO_SAVE_ENVELOPE",
+		"envelope_version": 1,
+		"record_type": "session_snapshot",
+		"record_key": "active_session",
+		"record_schema_version": 6,
+		"record_revision": 0,
+		"record_length": legacy_record_bytes.size(),
+		"record_sha256": legacy_record_hash,
+		"manifest_root": legacy_root,
+		"record_bytes": legacy_record_text
+	}
+	var legacy_envelope_text: String = save_manager_autoload._canonical_json(legacy_envelope)
+	_check(save_manager_autoload._decode_save_artifact(legacy_envelope_text) is Dictionary, "Previously serialized v6 envelopes with integral float tokens remain readable")
+
 	var legacy_payload := {"version": 6, "health": 100.0}
 	var legacy_decoded: Variant = save_manager_autoload._decode_save_artifact(JSON.stringify(legacy_payload))
 	_check_payload_match("Legacy unwrapped v6 save payload remains readable for migration compatibility", legacy_payload, legacy_decoded)
