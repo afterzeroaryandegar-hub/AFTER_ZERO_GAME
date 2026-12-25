@@ -148,3 +148,10 @@ The user explicitly instructed the team to begin building AFTER ZERO from its cu
 ## Stage 3 closure update — 2026-12-23
 
 Stage 3 design/decision work is complete. Godot 4.8 is the confirmed engine; Compatibility is the selected initial validation renderer. The only open technical gate is actual Godot 4.8 import/parser, runtime, smoke suite, Windows export and exported-build performance validation. No test result is claimed before execution.
+
+
+## 14. Current status synchronization — 2026-12-26
+
+The dated repository and validation snapshot is maintained in [`docs/PROJECT_STATUS.md`](PROJECT_STATUS.md). At the reviewed snapshot, Stages 0–2 are recorded complete, Stage 3 is design-complete with engine/runtime/export/benchmark acceptance still open, and Stages 4–8 are not accepted as complete. Existing documents for Stages 4–8 are partial planning artifacts; document existence alone does not satisfy their exit criteria. The older `docs/CURRENT_STATE_AUDIT.md` remains a historical audit and must not be used as a description of the current repository tree.
+
+Production package status is separately tracked as P0–P8 in `docs/PROJECT_STATUS.md` and `docs/FINAL_PRODUCT_ROADMAP.md`. P0–P2 source integration does not imply full Godot runtime acceptance. P3 gameplay implementation remains outside the currently authorized boundary. No code, product decision, schema, or gameplay rule is changed by this documentation synchronization.
