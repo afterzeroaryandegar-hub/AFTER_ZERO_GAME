@@ -673,7 +673,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         transaction = function_body(self.persistence, "commit_region_aggregate_and_receipt")
         self.assertIn("P2RegionAggregateStore.restore_records(", transaction)
         self.assertIn("P2WorldEventQueue.restore_snapshot(queue_snapshot)", transaction)
-        self.assertIn("staged_aggregates[\\"store\\"].commit(candidate, expected_revision)", transaction)
+        self.assertIn("staged_aggregates[\"store\"].commit(candidate, expected_revision)", transaction)
         receipt = transaction.index("record_inbox_receipt(")
         acknowledgement = transaction.index("acknowledge_resolution(event_id)")
         aggregate_publish = transaction.index('region_aggregate_store = staged_aggregates["store"]')
