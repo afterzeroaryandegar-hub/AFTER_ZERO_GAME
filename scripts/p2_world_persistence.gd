@@ -744,17 +744,15 @@ func snapshot() -> String:
 
 
 static func restore_snapshot(raw_text: String, expected_world_id: String = "", expected_macro_hash: String = "") -> Dictionary:
-	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary) or typeof(parsed.get("snapshot_schema_version", null)) != TYPE_INT or not [1, 2, 3, 4, SNAPSHOT_SCHEMA_VERSION].has(int(parsed["snapshot_schema_version"])):
-		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
-	if _canonical_json(parsed) != raw_text:
+	if not P2RawJson.validate_canonical(raw_text):
 		return _failure("NONCANONICAL_WORLD_SNAPSHOT")
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary) or not [1, 2, 3, 4, SNAPSHOT_SCHEMA_VERSION].has(int(parsed.get("snapshot_schema_version", -1))):
+		return _failure("UNSUPPORTED_WORLD_SNAPSHOT")
 	var original_snapshot_version: int = int(parsed["snapshot_schema_version"])
-	var base: Dictionary = parsed.duplicate(true)
-	var digest: String = str(base.get("integrity_hash", ""))
-	base.erase("integrity_hash")
-	var canonical_base: String = _canonical_json(base)
-	if digest.is_empty() or canonical_base.is_empty() or _sha256_hex(canonical_base.to_utf8_buffer()) != digest:
+	var digest: String = str(parsed.get("integrity_hash", ""))
+	var raw_base: String = P2RawJson.remove_object_member(raw_text, "integrity_hash")
+	if digest.is_empty() or raw_base.is_empty() or _sha256_hex(raw_base.to_utf8_buffer()) != digest:
 		return _failure("WORLD_SNAPSHOT_INTEGRITY_MISMATCH")
 	if original_snapshot_version >= 5:
 		var stored_manifest: Variant = parsed.get("record_manifest", null)
@@ -772,7 +770,9 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 			expected_manifest = _build_record_manifest(parsed)
 		else:
 			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
-		if _canonical_json(expected_manifest) != _canonical_json(stored_manifest):
+		if not _apply_raw_manifest_record_hashes(expected_manifest, parsed, raw_text):
+			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
+		if expected_manifest != stored_manifest:
 			return _failure("WORLD_RECORD_MANIFEST_MISMATCH")
 	var raw_macro_envelope: Variant = JSON.parse_string(str(parsed.get("macro_snapshot", "")))
 	if not (raw_macro_envelope is Dictionary):
@@ -1005,6 +1005,57 @@ static func _validate_optional_records(records: Dictionary) -> bool:
 		if record.has("payload") and _canonical_json(record["payload"]).is_empty():
 			return false
 	return true
+
+
+static func _apply_raw_manifest_record_hashes(manifest: Dictionary, snapshot_data: Dictionary, raw_snapshot_text: String) -> bool:
+	var entries: Variant = manifest.get("records", null)
+	if not (entries is Array):
+		return false
+	for entry in entries:
+		if not (entry is Dictionary):
+			return false
+		var record_type: String = str(entry.get("record_type", ""))
+		var stable_key: String = str(entry.get("stable_key", ""))
+		if record_type == "macro_snapshot" or record_type == "metadata":
+			continue
+		var raw_record: String = _raw_manifest_record_value(record_type, stable_key, snapshot_data, raw_snapshot_text)
+		if raw_record.is_empty():
+			return false
+		var bytes: PackedByteArray = raw_record.to_utf8_buffer()
+		entry["byte_length"] = bytes.size()
+		entry["record_hash"] = _sha256_hex(bytes)
+	var root_payload: Dictionary = {"header": manifest.get("header", {}), "records": entries}
+	manifest["manifest_root"] = _sha256_hex(_canonical_json(root_payload).to_utf8_buffer())
+	return not str(manifest["manifest_root"]).is_empty()
+
+
+static func _raw_manifest_record_value(record_type: String, stable_key: String, snapshot_data: Dictionary, raw_snapshot_text: String) -> String:
+	var raw_collection: String = P2RawJson.object_member(raw_snapshot_text, record_type)
+	match record_type:
+		"district_region_catalog", "event_queue":
+			return raw_collection
+		"entity_registry", "optional_records":
+			if stable_key == "$collection":
+				return raw_collection
+			return P2RawJson.object_member(raw_collection, stable_key)
+		"chunk_descriptors", "chunk_deltas", "region_aggregates":
+			if stable_key == "$collection":
+				return raw_collection
+			var raw_items: Array = P2RawJson.array_items(raw_collection)
+			for raw_item in raw_items:
+				var item: Variant = JSON.parse_string(str(raw_item))
+				if not (item is Dictionary):
+					return ""
+				var item_key: String = ""
+				if record_type == "region_aggregates":
+					item_key = _canonical_json([str(item.get("domain_namespace", "")), str(item.get("region_id", ""))])
+			else:
+					item_key = _canonical_json(item.get("chunk_key", {}))
+				if item_key == stable_key:
+					return str(raw_item)
+			return ""
+		_:
+			return ""
 
 
 static func _build_record_manifest(snapshot_data: Dictionary, legacy_manifest_v1: bool = false) -> Dictionary:
