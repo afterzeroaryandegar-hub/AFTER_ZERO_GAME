@@ -12,10 +12,12 @@ static func validate_canonical(raw_text: String) -> bool:
 
 static func restore_numeric_types(parsed_value: Variant, raw_text: String) -> Variant:
 	var cursor: Array = [0]
-	return _restore_value(parsed_value, raw_text, cursor)
+	return _restore_value(parsed_value, raw_text, cursor, 0)
 
 
-static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Array) -> Variant:
+static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Array, depth: int = 0) -> Variant:
+	if depth > 128:
+		return null
 	var start_index: int = int(cursor[0])
 	var first: String = raw_text.substr(start_index, 1)
 	if first == "{":
@@ -28,7 +30,7 @@ static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Arra
 			var key_token: String = raw_text.substr(int(cursor[0]), key_end - int(cursor[0]))
 			var key: String = str(JSON.parse_string(key_token))
 			cursor[0] = key_end + 1
-			parsed_value[key] = _restore_value(parsed_value[key], raw_text, cursor)
+			parsed_value[key] = _restore_value(parsed_value[key], raw_text, cursor, depth + 1)
 			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
 			cursor[0] = int(cursor[0]) + 1
 			if delimiter == "}":
@@ -40,7 +42,7 @@ static func _restore_value(parsed_value: Variant, raw_text: String, cursor: Arra
 			cursor[0] = int(cursor[0]) + 1
 			return parsed_value
 		for index in range(parsed_value.size()):
-			parsed_value[index] = _restore_value(parsed_value[index], raw_text, cursor)
+			parsed_value[index] = _restore_value(parsed_value[index], raw_text, cursor, depth + 1)
 			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
 			cursor[0] = int(cursor[0]) + 1
 			if delimiter == "]":
@@ -151,7 +153,9 @@ static func _object_members(raw_text: String) -> Array:
 	return []
 
 
-static func _scan_value(raw_text: String, cursor: Array) -> int:
+static func _scan_value(raw_text: String, cursor: Array, depth: int = 0) -> int:
+	if depth > 128:
+		return -1
 	var start_index: int = int(cursor[0])
 	if start_index >= raw_text.length():
 		return -1
@@ -191,7 +195,7 @@ static func _scan_value(raw_text: String, cursor: Array) -> int:
 			if raw_text.substr(int(cursor[0]), 1) != ":":
 				return -1
 			cursor[0] = int(cursor[0]) + 1
-			if _scan_value(raw_text, cursor) < 0:
+			if _scan_value(raw_text, cursor, depth + 1) < 0:
 				return -1
 			var delimiter: String = raw_text.substr(int(cursor[0]), 1)
 			cursor[0] = int(cursor[0]) + 1
