@@ -577,8 +577,10 @@ static func _is_integral_number(value: Variant) -> bool:
 
 static func _canonical_json(value: Variant) -> String:
 	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
+		TYPE_NIL, TYPE_BOOL, TYPE_STRING:
 			return JSON.stringify(value)
+		TYPE_INT:
+			return JSON.stringify(value) if abs(float(value)) <= 9007199254740991.0 else ""
 		TYPE_FLOAT:
 			if not is_finite(float(value)):
 				return ""
