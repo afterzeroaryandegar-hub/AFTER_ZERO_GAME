@@ -336,6 +336,12 @@ func _run() -> void:
 	)
 	_check(first["canonical_model_hash"] == reordered.get("canonical_model_hash", ""), "Authored insertion order does not alter canonical macro output")
 
+	var scanner_fixture: String = P2MacroWorld._canonical_json({"a": 2, "b": "brace } { quote \" preserved"})
+	_check(P2RawJson.validate_canonical(scanner_fixture), "Raw JSON scanner accepts canonical integers and escaped structural characters inside strings")
+	_check(P2RawJson.object_member(scanner_fixture, "a") == "2", "Raw JSON scanner extracts the original integer token without float conversion")
+	_check(P2RawJson.remove_object_member(scanner_fixture, "b") == "{\"a\":2}", "Raw JSON scanner removes one member while preserving canonical source bytes")
+	_check(not P2RawJson.validate_canonical("{\"a\":2,\"a\":3}"), "Raw JSON scanner rejects duplicate object keys")
+	_check(not P2RawJson.validate_canonical("{ \"a\":2}"), "Raw JSON scanner rejects noncanonical whitespace")
 	var serialized: String = P2MacroWorld.serialize_snapshot(first)
 	var restored: Dictionary = P2MacroWorld.restore_snapshot(serialized)
 	_check(not serialized.is_empty() and restored.get("canonical_model_hash", "") == first["canonical_model_hash"], "Canonical macro snapshot round-trips")
