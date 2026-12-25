@@ -560,7 +560,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	payload["version"] = int(payload_version)
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
 		return null
-	# The record hash covers the exact canonical bytes. Do not re-serialize the
+	# The record hash covers the exact stored bytes. Do not re-serialize the
 	# parsed payload here: numeric JSON tokens can change Variant int/float form.
 	return payload
 
