@@ -12,8 +12,30 @@ class MacroGenerationError(ValueError):
         self.code, self.refs=code, tuple(sorted(refs))
         super().__init__(f"{code}: {','.join(self.refs)}")
 
+def _normalize_canonical_numbers(value: Any) -> Any:
+    """Normalize integral JSON floats to ints, matching Godot parsed Variants."""
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, int):
+        if abs(value) > 9_007_199_254_740_991:
+            raise ValueError("integer exceeds the exact cross-runtime JSON range")
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("non-finite numbers are not canonical JSON")
+        if value.is_integer() and abs(value) <= 9_007_199_254_740_991:
+            return int(value)
+        return value
+    if isinstance(value, dict):
+        return {key: _normalize_canonical_numbers(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_normalize_canonical_numbers(item) for item in value]
+    return value
+
+
 def canonical_json(value: Any)->bytes:
-    return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+    normalized = _normalize_canonical_numbers(value)
+    return json.dumps(normalized,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
 
 def stable_id(namespace: str,*parts: str)->str:
     return f"{namespace}_{hashlib.sha256(canonical_json([namespace,*parts])).hexdigest()[:20]}"
