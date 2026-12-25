@@ -16,6 +16,10 @@ def _normalize_canonical_numbers(value: Any) -> Any:
     """Normalize integral JSON floats to ints, matching Godot parsed Variants."""
     if isinstance(value, bool) or value is None:
         return value
+    if isinstance(value, int):
+        if abs(value) > 9_007_199_254_740_991:
+            raise ValueError("integer exceeds the exact cross-runtime JSON range")
+        return value
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ValueError("non-finite numbers are not canonical JSON")
