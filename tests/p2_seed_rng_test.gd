@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2SeedRngTestLoop
 ## Engine-side conformance fixtures for the P2 seed/RNG/coordinate contract.
 
 var failures: int = 0
@@ -12,7 +13,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var seed_hex: String = "00000000000000000000000000000001"
 	_check(P2SeedRng.parse_seed(seed_hex).size() == 16, "Canonical 128-bit seed decodes to 16 bytes")
-	_check(P2SeedRng.parse_seed(seed_hex.to_upper()).is_empty(), "Uppercase seed text is rejected as noncanonical")
+	var uppercase_seed_hex: String = "ABCDEF00000000000000000000000001"
+	_check(P2SeedRng.parse_seed(uppercase_seed_hex).is_empty(), "Uppercase seed text is rejected as noncanonical")
 	_check(P2SeedRng.parse_seed("0001").is_empty(), "Short seed text is rejected")
 
 	_check(P2SeedRng.parse_seed("0000000000000000000000000000000g").is_empty(), "Non-hexadecimal seed text is rejected")
