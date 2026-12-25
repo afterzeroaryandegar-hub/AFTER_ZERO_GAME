@@ -1,6 +1,6 @@
 extends SceneTree
 class_name P2SaveIntegrityTestLoop
-## Engine-side fixtures for canonical v6/v7 save envelopes and migration verification.
+## Engine-side fixtures for canonical v6/v7/v8 save envelopes and migration verification.
 
 var checks: int = 0
 var failures: int = 0
@@ -64,7 +64,8 @@ func _run() -> void:
 
 	var migrated_v7: Dictionary = save_manager_autoload._migrate_to_v7({"version": 6, "health": 100.0})
 	_check(int(migrated_v7.get("version", -1)) == 7 and str(migrated_v7.get("p2_world_snapshot", "missing")) == "", "v6-to-v7 migration adds an explicitly empty P2 world record")
-	var legacy_v1_to_v7: Dictionary = save_manager_autoload._migrate_to_v7({
+
+	var legacy_v1_to_v8: Dictionary = save_manager_autoload._migrate_to_v8({
 		"version": 1,
 		"health": 80.0,
 		"hunger": 55.0,
@@ -72,20 +73,47 @@ func _run() -> void:
 		"player_position": [1.0, 0.0, 2.0]
 	})
 	_check(
-		int(legacy_v1_to_v7.get("version", -1)) == 7
-		and str(legacy_v1_to_v7.get("p2_world_snapshot", "missing")) == ""
-		and save_manager_autoload._is_compatible_payload(legacy_v1_to_v7),
-		"End-to-end v1-to-v7 migration preserves legacy fields and produces a fully valid current payload"
+		int(legacy_v1_to_v8.get("version", -1)) == 8
+		and str(legacy_v1_to_v8.get("p2_world_snapshot", "missing")) == ""
+		and int(legacy_v1_to_v8.get("pending_simulation_usec", -1)) == 0
+		and save_manager_autoload._is_compatible_payload(legacy_v1_to_v8),
+		"End-to-end v1-to-v8 migration preserves legacy fields and initializes an empty clock backlog"
 	)
+
+	var legacy_v7_with_world := {"version": 7, "p2_world_snapshot": "preserve-this-world", "health": 100.0}
+	var migrated_v7_to_v8: Dictionary = save_manager_autoload._migrate_to_v8(legacy_v7_with_world)
+	_check(
+		int(migrated_v7_to_v8.get("version", -1)) == 8
+		and str(migrated_v7_to_v8.get("p2_world_snapshot", "")) == "preserve-this-world"
+		and int(migrated_v7_to_v8.get("pending_simulation_usec", -1)) == 0,
+		"v7-to-v8 migration preserves the existing P2 world snapshot and adds zero backlog"
+	)
+
+	var invalid_missing_backlog: Dictionary = legacy_v1_to_v8.duplicate(true)
+	invalid_missing_backlog.erase("pending_simulation_usec")
+	_check(not save_manager_autoload._is_compatible_payload(invalid_missing_backlog), "v8 validator rejects a missing pending simulation field")
+	var invalid_fractional_backlog: Dictionary = legacy_v1_to_v8.duplicate(true)
+	invalid_fractional_backlog["pending_simulation_usec"] = 1
+	_check(not save_manager_autoload._is_compatible_payload(invalid_fractional_backlog), "v8 validator rejects a pending backlog that is not a whole-step multiple")
+	var invalid_negative_backlog: Dictionary = legacy_v1_to_v8.duplicate(true)
+	invalid_negative_backlog["pending_simulation_usec"] = -1_000_000
+	_check(not save_manager_autoload._is_compatible_payload(invalid_negative_backlog), "v8 validator rejects a negative pending backlog")
 
 	var payload_v7 := payload.duplicate(true)
 	payload_v7["version"] = 7
 	payload_v7["p2_world_snapshot"] = ""
 	var artifact_v7: Dictionary = save_manager_autoload._build_integrity_envelope(payload_v7)
-	_check(not artifact_v7.is_empty(), "Valid v7 payload produces an integrity envelope")
+	_check(not artifact_v7.is_empty(), "Legacy v7 payload still produces an integrity envelope")
 	if not artifact_v7.is_empty():
 		var decoded_v7: Variant = save_manager_autoload._decode_save_artifact(str(artifact_v7["serialized"]))
-		_check_payload_match("New v7 envelopes preserve the P2 world snapshot field", payload_v7, decoded_v7)
+		_check_payload_match("Legacy v7 envelopes remain readable", payload_v7, decoded_v7)
+
+	var payload_v8: Dictionary = legacy_v1_to_v8.duplicate(true)
+	var artifact_v8: Dictionary = save_manager_autoload._build_integrity_envelope(payload_v8)
+	_check(not artifact_v8.is_empty(), "Valid v8 payload produces an integrity envelope")
+	if not artifact_v8.is_empty():
+		var decoded_v8: Variant = save_manager_autoload._decode_save_artifact(str(artifact_v8["serialized"]))
+		_check_payload_match("New v8 envelopes preserve the pending simulation backlog field", payload_v8, decoded_v8)
 
 	print("P2 save integrity checks: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures > 0 else 0)
