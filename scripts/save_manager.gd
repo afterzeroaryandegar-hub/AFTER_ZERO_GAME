@@ -764,7 +764,7 @@ func _is_compatible_payload(payload: Variant) -> bool:
 	if typeof(data.get("version", null)) != TYPE_INT:
 		return false
 	var version: int = int(data["version"])
-	if version not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
+	if version not in [1, 2, 3, 4, 5, 6, 7, SAVE_VERSION]:
 		return false
 
 	for key in ["health", "hunger", "thirst"]:
