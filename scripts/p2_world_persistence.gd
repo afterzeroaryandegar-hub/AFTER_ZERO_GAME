@@ -872,8 +872,8 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	else:
 		store.region_aggregate_store = P2RegionAggregateStore.new(stored_world_id)
 	for descriptor in descriptor_records:
-		var raw_descriptor_key: String = P2RawJson.object_member(raw_text, "chunk_descriptors")
-		var raw_descriptor: String = _raw_manifest_record_value("chunk_descriptors", P2RawJson.object_member(raw_descriptor_key, "chunk_key"), parsed, raw_text)
+		var descriptor_stable_key: String = _canonical_json(descriptor.get("chunk_key", {}))
+		var raw_descriptor: String = _raw_manifest_record_value("chunk_descriptors", descriptor_stable_key, parsed, raw_text)
 		if not _refresh_raw_hashed_record(descriptor, raw_descriptor, "descriptor_hash"):
 			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
@@ -900,8 +900,8 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [descriptor_identity])
 		store.chunk_descriptors[descriptor_identity] = descriptor.duplicate(true)
 	for delta in delta_records:
-		var raw_delta_array: String = P2RawJson.object_member(raw_text, "chunk_deltas")
-		var raw_delta: String = _raw_manifest_record_value("chunk_deltas", P2RawJson.object_member(raw_delta_array, "chunk_key"), parsed, raw_text)
+		var delta_stable_key: String = _canonical_json(delta.get("chunk_key", {}))
+		var raw_delta: String = _raw_manifest_record_value("chunk_deltas", delta_stable_key, parsed, raw_text)
 		if not _refresh_raw_hashed_record(delta, raw_delta, "integrity_hash"):
 			return _failure("INVALID_STORED_CHUNK_DELTA")
 		var delta_validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
