@@ -651,13 +651,13 @@ func _parse_json_preserving_integers(source: String) -> Variant:
 			transformed += character
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
-			elif character == "\\"":
+			elif character == "\"":
 				in_string = false
 			index += 1
 			continue
-		if character == "\\"":
+		if character == "\"":
 			in_string = true
 			transformed += character
 			index += 1
@@ -666,7 +666,7 @@ func _parse_json_preserving_integers(source: String) -> Variant:
 			var token_end: int = index
 			while token_end < source.length():
 				var token_character: String = source.substr(token_end, 1)
-				if token_character in [" ", "\\t", "\\n", "\\r", ",", "]", "}"]:
+				if token_character in [" ", "\t", "\n", "\r", ",", "]", "}"]:
 					break
 				token_end += 1
 			var number_token: String = source.substr(index, token_end - index)
