@@ -1052,7 +1052,7 @@ static func _raw_manifest_record_value(record_type: String, stable_key: String, 
 					if item_key != stable_key:
 						item_key = _canonical_json(item.get("district_id", {}))
 				else:
-					item_key = _canonical_json(item.get("chunk_key", {}))
+					item_key = P2RawJson.object_member(str(raw_item), "chunk_key")
 				if item_key == stable_key:
 					return str(raw_item)
 			return ""
