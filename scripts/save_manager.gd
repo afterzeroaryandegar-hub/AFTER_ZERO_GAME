@@ -1,5 +1,5 @@
 extends Node
-## Versioned offline save with v1-v6 migration, canonical v7 integrity envelope and atomic replacement.
+## Versioned offline save with ordered v1-v8 migration, canonical integrity envelope and atomic replacement.
 
 const SAVE_VERSION: int = 8
 const SAVE_PATH: String = "user://after_zero_save.json"
@@ -829,6 +829,8 @@ func _is_compatible_payload(payload: Variant) -> bool:
 		if version >= 8:
 			var pending: Variant = data.get("pending_simulation_usec", null)
 			if typeof(pending) != TYPE_INT or int(pending) < 0 or int(pending) % 1_000_000 != 0:
+				return false
+			if int(simulation_time) > 9_223_372_036_854_775_807 - int(pending) - int(remainder):
 				return false
 		if not SurvivalState.is_valid_snapshot(data.get("p1_survival", null)):
 			return false
