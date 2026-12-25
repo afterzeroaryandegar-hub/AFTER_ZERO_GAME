@@ -506,6 +506,8 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
+		if parsed.has("version") and _is_integral_number(parsed["version"]):
+			parsed["version"] = int(parsed["version"])
 		return parsed
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
