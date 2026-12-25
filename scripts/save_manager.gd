@@ -554,6 +554,8 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
+	if not _is_integral_number(payload.get("version", null)):
+		return {}
 	var record_schema_version: int = int(payload.get("version", -1))
 	if record_schema_version not in [6, SAVE_VERSION]:
 		return {}
@@ -658,6 +660,7 @@ func _migrate_to_v7(payload: Dictionary) -> Dictionary:
 	if source_version < 1 or source_version > SAVE_VERSION:
 		return {}
 	var data: Dictionary = payload.duplicate(true)
+	data["version"] = source_version
 	if source_version < SAVE_VERSION:
 		data = _migrate_to_v6(data)
 		data["p2_world_snapshot"] = ""
