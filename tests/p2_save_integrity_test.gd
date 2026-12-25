@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2SaveIntegrityTestLoop
 ## Engine-side fixtures for canonical v6/v7 save envelopes and migration verification.
 
 var checks: int = 0
