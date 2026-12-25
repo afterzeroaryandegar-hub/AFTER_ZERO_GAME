@@ -627,7 +627,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("not (event is Dictionary)", snapshot)
         self.assertLess(snapshot.index("validate_event(event)"), snapshot.index("event_records.sort_custom"))
         self.assertIn("if not (receipt is Dictionary)", snapshot)
-        self.assertIn("not _is_lowercase_hex_digest(str(receipt[\\"result_hash\\"]))", snapshot)
+        self.assertIn(r'not _is_lowercase_hex_digest(str(receipt[\"result_hash\"]))', snapshot)
         self.assertIn("str(key) != _receipt_key(consumer_id, event_id)", snapshot)
         self.assertIn("event_id <= prior_receipt_event", snapshot)
         python_snapshot_start = self.py_chunk.index("    def snapshot(self)")
