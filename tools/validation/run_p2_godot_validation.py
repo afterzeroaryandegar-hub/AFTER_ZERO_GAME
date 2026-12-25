@@ -57,7 +57,7 @@ def main() -> int:
             continue
         try:
             result = subprocess.run(
-                [executable, "--headless", "--path", str(root), "--script", f"res://{relative_path}"],
+                [executable, "--headless", "--path", str(root), "--main-loop", main_loop_class],
                 cwd=root,
                 text=True,
                 capture_output=True,
@@ -67,7 +67,7 @@ def main() -> int:
         except subprocess.TimeoutExpired as exc:
             stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
             stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-            print(f"=== {relative_path} via --script (TIMEOUT after 180s) ===")
+            print(f"=== {relative_path} via --main-loop {main_loop_class} (TIMEOUT after 180s) ===")
             if stdout:
                 print(stdout)
             if stderr:
@@ -75,7 +75,7 @@ def main() -> int:
             failures.append((relative_path, "TIMEOUT_180S"))
             continue
         output = (result.stdout + result.stderr).strip()
-        print(f"=== {relative_path} via --script (exit {result.returncode}) ===")
+        print(f"=== {relative_path} via --main-loop {main_loop_class} (exit {result.returncode}) ===")
         if output:
             print(output)
         if result.returncode != 0:

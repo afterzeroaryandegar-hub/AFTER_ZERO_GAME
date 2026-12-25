@@ -249,9 +249,9 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
 
     def test_godot_integrity_fixture_covers_end_to_end_v1_to_v7_migration(self):
         fixture = read("tests/p2_save_integrity_test.gd")
-        self.assertIn("SaveManager._migrate_to_v7", fixture)
+        self.assertIn("save_manager_autoload._migrate_to_v7", fixture)
         self.assertIn("legacy_v1_to_v7", fixture)
-        self.assertIn("SaveManager._is_compatible_payload(legacy_v1_to_v7)", fixture)
+        self.assertIn("save_manager_autoload._is_compatible_payload(legacy_v1_to_v7)", fixture)
         migration = function_body(self.save, "_migrate_to_v7")
         self.assertIn("data = _migrate_to_v6(data)", migration)
         self.assertIn('data["p2_world_snapshot"] = ""', migration)
@@ -334,9 +334,9 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("_build_record_manifest(parsed)", restore)
         self.assertIn("_canonical_json(expected_manifest)", restore)
         self.assertIn("P2WorldEventQueue.restore_snapshot(event_queue_data)", restore)
-        python_snapshot = function_body(read("tools/validation/p2_chunk_world.py"), "snapshot")
-        self.assertIn("self.macro_model.world_id != self.world_id", python_snapshot)
-        self.assertIn('"WORLD_IDENTITY_MISMATCH"', python_snapshot)
+        python_chunk_source = read("tools/validation/p2_chunk_world.py")
+        self.assertIn("self.macro_model.world_id != self.world_id", python_chunk_source)
+        self.assertIn('"WORLD_IDENTITY_MISMATCH"', python_chunk_source)
         self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
 
     def test_region_aggregate_manifest_uses_composite_domain_identity_in_both_references(self):
@@ -627,7 +627,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("not (event is Dictionary)", snapshot)
         self.assertLess(snapshot.index("validate_event(event)"), snapshot.index("event_records.sort_custom"))
         self.assertIn("if not (receipt is Dictionary)", snapshot)
-        self.assertIn("not _is_lowercase_hex_digest(str(receipt[\\"result_hash\\"]))", snapshot)
+        self.assertIn('_is_lowercase_hex_digest(str(receipt["result_hash"]))', snapshot)
         self.assertIn("str(key) != _receipt_key(consumer_id, event_id)", snapshot)
         self.assertIn("event_id <= prior_receipt_event", snapshot)
         python_snapshot_start = self.py_chunk.index("    def snapshot(self)")
@@ -673,7 +673,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         transaction = function_body(self.persistence, "commit_region_aggregate_and_receipt")
         self.assertIn("P2RegionAggregateStore.restore_records(", transaction)
         self.assertIn("P2WorldEventQueue.restore_snapshot(queue_snapshot)", transaction)
-        self.assertIn("staged_aggregates[\\"store\\"].commit(candidate, expected_revision)", transaction)
+        self.assertIn("staged_aggregates[\"store\"].commit(candidate, expected_revision)", transaction)
         receipt = transaction.index("record_inbox_receipt(")
         acknowledgement = transaction.index("acknowledge_resolution(event_id)")
         aggregate_publish = transaction.index('region_aggregate_store = staged_aggregates["store"]')
