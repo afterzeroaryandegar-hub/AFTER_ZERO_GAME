@@ -23,7 +23,14 @@ var zombie_infection_system: Variant
 var treatment_system: Variant
 var world_session_coordinator: Variant
 
+var inventory_manager: Variant
+var encounter_coordinator: Variant
+var session_controller: Variant
+
 func _initialize() -> void:
+	inventory_manager = root.get_node("InventoryManager")
+	encounter_coordinator = root.get_node("EncounterCoordinator")
+	session_controller = root.get_node("SessionController")
 	health_authority = root.get_node("HealthAuthority")
 	simulation_clock = root.get_node("SimulationClock")
 	survival_state = root.get_node("SurvivalState")
@@ -391,10 +398,10 @@ func _run_tests() -> void:
 		player.set("health", 100)
 		player.set("hunger", 100.0)
 		player.set("thirst", 100.0)
-		InventoryManager.clear()
-		SessionController.reset_run()
-		_check(not SessionController.complete_at_safehouse(), "Supply objective cannot complete without food and water")
-		_check(not InventoryManager.is_valid_snapshot({"food": 100}), "Inventory rejects save snapshots above the stack limit")
+		inventory_manager.clear()
+		session_controller.reset_run()
+		_check(not session_controller.complete_at_safehouse(), "Supply objective cannot complete without food and water")
+		_check(not inventory_manager.is_valid_snapshot({"food": 100}), "Inventory rejects save snapshots above the stack limit")
 		var legacy_v1 := {"version": 1, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0]}
 		_check(bool(save_manager.call("_is_compatible_payload", legacy_v1)), "Save schema version 1 remains readable")
 		var legacy_v2 := {"version": 2, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0], "inventory": {"food": 1}, "searched_containers": {}, "safehouse_level": 0, "objective_completed": false}
@@ -461,53 +468,53 @@ func _run_tests() -> void:
 		var invalid_v4 := valid_v4.duplicate(true)
 		invalid_v4["zombies"]["zombie_01"]["health"] = 200
 		_check(not bool(save_manager.call("_is_compatible_payload", invalid_v4)), "Save schema version 4 rejects invalid zombie health")
-		_check(InventoryManager.add_item(&"invalid_item", 1) == 0, "Inventory rejects unsupported item identifiers")
-		_check(InventoryManager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
-		_check(InventoryManager.get_count(&"food") == 99, "Inventory reports the clamped food stack")
-		InventoryManager.clear()
-		InventoryManager.add_item(&"food", 98)
+		_check(inventory_manager.add_item(&"invalid_item", 1) == 0, "Inventory rejects unsupported item identifiers")
+		_check(inventory_manager.add_item(&"food", 120) == InventoryManager.MAX_STACK, "Inventory clamps item stacks to the configured maximum")
+		_check(inventory_manager.get_count(&"food") == 99, "Inventory reports the clamped food stack")
+		inventory_manager.clear()
+		inventory_manager.add_item(&"food", 98)
 		player.global_position = (food_cache as Node3D).global_position
 		player.call("_try_interact")
-		_check(InventoryManager.get_count(&"food") == 98, "Container search does not partially add loot when the full stack cannot fit")
+		_check(inventory_manager.get_count(&"food") == 98, "Container search does not partially add loot when the full stack cannot fit")
 		_check(not bool(food_cache.get("searched")), "Container remains searchable when inventory capacity is insufficient")
-		InventoryManager.clear()
+		inventory_manager.clear()
 
 		player.global_position = (food_cache as Node3D).global_position
 		player.call("_try_interact")
-		_check(InventoryManager.get_count(&"food") == 2, "Player interaction searches a food container and adds its loot")
+		_check(inventory_manager.get_count(&"food") == 2, "Player interaction searches a food container and adds its loot")
 		_check(bool(food_cache.get("searched")), "Successful container search marks the container searched")
 		_check(str(player.get("interaction_message")) == "FOUND 2 FOOD", "Container search reports the found item and quantity")
 		player.call("_try_interact")
-		_check(InventoryManager.get_count(&"food") == 2, "A searched container cannot duplicate its loot")
+		_check(inventory_manager.get_count(&"food") == 2, "A searched container cannot duplicate its loot")
 		_check(str(player.get("interaction_message")) == "ALREADY SEARCHED", "Repeated search reports the searched state")
 
 		player.global_position = (water_cache as Node3D).global_position
 		player.call("_try_interact")
-		_check(InventoryManager.get_count(&"water") == 2, "Water container adds water to inventory")
+		_check(inventory_manager.get_count(&"water") == 2, "Water container adds water to inventory")
 		player.global_position = (scrap_cache as Node3D).global_position
 		player.call("_try_interact")
-		_check(InventoryManager.get_count(&"scrap") == 3, "Scrap container supplies the shelter upgrade resource")
+		_check(inventory_manager.get_count(&"scrap") == 3, "Scrap container supplies the shelter upgrade resource")
 
 		player.set("hunger", 10.0)
 		player.call("_consume_inventory_item", &"food", &"hunger", 35.0)
 		_check(is_equal_approx(float(player.get("hunger")), 45.0), "Food item consumption restores hunger")
-		_check(InventoryManager.get_count(&"food") == 1, "Successful food consumption removes one inventory item")
+		_check(inventory_manager.get_count(&"food") == 1, "Successful food consumption removes one inventory item")
 		player.set("thirst", 20.0)
 		player.call("_consume_inventory_item", &"water", &"thirst", 40.0)
 		_check(is_equal_approx(float(player.get("thirst")), 60.0), "Water item consumption restores the approved 40 thirst")
-		_check(InventoryManager.get_count(&"water") == 1, "Successful water consumption removes one inventory item")
+		_check(inventory_manager.get_count(&"water") == 1, "Successful water consumption removes one inventory item")
 		player.set("hunger", 100.0)
 		player.call("_consume_inventory_item", &"food", &"hunger", 35.0)
-		_check(InventoryManager.get_count(&"food") == 1, "Full survival stat does not consume inventory food")
+		_check(inventory_manager.get_count(&"food") == 1, "Full survival stat does not consume inventory food")
 
 		player.global_position = (safehouse as Node3D).global_position
 		_check(bool(safehouse.call("upgrade", player)), "Safehouse upgrades when the required scrap is available")
 		_check(int(safehouse.get("progress_level")) == 1, "Safehouse progression reaches its single MVP upgrade level")
 		_check(safehouse.get_node("UpgradeVisual").visible, "Safehouse upgrade displays its visible barricade outcome")
-		_check(InventoryManager.get_count(&"scrap") == 0, "Safehouse upgrade consumes the required scrap")
+		_check(inventory_manager.get_count(&"scrap") == 0, "Safehouse upgrade consumes the required scrap")
 		_check(not bool(safehouse.call("upgrade", player)), "Safehouse cannot exceed its MVP progression cap")
-		_check(SessionController.complete_at_safehouse(), "Supply objective completes with food and water at the safehouse")
-		_check(SessionController.objective_completed, "Session records the completed supply-run objective")
+		_check(session_controller.complete_at_safehouse(), "Supply objective completes with food and water at the safehouse")
+		_check(session_controller.objective_completed, "Session records the completed supply-run objective")
 		hud.call("_refresh_status")
 		_check(status_label.text.contains("OBJECTIVE COMPLETE"), "HUD displays the completed supply-run objective")
 		safehouse.call("interact", player)
@@ -523,8 +530,8 @@ func _run_tests() -> void:
 			pause_menu.call("_set_paused", false)
 			_check(not paused and not pause_overlay.visible, "Resume clears pause state and hides the overlay")
 
-		InventoryManager.clear()
-		SessionController.objective_completed = false
+		inventory_manager.clear()
+		session_controller.objective_completed = false
 		safehouse.call("restore_progress", 0)
 		food_cache.call("restore_searched", false)
 		water_cache.call("restore_searched", false)
@@ -533,13 +540,13 @@ func _run_tests() -> void:
 		water_pickup.call("restore_collected", false)
 		_check(save_manager.call("load_game", player), "Versioned save restores the MVP world-state snapshot")
 		await process_frame
-		_check(InventoryManager.get_count(&"food") == 1 and InventoryManager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
-		_check(InventoryManager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
+		_check(inventory_manager.get_count(&"food") == 1 and InventoryManager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
+		_check(inventory_manager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
 		_check(bool(food_cache.get("searched")) and bool(water_cache.get("searched")) and bool(scrap_cache.get("searched")), "Save/load restores each searchable container state")
 		_check(bool(food_pickup.get("collected")) and bool(water_pickup.get("collected")), "Save/load restores consumed loose pickup states")
 		_check(not food_pickup.get_node("Visual").visible and not water_pickup.get_node("Visual").visible, "Restored collected pickups remain hidden and cannot be reused")
 		_check(int(safehouse.get("progress_level")) == 1, "Save/load restores safehouse progression")
-		_check(SessionController.objective_completed, "Save/load restores completed objective state")
+		_check(session_controller.objective_completed, "Save/load restores completed objective state")
 		_check(int(zombie.get("health")) == 23 and not bool(zombie.get("is_dead")) and zombie.visible, "Save/load restores living zombie health and visibility")
 
 		zombie.global_position = player.global_position + Vector3(0.0, 0.0, 1.0)
@@ -548,7 +555,7 @@ func _run_tests() -> void:
 		simulation_clock.simulation_time_usec += 1_000_000
 		zombie.set("attack_cooldown", 0.0)
 		zombie.call("_physics_process", 0.1)
-		_check(EncounterCoordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
+		_check(encounter_coordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
 		_check(zombie_infection_system.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
 		_check(injury_system.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
 		var bite_defaults_valid: bool = true
@@ -565,7 +572,7 @@ func _run_tests() -> void:
 			if str(injury["family"]) == "wound_bite" and str(injury["status"]) == "under_treatment":
 				treated_bites += 1
 		_check(treated_bites == 2, "Physical bite-wound treatment is separate from infection treatment")
-		InventoryManager.add_item(&"zombie_antibiotic", 1)
+		inventory_manager.add_item(&"zombie_antibiotic", 1)
 		_check(treatment_system.use_special_anti_infection_medicine(), "Special anti-infection medicine can clear active infection")
 		_check(zombie_infection_system.get_stage() == &"clear", "Anti-infection medicine clears infection without erasing physical bite wounds")
 		_check(injury_system.get_active_injuries().size() == 3, "Clearing infection leaves independent physical injury cases intact")
