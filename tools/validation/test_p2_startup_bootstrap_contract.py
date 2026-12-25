@@ -90,10 +90,10 @@ class P2StartupBootstrapContractTests(unittest.TestCase):
         self.assertIn("var _world_runtime_ready: bool", self.coordinator)
         self.assertIn("var _lifecycle: Lifecycle = Lifecycle.ACTIVE", self.coordinator)
         self.assertIn(
-            "var lifecycle: Lifecycle:\\n\\tget:\\n\\t\\treturn _lifecycle",
+            "var lifecycle: Lifecycle:\n\tget:\n\t\treturn _lifecycle",
             self.coordinator,
         )
-        self.assertNotIn("lifecycle = Lifecycle.", self.coordinator)
+        self.assertNotIn("\n\tlifecycle = Lifecycle.", self.coordinator)
         self.assertIn("_lifecycle = Lifecycle.QUIESCING", self.coordinator)
         self.assertIn("_lifecycle = Lifecycle.ACTIVE", self.coordinator)
 
