@@ -43,6 +43,15 @@ class MacroFixtures(unittest.TestCase):
 
 
 
+
+    def test_gdscript_sources_share_numeric_normalization_and_baked_curve_contract(self):
+        root = Path(__file__).resolve().parents[2]
+        macro_source = (root / "scripts" / "p2_macro_world.gd").read_text(encoding="utf-8")
+        time_source = (root / "scripts" / "p2_world_time_presentation_config.gd").read_text(encoding="utf-8")
+        self.assertIn("floor(float(value)) == float(value)", macro_source)
+        self.assertIn("9007199254740991.0", macro_source)
+        self.assertIn("_cached_daylight_curve.bake()", time_source)
+
     def test_world_snapshot_v5_roundtrips_exact_district_region_catalog(self):
         root = Path(__file__).resolve().parents[2]
         catalog = json.loads((root / "data" / "p2_authored_macro_catalog_v2.json").read_text(encoding="utf-8"))
