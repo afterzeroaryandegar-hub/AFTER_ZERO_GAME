@@ -120,6 +120,7 @@ static func _scan_value(raw_text: String, cursor: Array) -> int:
 			cursor[0] = int(cursor[0]) + 1
 			return int(cursor[0])
 		var previous_key: String = ""
+		var has_previous_key: bool = false
 		while int(cursor[0]) < raw_text.length():
 			var key_start: int = int(cursor[0])
 			var key_end: int = _scan_string(raw_text, key_start)
@@ -130,9 +131,10 @@ static func _scan_value(raw_text: String, cursor: Array) -> int:
 			if typeof(key_value) != TYPE_STRING or JSON.stringify(key_value) != key_token:
 				return -1
 			var key: String = str(key_value)
-			if not previous_key.is_empty() and key <= previous_key:
+			if has_previous_key and key <= previous_key:
 				return -1
 			previous_key = key
+			has_previous_key = true
 			cursor[0] = key_end
 			if raw_text.substr(int(cursor[0]), 1) != ":":
 				return -1
