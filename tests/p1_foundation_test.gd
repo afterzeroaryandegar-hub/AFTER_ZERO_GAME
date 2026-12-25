@@ -175,6 +175,11 @@ func _run() -> void:
 	_check(not simulation_clock.restore_clock(1, 0) and simulation_clock.simulation_time_usec == aligned_clock_time, "Clock rejects off-quantum restore without mutating live time")
 	_check(not simulation_clock.restore_clock(2_000_000, 999_999, 1), "Clock rejects a pending backlog that is not a whole-step multiple")
 	_check(simulation_clock.restore_clock(2_000_000, 999_999, 3_000_000), "Clock restores aligned time, pending whole steps and fractional remainder")
+	var overflowing_clock_snapshot: Dictionary = simulation_clock.snapshot()
+	overflowing_clock_snapshot["simulation_time_usec"] = 854_000_000
+	overflowing_clock_snapshot["pending_simulation_usec"] = 9_223_372_036_000_000_000
+	overflowing_clock_snapshot["simulation_step_remainder_usec"] = 999_999
+	_check(not simulation_clock.is_valid_snapshot(overflowing_clock_snapshot), "Clock rejects a snapshot whose effective accepted time exceeds signed 64-bit capacity")
 	simulation_clock.pending_simulation_usec = 3_000_000
 	simulation_clock.simulation_step_remainder_usec = 250_000
 	var time_before_long_stall: int = simulation_clock.simulation_time_usec
