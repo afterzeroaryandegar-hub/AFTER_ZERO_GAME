@@ -127,13 +127,17 @@ func release_chunk(key: Dictionary, token: int) -> Dictionary:
 	if not lifecycle.transition(key, token, "SAVING"):
 		return _failure("CHUNK_SAVE_TRANSITION_FAILED")
 	if not world_store.unload_chunk(key):
+		lifecycle.rollback_unload(key, token)
 		return _failure("CHUNK_PERSISTENCE_UNLOAD_REJECTED")
+	if not lifecycle.transition(key, token, "UNLOADED"):
+		var restored: Dictionary = world_store.load_chunk(key, P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH)
+		if restored.has("error") or not lifecycle.rollback_unload(key, token):
+			return _failure("CHUNK_UNLOAD_FINALIZATION_RECOVERY_FAILED", [identity])
+		return _failure("CHUNK_UNLOAD_FINALIZATION_FAILED", [identity])
 	var chunk_root: Node3D = active_nodes[identity]["node"]
 	active_nodes.erase(identity)
 	if is_instance_valid(chunk_root):
 		chunk_root.queue_free()
-	if not lifecycle.transition(key, token, "UNLOADED"):
-		return _failure("CHUNK_UNLOAD_FINALIZATION_FAILED")
 	return {"ok": true}
 
 
@@ -177,9 +181,18 @@ func update_streaming(
 	)
 	if not plan.get("ok", false):
 		return plan
+	var player_chunk_result: Dictionary = P2ChunkWorld.chunk_key_for_position(
+		player_position.x, player_position.y,
+		P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH
+	)
+	if not player_chunk_result.get("ok", false):
+		return player_chunk_result
+	var player_chunk: Dictionary = player_chunk_result["key"]
+	var player_identity: String = _identity(player_chunk)
 	var loaded: Array = []
 	var unloaded: Array = []
 	var failures: Array = []
+	var critical_failures: Array = []
 	for key in plan["unload_now"]:
 		var identity: String = _identity(key)
 		if not active_nodes.has(identity):
@@ -201,17 +214,34 @@ func update_streaming(
 		if activation.get("ok", false):
 			loaded.append({"chunk_key": key.duplicate(true), "token": int(activation["token"])})
 		else:
-			failures.append({"chunk_key": key.duplicate(true), "error": str(activation.get("error", "CHUNK_LOAD_FAILED"))})
+			var failure: Dictionary = {"chunk_key": key.duplicate(true), "error": str(activation.get("error", "CHUNK_LOAD_FAILED"))}
+			failures.append(failure)
+			if identity == player_identity:
+				critical_failures.append(failure.duplicate(true))
 	var capacity_deferred: Array = []
 	for index in range(load_count, plan["load_now"].size()):
 		capacity_deferred.append(plan["load_now"][index].duplicate(true))
+	var player_record: Dictionary = active_nodes.get(player_identity, {})
+	var player_token: int = int(player_record.get("token", 0))
+	var player_node: Variant = player_record.get("node", null)
+	var player_ready: bool = (
+		player_token > 0
+		and lifecycle.is_active(player_chunk)
+		and world_store.loaded_chunks.has(player_identity)
+		and player_node is Node3D
+		and is_instance_valid(player_node)
+		and (player_node as Node3D).is_inside_tree()
+	)
 	return {
-		"ok": failures.is_empty(),
+		"ok": critical_failures.is_empty(),
+		"ready": player_ready,
+		"degraded": not failures.is_empty(),
 		"plan": plan,
 		"loaded": loaded,
 		"unloaded": unloaded,
 		"capacity_deferred": capacity_deferred,
 		"failures": failures,
+		"critical_failures": critical_failures,
 		"active_chunk_count": active_nodes.size()
 	}
 
@@ -221,8 +251,10 @@ static func _identity(key: Dictionary) -> String:
 
 func _abort_activation(key: Dictionary, token: int, identity: String, code: String) -> Dictionary:
 	if world_store != null and world_store.loaded_chunks.has(identity) and not world_store.dirty_chunks.has(identity):
-		world_store.unload_chunk(key)
-	lifecycle.cancel_load(key, token)
+		if not world_store.unload_chunk(key):
+			return _failure("CHUNK_ACTIVATION_CLEANUP_FAILED", [identity, code])
+	if not lifecycle.cancel_load(key, token):
+		return _failure("CHUNK_ACTIVATION_LIFECYCLE_CLEANUP_FAILED", [identity, code])
 	return _failure(code, [identity])
 
 
