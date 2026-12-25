@@ -133,6 +133,8 @@ func is_valid_snapshot(data: Variant) -> bool:
 		return false
 	if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= STEP_USEC:
 		return false
+	if int(time) > MAX_INT64 - int(pending) - int(remainder):
+		return false
 	for key in ["sleep_rest_mode", "simulation_enabled", "emergency_pause_active"]:
 		if typeof(data.get(key, null)) != TYPE_BOOL:
 			return false
@@ -149,7 +151,7 @@ func reset_clock() -> void:
 
 
 func restore_clock(time_usec: int, remainder_usec: int, pending_usec: int = 0) -> bool:
-	if time_usec < 0 or time_usec % STEP_USEC != 0 or pending_usec < 0 or pending_usec % STEP_USEC != 0 or remainder_usec < 0 or remainder_usec >= STEP_USEC:
+	if time_usec < 0 or time_usec % STEP_USEC != 0 or pending_usec < 0 or pending_usec % STEP_USEC != 0 or remainder_usec < 0 or remainder_usec >= STEP_USEC or time_usec > MAX_INT64 - pending_usec - remainder_usec:
 		return false
 	simulation_time_usec = time_usec
 	pending_simulation_usec = pending_usec
