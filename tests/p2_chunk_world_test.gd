@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2ChunkWorldTestLoop
 ## GDScript fixtures for chunk identity, descriptor/delta integrity and entity index transactions.
 
 const P2_STARTUP_BOOTSTRAP_SCRIPT = preload("res://scripts/p2_startup_bootstrap.gd")
