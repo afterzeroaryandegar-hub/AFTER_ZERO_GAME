@@ -68,12 +68,10 @@ func _run() -> void:
 	var invalid_polygon_regions: Array = district_regions.duplicate(true)
 	invalid_polygon_regions[0]["polygon"] = [[-20.0, -20.0], [20.0, 20.0], [20.0, -20.0], [-20.0, 20.0]]
 	_check(str(P2DistrictSiteGenerator.generate(first, site_content_catalog, invalid_polygon_regions, 2.0, 1.0, 1.0, 1000).get("error", "")) == "INVALID_DISTRICT_REGION_POLYGON", "P2-C rejects degenerate or self-intersecting district polygons")
-	var self_touching_polygon: Array = [[0.0, 0.0], [4.0, 0.0], [2.0, 2.0], [4.0, 4.0], [0.0, 4.0], [2.0, 2.0]]
-	var adjacent_backtracking_polygon: Array = [[0.0, 0.0], [4.0, 0.0], [2.0, 0.0], [4.0, 4.0], [0.0, 4.0]]
-	_check(not P2DistrictSiteGenerator._valid_polygon(self_touching_polygon), "P2-C rejects non-adjacent district polygon edges touching at a repeated vertex")
-	_check(not P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C rejects adjacent collinear district polygon backtracking")
 	var non_adjacent_touch_polygon: Array = [[0.0, 0.0], [4.0, 0.0], [2.0, 2.0], [4.0, 4.0], [0.0, 4.0], [2.0, 2.0]]
-	_check(not P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C rejects adjacent collinear backtracking edges")
+	var adjacent_backtracking_polygon: Array = [[0.0, 0.0], [4.0, 0.0], [2.0, 0.0], [4.0, 4.0], [0.0, 4.0]]
+	_check(not P2DistrictSiteGenerator._valid_polygon(non_adjacent_touch_polygon), "P2-C rejects non-adjacent district polygon edges touching at a repeated vertex")
+	_check(not P2DistrictSiteGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C rejects adjacent collinear district polygon backtracking")
 	_check(not P2DistrictSiteGenerator._valid_polygon(non_adjacent_touch_polygon), "P2-C rejects non-adjacent repeated-vertex touches")
 	_check(not P2DistrictLocalStreetGenerator._valid_polygon(adjacent_backtracking_polygon), "P2-C local-street validator rejects adjacent backtracking edges")
 	_check(not P2DistrictLocalStreetGenerator._valid_polygon(non_adjacent_touch_polygon), "P2-C local-street validator rejects non-adjacent repeated-vertex touches")
@@ -233,6 +231,7 @@ func _run() -> void:
 		var six_catalog: Variant = JSON.parse_string(six_catalog_text)
 		if six_catalog is Dictionary:
 			six_catalog = P2RawJson.restore_numeric_types(six_catalog, six_catalog_text)
+		_check(six_catalog is Dictionary, "P2-B six-family authored catalog JSON parses into a dictionary")
 		if six_catalog is Dictionary:
 			var six_model: Dictionary = P2MacroWorld.generate(
 				"p2-six-district-fixture", "00000000000000000000000000000001", "macro_ref_v1",
