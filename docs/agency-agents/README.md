@@ -6,6 +6,13 @@ Agency Agents is the project's specialist-role catalogue and work method. ChatGP
 
 The catalogue is not, by itself, an autonomous agent runtime. This setup therefore does **not** claim that agents run in the background or that GitHub can invoke an LLM without a configured execution service.
 
+## Upstream catalogue pin
+
+- Repository: https://github.com/msitarzewski/agency-agents
+- Pinned revision: [`20fd2f1b9838dca07b0946d2665d101e43c1a465`](https://github.com/msitarzewski/agency-agents/commit/20fd2f1b9838dca07b0946d2665d101e43c1a465)
+- License: MIT (retain upstream attribution and license when redistributing role files).
+- Policy: use the pinned revision for reproducible role references; do not silently follow upstream `main`.
+
 ## Operating model
 
 1. **Intake:** create an issue with the `Agency Agent Task` form. State one outcome, scope, constraints, acceptance criteria, and validation evidence.
@@ -19,20 +26,22 @@ The catalogue is not, by itself, an autonomous agent runtime. This setup therefo
 
 ## Core coordination roles
 
-| Responsibility | Agency Agents role |
+Role prompts are linked to the pinned upstream revision:
+
+| Responsibility | Agency Agents role prompt |
 |---|---|
-| Overall production direction and milestone control | Studio Producer |
-| Task decomposition, dependencies, and delivery tracking | Senior Project Manager |
-| System boundaries and technical decisions | Software Architect |
-| Multi-agent delegation and handoffs | Multi-Agent Systems Architect |
-| Godot implementation | Godot Gameplay Scripter |
-| Gameplay rules and player-facing systems | Game Designer |
-| Visual direction and asset integration | Technical Artist |
-| Test design and automated checks | Test Automation Engineer |
-| Test log interpretation | Test Results Analyzer |
-| Security and threat review | Security Engineer |
-| Independent challenge of assumptions and evidence | Reality Checker |
-| Documentation and decision traceability | Technical Writer |
+| Overall production direction and milestone control | [Studio Producer](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/project-management/project-management-studio-producer.md) |
+| Task decomposition, dependencies, and delivery tracking | [Senior Project Manager](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/project-management/project-manager-senior.md) |
+| System boundaries and technical decisions | [Software Architect](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/engineering/engineering-software-architect.md) |
+| Multi-agent delegation and handoffs | [Multi-Agent Systems Architect](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/engineering/engineering-multi-agent-systems-architect.md) |
+| Godot implementation | [Godot Gameplay Scripter](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/game-development/godot/godot-gameplay-scripter.md) |
+| Gameplay rules and player-facing systems | [Game Designer](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/game-development/game-designer.md) |
+| Visual direction and asset integration | [Technical Artist](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/game-development/technical-artist.md) |
+| Test design and automated checks | [Test Automation Engineer](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/testing/testing-test-automation-engineer.md) |
+| Test log interpretation | [Test Results Analyzer](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/testing/testing-test-results-analyzer.md) |
+| Security and threat review | [Security Architect](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/security/security-architect.md) |
+| Independent challenge of assumptions and evidence | [Reality Checker](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/testing/testing-reality-checker.md) |
+| Documentation and decision traceability | [Technical Writer](https://github.com/msitarzewski/agency-agents/blob/20fd2f1b9838dca07b0946d2665d101e43c1a465/engineering/engineering-technical-writer.md) |
 
 Use additional specialists only when the task needs them (for example GIS, level design, performance benchmarking, database reliability, or audio). Do not assign every role to every issue.
 
@@ -77,10 +86,10 @@ Until that gate is approved, ChatGPT coordinates work interactively and GitHub s
 
 - [x] Define the operating model and specialist roster.
 - [x] Add a structured GitHub issue intake form.
-- [ ] Import or pin the exact upstream Agency Agents role-prompt revision used by the project.
+- [x] Pin the upstream Agency Agents revision and link the selected role prompts.
 - [ ] Select and approve an autonomous execution runtime (if desired).
 - [ ] Configure a least-privilege GitHub App / Actions permissions for that runtime.
 - [ ] Run a sandbox task and verify branch-only changes, review evidence, and cancellation.
 - [ ] Only after the sandbox passes, consider enabling controlled automation.
 
-**Current state:** workflow scaffolding only. No autonomous agent is connected or running on GitHub yet.
+**Current state:** workflow scaffolding and pinned role catalogue. No autonomous agent is connected or running on GitHub yet.
