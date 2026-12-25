@@ -173,15 +173,23 @@ static func _scan_value(raw_text: String, cursor: Array) -> int:
 	if scalar_token == "true" or scalar_token == "false" or scalar_token == "null":
 		cursor[0] = scalar_end
 		return scalar_end
+	if not scalar_token.contains(".") and not scalar_token.contains("e") and not scalar_token.contains("E"):
+		var digits: String = scalar_token
+		if digits.begins_with("-"):
+			digits = digits.substr(1)
+		if digits.is_empty() or (digits.length() > 1 and digits.begins_with("0")) or scalar_token == "-0":
+			return -1
+		for index in range(digits.length()):
+			var code: int = digits.unicode_at(index)
+			if code < 48 or code > 57:
+				return -1
+		cursor[0] = scalar_end
+		return scalar_end
 	var number_value: Variant = JSON.parse_string(scalar_token)
 	if typeof(number_value) != TYPE_INT and typeof(number_value) != TYPE_FLOAT:
 		return -1
 	var numeric_value: float = float(number_value)
-	if not is_finite(numeric_value):
-		return -1
-	var canonical_integer: String = str(int(numeric_value))
-	var canonical_float: String = JSON.stringify(numeric_value)
-	if scalar_token != canonical_integer and scalar_token != canonical_float:
+	if not is_finite(numeric_value) or JSON.stringify(numeric_value) != scalar_token:
 		return -1
 	cursor[0] = scalar_end
 	return scalar_end
