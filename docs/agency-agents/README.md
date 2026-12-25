@@ -72,7 +72,7 @@ A role name is a review lens, not proof that a separate autonomous model execute
 
 ## Cost and runtime boundary
 
-This repository setup is free of model/API credentials and does not make paid inference calls. GitHub Actions can run deterministic validation, but Actions alone do not provide an LLM agent. A future autonomous runner must be separately reviewed for:
+This repository setup is free of model/API credentials and does not make paid inference calls. GitHub Actions can run deterministic validation, but Actions alone do not provide an LLM agent. As of 2026-12-25, GitHub Models has been retired, and GitHub's documented Copilot cloud-agent/custom-agent workflow requires a paid Copilot plan. Therefore, a zero-budget account cannot rely on those services for autonomous agent execution. The usable zero-budget path is interactive orchestration: ChatGPT works through the connected GitHub integration, while GitHub stores issues, branches, PRs, and evidence. A future autonomous runner must be separately reviewed for:
 - model/provider and actual usage cost;
 - where inference executes;
 - token and secret handling;
