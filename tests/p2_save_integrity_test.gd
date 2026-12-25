@@ -5,11 +5,10 @@ class_name P2SaveIntegrityTestLoop
 var checks: int = 0
 var failures: int = 0
 
-
 var save_manager_autoload: Variant
 
-func _initialize() -> void:
 
+func _initialize() -> void:
 	save_manager_autoload = root.get_node("SaveManager")
 	call_deferred("_run")
 
@@ -34,7 +33,7 @@ func _run() -> void:
 	_check(envelope is Dictionary and envelope.size() == 10, "Envelope includes fixed header, record hash and manifest root")
 	_check(str(envelope.get("record_sha256", "")).length() == 64 and str(envelope.get("manifest_root", "")).length() == 64, "Record and manifest digests are SHA-256 hex values")
 	var decoded: Variant = save_manager_autoload._decode_save_artifact(serialized)
-	_check(decoded == payload, "Verified envelope round-trips the exact canonical payload")
+	_check_payload_match("Verified envelope round-trips the exact canonical payload", payload, decoded)
 
 	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
 	var extra_field: Dictionary = envelope.duplicate(true)
@@ -55,9 +54,14 @@ func _run() -> void:
 	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
 
 	var legacy_payload := {"version": 6, "health": 100.0}
-	_check(save_manager_autoload._decode_save_artifact(JSON.stringify(legacy_payload)) == legacy_payload, "Legacy unwrapped v6 save payload remains readable for migration compatibility")
+	var legacy_decoded: Variant = save_manager_autoload._decode_save_artifact(JSON.stringify(legacy_payload))
+	_check_payload_match("Legacy unwrapped v6 save payload remains readable for migration compatibility", legacy_payload, legacy_decoded)
 	var legacy_v6_envelope: Dictionary = save_manager_autoload._build_integrity_envelope(legacy_payload)
-	_check(not legacy_v6_envelope.is_empty() and save_manager_autoload._decode_save_artifact(str(legacy_v6_envelope["serialized"])) == legacy_payload, "Previously written v6 integrity envelopes remain readable")
+	_check(not legacy_v6_envelope.is_empty(), "Legacy v6 integrity envelope can be constructed")
+	if not legacy_v6_envelope.is_empty():
+		var legacy_v6_decoded: Variant = save_manager_autoload._decode_save_artifact(str(legacy_v6_envelope["serialized"]))
+		_check_payload_match("Previously written v6 integrity envelopes remain readable", legacy_payload, legacy_v6_decoded)
+
 	var migrated_v7: Dictionary = save_manager_autoload._migrate_to_v7({"version": 6, "health": 100.0})
 	_check(int(migrated_v7.get("version", -1)) == 7 and str(migrated_v7.get("p2_world_snapshot", "missing")) == "", "v6-to-v7 migration adds an explicitly empty P2 world record")
 	var legacy_v1_to_v7: Dictionary = save_manager_autoload._migrate_to_v7({
@@ -78,10 +82,22 @@ func _run() -> void:
 	payload_v7["version"] = 7
 	payload_v7["p2_world_snapshot"] = ""
 	var artifact_v7: Dictionary = save_manager_autoload._build_integrity_envelope(payload_v7)
-	_check(not artifact_v7.is_empty() and save_manager_autoload._decode_save_artifact(str(artifact_v7["serialized"])) == payload_v7, "New v7 envelopes preserve the P2 world snapshot field");
+	_check(not artifact_v7.is_empty(), "Valid v7 payload produces an integrity envelope")
+	if not artifact_v7.is_empty():
+		var decoded_v7: Variant = save_manager_autoload._decode_save_artifact(str(artifact_v7["serialized"]))
+		_check_payload_match("New v7 envelopes preserve the P2 world snapshot field", payload_v7, decoded_v7)
 
 	print("P2 save integrity checks: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _check_payload_match(label: String, expected: Variant, actual: Variant) -> void:
+	if actual != expected:
+		push_warning(
+			"DIAGNOSTIC %s: expected_type=%d actual_type=%d expected_json=%s actual_json=%s"
+			% [label, typeof(expected), typeof(actual), JSON.stringify(expected), JSON.stringify(actual)]
+		)
+	_check(actual == expected, label)
 
 
 func _check(condition: bool, label: String) -> void:
