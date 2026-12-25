@@ -497,28 +497,19 @@ func _read_payload(path: String) -> Variant:
 
 
 func _decode_save_artifact(raw_text: String) -> Variant:
-	var parsed: Variant = JSON.parse_string(raw_text)
+	var parsed: Variant = _parse_json_preserving_integers(raw_text)
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
-		if parsed.has("version"):
-			var legacy_version: Variant = parsed["version"]
-			if typeof(legacy_version) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(legacy_version)) and float(legacy_version) == floor(float(legacy_version)):
-				parsed["version"] = int(legacy_version)
 		return parsed
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
-	# JSON parsers may represent integral JSON numbers as floats. Normalize only
-	# the envelope's integer header fields before strict validation/canonical checks.
-	var canonical_envelope: Dictionary = parsed.duplicate(true)
-	for key in ["envelope_version", "record_schema_version", "record_revision", "record_length"]:
-		var numeric_value: Variant = canonical_envelope.get(key, null)
-		if typeof(numeric_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(numeric_value)) or float(numeric_value) != floor(float(numeric_value)):
-			return null
-		canonical_envelope[key] = int(numeric_value)
-	if canonical_envelope.size() != 10 or _canonical_json(canonical_envelope) != raw_text:
+	if typeof(parsed.get("envelope_version", null)) != TYPE_INT or int(parsed["envelope_version"]) != 1:
 		return null
-	parsed = canonical_envelope
+	if parsed.size() != 10 or _canonical_json(parsed) != raw_text:
+		return null
+	if typeof(parsed.get("record_schema_version", null)) != TYPE_INT or typeof(parsed.get("record_revision", null)) != TYPE_INT:
+		return null
 	if int(parsed["envelope_version"]) != 1:
 		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
@@ -551,17 +542,13 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	var expected_root: String = _sha256_hex(canonical_header.to_utf8_buffer())
 	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
 		return null
-	var payload: Variant = JSON.parse_string(str(record_bytes_text))
-	if not (payload is Dictionary):
+	var payload: Variant = _parse_json_preserving_integers(str(record_bytes_text))
+	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
 		return null
-	var payload_version: Variant = payload.get("version", null)
-	if typeof(payload_version) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(payload_version)) or float(payload_version) != floor(float(payload_version)):
-		return null
-	payload["version"] = int(payload_version)
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
 		return null
-	# The record hash covers the exact stored bytes. Do not re-serialize the
-	# parsed payload here: numeric JSON tokens can change Variant int/float form.
+	if _canonical_json(payload) != str(record_bytes_text):
+		return null
 	return payload
 
 
@@ -613,12 +600,16 @@ func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 
 func _canonical_json(value: Variant) -> String:
 	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
+		TYPE_NIL, TYPE_BOOL, TYPE_STRING:
 			return JSON.stringify(value)
+		TYPE_INT:
+			# JSON.stringify converts every number to float; emit integers directly
+			# so signed 64-bit simulation timestamps remain exact.
+			return str(value)
 		TYPE_FLOAT:
 			if not is_finite(float(value)):
 				return ""
-			return JSON.stringify(value)
+			return JSON.stringify(value, "", true, true)
 		TYPE_ARRAY:
 			var parts: PackedStringArray = PackedStringArray()
 			for item in value:
@@ -643,6 +634,86 @@ func _canonical_json(value: Variant) -> String:
 		_:
 			return ""
 
+
+func _parse_json_preserving_integers(source: String) -> Variant:
+	# Godot's JSON parser maps all JSON numbers to float. Quote integer tokens
+	# outside strings first, then restore them with String -> int64 conversion.
+	var marker: String = "__AFZERO_JSON_INT_TOKEN__"
+	while source.find(marker) >= 0:
+		marker += "_"
+	var transformed: String = ""
+	var in_string: bool = false
+	var escaped: bool = false
+	var index: int = 0
+	while index < source.length():
+		var character: String = source.substr(index, 1)
+		if in_string:
+			transformed += character
+			if escaped:
+				escaped = false
+			elif character == "\\\\":
+				escaped = true
+			elif character == "\\"":
+				in_string = false
+			index += 1
+			continue
+		if character == "\\"":
+			in_string = true
+			transformed += character
+			index += 1
+			continue
+		if character == "-" or (character >= "0" and character <= "9"):
+			var token_end: int = index
+			while token_end < source.length():
+				var token_character: String = source.substr(token_end, 1)
+				if token_character in [" ", "\\t", "\\n", "\\r", ",", "]", "}"]:
+					break
+				token_end += 1
+			var number_token: String = source.substr(index, token_end - index)
+			if number_token.contains(".") or number_token.contains("e") or number_token.contains("E"):
+				transformed += number_token
+			else:
+				if not number_token.is_valid_int() or (str(int(number_token)) != number_token and number_token != "-0"):
+					return null
+				transformed += JSON.stringify(marker + number_token)
+			index = token_end
+			continue
+		transformed += character
+		index += 1
+	var parsed: Variant = JSON.parse_string(transformed)
+	if parsed == null:
+		return null
+	return _restore_json_integer_tokens(parsed, marker)
+
+
+func _restore_json_integer_tokens(value: Variant, marker: String) -> Variant:
+	match typeof(value):
+		TYPE_STRING:
+			var string_value: String = str(value)
+			if string_value.begins_with(marker):
+				var integer_token: String = string_value.substr(marker.length())
+				if not integer_token.is_valid_int():
+					return null
+				return int(integer_token)
+			return value
+		TYPE_ARRAY:
+			var restored_array: Array = []
+			for item in value:
+				var restored_item: Variant = _restore_json_integer_tokens(item, marker)
+				if restored_item == null and item != null:
+					return null
+				restored_array.append(restored_item)
+			return restored_array
+		TYPE_DICTIONARY:
+			var restored_dictionary: Dictionary = {}
+			for key in value.keys():
+				var restored_value: Variant = _restore_json_integer_tokens(value[key], marker)
+				if restored_value == null and value[key] != null:
+					return null
+				restored_dictionary[key] = restored_value
+			return restored_dictionary
+		_:
+			return value
 
 func _sha256_hex(bytes: PackedByteArray) -> String:
 	var hasher := HashingContext.new()
