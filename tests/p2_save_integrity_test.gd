@@ -6,7 +6,10 @@ var checks: int = 0
 var failures: int = 0
 
 
+var save_manager_autoload: Variant
+
 func _initialize() -> void:
+	save_manager_autoload = root.get_node("SaveManager")
 	call_deferred("_run")
 
 
@@ -17,46 +20,46 @@ func _run() -> void:
 		"inventory": {"z_item": 2, "a_item": 1},
 		"player_position": [1.25, 0.0, -9.5]
 	}
-	var canonical_a: String = SaveManager._canonical_json({"z": 2, "a": {"y": 2, "x": 1}})
-	var canonical_b: String = SaveManager._canonical_json({"a": {"x": 1, "y": 2}, "z": 2})
+	var canonical_a: String = save_manager_autoload._canonical_json({"z": 2, "a": {"y": 2, "x": 1}})
+	var canonical_b: String = save_manager_autoload._canonical_json({"a": {"x": 1, "y": 2}, "z": 2})
 	_check(canonical_a == canonical_b, "Canonical JSON sorts nested dictionary keys independent of insertion order")
 	_check(canonical_a == "{\"a\":{\"x\":1,\"y\":2},\"z\":2}", "Canonical JSON emits compact deterministic UTF-8 JSON")
-	_check(SaveManager._canonical_json(NAN).is_empty(), "Canonical JSON rejects non-finite floating point values")
+	_check(save_manager_autoload._canonical_json(NAN).is_empty(), "Canonical JSON rejects non-finite floating point values")
 
-	var artifact: Dictionary = SaveManager._build_integrity_envelope(payload)
+	var artifact: Dictionary = save_manager_autoload._build_integrity_envelope(payload)
 	_check(not artifact.is_empty(), "Valid v6 payload produces an integrity envelope")
 	var serialized: String = str(artifact.get("serialized", ""))
 	var envelope: Variant = JSON.parse_string(serialized)
 	_check(envelope is Dictionary and envelope.size() == 10, "Envelope includes fixed header, record hash and manifest root")
 	_check(str(envelope.get("record_sha256", "")).length() == 64 and str(envelope.get("manifest_root", "")).length() == 64, "Record and manifest digests are SHA-256 hex values")
-	var decoded: Variant = SaveManager._decode_save_artifact(serialized)
+	var decoded: Variant = save_manager_autoload._decode_save_artifact(serialized)
 	_check(decoded == payload, "Verified envelope round-trips the exact canonical payload")
 
-	_check(SaveManager._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
+	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
 	var extra_field: Dictionary = envelope.duplicate(true)
 	extra_field["unexpected"] = true
-	_check(SaveManager._decode_save_artifact(JSON.stringify(extra_field)) == null, "Unknown envelope fields are rejected")
+	_check(save_manager_autoload._decode_save_artifact(JSON.stringify(extra_field)) == null, "Unknown envelope fields are rejected")
 
 	var changed_record: Dictionary = envelope.duplicate(true)
 	changed_record["record_bytes"] = str(changed_record["record_bytes"]) + " "
-	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_record)) == null, "Record byte tampering is rejected")
+	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_record)) == null, "Record byte tampering is rejected")
 	var changed_root: Dictionary = envelope.duplicate(true)
 	changed_root["manifest_root"] = "0".repeat(64)
-	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_root)) == null, "Manifest root tampering is rejected")
+	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_root)) == null, "Manifest root tampering is rejected")
 	var changed_length: Dictionary = envelope.duplicate(true)
 	changed_length["record_length"] = int(changed_length["record_length"]) + 1
-	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_length)) == null, "Record byte-length mismatch is rejected")
+	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_length)) == null, "Record byte-length mismatch is rejected")
 	var changed_schema: Dictionary = envelope.duplicate(true)
 	changed_schema["record_schema_version"] = 5
-	_check(SaveManager._decode_save_artifact(SaveManager._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
+	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(changed_schema)) == null, "Unsupported envelope record schema is rejected")
 
 	var legacy_payload := {"version": 6, "health": 100.0}
-	_check(SaveManager._decode_save_artifact(JSON.stringify(legacy_payload)) == legacy_payload, "Legacy unwrapped v6 save payload remains readable for migration compatibility")
-	var legacy_v6_envelope: Dictionary = SaveManager._build_integrity_envelope(legacy_payload)
-	_check(not legacy_v6_envelope.is_empty() and SaveManager._decode_save_artifact(str(legacy_v6_envelope["serialized"])) == legacy_payload, "Previously written v6 integrity envelopes remain readable")
-	var migrated_v7: Dictionary = SaveManager._migrate_to_v7({"version": 6, "health": 100.0})
+	_check(save_manager_autoload._decode_save_artifact(JSON.stringify(legacy_payload)) == legacy_payload, "Legacy unwrapped v6 save payload remains readable for migration compatibility")
+	var legacy_v6_envelope: Dictionary = save_manager_autoload._build_integrity_envelope(legacy_payload)
+	_check(not legacy_v6_envelope.is_empty() and save_manager_autoload._decode_save_artifact(str(legacy_v6_envelope["serialized"])) == legacy_payload, "Previously written v6 integrity envelopes remain readable")
+	var migrated_v7: Dictionary = save_manager_autoload._migrate_to_v7({"version": 6, "health": 100.0})
 	_check(int(migrated_v7.get("version", -1)) == 7 and str(migrated_v7.get("p2_world_snapshot", "missing")) == "", "v6-to-v7 migration adds an explicitly empty P2 world record")
-	var legacy_v1_to_v7: Dictionary = SaveManager._migrate_to_v7({
+	var legacy_v1_to_v7: Dictionary = save_manager_autoload._migrate_to_v7({
 		"version": 1,
 		"health": 80.0,
 		"hunger": 55.0,
@@ -66,15 +69,15 @@ func _run() -> void:
 	_check(
 		int(legacy_v1_to_v7.get("version", -1)) == 7
 		and str(legacy_v1_to_v7.get("p2_world_snapshot", "missing")) == ""
-		and SaveManager._is_compatible_payload(legacy_v1_to_v7),
+		and save_manager_autoload._is_compatible_payload(legacy_v1_to_v7),
 		"End-to-end v1-to-v7 migration preserves legacy fields and produces a fully valid current payload"
 	)
 
 	var payload_v7 := payload.duplicate(true)
 	payload_v7["version"] = 7
 	payload_v7["p2_world_snapshot"] = ""
-	var artifact_v7: Dictionary = SaveManager._build_integrity_envelope(payload_v7)
-	_check(not artifact_v7.is_empty() and SaveManager._decode_save_artifact(str(artifact_v7["serialized"])) == payload_v7, "New v7 envelopes preserve the P2 world snapshot field");
+	var artifact_v7: Dictionary = save_manager_autoload._build_integrity_envelope(payload_v7)
+	_check(not artifact_v7.is_empty() and save_manager_autoload._decode_save_artifact(str(artifact_v7["serialized"])) == payload_v7, "New v7 envelopes preserve the P2 world snapshot field");
 
 	print("P2 save integrity checks: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures > 0 else 0)
