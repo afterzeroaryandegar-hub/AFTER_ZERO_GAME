@@ -11,6 +11,7 @@ const NORMAL_RATE: int = 12
 const SLEEP_REST_RATE: int = 60
 
 var simulation_time_usec: int = 0
+var pending_simulation_usec: int = 0
 var simulation_step_remainder_usec: int = 0
 var sleep_rest_mode: bool = false
 var simulation_enabled: bool = true
@@ -28,26 +29,44 @@ func _process(delta: float) -> void:
 	if not simulation_enabled or get_tree().paused or delta <= 0.0:
 		return
 	if delta > MAX_FRAME_DELTA_SEC:
+		# The rejected long-stall delta is never added. Previously accepted pending
+		# whole steps and the fractional remainder remain valid and are preserved.
 		emergency_pause_active = true
 		simulation_enabled = false
-		simulation_step_remainder_usec = 0
 		get_tree().paused = true
 		WorldSessionCoordinator.dispatch_signal(self, &"emergency_paused", ["FRAME_STALL_OVER_500MS"])
 		return
 
 	var rate: int = SLEEP_REST_RATE if sleep_rest_mode else NORMAL_RATE
 	var incoming_usec: int = roundi(delta * float(rate) * 1_000_000.0)
-	var accumulator_cap: int = (MAX_STEPS_PER_FRAME + 1) * STEP_USEC - 1
-	var available_capacity: int = maxi(0, accumulator_cap - simulation_step_remainder_usec)
-	simulation_step_remainder_usec += mini(incoming_usec, available_capacity)
+	var accumulated_usec: int = simulation_step_remainder_usec + incoming_usec
+	var newly_pending_usec: int = accumulated_usec - (accumulated_usec % STEP_USEC)
+	var next_remainder_usec: int = accumulated_usec % STEP_USEC
+	const MAX_INT64: int = 9_223_372_036_854_775_807
+	if pending_simulation_usec > MAX_INT64 - newly_pending_usec:
+		_pause_for_clock_overflow()
+		return
+	pending_simulation_usec += newly_pending_usec
+	simulation_step_remainder_usec = next_remainder_usec
 	var steps: int = 0
-	while simulation_step_remainder_usec >= STEP_USEC and steps < MAX_STEPS_PER_FRAME:
-		simulation_step_remainder_usec -= STEP_USEC
+	while pending_simulation_usec >= STEP_USEC and steps < MAX_STEPS_PER_FRAME:
+		if simulation_time_usec > MAX_INT64 - STEP_USEC:
+			_pause_for_clock_overflow()
+			return
+		pending_simulation_usec -= STEP_USEC
 		simulation_time_usec += STEP_USEC
 		_dispatching_step = true
 		WorldSessionCoordinator.dispatch_signal(self, &"step_advanced", [STEP_USEC])
 		_dispatching_step = false
 		steps += 1
+
+
+func _pause_for_clock_overflow() -> void:
+	push_error("SimulationClock: signed 64-bit simulation time capacity exhausted.")
+	emergency_pause_active = true
+	simulation_enabled = false
+	get_tree().paused = true
+	WorldSessionCoordinator.dispatch_signal(self, &"emergency_paused", ["SIMULATION_CLOCK_OVERFLOW"])
 
 
 func is_dispatching_step() -> bool:
@@ -67,6 +86,7 @@ func set_simulation_enabled(active: bool) -> void:
 func snapshot() -> Dictionary:
 	return {
 		"simulation_time_usec": simulation_time_usec,
+		"pending_simulation_usec": pending_simulation_usec,
 		"simulation_step_remainder_usec": simulation_step_remainder_usec,
 		"sleep_rest_mode": sleep_rest_mode,
 		"simulation_enabled": simulation_enabled,
@@ -78,6 +98,7 @@ func restore_snapshot(data: Variant) -> bool:
 	if not is_valid_snapshot(data):
 		return false
 	simulation_time_usec = int(data["simulation_time_usec"])
+	pending_simulation_usec = int(data["pending_simulation_usec"])
 	simulation_step_remainder_usec = int(data["simulation_step_remainder_usec"])
 	sleep_rest_mode = bool(data["sleep_rest_mode"])
 	simulation_enabled = bool(data["simulation_enabled"])
@@ -104,8 +125,11 @@ func is_valid_snapshot(data: Variant) -> bool:
 	if not (data is Dictionary):
 		return false
 	var time: Variant = data.get("simulation_time_usec", null)
+	var pending: Variant = data.get("pending_simulation_usec", null)
 	var remainder: Variant = data.get("simulation_step_remainder_usec", null)
 	if typeof(time) != TYPE_INT or int(time) < 0 or int(time) % STEP_USEC != 0:
+		return false
+	if typeof(pending) != TYPE_INT or int(pending) < 0 or int(pending) % STEP_USEC != 0:
 		return false
 	if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= STEP_USEC:
 		return false
@@ -117,16 +141,18 @@ func is_valid_snapshot(data: Variant) -> bool:
 
 func reset_clock() -> void:
 	simulation_time_usec = 0
+	pending_simulation_usec = 0
 	simulation_step_remainder_usec = 0
 	sleep_rest_mode = false
 	simulation_enabled = true
 	emergency_pause_active = false
 
 
-func restore_clock(time_usec: int, remainder_usec: int) -> bool:
-	if time_usec < 0 or time_usec % STEP_USEC != 0 or remainder_usec < 0 or remainder_usec >= STEP_USEC:
+func restore_clock(time_usec: int, remainder_usec: int, pending_usec: int = 0) -> bool:
+	if time_usec < 0 or time_usec % STEP_USEC != 0 or pending_usec < 0 or pending_usec % STEP_USEC != 0 or remainder_usec < 0 or remainder_usec >= STEP_USEC:
 		return false
 	simulation_time_usec = time_usec
+	pending_simulation_usec = pending_usec
 	simulation_step_remainder_usec = remainder_usec
 	sleep_rest_mode = false
 	simulation_enabled = true
