@@ -173,3 +173,22 @@ All four dedicated presentation assertions (dawn, noon, dusk, renderer target ap
 ### SceneTree fixture / Autoload behavior
 
 The chunk fixture reports Identifier not found: WorldSessionCoordinator while compiling a dependent script. Other fixtures can access the SaveManager Autoload, and the logs show startup/bootstrap activity during fixture execution. This is evidence of a fixture invocation/initialization mismatch, not proof that the Autoload is globally absent. Inspect the exact runner invocation and isolate pure fixtures from project-main-scene startup before changing Autoload declarations or runtime code.
+
+## Non-Godot candidate work completed (2026-12-25)
+
+Two isolated source candidates were prepared after the log/source diagnosis:
+
+- **SaveManager candidate — PR #8**: canonical numeric lexemes are normalized outside JSON strings before canonical-byte comparison; record SHA-256, byte length, manifest-root validation, strict envelope shape, canonical whitespace/key ordering, and fractional-number rejection remain in place. Parsed payloads recursively restore integer Variant semantics for whole-number values so strict integer validators in InventoryManager and P1 participants can accept parsed saves. Legacy v6/v7 fixture coverage was expanded. No Save Schema or migration change.
+- **Macro numeric parity + daylight candidate — PR #9**: GDScript and Python canonicalizers normalize exact integral numeric values within the IEEE-754 safe integer range; parsed whole-number anchor coordinates are accepted; the authored daylight Curve is explicitly baked after its control points are added. No authored catalog JSON/hash or macro schema change.
+- **Python validation harness corrections**: the source extraction helper now supports both GDScript `func` and Python `def` blocks; assertions were aligned with the actual SaveManager Autoload name; a duplicated `snapshot()` method is selected from the intended `WorldPersistenceStore` class rather than the first method with that name.
+
+### Python-only evidence
+
+A temporary integration-validation branch, `validation/combined-python`, at commit `de5d793540fe5aa6196d05fe8fc919ec9a8bb919`, included both candidate change sets and ran the complete Python pre-Godot gate:
+
+- 203 Python/source/data tests: PASS.
+- P2 RNG golden vector: PASS; SHA-256 `c98ab19b114a027cb7a4f265d85945b0a276c17b8a132a0a3a28a49ee0a2e983`.
+- Coordinate floor boundary fixtures: PASS.
+- Scope limitation: this run does not parse or execute GDScript and does not certify Godot behavior, catalog hash parity in-engine, Curve sampling, SaveManager SceneTree behavior, Windows export, or target-device performance.
+
+PR #8 and PR #9 remain draft and unmerged. The combined validation branch is evidence-only; it is not the active development branch. The only remaining acceptance work for these source candidates is Godot 4.8 parser/SceneTree verification, followed by the already-listed persistence failure-injection and target-device performance gates. No changes were made to `main` or `work/p2-b-catalog-integration`.
