@@ -1,7 +1,7 @@
 extends Node
 ## Versioned offline save with v1-v6 migration, canonical v7 integrity envelope and atomic replacement.
 
-const SAVE_VERSION: int = 7
+const SAVE_VERSION: int = 8
 const SAVE_PATH: String = "user://after_zero_save.json"
 const TEMP_PATH: String = "user://after_zero_save.tmp"
 const BACKUP_PATH: String = "user://after_zero_save.bak"
@@ -73,6 +73,7 @@ func _save_game_quiesced(player: Node3D) -> bool:
 		"safehouse_level": safehouse_level,
 		"objective_completed": SessionController.objective_completed,
 		"simulation_time_usec": SimulationClock.simulation_time_usec,
+		"pending_simulation_usec": SimulationClock.pending_simulation_usec,
 		"simulation_step_remainder_usec": SimulationClock.simulation_step_remainder_usec,
 		"p1_survival": SurvivalState.snapshot(),
 		"p1_injuries": InjurySystem.snapshot(),
@@ -85,7 +86,7 @@ func _save_game_quiesced(player: Node3D) -> bool:
 	}
 
 	if not _is_compatible_payload(payload):
-		push_error("SaveManager: generated save payload failed v7 validation.")
+		push_error("SaveManager: generated save payload failed v8 validation.")
 		return false
 
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
@@ -294,6 +295,7 @@ func _capture_live_restore_state(player: Node3D) -> Dictionary:
 		"hunger": float(player.get("hunger")), "thirst": float(player.get("thirst")),
 		"player_position": [player.global_position.x, player.global_position.y, player.global_position.z],
 		"simulation_time_usec": clock["simulation_time_usec"],
+		"pending_simulation_usec": clock["pending_simulation_usec"],
 		"simulation_step_remainder_usec": clock["simulation_step_remainder_usec"],
 		"clock_snapshot": clock,
 		"p1_health_authority": HealthAuthority.snapshot(), "p1_survival": SurvivalState.snapshot(),
@@ -350,6 +352,7 @@ func _prepare_restore_plan(data: Dictionary) -> Dictionary:
 		return {}
 	var clock_candidate: Dictionary = SimulationClock.snapshot()
 	clock_candidate["simulation_time_usec"] = int(payload["simulation_time_usec"])
+	clock_candidate["pending_simulation_usec"] = int(payload["pending_simulation_usec"])
 	clock_candidate["simulation_step_remainder_usec"] = int(payload["simulation_step_remainder_usec"])
 	clock_candidate["sleep_rest_mode"] = false
 	clock_candidate["simulation_enabled"] = false
@@ -509,7 +512,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
 		return null
-	if int(parsed.get("record_schema_version", -1)) not in [6, SAVE_VERSION] or int(parsed.get("record_revision", -1)) != 0:
+	if int(parsed.get("record_schema_version", -1)) not in [6, 7, SAVE_VERSION] or int(parsed.get("record_revision", -1)) != 0:
 		return null
 	var record_bytes_text: Variant = parsed.get("record_bytes", null)
 	if typeof(record_bytes_text) != TYPE_STRING:
@@ -547,7 +550,7 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 	var record_schema_version: int = int(payload.get("version", -1))
-	if record_schema_version not in [6, SAVE_VERSION]:
+	if record_schema_version not in [6, 7, SAVE_VERSION]:
 		return {}
 	var canonical_payload: String = _canonical_json(payload)
 	if canonical_payload.is_empty():
@@ -639,21 +642,37 @@ func _read_normalized_payload(path: String) -> Variant:
 	if not (payload is Dictionary):
 		return null
 	var source_version: Variant = payload.get("version", null)
-	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, 6, SAVE_VERSION]:
+	if typeof(source_version) != TYPE_INT or int(source_version) not in [1, 2, 3, 4, 5, 6, 7, SAVE_VERSION]:
 		return null
-	var normalized: Dictionary = _migrate_to_v7(payload)
+	var normalized: Dictionary = _migrate_to_v8(payload)
 	return normalized if _is_compatible_payload(normalized) else null
 
 
-func _migrate_to_v7(payload: Dictionary) -> Dictionary:
+func _migrate_to_v8(payload: Dictionary) -> Dictionary:
 	var source_version: int = int(payload.get("version", -1))
 	if source_version < 1 or source_version > SAVE_VERSION:
 		return {}
 	var data: Dictionary = payload.duplicate(true)
-	if source_version < SAVE_VERSION:
+	if source_version < 8:
+		data = _migrate_to_v7(data)
+		if data.is_empty():
+			return {}
+		# v7 already owns the P2 world snapshot. Preserve it exactly; older
+		# versions receive the explicit empty snapshot in the v6->v7 migration.
+		data["pending_simulation_usec"] = 0
+		data["version"] = SAVE_VERSION
+	return data
+
+
+func _migrate_to_v7(payload: Dictionary) -> Dictionary:
+	var source_version: int = int(payload.get("version", -1))
+	if source_version < 1 or source_version > 7:
+		return {}
+	var data: Dictionary = payload.duplicate(true)
+	if source_version < 7:
 		data = _migrate_to_v6(data)
 		data["p2_world_snapshot"] = ""
-		data["version"] = SAVE_VERSION
+		data["version"] = 7
 	return data
 
 
@@ -807,6 +826,10 @@ func _is_compatible_payload(payload: Variant) -> bool:
 			return false
 		if typeof(remainder) != TYPE_INT or int(remainder) < 0 or int(remainder) >= 1_000_000:
 			return false
+		if version >= 8:
+			var pending: Variant = data.get("pending_simulation_usec", null)
+			if typeof(pending) != TYPE_INT or int(pending) < 0 or int(pending) % 1_000_000 != 0:
+				return false
 		if not SurvivalState.is_valid_snapshot(data.get("p1_survival", null)):
 			return false
 		if not InjurySystem.is_valid_snapshot(data.get("p1_injuries", null)):
