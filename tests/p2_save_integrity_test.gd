@@ -25,6 +25,21 @@ func _run() -> void:
 	_check(canonical_a == canonical_b, "Canonical JSON sorts nested dictionary keys independent of insertion order")
 	_check(canonical_a == "{\"a\":{\"x\":1,\"y\":2},\"z\":2}", "Canonical JSON emits compact deterministic UTF-8 JSON")
 	_check(save_manager_autoload._canonical_json(NAN).is_empty(), "Canonical JSON rejects non-finite floating point values")
+	var large_exact_integer: int = 9_223_372_036_854_775_000
+	var integer_document: String = "{\\"large\\":" + str(large_exact_integer) + ",\\"fraction\\":1.25,\\"text\\":\\"42\\"}"
+	var parsed_numbers: Variant = save_manager_autoload._parse_json_preserving_integers(integer_document)
+	_check(
+		parsed_numbers is Dictionary
+		and typeof(parsed_numbers.get("large", null)) == TYPE_INT
+		and int(parsed_numbers["large"]) == large_exact_integer
+		and typeof(parsed_numbers.get("fraction", null)) == TYPE_FLOAT
+		and str(parsed_numbers.get("text", "")) == "42",
+		"Save JSON parser preserves signed 64-bit integers without coercing floats or numeric strings"
+	)
+	_check(
+		save_manager_autoload._canonical_json({"large": large_exact_integer}) == "{\\"large\\":" + str(large_exact_integer) + "}",
+		"Canonical save JSON emits signed 64-bit integers without float precision loss"
+	)
 
 	var artifact: Dictionary = save_manager_autoload._build_integrity_envelope(payload)
 	_check(not artifact.is_empty(), "Valid v6 payload produces an integrity envelope")
