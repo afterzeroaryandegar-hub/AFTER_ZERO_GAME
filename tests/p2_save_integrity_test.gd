@@ -47,12 +47,20 @@ func _run() -> void:
 	var fractional_metadata: Dictionary = integral_float_envelope.duplicate(true)
 	fractional_metadata["record_revision"] = 0.5
 	_check(save_manager_autoload._decode_save_artifact(save_manager_autoload._canonical_json(fractional_metadata)) == null, "Fractional envelope metadata remains rejected")
-	var legacy_float_version: Dictionary = {"version": 6.0, "health": 100.0}
-	_check(save_manager_autoload._is_compatible_payload(legacy_float_version) == false, "Incomplete legacy payload is still rejected after numeric version normalization")
-	legacy_float_version["hunger"] = 100.0
-	legacy_float_version["thirst"] = 100.0
-	legacy_float_version["player_position"] = [0.0, 0.0, 0.0]
-	_check(save_manager_autoload._is_integral_number(legacy_float_version["version"]), "Whole-number float save versions are recognized as integral")
+	var legacy_float_version: Dictionary = {
+		"version": 1.0,
+		"health": 100.0,
+		"hunger": 100.0,
+		"thirst": 100.0,
+		"player_position": [0.0, 0.0, 0.0]
+	}
+	_check(save_manager_autoload._is_compatible_payload(legacy_float_version), "Legacy payloads with whole-number float versions remain valid")
+	var float_version_artifact: Dictionary = save_manager_autoload._build_integrity_envelope({"version": 6.0, "health": 100.0})
+	_check(not float_version_artifact.is_empty(), "Integral floating-point legacy version can be enveloped")
+	if not float_version_artifact.is_empty():
+		var float_version_decoded: Variant = save_manager_autoload._decode_save_artifact(str(float_version_artifact["serialized"]))
+		_check(float_version_decoded is Dictionary and float(float_version_decoded.get("version", -1)) == 6.0, "Envelope payload with an integral floating-point version remains readable")
+	_check(save_manager_autoload._build_integrity_envelope({"version": 6.5}) .is_empty(), "Fractional schema versions cannot be enveloped")
 	_check(not save_manager_autoload._is_integral_number(6.5), "Fractional save versions are not treated as integers")
 
 	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
