@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	var accumulated_usec: int = simulation_step_remainder_usec + incoming_usec
 	var newly_pending_usec: int = accumulated_usec - (accumulated_usec % STEP_USEC)
 	var next_remainder_usec: int = accumulated_usec % STEP_USEC
-	if pending_simulation_usec > MAX_INT64 - newly_pending_usec:
+	if pending_simulation_usec > MAX_INT64 - newly_pending_usec or simulation_time_usec > MAX_INT64 - pending_simulation_usec - newly_pending_usec - next_remainder_usec:
 		_pause_for_clock_overflow()
 		return
 	pending_simulation_usec += newly_pending_usec
