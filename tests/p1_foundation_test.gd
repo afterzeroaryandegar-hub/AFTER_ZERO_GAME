@@ -1,5 +1,6 @@
 extends SceneTree
-## Deterministic P1 foundation checks. Run with --script res://tests/p1_foundation_test.gd.
+class_name P1FoundationTestLoop
+## Deterministic P1 foundation checks. Run with --main-loop P1FoundationTestLoop.
 
 var failures: int = 0
 var checks: int = 0
