@@ -828,6 +828,9 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		if not (stored_region_catalog is Dictionary):
 			return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
 		if not stored_region_catalog.is_empty():
+			var raw_region_catalog: String = P2RawJson.object_member(raw_text, "district_region_catalog")
+			if not _refresh_raw_hashed_record(stored_region_catalog, raw_region_catalog, "canonical_catalog_hash"):
+				return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
 			if not _validate_region_catalog_envelope(stored_region_catalog, macro_model):
 				return _failure("INVALID_STORED_DISTRICT_REGION_CATALOG")
 			var migrated_region_catalog: Dictionary = _migrate_region_catalog(stored_region_catalog)
@@ -855,6 +858,13 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 		var region_records: Variant = parsed.get("region_aggregates", null)
 		if not (region_records is Array):
 			return _failure("INVALID_STORED_REGION_AGGREGATES")
+		for aggregate in region_records:
+			if not (aggregate is Dictionary):
+				return _failure("INVALID_STORED_REGION_AGGREGATES")
+			var aggregate_key: String = _canonical_json([str(aggregate.get("domain_namespace", "")), str(aggregate.get("region_id", ""))])
+			var raw_aggregate: String = _raw_manifest_record_value("region_aggregates", aggregate_key, parsed, raw_text)
+			if not _refresh_raw_hashed_record(aggregate, raw_aggregate, "integrity_hash"):
+				return _failure("INVALID_STORED_REGION_AGGREGATES")
 		var restored_region_store: Dictionary = P2RegionAggregateStore.restore_records(region_records, stored_world_id)
 		if not restored_region_store.get("ok", false):
 			return _failure("INVALID_STORED_REGION_AGGREGATES", [str(restored_region_store.get("error", ""))])
@@ -862,6 +872,10 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 	else:
 		store.region_aggregate_store = P2RegionAggregateStore.new(stored_world_id)
 	for descriptor in descriptor_records:
+		var raw_descriptor_key: String = P2RawJson.object_member(raw_text, "chunk_descriptors")
+		var raw_descriptor: String = _raw_manifest_record_value("chunk_descriptors", P2RawJson.object_member(raw_descriptor_key, "chunk_key"), parsed, raw_text)
+		if not _refresh_raw_hashed_record(descriptor, raw_descriptor, "descriptor_hash"):
+			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
 		var validation: Dictionary = P2ChunkWorld.validate_chunk_descriptor(descriptor)
 		if not validation.get("ok", false) or str(descriptor.get("macro_model_hash", "")) != stored_macro_hash:
 			return _failure("INVALID_STORED_CHUNK_DESCRIPTOR")
@@ -886,6 +900,10 @@ static func restore_snapshot(raw_text: String, expected_world_id: String = "", e
 			return _failure("DUPLICATE_STORED_CHUNK_DESCRIPTOR", [descriptor_identity])
 		store.chunk_descriptors[descriptor_identity] = descriptor.duplicate(true)
 	for delta in delta_records:
+		var raw_delta_array: String = P2RawJson.object_member(raw_text, "chunk_deltas")
+		var raw_delta: String = _raw_manifest_record_value("chunk_deltas", P2RawJson.object_member(raw_delta_array, "chunk_key"), parsed, raw_text)
+		if not _refresh_raw_hashed_record(delta, raw_delta, "integrity_hash"):
+			return _failure("INVALID_STORED_CHUNK_DELTA")
 		var delta_validation: Dictionary = P2ChunkWorld.validate_chunk_delta(delta)
 		if not delta_validation.get("ok", false):
 			return _failure("INVALID_STORED_CHUNK_DELTA")
@@ -1007,6 +1025,22 @@ static func _validate_optional_records(records: Dictionary) -> bool:
 			return false
 		if record.has("payload") and _canonical_json(record["payload"]).is_empty():
 			return false
+	return true
+
+
+static func _refresh_raw_hashed_record(record: Dictionary, raw_record: String, hash_field: String) -> bool:
+	if raw_record.is_empty():
+		return false
+	var stored_digest: String = str(record.get(hash_field, ""))
+	var raw_base: String = P2RawJson.remove_object_member(raw_record, hash_field)
+	if stored_digest.is_empty() or raw_base.is_empty() or _sha256_hex(raw_base.to_utf8_buffer()) != stored_digest:
+		return false
+	var normalized_base: Dictionary = record.duplicate(true)
+	normalized_base.erase(hash_field)
+	var normalized_digest: String = _sha256_hex(_canonical_json(normalized_base).to_utf8_buffer())
+	if normalized_digest.is_empty():
+		return false
+	record[hash_field] = normalized_digest
 	return true
 
 
