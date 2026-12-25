@@ -8,7 +8,12 @@ var checks: int = 0
 var failures: int = 0
 
 
+var simulation_clock: Variant
+var world_session_coordinator: Variant
+
 func _initialize() -> void:
+	simulation_clock = root.get_node("SimulationClock")
+	world_session_coordinator = root.get_node("WorldSessionCoordinator")
 	call_deferred("_run")
 
 
@@ -81,11 +86,11 @@ func _run() -> void:
 	_check(not P2WorldTimeAdapter.sample(-1, 100, presentation_curve).get("ok", true), "World time adapter rejects negative simulation time")
 	_check(not P2WorldTimeAdapter.sample(0, 0, presentation_curve).get("ok", true), "World time adapter rejects missing day duration")
 	_check(not P2WorldTimeAdapter.sample(0, 100, null).get("ok", true), "World time adapter rejects missing presentation curve")
-	var prior_simulation_time: int = SimulationClock.simulation_time_usec
-	SimulationClock.simulation_time_usec = 250_000_000
+	var prior_simulation_time: int = simulation_clock.simulation_time_usec
+	simulation_clock.simulation_time_usec = 250_000_000
 	var current_time_sample: Dictionary = P2WorldTimeAdapter.sample_current(100_000_000, presentation_curve)
 	_check(current_time_sample.get("ok", false) and is_equal_approx(float(current_time_sample["day_phase"]), 0.5), "World time adapter reads the authoritative SimulationClock without owning a second clock")
-	SimulationClock.simulation_time_usec = prior_simulation_time
+	simulation_clock.simulation_time_usec = prior_simulation_time
 
 	var macro: Dictionary = P2MacroWorld.generate_fixture_world("fixture-world", "00000000000000000000000000000001")
 	var mismatched_world_store := P2WorldPersistence.new("different-world", macro)
@@ -687,24 +692,24 @@ func _run() -> void:
 	var bypass_session := P2WorldSession.new(landmark_session_model, P2WorldPersistence.new("landmark-session-world", landmark_session_model))
 	_check(not bypass_session.is_valid(), "World session validity cannot bypass explicit landmark catalog resolution")
 	_check(P2WorldSession.create_from_macro_model(landmark_session_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "World session factory accepts landmarks only after archetype resolution")
-	_check(not WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model).get("ok", true), "World coordinator refuses unresolved landmark archetypes")
-	var resolved_landmark_session: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(landmark_session_model, "catalog_v1", ["building.municipal_hall"])
+	_check(not world_session_coordinator.create_and_attach_world_session(landmark_session_model).get("ok", true), "World coordinator refuses unresolved landmark archetypes")
+	var resolved_landmark_session: Dictionary = world_session_coordinator.create_and_attach_world_session(landmark_session_model, "catalog_v1", ["building.municipal_hall"])
 	_check(resolved_landmark_session.get("ok", false), "World coordinator forwards catalog resolution before publishing a landmark session")
-	_check(WorldSessionCoordinator.clear_active_world_session(), "Catalog-resolved test session can be detached cleanly")
+	_check(world_session_coordinator.clear_active_world_session(), "Catalog-resolved test session can be detached cleanly")
 	var startup_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
 	var retained_landmark: Dictionary = {"landmark_id": "landmark_retained_market", "district_id": "district_commercial", "archetype_id": "placeholder.commercial.v1", "x": 8.0, "z": 1.5}
 	startup_catalog["landmarks"] = [retained_landmark]
 	var startup_preview: Dictionary = P2MacroWorld.generate("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", "placeholder_content_v1", str(startup_catalog["catalog_version"]), startup_catalog["anchors"], startup_catalog["constraints"], "", startup_catalog["landmarks"])
 	startup_catalog["canonical_catalog_hash"] = str(startup_preview["authored_catalog_hash"])
 	var startup_content_catalog: Dictionary = P2PlaceholderContentCatalog.content_catalog()
-	var startup_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_from_authored_catalog("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", startup_catalog, startup_content_catalog)
+	var startup_session_result: Dictionary = world_session_coordinator.create_and_attach_from_authored_catalog("catalog-startup-world", "00000000000000000000000000000001", "macro_ref_v1", startup_catalog, startup_content_catalog)
 	_check(startup_session_result.get("ok", false) and startup_session_result["session"].is_valid(), "Authored catalog startup path resolves content and creates a coherent world session")
 	var landmark_session_snapshot: String = startup_session_result["session"].snapshot()
 	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot).get("ok", false), "DB-19 restore resolves the exact retained content catalog version")
 	_check(not P2WorldSession.restore_snapshot(landmark_session_snapshot, "wrong_catalog", ["placeholder.commercial.v1"]).get("ok", true), "DB-19 landmark restore rejects a catalog version mismatch")
 	_check(P2WorldSession.restore_snapshot(landmark_session_snapshot, "placeholder_content_v1", P2PlaceholderContentCatalog.archetype_ids()).get("ok", false), "DB-19 landmark restore accepts only the exact retained archetype set")
-	_check(not WorldSessionCoordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
-	_check(WorldSessionCoordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
+	_check(not world_session_coordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
+	_check(world_session_coordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
 
 	var authored_bootstrap: Node = P2_STARTUP_BOOTSTRAP_SCRIPT.new()
 	var six_world_result: Dictionary = authored_bootstrap.call("create_authored_sample_world")
@@ -768,11 +773,11 @@ func _run() -> void:
 				_check(cap_stream.get("active_chunk_count", -1) == P2ChunkScalePolicy.MAX_ACTIVE_CHUNKS and cap_stream.get("capacity_deferred", []).size() == 1, "P2-G active chunk cap prevents transient oversubscription and defers excess loads")
 				for fake_record in cap_runtime.active_nodes.values():
 					(fake_record["node"] as Node3D).free()
-		_check(WorldSessionCoordinator.clear_active_world_session(), "Six-district authored startup session detaches cleanly")
-	var prior_session_result: Dictionary = WorldSessionCoordinator.create_and_attach_world_session(macro)
+		_check(world_session_coordinator.clear_active_world_session(), "Six-district authored startup session detaches cleanly")
+	var prior_session_result: Dictionary = world_session_coordinator.create_and_attach_world_session(macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
-	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
+	_check(world_session_coordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
 
 	var catch_up_initial: Dictionary = P2RegionAggregateStore.seal_aggregate({
 		"world_id": prior_world_session.world_id,
@@ -793,44 +798,44 @@ func _run() -> void:
 		aggregate_candidate["payload"]["ticks"] = int(aggregate_candidate["payload"]["ticks"]) + steps
 		return {"ok": true, "aggregate": P2RegionAggregateStore.seal_aggregate(aggregate_candidate), "steps_processed": steps, "next_time_usec": next_time}
 	_check(prior_world_session.register_distant_catch_up_adapter("p3.zombie_ecology", catch_up_handler), "P2-E registers a domain-owned bounded catch-up adapter")
-	var catch_up_first: Dictionary = WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 2)
+	var catch_up_first: Dictionary = world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 2)
 	_check(catch_up_first.get("ok", false) and catch_up_first.get("deferred", false) and int(catch_up_first.get("next_time_usec", -1)) == 2000000, "P2-E catch-up commits bounded progress and preserves deferred simulation time")
-	var catch_up_second: Dictionary = WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 5)
+	var catch_up_second: Dictionary = world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 5)
 	_check(catch_up_second.get("ok", false) and not catch_up_second.get("deferred", true) and int(catch_up_second.get("next_time_usec", -1)) == 5000000, "P2-E repeated bounded catch-up reaches the requested authoritative timestamp")
 	_check(int(catch_up_second["aggregate"]["payload"]["ticks"]) == 5, "P2-E catch-up commits domain-owned aggregate state exactly once")
-	_check(not WorldSessionCoordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 0).get("ok", true), "P2-E rejects zero catch-up budget")
-	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Active world session exposes bounded distant event processing")
-	_check(str(WorldSessionCoordinator.process_distant_world_events_for_current_step(1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant events cannot advance outside the authoritative SimulationClock step")
-	_check(WorldSessionCoordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
-	_check(str(WorldSessionCoordinator.process_distant_world_events(0, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD", "Snapshot quiescence freezes distant event dispatch")
-	var captured_world: Dictionary = WorldSessionCoordinator.capture_world_persistence_snapshot()
+	_check(not world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 0).get("ok", true), "P2-E rejects zero catch-up budget")
+	_check(world_session_coordinator.process_distant_world_events(0, 0).get("ok", false), "Active world session exposes bounded distant event processing")
+	_check(str(world_session_coordinator.process_distant_world_events_for_current_step(1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant events cannot advance outside the authoritative SimulationClock step")
+	_check(world_session_coordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
+	_check(str(world_session_coordinator.process_distant_world_events(0, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD", "Snapshot quiescence freezes distant event dispatch")
+	var captured_world: Dictionary = world_session_coordinator.capture_world_persistence_snapshot()
 	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_session.snapshot(), "Coordinator captures the registered world session only while quiesced")
-	WorldSessionCoordinator.end_snapshot()
-	_check(WorldSessionCoordinator.process_distant_world_events(0, 0).get("ok", false), "Distant event processing resumes after snapshot barrier closes")
-	var prior_clock_enabled: bool = SimulationClock.simulation_enabled
-	var prior_world_runtime_ready: bool = WorldSessionCoordinator.is_world_runtime_ready()
-	var world_restore_generation: int = WorldSessionCoordinator.begin_restore()
+	world_session_coordinator.end_snapshot()
+	_check(world_session_coordinator.process_distant_world_events(0, 0).get("ok", false), "Distant event processing resumes after snapshot barrier closes")
+	var prior_clock_enabled: bool = simulation_clock.simulation_enabled
+	var prior_world_runtime_ready: bool = world_session_coordinator.is_world_runtime_ready()
+	var world_restore_generation: int = world_session_coordinator.begin_restore()
 	_check(world_restore_generation > 0, "Coordinator opens a generation for world restore")
-	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.NORMALIZING)
-	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.VALIDATING)
-	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.PREPARING)
-	var world_restore_plan: Dictionary = WorldSessionCoordinator.prepare_world_persistence_restore(str(captured_world["snapshot"]))
-	_check(world_restore_plan.get("ok", false) and WorldSessionCoordinator.get_active_world_session() == prior_world_session, "World restore preparation leaves the active session untouched")
-	_check(not WorldSessionCoordinator.prepare_world_persistence_restore("").get("ok", true), "P1-only legacy restore cannot silently erase an active P2 world")
-	var world_checkpoint: Dictionary = WorldSessionCoordinator.capture_world_persistence_checkpoint()
-	WorldSessionCoordinator.advance_restore(world_restore_generation, WorldSessionCoordinator.Lifecycle.COMMITTING)
-	_check(WorldSessionCoordinator.commit_world_persistence_restore(world_restore_plan), "Prepared P2 world session commits only inside COMMITTING")
-	_check(WorldSessionCoordinator.get_active_world_session() != prior_world_session, "Committed world snapshot publishes an isolated restored session")
-	_check(WorldSessionCoordinator.restore_world_persistence_checkpoint(world_checkpoint), "Coordinator can restore the retained prior world-session reference")
-	_check(WorldSessionCoordinator.complete_rollback(world_restore_generation, true, prior_clock_enabled), "World-session rollback completes the coordinator transaction")
-	_check(WorldSessionCoordinator.get_active_world_session() == prior_world_session, "Successful rollback reinstates the exact prior P2 world session")
-	_check(WorldSessionCoordinator.is_world_runtime_ready() == prior_world_runtime_ready, "Successful rollback restores the prior P2 runtime-readiness gate")
-	_check(WorldSessionCoordinator.clear_active_world_session(), "Coordinator can detach the test world session after rollback")
-	var clock_time_before_runtime_gate: int = SimulationClock.simulation_time_usec
-	_check(WorldSessionCoordinator.set_world_runtime_ready(false), "Coordinator can close the runtime-readiness gate")
-	SimulationClock._process(1.0)
-	_check(SimulationClock.simulation_time_usec == clock_time_before_runtime_gate, "Authoritative clock does not advance while P2 runtime is unready")
-	_check(WorldSessionCoordinator.set_world_runtime_ready(true), "Coordinator can reopen the runtime-readiness gate")
+	world_session_coordinator.advance_restore(world_restore_generation, world_session_coordinator.Lifecycle.NORMALIZING)
+	world_session_coordinator.advance_restore(world_restore_generation, world_session_coordinator.Lifecycle.VALIDATING)
+	world_session_coordinator.advance_restore(world_restore_generation, world_session_coordinator.Lifecycle.PREPARING)
+	var world_restore_plan: Dictionary = world_session_coordinator.prepare_world_persistence_restore(str(captured_world["snapshot"]))
+	_check(world_restore_plan.get("ok", false) and world_session_coordinator.get_active_world_session() == prior_world_session, "World restore preparation leaves the active session untouched")
+	_check(not world_session_coordinator.prepare_world_persistence_restore("").get("ok", true), "P1-only legacy restore cannot silently erase an active P2 world")
+	var world_checkpoint: Dictionary = world_session_coordinator.capture_world_persistence_checkpoint()
+	world_session_coordinator.advance_restore(world_restore_generation, world_session_coordinator.Lifecycle.COMMITTING)
+	_check(world_session_coordinator.commit_world_persistence_restore(world_restore_plan), "Prepared P2 world session commits only inside COMMITTING")
+	_check(world_session_coordinator.get_active_world_session() != prior_world_session, "Committed world snapshot publishes an isolated restored session")
+	_check(world_session_coordinator.restore_world_persistence_checkpoint(world_checkpoint), "Coordinator can restore the retained prior world-session reference")
+	_check(world_session_coordinator.complete_rollback(world_restore_generation, true, prior_clock_enabled), "World-session rollback completes the coordinator transaction")
+	_check(world_session_coordinator.get_active_world_session() == prior_world_session, "Successful rollback reinstates the exact prior P2 world session")
+	_check(world_session_coordinator.is_world_runtime_ready() == prior_world_runtime_ready, "Successful rollback restores the prior P2 runtime-readiness gate")
+	_check(world_session_coordinator.clear_active_world_session(), "Coordinator can detach the test world session after rollback")
+	var clock_time_before_runtime_gate: int = simulation_clock.simulation_time_usec
+	_check(world_session_coordinator.set_world_runtime_ready(false), "Coordinator can close the runtime-readiness gate")
+	simulation_clock._process(1.0)
+	_check(simulation_clock.simulation_time_usec == clock_time_before_runtime_gate, "Authoritative clock does not advance while P2 runtime is unready")
+	_check(world_session_coordinator.set_world_runtime_ready(true), "Coordinator can reopen the runtime-readiness gate")
 	var tampered_snapshot: String = world_snapshot.replace('"snapshot_revision":%d' % store.snapshot_revision, '"snapshot_revision":%d' % (store.snapshot_revision + 1))
 	_check(not P2WorldPersistence.restore_snapshot(tampered_snapshot).get("ok", true), "World snapshot integrity rejects payload tampering")
 
