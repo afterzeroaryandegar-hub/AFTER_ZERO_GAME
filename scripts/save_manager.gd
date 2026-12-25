@@ -506,8 +506,13 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	# Accept both the exact-integer canonical format and older envelopes written
 	# by JSON.stringify, which encoded integral values as floating-point tokens.
-	var uses_legacy_envelope_encoding: bool = _canonical_json(parsed) != raw_text
-	if parsed.size() != 10 or (uses_legacy_envelope_encoding and _legacy_canonical_json(parsed) != raw_text):
+	var uses_legacy_envelope_encoding: bool = typeof(parsed.get("envelope_version", null)) == TYPE_FLOAT
+	if parsed.size() != 10:
+		return null
+	if uses_legacy_envelope_encoding:
+		if _legacy_canonical_json(parsed) != raw_text and _canonical_json(parsed) != raw_text:
+			return null
+	elif _canonical_json(parsed) != raw_text:
 		return null
 	for key in ["envelope_version", "record_schema_version", "record_revision", "record_length"]:
 		var numeric_value: Variant = parsed.get(key, null)
@@ -553,11 +558,13 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	var payload: Variant = _parse_json_preserving_integers(str(record_bytes_text))
 	if not (payload is Dictionary):
 		return null
-	var uses_legacy_payload_encoding: bool = _canonical_json(payload) != str(record_bytes_text)
-	if uses_legacy_payload_encoding and _legacy_canonical_json(payload) != str(record_bytes_text):
-		return null
+	var uses_legacy_payload_encoding: bool = typeof(payload.get("version", null)) == TYPE_FLOAT
 	if uses_legacy_payload_encoding:
-		payload = _normalize_legacy_integral_floats(payload)
+		if _legacy_canonical_json(payload) != str(record_bytes_text) and _canonical_json(payload) != str(record_bytes_text):
+			return null
+	elif _canonical_json(payload) != str(record_bytes_text):
+		return null
+	payload = _normalize_legacy_integral_floats(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
 		return null
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
