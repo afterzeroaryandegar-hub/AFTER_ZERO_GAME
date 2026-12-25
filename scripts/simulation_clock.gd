@@ -5,6 +5,7 @@ signal step_advanced(step_usec: int)
 signal emergency_paused(reason: String)
 
 const STEP_USEC: int = 1_000_000
+const MAX_INT64: int = 9_223_372_036_854_775_807
 const MAX_STEPS_PER_FRAME: int = 6
 const MAX_FRAME_DELTA_SEC: float = 0.5
 const NORMAL_RATE: int = 12
@@ -42,7 +43,6 @@ func _process(delta: float) -> void:
 	var accumulated_usec: int = simulation_step_remainder_usec + incoming_usec
 	var newly_pending_usec: int = accumulated_usec - (accumulated_usec % STEP_USEC)
 	var next_remainder_usec: int = accumulated_usec % STEP_USEC
-	const MAX_INT64: int = 9_223_372_036_854_775_807
 	if pending_simulation_usec > MAX_INT64 - newly_pending_usec:
 		_pause_for_clock_overflow()
 		return
