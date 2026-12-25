@@ -491,9 +491,15 @@ func _advance_environment(step_usec: int) -> void:
 		exposure_damage_remainder += 2.0 * float(step_usec) / float(HOUR_USEC)
 	elif environmental_exposure_index >= 75.0:
 		exposure_damage_remainder += float(step_usec) / float(HOUR_USEC)
+	var damage_event_index: int = 0
 	while exposure_damage_remainder >= 1.0:
 		exposure_damage_remainder -= 1.0
-		HealthAuthority.apply_damage("exposure_%d" % SimulationClock.simulation_time_usec, 1.0, &"environment")
+		HealthAuthority.apply_damage(
+			"exposure_%d_%d" % [SimulationClock.simulation_time_usec, damage_event_index],
+			1.0,
+			&"environment"
+		)
+		damage_event_index += 1
 
 
 func _advance_illness(step_usec: int) -> void:
