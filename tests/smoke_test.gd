@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2SmokeTestLoop
 ## Headless integration checks for the first survival gameplay slice.
 
 var failures: int = 0
