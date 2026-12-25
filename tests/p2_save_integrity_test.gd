@@ -25,6 +25,11 @@ func _run() -> void:
 	_check(canonical_a == canonical_b, "Canonical JSON sorts nested dictionary keys independent of insertion order")
 	_check(canonical_a == "{\"a\":{\"x\":1,\"y\":2},\"z\":2}", "Canonical JSON emits compact deterministic UTF-8 JSON")
 	_check(save_manager_autoload._canonical_json(NAN).is_empty(), "Canonical JSON rejects non-finite floating point values")
+	_check(
+		save_manager_autoload._normalize_json_numeric_tokens("{\"version\":6.0,\"label\":\"value 6.0\",\"health\":87.5}")
+		== "{\"version\":6,\"label\":\"value 6.0\",\"health\":87.5}",
+		"Canonical numeric normalization preserves string contents and fractional values"
+	)
 
 	var artifact: Dictionary = save_manager_autoload._build_integrity_envelope(payload)
 	_check(not artifact.is_empty(), "Valid v6 payload produces an integrity envelope")
