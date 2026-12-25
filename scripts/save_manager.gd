@@ -506,10 +506,8 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		return null
 	# Accept both the exact-integer canonical format and older envelopes written
 	# by JSON.stringify, which encoded integral values as floating-point tokens.
-	if parsed.size() != 10 or (
-		_canonical_json(parsed) != raw_text
-		and _legacy_canonical_json(parsed) != raw_text
-	):
+	var uses_legacy_envelope_encoding: bool = _canonical_json(parsed) != raw_text
+	if parsed.size() != 10 or (uses_legacy_envelope_encoding and _legacy_canonical_json(parsed) != raw_text):
 		return null
 	for key in ["envelope_version", "record_schema_version", "record_revision", "record_length"]:
 		var numeric_value: Variant = parsed.get(key, null)
@@ -549,14 +547,17 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	}
 	var expected_root: String = _sha256_hex(_canonical_json(manifest_header).to_utf8_buffer())
 	var legacy_expected_root: String = _sha256_hex(_legacy_canonical_json(manifest_header).to_utf8_buffer())
-	if str(parsed.get("manifest_root", "")) not in [expected_root, legacy_expected_root]:
+	var expected_manifest_root: String = legacy_expected_root if uses_legacy_envelope_encoding else expected_root
+	if str(parsed.get("manifest_root", "")) != expected_manifest_root:
 		return null
 	var payload: Variant = _parse_json_preserving_integers(str(record_bytes_text))
 	if not (payload is Dictionary):
 		return null
-	if _canonical_json(payload) != str(record_bytes_text) and _legacy_canonical_json(payload) != str(record_bytes_text):
+	var uses_legacy_payload_encoding: bool = _canonical_json(payload) != str(record_bytes_text)
+	if uses_legacy_payload_encoding and _legacy_canonical_json(payload) != str(record_bytes_text):
 		return null
-	payload = _normalize_legacy_integral_floats(payload)
+	if uses_legacy_payload_encoding:
+		payload = _normalize_legacy_integral_floats(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
 		return null
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
