@@ -140,6 +140,15 @@ func _run() -> void:
 	var chunk_snapshot: String = chunk_persistence.snapshot()
 	var chunk_restore: Dictionary = P2WorldPersistence.restore_snapshot(chunk_snapshot, str(first.get("world_id", "")), str(first.get("canonical_model_hash", "")))
 	_check(not chunk_snapshot.is_empty() and chunk_restore.get("ok", false) and chunk_restore["store"].chunk_descriptors.size() == 1 and chunk_restore["store"].chunk_deltas.size() == 1, "World restore preserves raw-integrity-checked chunk descriptor and delta records")
+	var legacy_generator_macro: Dictionary = first.duplicate(true)
+	legacy_generator_macro["generator_version"] = "generator_legacy_v1"
+	legacy_generator_macro["generation_provenance"]["generator"] = "generator_legacy_v1"
+	legacy_generator_macro.erase("canonical_model_hash")
+	legacy_generator_macro["canonical_model_hash"] = P2MacroWorld._sha256_hex(P2MacroWorld._canonical_json(legacy_generator_macro).to_utf8_buffer())
+	var legacy_generator_store := P2WorldPersistence.new(str(first.get("world_id", "")), legacy_generator_macro)
+	var legacy_generator_snapshot: String = legacy_generator_store.snapshot()
+	var legacy_generator_restore: Dictionary = P2WorldPersistence.restore_snapshot(legacy_generator_snapshot)
+	_check(legacy_generator_restore.get("ok", false) and str(legacy_generator_restore["store"].macro_model.get("generator_version", "")) == "generator_legacy_v1" and str(legacy_generator_restore["store"].macro_model.get("canonical_model_hash", "")) == str(legacy_generator_macro["canonical_model_hash"]), "DB-19 restores the authoritative stored macro without regenerating it with a newer generator")
 
 	var aggregate_persistence := P2WorldPersistence.new(str(first.get("world_id", "")), first)
 	var aggregate_store := P2RegionAggregateStore.new(str(first.get("world_id", "")))
