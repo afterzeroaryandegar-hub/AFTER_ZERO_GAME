@@ -164,6 +164,18 @@ func _run() -> void:
 	_check(aggregate_manifest_keys.size() == 2 and aggregate_manifest_keys.has(expected_zombie_key) and aggregate_manifest_keys.has(expected_community_key), "World record manifest preserves composite region aggregate identity across domains")
 
 	var legacy_manifest_base: Dictionary = aggregate_payload.duplicate(true)
+	legacy_manifest_base["snapshot_schema_version"] = int(legacy_manifest_base.get("snapshot_schema_version", 0))
+	legacy_manifest_base["snapshot_revision"] = int(legacy_manifest_base.get("snapshot_revision", 0))
+	legacy_manifest_base["event_queue"]["envelope_schema_version"] = int(legacy_manifest_base["event_queue"].get("envelope_schema_version", 1))
+	for legacy_aggregate in legacy_manifest_base.get("region_aggregates", []):
+		legacy_aggregate["aggregate_schema_version"] = int(legacy_aggregate.get("aggregate_schema_version", 1))
+		legacy_aggregate["revision"] = int(legacy_aggregate.get("revision", 0))
+		legacy_aggregate["last_simulation_time_usec"] = int(legacy_aggregate.get("last_simulation_time_usec", 0))
+		legacy_aggregate["payload"].erase("counter")
+		legacy_aggregate["payload"].erase("integral_float")
+		var legacy_aggregate_base: Dictionary = legacy_aggregate.duplicate(true)
+		legacy_aggregate_base.erase("integrity_hash")
+		legacy_aggregate["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_aggregate_base).to_utf8_buffer())
 	legacy_manifest_base.erase("integrity_hash")
 	legacy_manifest_base["record_manifest"] = P2WorldPersistence._build_record_manifest(legacy_manifest_base, true)
 	var legacy_manifest_canonical: String = P2WorldPersistence._canonical_json(legacy_manifest_base)
