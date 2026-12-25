@@ -6,7 +6,6 @@ const AUTHORED_CATALOG_PATH: String = "res://data/p2_authored_macro_catalog_v2.j
 
 var content_catalog: Dictionary = {}
 var chunk_runtime: P2ChunkSceneRuntime
-var world_runtime_ready: bool = false
 var _runtime_update_elapsed: float = 0.0
 const RUNTIME_UPDATE_INTERVAL_SEC: float = 0.25
 
@@ -43,9 +42,8 @@ func _process(delta: float) -> void:
 			var player_position := Vector2(player.global_position.x, player.global_position.z)
 			var player_velocity := Vector2(player.velocity.x, player.velocity.z)
 			var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
-			world_runtime_ready = bool(streaming.get("ok", false))
-			WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)
-			if not world_runtime_ready:
+			WorldSessionCoordinator.set_world_runtime_ready(bool(streaming.get("ok", false)))
+			if not WorldSessionCoordinator.is_world_runtime_ready():
 				push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
 	var directional_light: DirectionalLight3D = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if directional_light != null:
@@ -54,7 +52,7 @@ func _process(delta: float) -> void:
 			push_warning("P2StartupBootstrap: world-time presentation failed: " + str(presentation.get("error", "")))
 
 func _on_simulation_step_advanced(_step_usec: int) -> void:
-	if chunk_runtime == null or not world_runtime_ready:
+	if chunk_runtime == null or not WorldSessionCoordinator.is_world_runtime_ready():
 		return
 	var event_pass: Dictionary = WorldSessionCoordinator.process_distant_world_events_for_current_step(
 		P2DistantSimulationPolicy.MAX_EVENTS_PER_PASS
@@ -64,7 +62,7 @@ func _on_simulation_step_advanced(_step_usec: int) -> void:
 
 
 func is_world_runtime_ready() -> bool:
-	return world_runtime_ready
+	return WorldSessionCoordinator.is_world_runtime_ready()
 
 
 func on_player_restore_finished() -> void:
@@ -74,7 +72,6 @@ func on_player_restore_finished() -> void:
 func _initialize_world_runtime() -> void:
 	if chunk_runtime != null:
 		return
-	world_runtime_ready = false
 	WorldSessionCoordinator.set_world_runtime_ready(false)
 	var session: P2WorldSession = WorldSessionCoordinator.get_active_world_session()
 	if session == null or not session.is_valid():
@@ -98,9 +95,8 @@ func _initialize_world_runtime() -> void:
 		Vector2(player.global_position.x, player.global_position.z),
 		Vector2(player.velocity.x, player.velocity.z)
 	)
-	world_runtime_ready = bool(initial_stream.get("ok", false))
-	WorldSessionCoordinator.set_world_runtime_ready(world_runtime_ready)
-	if not world_runtime_ready:
+	WorldSessionCoordinator.set_world_runtime_ready(bool(initial_stream.get("ok", false)))
+	if not WorldSessionCoordinator.is_world_runtime_ready():
 		push_warning("P2StartupBootstrap: initial chunk streaming reported failures: " + str(initial_stream.get("failures", [])))
 
 
