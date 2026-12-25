@@ -3,7 +3,10 @@ extends Node
 
 enum Lifecycle { ACTIVE, QUIESCING, READING, NORMALIZING, VALIDATING, PREPARING, COMMITTING, RESTORE_FAILED, NO_ACTIVE_WORLD }
 
-var lifecycle: Lifecycle = Lifecycle.ACTIVE
+var _lifecycle: Lifecycle = Lifecycle.ACTIVE
+var lifecycle: Lifecycle:
+	get:
+		return _lifecycle
 var restore_generation_id: int = 0
 var _clock_was_enabled: bool = true
 var _deferred_notifications: Array[Dictionary] = []
@@ -12,7 +15,7 @@ var _world_runtime_ready: bool = true
 
 
 func set_active_world_session(session: P2WorldSession) -> bool:
-	if lifecycle != Lifecycle.ACTIVE or session == null or not session.is_valid():
+	if _lifecycle != Lifecycle.ACTIVE or session == null or not session.is_valid():
 		return false
 	if _active_world_session != null and _active_world_session != session:
 		return false
@@ -22,7 +25,7 @@ func set_active_world_session(session: P2WorldSession) -> bool:
 
 
 func create_and_attach_world_session(macro_model: Dictionary, catalog_version: String = "", archetype_ids: Array = [], district_region_catalog: Dictionary = {}) -> Dictionary:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "WORLD_SESSION_ATTACH_REQUIRES_ACTIVE"}
 	if _active_world_session != null and _active_world_session.is_valid():
 		return {"ok": false, "error": "WORLD_SESSION_ALREADY_ACTIVE"}
@@ -44,7 +47,7 @@ func create_and_attach_from_authored_catalog(
 	authored_catalog: Dictionary,
 	content_catalog: Dictionary
 ) -> Dictionary:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "WORLD_SESSION_ATTACH_REQUIRES_ACTIVE"}
 	var catalog_version: String = str(authored_catalog.get("catalog_version", ""))
 	var catalog_hash: String = str(authored_catalog.get("canonical_catalog_hash", ""))
@@ -83,7 +86,7 @@ func reconcile_distant_world_region_default(domain_namespace: String, region_id:
 
 
 func process_distant_world_events(simulation_time_usec: int, max_events: int) -> Dictionary:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
 	if not SimulationClock.is_dispatching_step():
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
@@ -100,7 +103,7 @@ func process_distant_world_events_for_current_step(max_events: int) -> Dictionar
 
 
 func reconcile_distant_world_region(domain_namespace: String, region_id: String, target_time_usec: int, max_steps: int) -> Dictionary:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
 	if not SimulationClock.is_dispatching_step():
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
@@ -120,7 +123,7 @@ func get_active_world_session() -> P2WorldSession:
 
 
 func clear_active_world_session() -> bool:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return false
 	_active_world_session = null
 	_world_runtime_ready = true
@@ -128,7 +131,7 @@ func clear_active_world_session() -> bool:
 
 
 func capture_world_persistence_snapshot() -> Dictionary:
-	if lifecycle != Lifecycle.QUIESCING:
+	if _lifecycle != Lifecycle.QUIESCING:
 		return {"ok": false, "error": "WORLD_SNAPSHOT_REQUIRES_QUIESCENCE"}
 	if _active_world_session == null:
 		return {"ok": true, "present": false, "snapshot": ""}
@@ -139,7 +142,7 @@ func capture_world_persistence_snapshot() -> Dictionary:
 
 
 func prepare_world_persistence_restore(raw_snapshot: String, catalog_version: String = "", archetype_ids: Array = []) -> Dictionary:
-	if lifecycle != Lifecycle.PREPARING:
+	if _lifecycle != Lifecycle.PREPARING:
 		return {"ok": false, "error": "WORLD_RESTORE_REQUIRES_PREPARING"}
 	if raw_snapshot.is_empty():
 		# A P1-only legacy save must never silently erase an already active P2 world.
@@ -163,7 +166,7 @@ func prepare_world_persistence_restore(raw_snapshot: String, catalog_version: St
 
 
 func commit_world_persistence_restore(prepared: Dictionary) -> bool:
-	if lifecycle != Lifecycle.COMMITTING or not prepared.get("ok", false):
+	if _lifecycle != Lifecycle.COMMITTING or not prepared.get("ok", false):
 		return false
 	if bool(prepared.get("present", false)):
 		if not (prepared.get("candidate_session") is P2WorldSession) or not prepared["candidate_session"].is_valid():
@@ -177,13 +180,13 @@ func commit_world_persistence_restore(prepared: Dictionary) -> bool:
 
 
 func capture_world_persistence_checkpoint() -> Dictionary:
-	if lifecycle != Lifecycle.PREPARING:
+	if _lifecycle != Lifecycle.PREPARING:
 		return {}
 	return {"active_session": _active_world_session, "runtime_ready": _world_runtime_ready}
 
 
 func restore_world_persistence_checkpoint(checkpoint: Dictionary) -> bool:
-	if lifecycle != Lifecycle.COMMITTING or not checkpoint.has("active_session") or typeof(checkpoint.get("runtime_ready", null)) != TYPE_BOOL:
+	if _lifecycle != Lifecycle.COMMITTING or not checkpoint.has("active_session") or typeof(checkpoint.get("runtime_ready", null)) != TYPE_BOOL:
 		return false
 	var prior: Variant = checkpoint["active_session"]
 	if prior != null and (not (prior is P2WorldSession) or not prior.is_valid()):
@@ -194,11 +197,11 @@ func restore_world_persistence_checkpoint(checkpoint: Dictionary) -> bool:
 
 
 func is_active() -> bool:
-	return lifecycle == Lifecycle.ACTIVE
+	return _lifecycle == Lifecycle.ACTIVE
 
 
 func set_world_runtime_ready(ready: bool) -> bool:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return false
 	_world_runtime_ready = ready
 	return true
@@ -211,7 +214,7 @@ func is_world_runtime_ready() -> bool:
 func dispatch_signal(source: Object, signal_name: StringName, args: Array = []) -> void:
 	if not is_instance_valid(source):
 		return
-	if lifecycle == Lifecycle.ACTIVE:
+	if _lifecycle == Lifecycle.ACTIVE:
 		Callable(source, "emit_signal").callv([signal_name] + args)
 		return
 	_deferred_notifications.append({"source": source, "signal_name": signal_name, "args": args.duplicate(true)})
@@ -235,35 +238,35 @@ func discard_pending_notifications() -> void:
 
 
 func begin_snapshot() -> bool:
-	if lifecycle != Lifecycle.ACTIVE or SimulationClock.is_dispatching_step():
+	if _lifecycle != Lifecycle.ACTIVE or SimulationClock.is_dispatching_step():
 		return false
 	_clock_was_enabled = SimulationClock.simulation_enabled
-	lifecycle = Lifecycle.QUIESCING
+	_lifecycle = Lifecycle.QUIESCING
 	SimulationClock.set_simulation_enabled(false)
 	return true
 
 
 func end_snapshot() -> void:
-	if lifecycle != Lifecycle.QUIESCING:
+	if _lifecycle != Lifecycle.QUIESCING:
 		return
-	lifecycle = Lifecycle.ACTIVE
+	_lifecycle = Lifecycle.ACTIVE
 	SimulationClock.set_simulation_enabled(_clock_was_enabled)
 	_flush_notifications()
 
 
 func begin_restore() -> int:
-	if lifecycle != Lifecycle.ACTIVE:
+	if _lifecycle != Lifecycle.ACTIVE:
 		return -1
 	restore_generation_id += 1
 	_clock_was_enabled = SimulationClock.simulation_enabled
-	lifecycle = Lifecycle.QUIESCING
+	_lifecycle = Lifecycle.QUIESCING
 	SimulationClock.set_simulation_enabled(false)
-	lifecycle = Lifecycle.READING
+	_lifecycle = Lifecycle.READING
 	return restore_generation_id
 
 
 func advance_restore(generation: int, next_stage: Lifecycle) -> bool:
-	if generation != restore_generation_id or lifecycle == Lifecycle.ACTIVE:
+	if generation != restore_generation_id or _lifecycle == Lifecycle.ACTIVE:
 		return false
 	var allowed := {
 		Lifecycle.READING: Lifecycle.NORMALIZING,
@@ -271,46 +274,46 @@ func advance_restore(generation: int, next_stage: Lifecycle) -> bool:
 		Lifecycle.VALIDATING: Lifecycle.PREPARING,
 		Lifecycle.PREPARING: Lifecycle.COMMITTING
 	}
-	if allowed.get(lifecycle, -1) != next_stage:
+	if allowed.get(_lifecycle, -1) != next_stage:
 		return false
-	lifecycle = next_stage
+	_lifecycle = next_stage
 	return true
 
 
 func complete_restore(generation: int) -> bool:
-	if generation != restore_generation_id or lifecycle != Lifecycle.COMMITTING:
+	if generation != restore_generation_id or _lifecycle != Lifecycle.COMMITTING:
 		return false
-	lifecycle = Lifecycle.ACTIVE
+	_lifecycle = Lifecycle.ACTIVE
 	SimulationClock.set_simulation_enabled(_clock_was_enabled)
 	_flush_notifications()
 	return true
 
 
 func abort_restore(generation: int) -> bool:
-	if generation != restore_generation_id or lifecycle == Lifecycle.ACTIVE:
+	if generation != restore_generation_id or _lifecycle == Lifecycle.ACTIVE:
 		return false
-	var commit_started: bool = lifecycle == Lifecycle.COMMITTING
-	lifecycle = Lifecycle.RESTORE_FAILED
+	var commit_started: bool = _lifecycle == Lifecycle.COMMITTING
+	_lifecycle = Lifecycle.RESTORE_FAILED
 	if commit_started:
 		# A partially committed candidate must never resume as an active world.
-		lifecycle = Lifecycle.NO_ACTIVE_WORLD
+		_lifecycle = Lifecycle.NO_ACTIVE_WORLD
 		SimulationClock.set_simulation_enabled(false)
 	else:
-		lifecycle = Lifecycle.ACTIVE
+		_lifecycle = Lifecycle.ACTIVE
 		SimulationClock.set_simulation_enabled(_clock_was_enabled)
 		_flush_notifications()
 	return true
 
 
 func complete_rollback(generation: int, rollback_succeeded: bool, restored_clock_enabled: bool) -> bool:
-	if generation != restore_generation_id or lifecycle != Lifecycle.COMMITTING:
+	if generation != restore_generation_id or _lifecycle != Lifecycle.COMMITTING:
 		return false
 	if not rollback_succeeded:
-		lifecycle = Lifecycle.NO_ACTIVE_WORLD
+		_lifecycle = Lifecycle.NO_ACTIVE_WORLD
 		SimulationClock.set_simulation_enabled(false)
 		_discard_notifications()
 		return false
-	lifecycle = Lifecycle.ACTIVE
+	_lifecycle = Lifecycle.ACTIVE
 	SimulationClock.set_simulation_enabled(restored_clock_enabled)
 	_flush_notifications()
 	return true
@@ -318,7 +321,7 @@ func complete_rollback(generation: int, rollback_succeeded: bool, restored_clock
 
 func invalidate_pending_restore() -> void:
 	restore_generation_id += 1
-	if lifecycle != Lifecycle.ACTIVE:
-		lifecycle = Lifecycle.ACTIVE
+	if _lifecycle != Lifecycle.ACTIVE:
+		_lifecycle = Lifecycle.ACTIVE
 		SimulationClock.set_simulation_enabled(_clock_was_enabled)
 		_flush_notifications()
