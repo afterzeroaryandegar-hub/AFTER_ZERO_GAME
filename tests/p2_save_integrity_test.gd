@@ -114,6 +114,7 @@ func _run() -> void:
 		_check_payload_match("Legacy v7 envelopes remain readable", payload_v7, decoded_v7)
 
 	var payload_v8: Dictionary = legacy_v1_to_v8.duplicate(true)
+	payload_v8["pending_simulation_usec"] = 6_000_000
 	var artifact_v8: Dictionary = save_manager_autoload._build_integrity_envelope(payload_v8)
 	_check(not artifact_v8.is_empty(), "Valid v8 payload produces an integrity envelope")
 	if not artifact_v8.is_empty():
