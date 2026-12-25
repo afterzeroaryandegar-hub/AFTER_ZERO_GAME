@@ -26,6 +26,41 @@ def function_body(source: str, function_name: str) -> str:
     return source[match.start(): match.end() + end.start()] if end else source[match.start():]
 
 
+def python_method_body(source: str, class_name: str, method_name: str) -> str:
+    class_match = re.search(
+        rf"^class {re.escape(class_name)}\b[^\n]*:",
+        source,
+        re.MULTILINE,
+    )
+    if not class_match:
+        raise AssertionError(f"Missing Python class: {class_name}")
+
+    class_start = class_match.end()
+    next_class = re.search(r"^class ", source[class_start:], re.MULTILINE)
+    class_end = class_start + next_class.start() if next_class else len(source)
+    class_source = source[class_start:class_end]
+
+    method_match = re.search(
+        rf"^    def {re.escape(method_name)}\b",
+        class_source,
+        re.MULTILINE,
+    )
+    if not method_match:
+        raise AssertionError(
+            f"Missing Python method: {class_name}.{method_name}"
+        )
+
+    remainder = class_source[method_match.end():]
+    next_method = re.search(
+        r"^    (?:async\s+)?def ",
+        remainder,
+        re.MULTILINE,
+    )
+    method_end = method_match.end() + next_method.start() if next_method else len(class_source)
+
+    return class_source[method_match.start():method_end]
+
+
 class P0ProjectReadinessContracts(unittest.TestCase):
     def test_project_engine_renderer_and_main_scene_are_pinned(self):
         project = read("project.godot")
@@ -137,7 +172,7 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
                        "abort_restore", "complete_rollback"):
             self.assertIn(f"func {method}(", self.coordinator)
         begin = function_body(self.coordinator, "begin_restore")
-        self.assertIn("lifecycle != Lifecycle.ACTIVE", begin)
+        self.assertIn("_lifecycle != Lifecycle.ACTIVE", begin)
         self.assertIn("SimulationClock.set_simulation_enabled(false)", begin)
         advance = function_body(self.coordinator, "advance_restore")
         for stage in ("READING", "NORMALIZING", "VALIDATING", "PREPARING", "COMMITTING"):
@@ -249,9 +284,9 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
 
     def test_godot_integrity_fixture_covers_end_to_end_v1_to_v7_migration(self):
         fixture = read("tests/p2_save_integrity_test.gd")
-        self.assertIn("SaveManager._migrate_to_v7", fixture)
+        self.assertIn("save_manager_autoload._migrate_to_v7", fixture)
         self.assertIn("legacy_v1_to_v7", fixture)
-        self.assertIn("SaveManager._is_compatible_payload(legacy_v1_to_v7)", fixture)
+        self.assertIn("save_manager_autoload._is_compatible_payload(legacy_v1_to_v7)", fixture)
         migration = function_body(self.save, "_migrate_to_v7")
         self.assertIn("data = _migrate_to_v6(data)", migration)
         self.assertIn('data["p2_world_snapshot"] = ""', migration)
@@ -334,7 +369,7 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("_build_record_manifest(parsed)", restore)
         self.assertIn("_canonical_json(expected_manifest)", restore)
         self.assertIn("P2WorldEventQueue.restore_snapshot(event_queue_data)", restore)
-        python_snapshot = function_body(read("tools/validation/p2_chunk_world.py"), "snapshot")
+        python_snapshot = python_method_body(read("tools/validation/p2_chunk_world.py"), "WorldPersistenceStore", "snapshot")
         self.assertIn("self.macro_model.world_id != self.world_id", python_snapshot)
         self.assertIn('"WORLD_IDENTITY_MISMATCH"', python_snapshot)
         self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
@@ -445,7 +480,7 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         source = read("scripts/world_session_coordinator.gd")
         for method_name in ("process_distant_world_events", "reconcile_distant_world_region"):
             method = function_body(source, method_name)
-            lifecycle_guard = method.index("if lifecycle != Lifecycle.ACTIVE:")
+            lifecycle_guard = method.index("if _lifecycle != Lifecycle.ACTIVE:")
             fixed_step_guard = method.index("if not SimulationClock.is_dispatching_step():")
             session_guard = method.index("if _active_world_session == null")
             self.assertLess(lifecycle_guard, fixed_step_guard)
