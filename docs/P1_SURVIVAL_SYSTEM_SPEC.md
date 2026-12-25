@@ -291,14 +291,14 @@ Base recovery duration per stage: mild 12 in-game hours, serious 24 in-game hour
 
 ### Implemented in source (runtime status remains unverified)
 
-- SimulationClock autoload uses integer microseconds, fixed one-in-game-second steps, 12x normal and 60x rest/sleep progression, a six-step per-frame cap that discards overflow while keeping the persisted remainder below one second, explicit pause/resume, focus-loss auto-pause without auto-resume, and emergency pause/discard on frame delta greater than 500ms.
+- SimulationClock autoload uses integer microseconds, fixed one-in-game-second steps, 12x normal and 60x rest/sleep progression, a six-step per-frame processing cap that preserves overflow in a persisted whole-step backlog while keeping the fractional remainder below one second, explicit pause/resume, focus-loss auto-pause without auto-resume, and emergency pause/discard on frame delta greater than 500ms.
 - HealthAuthority owns the canonical 0–100 Health value, accepts fractional damage/healing, rejects duplicate event IDs, deduplicates periodic damage by source/timestamp, and emits death only on the transition to zero.
 - SurvivalState owns hunger/thirst, fatigue, environmental exposure and general illness. Player movement and HUD consume derived penalties/statuses; rest and sleep use the authoritative clock and encounter-start interruption.
 - InjurySystem stores independent injury records and routes periodic damage through HealthAuthority. Physical bite-wound treatment stops that wound's bleeding; infection remains a separate case.
 - EncounterCoordinator tracks only contributing zombies/direct threats and closes an encounter after ten continuous safe in-game seconds. New direct pursuit during the open safe-exit window emits a new threat signal and interrupts rest/sleep again.
 - ZombieInfectionSystem stores one unresolved case, cumulative bite events across encounters, deterministic stage thresholds, active/critical deadlines and one-time warning flags. Critical expiry applies fatal damage through HealthAuthority; doctor treatment is cancelled immediately on critical transition.
 - TreatmentSystem stores independent background treatment records, applies the approved base durations and multiplicative facility/doctor reductions, and keeps general medicine separate from zombie anti-infection medicine.
-- SaveManager writes schema v5 and migrates v1–v4 deterministically. Legacy simulation time and fractional remainder are reset to zero. v5 validation includes all P1 domains and active-treatment cross-references before live restore.
+- SaveManager currently writes schema v8. The v7→v8 migration preserves the existing P2 world snapshot and initializes pending simulation backlog to zero; v1–v6 retain their ordered legacy migrations. v8 validation includes the pending whole-step backlog before live restore.
 
 ### P1-F test coverage added (not executed)
 
@@ -403,3 +403,12 @@ This section supersedes earlier statements in this specification that P1-A–P1-
 - P1 foundation fixture currently contains 154 assertion call sites. The Python project inventory is 200 unittest methods across 10 files plus RNG vectors; latest-head Python execution is NOT RUN. Godot 4.8 parser/import, P1 foundation/smoke fixtures, save/load runtime, Windows export and performance remain NOT RUN.
 
 **Disposition:** P1 source integration is complete for the connected sample; Godot runtime acceptance and explicit balance approval remain separate later gates.
+
+
+## Current SimulationClock / SaveManager reconciliation — DEC-072 (2026-12-26)
+
+The six-step per-rendered-frame cap is strictly a work budget. Accepted simulation elapsed time that cannot be processed in the current frame is retained in pending_simulation_usec and drained in later frames. The clock snapshot, prepared restore and rollback checkpoint preserve this backlog alongside the committed whole-second timestamp and sub-second remainder. SaveManager schema v8 persists all three clock components.
+
+At 60×, a 0.5-second accepted frame contributes 30 in-game seconds: at most six are committed immediately and the remaining 24 are retained as pending whole-step time. A later accepted frame adds its newly converted time behind the backlog; it does not cause the existing backlog to be multiplied again. A frame exceeding 0.5 seconds is rejected before accumulation, and its invalid interval is discarded without clearing previously accepted pending time or fractional remainder.
+
+Source changes and focused regression fixtures are present on the working branch. Godot runtime verification is pending; this documentation does not claim those tests have passed.
