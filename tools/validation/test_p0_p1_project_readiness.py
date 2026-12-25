@@ -334,7 +334,11 @@ class P2CrossSystemIntegrationContracts(unittest.TestCase):
         self.assertIn("_build_record_manifest(parsed)", restore)
         self.assertIn("_canonical_json(expected_manifest)", restore)
         self.assertIn("P2WorldEventQueue.restore_snapshot(event_queue_data)", restore)
-        python_snapshot = function_body(read("tools/validation/p2_chunk_world.py"), "snapshot")
+        python_chunk_source = read("tools/validation/p2_chunk_world.py")
+        persistence_class_start = python_chunk_source.index("class WorldPersistenceStore:")
+        python_snapshot_start = python_chunk_source.index("    def snapshot(self) -> bytes:", persistence_class_start)
+        python_snapshot_end = python_chunk_source.index("\n    @classmethod", python_snapshot_start)
+        python_snapshot = python_chunk_source[python_snapshot_start:python_snapshot_end]
         self.assertIn("self.macro_model.world_id != self.world_id", python_snapshot)
         self.assertIn('"WORLD_IDENTITY_MISMATCH"', python_snapshot)
         self.assertIn("P2RegionAggregateStore.restore_records(region_records, stored_world_id)", restore)
