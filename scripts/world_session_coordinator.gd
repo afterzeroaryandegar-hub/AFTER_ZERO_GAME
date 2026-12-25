@@ -85,6 +85,8 @@ func reconcile_distant_world_region_default(domain_namespace: String, region_id:
 func process_distant_world_events(simulation_time_usec: int, max_events: int) -> Dictionary:
 	if lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
+	if not SimulationClock.is_dispatching_step():
+		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
 	if _active_world_session == null or not _active_world_session.is_valid():
 		return {"ok": false, "error": "NO_ACTIVE_WORLD_SESSION"}
 	return _active_world_session.process_distant_events(simulation_time_usec, max_events)
@@ -100,6 +102,8 @@ func process_distant_world_events_for_current_step(max_events: int) -> Dictionar
 func reconcile_distant_world_region(domain_namespace: String, region_id: String, target_time_usec: int, max_steps: int) -> Dictionary:
 	if lifecycle != Lifecycle.ACTIVE:
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD"}
+	if not SimulationClock.is_dispatching_step():
+		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
 	if _active_world_session == null or not _active_world_session.is_valid():
 		return {"ok": false, "error": "NO_ACTIVE_WORLD_SESSION"}
 	return _active_world_session.reconcile_distant_region(domain_namespace, region_id, target_time_usec, max_steps)
