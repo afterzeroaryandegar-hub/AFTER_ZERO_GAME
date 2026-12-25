@@ -18,11 +18,11 @@ def read(relative: str) -> str:
 
 def function_body(source: str, function_name: str) -> str:
     # GDScript class methods may be declared with either "func" or "static func".
-    signature = rf"^(?:static\s+)?func {re.escape(function_name)}\b"
+    signature = rf"^[ \t]*(?:static\s+)?(?:func|def) {re.escape(function_name)}\b"
     match = re.search(signature, source, re.MULTILINE)
     if not match:
         raise AssertionError(f"Missing function: {function_name}")
-    end = re.search(r"^(?:static\s+)?func ", source[match.end():], re.MULTILINE)
+    end = re.search(r"^[ \t]*(?:static\s+)?(?:func|def) ", source[match.end():], re.MULTILINE)
     return source[match.start(): match.end() + end.start()] if end else source[match.start():]
 
 
@@ -627,7 +627,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         self.assertIn("not (event is Dictionary)", snapshot)
         self.assertLess(snapshot.index("validate_event(event)"), snapshot.index("event_records.sort_custom"))
         self.assertIn("if not (receipt is Dictionary)", snapshot)
-        self.assertIn("not _is_lowercase_hex_digest(str(receipt[\\"result_hash\\"]))", snapshot)
+        self.assertIn('not _is_lowercase_hex_digest(str(receipt["result_hash"]))', snapshot)
         self.assertIn("str(key) != _receipt_key(consumer_id, event_id)", snapshot)
         self.assertIn("event_id <= prior_receipt_event", snapshot)
         python_snapshot_start = self.py_chunk.index("    def snapshot(self)")
@@ -673,7 +673,7 @@ class P2DeterminismAndDurabilityContracts(unittest.TestCase):
         transaction = function_body(self.persistence, "commit_region_aggregate_and_receipt")
         self.assertIn("P2RegionAggregateStore.restore_records(", transaction)
         self.assertIn("P2WorldEventQueue.restore_snapshot(queue_snapshot)", transaction)
-        self.assertIn("staged_aggregates[\\"store\\"].commit(candidate, expected_revision)", transaction)
+        self.assertIn('staged_aggregates["store"].commit(candidate, expected_revision)', transaction)
         receipt = transaction.index("record_inbox_receipt(")
         acknowledgement = transaction.index("acknowledge_resolution(event_id)")
         aggregate_publish = transaction.index('region_aggregate_store = staged_aggregates["store"]')
