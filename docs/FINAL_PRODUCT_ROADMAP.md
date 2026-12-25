@@ -1,5 +1,8 @@
 # AFTER ZERO — Full Product Roadmap
 
+> **Current status authority (2026-12-26):** package progress and acceptance evidence are maintained in [docs/PROJECT_STATUS.md](PROJECT_STATUS.md). The roadmap below defines intended product scope and exit criteria; dated status notes later in this file are historical snapshots unless revalidated against the current branch HEAD. Source integration must not be confused with runtime acceptance or final delivery.
+
+
 **Status:** Production roadmap baseline — delivery target clarified by user on 2026-12-23  
 **Product authority:** `docs/PRODUCT_SCOPE.md`, `STUDIO_MEMORY/GAME_DESIGN_BASELINE.md`, and the approved decision register  
 **Engine:** Godot 4.8  
