@@ -254,13 +254,12 @@ static func generate(
 	return model if bool(validation.get("ok", false)) else _failure(str(validation.get("error", "MACRO_VALIDATION_FAILED")), validation.get("refs", []))
 
 
-static func validate_model(model: Dictionary, verify_hash: bool = true) -> Dictionary:
-	if verify_hash:
-		var digest: String = str(model.get("canonical_model_hash", ""))
-		var base: Dictionary = model.duplicate(true)
-		base.erase("canonical_model_hash")
-		if digest.is_empty() or _sha256_hex(_canonical_json(base).to_utf8_buffer()) != digest:
-			return _failure("MACRO_HASH_MISMATCH")
+static func validate_model(model: Dictionary) -> Dictionary:
+	var digest: String = str(model.get("canonical_model_hash", ""))
+	var base: Dictionary = model.duplicate(true)
+	base.erase("canonical_model_hash")
+	if digest.is_empty() or _sha256_hex(_canonical_json(base).to_utf8_buffer()) != digest:
+		return _failure("MACRO_HASH_MISMATCH")
 	if str(model.get("coordinate_frame_id", "")) != COORDINATE_FRAME_ID or int(model.get("macro_schema_version", -1)) != MACRO_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_MACRO_VERSION")
 	if str(model.get("world_id", "")).is_empty() or str(model.get("generator_version", "")).is_empty() or str(model.get("content_catalog_version", "")).is_empty() or str(model.get("authored_catalog_version", "")).is_empty() or int(model.get("macro_revision", 0)) < 1:
@@ -458,6 +457,9 @@ static func restore_snapshot(raw_text: String) -> Dictionary:
 	if not P2RawJson.validate_canonical(raw_text):
 		return _failure("NONCANONICAL_MACRO_SNAPSHOT")
 	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
+	parsed = P2RawJson.restore_numeric_types(parsed, raw_text)
 	if not (parsed is Dictionary) or parsed.size() != 2 or not [1, MACRO_SCHEMA_VERSION].has(int(parsed.get("macro_schema_version", -1))):
 		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
 	var model: Variant = parsed.get("model", null)
@@ -480,7 +482,7 @@ static func restore_snapshot(raw_text: String) -> Dictionary:
 		model["canonical_model_hash"] = _sha256_hex(_canonical_json(model).to_utf8_buffer())
 	elif schema_version != MACRO_SCHEMA_VERSION:
 		return _failure("UNSUPPORTED_MACRO_SNAPSHOT")
-	var validation: Dictionary = validate_model(model, schema_version != MACRO_SCHEMA_VERSION)
+	var validation: Dictionary = validate_model(model)
 	return model if bool(validation.get("ok", false)) else validation
 
 
