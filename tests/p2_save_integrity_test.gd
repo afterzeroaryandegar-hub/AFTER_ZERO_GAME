@@ -115,6 +115,7 @@ func _run() -> void:
 
 	var payload_v8: Dictionary = legacy_v1_to_v8.duplicate(true)
 	payload_v8["pending_simulation_usec"] = 6_000_000
+	_check(save_manager_autoload._is_compatible_payload(payload_v8), "v8 validator accepts a valid nonzero whole-step backlog")
 	var artifact_v8: Dictionary = save_manager_autoload._build_integrity_envelope(payload_v8)
 	_check(not artifact_v8.is_empty(), "Valid v8 payload produces an integrity envelope")
 	if not artifact_v8.is_empty():
