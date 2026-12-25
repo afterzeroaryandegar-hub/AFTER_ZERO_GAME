@@ -34,6 +34,10 @@ Evaluation requirements:
 - cancellable runs and bounded time/compute;
 - no unrestricted shell or repository-wide write token.
 
+**Zero-budget finding (2026-12-25):** GitHub Models was retired on 2026-07-30. GitHub's current documentation says Copilot cloud agent and repository custom agents require a paid Copilot plan. Do not design around the retired GitHub Models API or assume Copilot Free includes cloud-agent execution. Sources: [GitHub Models retirement](https://docs.github.com/en/github-models) and [Copilot custom agents availability](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/create-custom-agents).
+
+For a strict zero-budget setup, use ChatGPT + the connected GitHub integration interactively, with Termux for local Git/Python operations. This is not background automation, but it does not require the weak laptop to host a model or require a paid API key.
+
 Do not deploy a runtime until its model cost and permissions are known.
 
 ## Phase 4 — GitHub integration
