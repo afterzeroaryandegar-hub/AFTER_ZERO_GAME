@@ -9,6 +9,7 @@ var failures: int = 0
 var save_manager_autoload: Variant
 
 func _initialize() -> void:
+
 	save_manager_autoload = root.get_node("SaveManager")
 	call_deferred("_run")
 
