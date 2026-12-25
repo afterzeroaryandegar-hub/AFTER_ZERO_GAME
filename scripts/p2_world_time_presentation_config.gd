@@ -20,6 +20,7 @@ static func daylight_curve() -> Curve:
 		_cached_daylight_curve.add_point(Vector2(0.5, NOON_INTENSITY))
 		_cached_daylight_curve.add_point(Vector2(0.75, DAWN_DUSK_INTENSITY))
 		_cached_daylight_curve.add_point(Vector2(1.0, NIGHT_INTENSITY))
+		_cached_daylight_curve.bake()
 	return _cached_daylight_curve
 
 
