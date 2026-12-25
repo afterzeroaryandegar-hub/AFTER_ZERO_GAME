@@ -16,7 +16,12 @@ var zombie_infection_system: Variant
 var treatment_system: Variant
 var world_session_coordinator: Variant
 
+var inventory_manager: Variant
+var encounter_coordinator: Variant
+
 func _initialize() -> void:
+	inventory_manager = root.get_node("InventoryManager")
+	encounter_coordinator = root.get_node("EncounterCoordinator")
 	health_authority = root.get_node("HealthAuthority")
 	simulation_clock = root.get_node("SimulationClock")
 	survival_state = root.get_node("SurvivalState")
@@ -57,8 +62,8 @@ func _run() -> void:
 	var infection_plan: Dictionary = zombie_infection_system.prepare_restore(infection_source)
 	infection_source["seen_bite_event_ids"]["prepare_probe"] = true
 	_check(not infection_plan["snapshot"]["seen_bite_event_ids"].has("prepare_probe"), "ZombieInfectionSystem preparation isolates event receipts")
-	var inventory_source: Dictionary = InventoryManager.snapshot()
-	var inventory_plan: Dictionary = InventoryManager.prepare_restore(inventory_source)
+	var inventory_source: Dictionary = inventory_manager.snapshot()
+	var inventory_plan: Dictionary = inventory_manager.prepare_restore(inventory_source)
 	inventory_source["prepare_probe"] = 1
 	_check(not inventory_plan["snapshot"].has("prepare_probe"), "InventoryManager preparation deep-copies item state")
 	var clock_source: Dictionary = simulation_clock.snapshot()
@@ -186,15 +191,15 @@ func _run() -> void:
 	_check(not survival_state.is_resting and not simulation_clock.sleep_rest_mode, "Sleep automatically ends after eight in-game hours")
 
 	survival_state.reset()
-	EncounterCoordinator.reset()
-	EncounterCoordinator.report_zombie_state("p1_rest_interrupt_zombie", &"pursue")
+	encounter_coordinator.reset()
+	encounter_coordinator.report_zombie_state("p1_rest_interrupt_zombie", &"pursue")
 	_check(not survival_state.start_sleep(true) and not survival_state.start_rest(), "Sleep and rest are rejected while a direct threat is active")
-	EncounterCoordinator.report_zombie_state("p1_rest_interrupt_zombie", &"idle")
+	encounter_coordinator.report_zombie_state("p1_rest_interrupt_zombie", &"idle")
 	_check(survival_state.start_rest(), "Rest can begin once direct pursuit ends during the encounter safe-exit window")
-	EncounterCoordinator.report_zombie_state("p1_rest_interrupt_zombie", &"pursue")
+	encounter_coordinator.report_zombie_state("p1_rest_interrupt_zombie", &"pursue")
 	_check(not survival_state.is_resting and not simulation_clock.sleep_rest_mode, "Renewed pursuit interrupts rest before encounter closure")
-	EncounterCoordinator.report_zombie_state("p1_rest_interrupt_zombie", &"idle")
-	EncounterCoordinator.reset()
+	encounter_coordinator.report_zombie_state("p1_rest_interrupt_zombie", &"idle")
+	encounter_coordinator.reset()
 	survival_state.reset()
 
 	survival_state.set_environment_snapshot(2.0, false, false, false, false, false, false, false, false)
@@ -347,19 +352,19 @@ func _run() -> void:
 
 	injury_system.reset()
 
-	EncounterCoordinator.reset()
-	EncounterCoordinator.report_zombie_state("zombie_a", &"pursue")
-	_check(EncounterCoordinator.encounter_active, "Pursuing zombie starts a tracked encounter")
-	EncounterCoordinator.report_zombie_state("zombie_a", &"idle")
-	EncounterCoordinator._on_simulation_step(9_000_000)
-	_check(EncounterCoordinator.encounter_active, "Encounter remains active before ten safe in-game seconds")
-	EncounterCoordinator.report_zombie_state("zombie_b", &"attack")
-	EncounterCoordinator._on_simulation_step(10_000_000)
-	_check(EncounterCoordinator.encounter_active, "A contributing attacking zombie resets the safe-exit timer")
-	EncounterCoordinator.report_zombie_state("zombie_b", &"idle")
-	EncounterCoordinator._on_simulation_step(10_000_000)
-	_check(not EncounterCoordinator.encounter_active, "Encounter closes after ten continuous safe in-game seconds")
-	EncounterCoordinator.reset()
+	encounter_coordinator.reset()
+	encounter_coordinator.report_zombie_state("zombie_a", &"pursue")
+	_check(encounter_coordinator.encounter_active, "Pursuing zombie starts a tracked encounter")
+	encounter_coordinator.report_zombie_state("zombie_a", &"idle")
+	encounter_coordinator._on_simulation_step(9_000_000)
+	_check(encounter_coordinator.encounter_active, "Encounter remains active before ten safe in-game seconds")
+	encounter_coordinator.report_zombie_state("zombie_b", &"attack")
+	encounter_coordinator._on_simulation_step(10_000_000)
+	_check(encounter_coordinator.encounter_active, "A contributing attacking zombie resets the safe-exit timer")
+	encounter_coordinator.report_zombie_state("zombie_b", &"idle")
+	encounter_coordinator._on_simulation_step(10_000_000)
+	_check(not encounter_coordinator.encounter_active, "Encounter closes after ten continuous safe in-game seconds")
+	encounter_coordinator.reset()
 
 	zombie_infection_system.reset()
 	_check(not zombie_infection_system.register_bite("p1_bite_negative_encounter", -1), "Negative encounter identity is rejected before mutating infection state")
@@ -473,15 +478,15 @@ func _run() -> void:
 	treatment_system.reset()
 	zombie_infection_system.register_bite("p1_medicine_bite_1")
 	zombie_infection_system.register_bite("p1_medicine_bite_2")
-	InventoryManager.add_item(&"zombie_antibiotic", 1)
+	inventory_manager.add_item(&"zombie_antibiotic", 1)
 	_check(treatment_system.use_special_anti_infection_medicine(), "Special anti-infection medicine is usable outside the shelter")
 	_check(zombie_infection_system.get_stage() == &"clear", "Special anti-infection medicine clears active infection immediately")
-	_check(InventoryManager.get_count(&"zombie_antibiotic") == 0, "Successful special medicine use consumes one dose")
+	_check(inventory_manager.get_count(&"zombie_antibiotic") == 0, "Successful special medicine use consumes one dose")
 
 	injury_system.reset()
 	treatment_system.reset()
 	zombie_infection_system.reset()
-	InventoryManager.clear()
+	inventory_manager.clear()
 
 	var safehouse_scene: PackedScene = load("res://scenes/safehouse.tscn") as PackedScene
 	_check(safehouse_scene != null, "Safehouse scene with doctor and medical facility loads")
