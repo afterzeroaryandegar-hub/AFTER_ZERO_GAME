@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2WorldTimePresentationTestLoop
 
 var failures: Array[String] = []
 
