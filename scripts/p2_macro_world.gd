@@ -571,8 +571,8 @@ static func _sorted_unique_strings(values: Array) -> Array:
 
 static func _is_integral_number(value: Variant) -> bool:
 	if typeof(value) == TYPE_INT:
-		return true
-	return typeof(value) == TYPE_FLOAT and is_finite(float(value)) and floor(float(value)) == float(value)
+		return abs(float(value)) <= 9007199254740991.0
+	return typeof(value) == TYPE_FLOAT and is_finite(float(value)) and floor(float(value)) == float(value) and absf(float(value)) <= 9007199254740991.0
 
 
 static func _canonical_json(value: Variant) -> String:
