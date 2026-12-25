@@ -42,9 +42,11 @@ func _process(delta: float) -> void:
 			var player_position := Vector2(player.global_position.x, player.global_position.z)
 			var player_velocity := Vector2(player.velocity.x, player.velocity.z)
 			var streaming: Dictionary = chunk_runtime.update_streaming(player_position, player_velocity)
-			WorldSessionCoordinator.set_world_runtime_ready(bool(streaming.get("ok", false)))
+			WorldSessionCoordinator.set_world_runtime_ready(bool(streaming.get("ready", false)))
+			if bool(streaming.get("degraded", false)):
+				push_warning("P2StartupBootstrap: non-critical chunk failures were isolated: " + str(streaming.get("failures", [])))
 			if not WorldSessionCoordinator.is_world_runtime_ready():
-				push_warning("P2StartupBootstrap: chunk streaming pass reported failures: " + str(streaming.get("failures", [])))
+				push_warning("P2StartupBootstrap: player chunk is not ready: " + str(streaming.get("critical_failures", streaming.get("failures", []))))
 	var directional_light: DirectionalLight3D = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if directional_light != null:
 		var presentation: Dictionary = P2WorldTimePresentationController.apply_current(null, directional_light)
@@ -95,9 +97,11 @@ func _initialize_world_runtime() -> void:
 		Vector2(player.global_position.x, player.global_position.z),
 		Vector2(player.velocity.x, player.velocity.z)
 	)
-	WorldSessionCoordinator.set_world_runtime_ready(bool(initial_stream.get("ok", false)))
+	WorldSessionCoordinator.set_world_runtime_ready(bool(initial_stream.get("ready", false)))
+	if bool(initial_stream.get("degraded", false)):
+		push_warning("P2StartupBootstrap: initial streaming isolated non-critical chunk failures: " + str(initial_stream.get("failures", [])))
 	if not WorldSessionCoordinator.is_world_runtime_ready():
-		push_warning("P2StartupBootstrap: initial chunk streaming reported failures: " + str(initial_stream.get("failures", [])))
+		push_warning("P2StartupBootstrap: initial player chunk is not ready: " + str(initial_stream.get("critical_failures", initial_stream.get("failures", []))))
 
 
 func load_authored_catalog() -> Dictionary:
