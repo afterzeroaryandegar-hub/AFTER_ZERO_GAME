@@ -1,4 +1,5 @@
 extends SceneTree
+class_name P2MacroWorldTestLoop
 ## GDScript conformance fixtures for the pure-data P2 macro model.
 
 var checks: int = 0
