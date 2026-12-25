@@ -64,6 +64,30 @@ PR #4 merge test commit: `a8dc03c84e1d736f2ac6f248152c236310fbd601`
 
 These hypotheses are not approved fixes and must not be changed by assumption.
 
+## Follow-up source-only review (2026-12-25)
+
+### Authored catalog hash reconciliation
+
+The earlier CI log token `AUTHORED_CATALOG_HASH_MISMATCH` is not, by itself, evidence that either checked-in authored catalog is corrupt. A source-level independent recomputation using the exact GDScript canonicalization contract (recursive arrays, lexicographically sorted string dictionary keys, compact JSON, SHA-256) produced matching results:
+
+| Catalog payload | Declared SHA-256 | Independently recomputed | Result |
+|---|---|---|---|
+| v1 `anchors + constraints + landmarks` | `e48b6f71beb646d7c07ab8eee355d2609df39569e39e132cbe64b3c0e3e2f78a` | Same | Match |
+| v2 `anchors + constraints + landmarks` | `acdc83aeb794271e03ed2fabe7aeb35461161402508f76de224f4d5d87744d67` | Same | Match |
+| v2 `district_region_catalog` payload excluding its own hash field | `5d5faddfca774283f798f908963cd19ec816ec4fb568d0caa8d58419361ef04b` | Same | Match |
+
+The v1/v2 catalog JSON, `P2MacroWorld`, startup bootstrap, and world-time source files have identical Git blob SHAs on the development branch and the CI-restoration branch. The macro-world test also contains an intentional negative case that supplies an all-zero expected hash and asserts that generation fails. Therefore, the CI log token must be traced to its fixture and surrounding assertion before treating it as a positive-path defect. **Do not edit authored catalog hashes or canonicalization based only on that token.**
+
+### World-time presentation source observation
+
+- `P2WorldTimePresentationConfig.daylight_curve()` constructs the five authored control points at phases 0, 0.25, 0.5, 0.75 and 1.0.
+- `P2WorldTimeAdapter.sample()` reads the curve through `sample_baked()`.
+- The current config source does not explicitly call `Curve.bake()` after adding the points. This is a concrete item to verify against Godot 4.8 behavior, not a confirmed root cause. At the laptop stage, compare `sample()` and `sample_baked()` at exact control points and immediately adjacent phases before changing the implementation.
+
+### Godot harness source observation
+
+The PR #4 runner starts each fixture in a separate Godot process using its declared SceneTree main-loop class and applies a 180-second timeout per fixture. This already prevents in-process state leakage between fixtures. The remaining harness question is narrower: whether project autoloads or startup/bootstrap behavior are initialized in the intended way for each custom main-loop invocation, and whether the failing log lines belong to an expected negative test or a positive acceptance assertion. Keep this for the laptop/Godot reproduction; do not rewrite the runner speculatively.
+
 ## Acceptance sequence
 
 ### Gate 1 — Isolate the harness
