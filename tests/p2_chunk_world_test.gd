@@ -799,12 +799,6 @@ func _run() -> void:
 		aggregate_candidate["payload"]["ticks"] = int(aggregate_candidate["payload"]["ticks"]) + steps
 		return {"ok": true, "aggregate": P2RegionAggregateStore.seal_aggregate(aggregate_candidate), "steps_processed": steps, "next_time_usec": next_time}
 	_check(prior_world_session.register_distant_catch_up_adapter("p3.zombie_ecology", catch_up_handler), "P2-E registers a domain-owned bounded catch-up adapter")
-	var catch_up_first: Dictionary = world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 2)
-	_check(catch_up_first.get("ok", false) and catch_up_first.get("deferred", false) and int(catch_up_first.get("next_time_usec", -1)) == 2000000, "P2-E catch-up commits bounded progress and preserves deferred simulation time")
-	var catch_up_second: Dictionary = world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 5)
-	_check(catch_up_second.get("ok", false) and not catch_up_second.get("deferred", true) and int(catch_up_second.get("next_time_usec", -1)) == 5000000, "P2-E repeated bounded catch-up reaches the requested authoritative timestamp")
-	_check(int(catch_up_second["aggregate"]["payload"]["ticks"]) == 5, "P2-E catch-up commits domain-owned aggregate state exactly once")
-	_check(not world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 0).get("ok", true), "P2-E rejects zero catch-up budget")
 	_check(str(world_session_coordinator.process_distant_world_events(0, 0).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant event dispatch rejects calls outside the authoritative SimulationClock step")
 	_check(str(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Distant region reconciliation rejects calls outside the authoritative SimulationClock step")
 	var prior_clock_snapshot: Dictionary = simulation_clock.snapshot()
@@ -813,20 +807,31 @@ func _run() -> void:
 	fixed_step_clock_state["simulation_enabled"] = true
 	var fixed_step_results: Array[Dictionary] = []
 	var fixed_step_probe: Callable = func(_step_usec: int) -> void:
-		fixed_step_results.append(world_session_coordinator.process_distant_world_events(0, 0))
-		fixed_step_results.append(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 6000000, 1))
+		fixed_step_results.append(world_session_coordinator.process_distant_world_events(simulation_clock.simulation_time_usec, 0))
+		fixed_step_results.append(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 2))
+		fixed_step_results.append(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 5))
+		fixed_step_results.append(world_session_coordinator.reconcile_distant_world_region("p3.zombie_ecology", "region_catchup_fixture", 5000000, 0))
 	_check(simulation_clock.restore_snapshot(fixed_step_clock_state), "Fixed-step fixture prepares a valid isolated SimulationClock state")
 	simulation_clock.step_advanced.connect(fixed_step_probe)
 	simulation_clock._process(1.0 / 12.0)
 	simulation_clock.step_advanced.disconnect(fixed_step_probe)
 	_check(simulation_clock.restore_snapshot(prior_clock_snapshot), "Fixed-step fixture restores the exact prior SimulationClock state")
-	_check(fixed_step_results.size() == 2 and fixed_step_results[0].get("ok", false) and fixed_step_results[1].get("ok", false), "Both distant event dispatch and region reconciliation succeed only inside an authoritative fixed-step callback")
+	_check(fixed_step_results.size() == 4 and fixed_step_results[0].get("ok", false), "Distant event dispatch succeeds inside an authoritative fixed-step callback")
+	var catch_up_first: Dictionary = fixed_step_results[1]
+	_check(catch_up_first.get("ok", false) and catch_up_first.get("deferred", false) and int(catch_up_first.get("next_time_usec", -1)) == 2000000, "P2-E catch-up commits bounded progress and preserves deferred simulation time")
+	var catch_up_second: Dictionary = fixed_step_results[2]
+	_check(catch_up_second.get("ok", false) and not catch_up_second.get("deferred", true) and int(catch_up_second.get("next_time_usec", -1)) == 5000000, "P2-E repeated bounded catch-up reaches the requested authoritative timestamp")
+	if catch_up_second.has("aggregate"):
+		_check(int(catch_up_second["aggregate"]["payload"]["ticks"]) == 5, "P2-E catch-up commits domain-owned aggregate state exactly once")
+	else:
+		_check(false, "P2-E catch-up returns the committed aggregate")
+	_check(not fixed_step_results[3].get("ok", true), "P2-E rejects zero catch-up budget inside a fixed-step callback")
 	_check(world_session_coordinator.begin_snapshot(), "Coordinator opens a quiescent boundary for P2 world capture")
 	_check(str(world_session_coordinator.process_distant_world_events(0, 1).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_ACTIVE_WORLD", "Snapshot quiescence freezes distant event dispatch")
 	var captured_world: Dictionary = world_session_coordinator.capture_world_persistence_snapshot()
 	_check(captured_world.get("ok", false) and str(captured_world.get("snapshot", "")) == prior_world_session.snapshot(), "Coordinator captures the registered world session only while quiesced")
 	world_session_coordinator.end_snapshot()
-	_check(world_session_coordinator.process_distant_world_events(0, 0).get("ok", false), "Distant event processing resumes after snapshot barrier closes")
+	_check(str(world_session_coordinator.process_distant_world_events(0, 0).get("error", "")) == "DISTANT_SIMULATION_REQUIRES_FIXED_STEP", "Closing the snapshot barrier does not permit distant event dispatch outside a fixed step")
 	var prior_clock_enabled: bool = simulation_clock.simulation_enabled
 	var prior_world_runtime_ready: bool = world_session_coordinator.is_world_runtime_ready()
 	var world_restore_generation: int = world_session_coordinator.begin_restore()
