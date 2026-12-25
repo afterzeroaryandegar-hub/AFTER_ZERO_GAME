@@ -564,7 +564,8 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 			return null
 	elif _canonical_json(payload) != str(record_bytes_text):
 		return null
-	payload = _normalize_legacy_integral_floats(payload)
+	if uses_legacy_payload_encoding:
+		payload = _normalize_legacy_integral_floats(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
 		return null
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
