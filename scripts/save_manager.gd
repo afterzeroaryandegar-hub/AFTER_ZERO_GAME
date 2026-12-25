@@ -501,15 +501,24 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if not (parsed is Dictionary):
 		return null
 	if not parsed.has("format"):
-		return parsed
+		return _normalize_legacy_integral_floats(parsed)
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
 		return null
-	if typeof(parsed.get("envelope_version", null)) != TYPE_INT or int(parsed["envelope_version"]) != 1:
+	# Accept both the exact-integer canonical format and older envelopes written
+	# by JSON.stringify, which encoded integral values as floating-point tokens.
+	if parsed.size() != 10 or (
+		_canonical_json(parsed) != raw_text
+		and _legacy_canonical_json(parsed) != raw_text
+	):
 		return null
-	if parsed.size() != 10 or _canonical_json(parsed) != raw_text:
-		return null
-	if typeof(parsed.get("record_schema_version", null)) != TYPE_INT or typeof(parsed.get("record_revision", null)) != TYPE_INT:
-		return null
+	for key in ["envelope_version", "record_schema_version", "record_revision", "record_length"]:
+		var numeric_value: Variant = parsed.get(key, null)
+		if typeof(numeric_value) == TYPE_FLOAT:
+			if not is_finite(float(numeric_value)) or float(numeric_value) != floor(float(numeric_value)) or absf(float(numeric_value)) > 9_007_199_254_740_991.0:
+				return null
+			parsed[key] = int(numeric_value)
+		elif typeof(numeric_value) != TYPE_INT:
+			return null
 	if int(parsed["envelope_version"]) != 1:
 		return null
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
@@ -538,19 +547,21 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		"envelope_version": 1,
 		"records": [inventory_entry]
 	}
-	var canonical_header: String = _canonical_json(manifest_header)
-	var expected_root: String = _sha256_hex(canonical_header.to_utf8_buffer())
-	if expected_root.is_empty() or str(parsed.get("manifest_root", "")) != expected_root:
+	var expected_root: String = _sha256_hex(_canonical_json(manifest_header).to_utf8_buffer())
+	var legacy_expected_root: String = _sha256_hex(_legacy_canonical_json(manifest_header).to_utf8_buffer())
+	if str(parsed.get("manifest_root", "")) not in [expected_root, legacy_expected_root]:
 		return null
 	var payload: Variant = _parse_json_preserving_integers(str(record_bytes_text))
+	if not (payload is Dictionary):
+		return null
+	if _canonical_json(payload) != str(record_bytes_text) and _legacy_canonical_json(payload) != str(record_bytes_text):
+		return null
+	payload = _normalize_legacy_integral_floats(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
 		return null
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
 		return null
-	if _canonical_json(payload) != str(record_bytes_text):
-		return null
 	return payload
-
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 	var record_schema_version: int = int(payload.get("version", -1))
@@ -634,6 +645,56 @@ func _canonical_json(value: Variant) -> String:
 		_:
 			return ""
 
+
+func _legacy_canonical_json(value: Variant) -> String:
+	match typeof(value):
+		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING:
+			if typeof(value) == TYPE_FLOAT and not is_finite(float(value)):
+				return ""
+			return JSON.stringify(value)
+		TYPE_ARRAY:
+			var parts: PackedStringArray = PackedStringArray()
+			for item in value:
+				var encoded: String = _legacy_canonical_json(item)
+				if encoded.is_empty():
+					return ""
+				parts.append(encoded)
+			return "[" + ",".join(parts) + "]"
+		TYPE_DICTIONARY:
+			var keys: Array = value.keys()
+			for key in keys:
+				if typeof(key) != TYPE_STRING:
+					return ""
+			keys.sort()
+			var members: PackedStringArray = PackedStringArray()
+			for key in keys:
+				var encoded_value: String = _legacy_canonical_json(value[key])
+				if encoded_value.is_empty():
+					return ""
+				members.append(JSON.stringify(str(key)) + ":" + encoded_value)
+			return "{" + ",".join(members) + "}"
+		_:
+			return ""
+
+
+func _normalize_legacy_integral_floats(value: Variant) -> Variant:
+	match typeof(value):
+		TYPE_FLOAT:
+			if is_finite(float(value)) and float(value) == floor(float(value)) and absf(float(value)) <= 9_007_199_254_740_991.0:
+				return int(value)
+			return value
+		TYPE_ARRAY:
+			var normalized_array: Array = []
+			for item in value:
+				normalized_array.append(_normalize_legacy_integral_floats(item))
+			return normalized_array
+		TYPE_DICTIONARY:
+			var normalized_dictionary: Dictionary = {}
+			for key in value.keys():
+				normalized_dictionary[key] = _normalize_legacy_integral_floats(value[key])
+			return normalized_dictionary
+		_:
+			return value
 
 func _parse_json_preserving_integers(source: String) -> Variant:
 	# Godot's JSON parser maps all JSON numbers to float. Quote integer tokens
