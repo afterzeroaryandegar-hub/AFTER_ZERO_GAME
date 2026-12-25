@@ -207,6 +207,7 @@ func update_streaming(
 	var load_count: int = mini(plan["load_now"].size(), available_slots)
 	for index in range(load_count):
 		var key: Dictionary = plan["load_now"][index]
+		var identity: String = _identity(key)
 		var activation: Dictionary = activate_chunk(
 			key, P2ChunkScalePolicy.CHUNK_WIDTH, P2ChunkScalePolicy.CHUNK_DEPTH,
 			[], {}, active_district_content
