@@ -397,7 +397,7 @@ static func validate_model(model: Dictionary) -> Dictionary:
 	if expansion.size() != 1 or not nodes.has(str(expansion[0].get("anchor_id", ""))) or nodes[str(expansion[0]["anchor_id"])].get("connected_edge_ids", []).is_empty():
 		return _failure("EXPANSION_ANCHOR_UNCONNECTED")
 	var core_node_ids: Array = district_anchor_ids.keys()
-	if core_node_ids.size() != 3:
+	if core_node_ids.size() < 3:
 		return _failure("REQUIRED_DISTRICT_LAYOUT_INVALID")
 	var visited: Dictionary = {str(core_node_ids[0]): true}
 	var queue: Array = [str(core_node_ids[0])]
