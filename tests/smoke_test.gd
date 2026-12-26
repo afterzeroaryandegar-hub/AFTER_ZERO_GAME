@@ -554,6 +554,8 @@ func _run_tests() -> void:
 		_check(status_label.text.contains("OBJECTIVE COMPLETE"), "HUD displays the completed supply-run objective")
 		safehouse.call("interact", player)
 		_check(str(player.get("interaction_message")).contains("SUPPLY RUN COMPLETE"), "Safehouse return reports the completed supply run")
+		var final_pickup_payload: Variant = save_manager.call("_read_normalized_payload", SAVE_PATH)
+		print("PICKUP_FINAL_SAVE_DIAG: payload=%s live_food=%s live_water=%s" % [str(final_pickup_payload.get("collected_pickups", {}) if final_pickup_payload is Dictionary else {}), str(food_pickup.get("collected")), str(water_pickup.get("collected"))])
 		zombie.call("take_damage", 100)
 		_check(bool(zombie.get("is_dead")), "Zombie can enter its defeated state before persistence restore")
 
