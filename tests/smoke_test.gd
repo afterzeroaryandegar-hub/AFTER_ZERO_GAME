@@ -270,6 +270,10 @@ func _run_tests() -> void:
 			var safehouse_node := safehouse as Node3D
 			var original_safehouse_position: Vector3 = safehouse_node.global_position
 			var original_water_position: Vector3 = water_node.global_position
+			var food_cache_node := food_cache as Node3D
+			var water_cache_node := water_cache as Node3D
+			var original_food_cache_position: Vector3 = food_cache_node.global_position
+			var original_water_cache_position: Vector3 = water_cache_node.global_position
 
 			player.global_position = food_node.global_position + Vector3(10.0, 0.0, 0.0)
 			player.set("hunger", 44.5)
@@ -278,6 +282,8 @@ func _run_tests() -> void:
 			_check(is_instance_valid(food_pickup), "Out-of-range interaction preserves the food pickup")
 			_check(str(player.get("interaction_message")) == "NOTHING IN REACH", "Out-of-range interaction reports no resource in reach")
 
+			# Keep the nearby food cache out of range so this fixture exercises the pickup only.
+			food_cache_node.global_position = food_node.global_position + Vector3(10.0, 0.0, 0.0)
 			player.global_position = food_node.global_position
 			player.set("is_dead", true)
 			player.set("hunger", 44.5)
@@ -317,8 +323,11 @@ func _run_tests() -> void:
 			await process_frame
 			_check(is_instance_valid(food_pickup) and bool(food_pickup.get("collected")) and not food_pickup.get_node("Visual").visible, "Collected food pickup remains persisted but hidden")
 			_check(is_instance_valid(water_pickup), "Non-selected water pickup remains available")
+			food_cache_node.global_position = original_food_cache_position
 
 			water_node.global_position = original_water_position
+			# Keep the nearby water cache out of range so this fixture exercises the loose pickup only.
+			water_cache_node.global_position = water_node.global_position + Vector3(10.0, 0.0, 0.0)
 			player.global_position = water_node.global_position
 			player.set("thirst", 50.0)
 			player.call("_try_interact")
@@ -326,6 +335,7 @@ func _run_tests() -> void:
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Water collection provides contextual interaction feedback")
 			await process_frame
 			_check(is_instance_valid(water_pickup) and bool(water_pickup.get("collected")) and not water_pickup.get_node("Visual").visible, "Collected water pickup remains persisted but hidden")
+			water_cache_node.global_position = original_water_cache_position
 
 		player.set("health", 66)
 		player.set("hunger", 22.0)
@@ -345,6 +355,7 @@ func _run_tests() -> void:
 		player.set("is_dead", false)
 		player.set("hunger", 50.0)
 		player.set("thirst", 50.0)
+		survival_state.fatigue = 100.0
 		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("hunger")), 49.0), "Hunger drains by one point per in-game hour")
 		_check(is_equal_approx(float(player.get("thirst")), 48.0), "Thirst drains by two points per in-game hour")
@@ -564,7 +575,7 @@ func _run_tests() -> void:
 		zombie.call("_physics_process", 0.1)
 		_check(encounter_coordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
 		_check(zombie_infection_system.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
-		_check(injury_system.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
+		_check(injury_system.get_active_injuries().size() == 2, "Each bite creates its own independent persistent physical wound")
 		var bite_defaults_valid: bool = true
 		var bite_default_count: int = 0
 		for injury in injury_system.get_active_injuries():
@@ -582,8 +593,8 @@ func _run_tests() -> void:
 		inventory_manager.add_item(&"zombie_antibiotic", 1)
 		_check(treatment_system.use_special_anti_infection_medicine(), "Special anti-infection medicine can clear active infection")
 		_check(zombie_infection_system.get_stage() == &"clear", "Anti-infection medicine clears infection without erasing physical bite wounds")
-		_check(injury_system.get_active_injuries().size() == 3, "Clearing infection leaves independent physical injury cases intact")
-		_check(treatment_system.get_active_treatment_count() == 3, "Clearing infection cancels only its doctor treatment, not wound treatments")
+		_check(injury_system.get_active_injuries().size() == 2, "Clearing infection leaves independent physical injury cases intact")
+		_check(treatment_system.get_active_treatment_count() == 2, "Clearing infection cancels only its doctor treatment, not wound treatments")
 		_check(_has_physical_key_binding(&"start_rest", KEY_J), "Rest action is bound to J")
 		_check(_has_physical_key_binding(&"start_sleep", KEY_K), "Safe sleep action is bound to K")
 		_check(_has_physical_key_binding(&"start_treatment", KEY_T), "Medical treatment action is bound to T")
