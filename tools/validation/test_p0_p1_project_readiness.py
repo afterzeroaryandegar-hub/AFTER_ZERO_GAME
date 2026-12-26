@@ -115,14 +115,19 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         cls.clock = read("scripts/simulation_clock.gd")
 
     def test_save_schema_and_supported_migration_versions_are_explicit(self):
-        self.assertRegex(self.save, r"const SAVE_VERSION:\s*int\s*=\s*7")
+        self.assertRegex(self.save, r"const SAVE_VERSION:\s*int\s*=\s*8")
+        self.assertIn("func _migrate_to_v8(payload: Dictionary)", self.save)
         self.assertIn("func _migrate_to_v7(payload: Dictionary)", self.save)
         self.assertIn("func _migrate_to_v6(payload: Dictionary)", self.save)
-        self.assertIn("[1, 2, 3, 4, 5, 6, SAVE_VERSION]", self.save)
+        self.assertIn("[1, 2, 3, 4, 5, 6, 7, SAVE_VERSION]", self.save)
         migration = function_body(self.save, "_migrate_to_v6")
         for token in ('if version == 1:', 'if version == 2:', 'if version == 3:', 'if version == 4:', 'if version == 5:'):
             self.assertIn(token, migration)
         self.assertIn('data["p2_world_snapshot"] = ""', function_body(self.save, "_migrate_to_v7"))
+        migration_v8 = function_body(self.save, "_migrate_to_v8")
+        self.assertIn("data = _migrate_to_v7(data)", migration_v8)
+        self.assertIn('data["pending_simulation_usec"] = 0', migration_v8)
+        self.assertIn('data["version"] = SAVE_VERSION', migration_v8)
 
     def test_save_integrity_envelope_and_primary_backup_fallback_exist(self):
         for token in ("func _build_integrity_envelope", "func _decode_save_artifact",
@@ -282,16 +287,15 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         self.assertIn('int(migrated_v5["version"]) == 6', smoke)
 
 
-    def test_godot_integrity_fixture_covers_end_to_end_v1_to_v7_migration(self):
+    def test_godot_integrity_fixture_covers_end_to_end_v1_to_v8_migration(self):
         fixture = read("tests/p2_save_integrity_test.gd")
-        self.assertIn("save_manager_autoload._migrate_to_v7", fixture)
-        self.assertIn("legacy_v1_to_v7", fixture)
-        self.assertIn("save_manager_autoload._is_compatible_payload(legacy_v1_to_v7)", fixture)
-        migration = function_body(self.save, "_migrate_to_v7")
-        self.assertIn("data = _migrate_to_v6(data)", migration)
-        self.assertIn('data["p2_world_snapshot"] = ""', migration)
-        self.assertIn("data[\"version\"] = SAVE_VERSION", migration)
-
+        self.assertIn("save_manager_autoload._migrate_to_v8", fixture)
+        self.assertIn("legacy_v1_to_v8", fixture)
+        self.assertIn("save_manager_autoload._is_compatible_payload(legacy_v1_to_v8)", fixture)
+        migration = function_body(self.save, "_migrate_to_v8")
+        self.assertIn("data = _migrate_to_v7(data)", migration)
+        self.assertIn('data["pending_simulation_usec"] = 0', migration)
+        self.assertIn('data["version"] = SAVE_VERSION', migration)
 
     def test_focus_loss_and_os_suspension_are_fail_closed(self):
         notification = function_body(self.clock, "_notification")
