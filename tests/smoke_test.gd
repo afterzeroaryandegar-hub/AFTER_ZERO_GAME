@@ -259,7 +259,8 @@ func _run_tests() -> void:
 		_check(simulation_clock.simulation_step_remainder_usec == 123_456, "Fixed-step fractional remainder round-trips")
 		_check(injury_system.get_active_injuries().size() == 1, "P1 injury cases round-trip")
 		_check(treatment_system.get_active_treatment_count() == 1, "P1 background treatments round-trip")
-		_check(treatment_system.facility_level == 1 and treatment_system.doctor_present, "P1 medical facility state round-trips")
+		_check(int(safehouse.get("progress_level")) == 0, "P1 medical restore keeps independent safehouse progression")
+		_check(treatment_system.facility_level == 1 and treatment_system.doctor_present, "P1 medical facility state round-trips after safehouse restoration")
 		_check(zombie_infection_system.get_stage() == &"active", "P1 active zombie-infection case round-trips")
 		_check(zombie_infection_system.get_active_deadline_usec() == saved_infection_deadline_usec, "P1 infection treatment deadline round-trips exactly")
 
