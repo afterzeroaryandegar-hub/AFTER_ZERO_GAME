@@ -50,6 +50,22 @@ func _run() -> void:
 	var decoded: Variant = save_manager_autoload._decode_save_artifact(serialized)
 	_check_payload_match("Verified envelope round-trips the exact canonical payload", payload, decoded)
 
+	# Float parsing and re-serialization may choose a shorter decimal spelling
+	# while preserving the numeric value. Hash/length verification must still
+	# allow the original authenticated record to decode.
+	var float_precision_payload := {
+		"version": 8,
+		"health": 100.0,
+		"thirst": 99.99944444444445,
+		"player_position": [0.0, 0.017277777194976807, 0.0],
+		"pending_simulation_usec": 0,
+		"simulation_time_usec": 1_000_000,
+		"simulation_step_remainder_usec": 796_972
+	}
+	var float_precision_artifact: Dictionary = save_manager_autoload._build_integrity_envelope(float_precision_payload)
+	var float_precision_decoded: Variant = save_manager_autoload._decode_save_artifact(str(float_precision_artifact.get("serialized", "")))
+	_check_payload_match("Hash-verified save accepts valid floats whose JSON decimal spelling changes after parsing", float_precision_payload, float_precision_decoded)
+
 	_check(save_manager_autoload._decode_save_artifact(serialized + "\n") == null, "Noncanonical envelope whitespace is rejected")
 	var extra_field: Dictionary = envelope.duplicate(true)
 	extra_field["unexpected"] = true
