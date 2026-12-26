@@ -341,6 +341,9 @@ func _run_tests() -> void:
 		player.set("hunger", 22.0)
 		player.set("thirst", 33.0)
 		_check(save_manager.call("save_game", player) == true, "Second save rotates the previous save to backup")
+		var pickup_save_payload: Variant = save_manager.call("_read_normalized_payload", SAVE_PATH)
+		var pickup_save_states: Dictionary = pickup_save_payload.get("collected_pickups", {}) if pickup_save_payload is Dictionary else {}
+		print("PICKUP_SAVE_DIAG: ids=%s states=%s" % [str([str(food_pickup.get("persistent_id")), str(water_pickup.get("persistent_id"))]), str(pickup_save_states)])
 		var corrupt_file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 		_check(corrupt_file != null, "Primary save can be opened for corruption-recovery test")
 		if corrupt_file != null:
@@ -396,6 +399,14 @@ func _run_tests() -> void:
 			_check(status_label.text.contains("STARVING") and status_label.text.contains("THIRSTY"), "HUD warns about critical hunger and low thirst")
 			player.set("hunger", 100.0)
 			player.set("thirst", 100.0)
+			# Isolate the stable-needs HUD assertion from earlier combat and fatigue fixtures.
+			survival_state.fatigue = 100.0
+			survival_state.environmental_exposure_index = 0.0
+			survival_state.general_illness.clear()
+			survival_state.is_resting = false
+			survival_state.is_sleeping = false
+			injury_system.reset()
+			zombie_infection_system.reset()
 			hud.call("_refresh_status")
 			_check(status_label.text.contains("SURVIVAL  STABLE"), "HUD reports stable survival needs after recovery")
 		health_authority.reset()
@@ -502,9 +513,15 @@ func _run_tests() -> void:
 		_check(inventory_manager.get_count(&"food") == 2, "Player interaction searches a food container and adds its loot")
 		_check(bool(food_cache.get("searched")), "Successful container search marks the container searched")
 		_check(str(player.get("interaction_message")) == "FOUND 2 FOOD", "Container search reports the found item and quantity")
+		# The loose food pickup is only sqrt(5) units from this cache, inside the 2.25 interaction radius.
+		# Move it temporarily so this assertion exercises the searched-container response, not pickup priority.
+		var food_pickup_node := food_pickup as Node3D
+		var original_food_pickup_position: Vector3 = food_pickup_node.global_position
+		food_pickup_node.global_position = (food_cache as Node3D).global_position + Vector3(10.0, 0.0, 0.0)
 		player.call("_try_interact")
 		_check(inventory_manager.get_count(&"food") == 2, "A searched container cannot duplicate its loot")
 		_check(str(player.get("interaction_message")) == "ALREADY SEARCHED", "Repeated search reports the searched state")
+		food_pickup_node.global_position = original_food_pickup_position
 
 		player.global_position = (water_cache as Node3D).global_position
 		player.call("_try_interact")
@@ -556,7 +573,9 @@ func _run_tests() -> void:
 		scrap_cache.call("restore_searched", false)
 		food_pickup.call("restore_collected", false)
 		water_pickup.call("restore_collected", false)
+		print("PICKUP_PRELOAD_DIAG: food_id=%s food=%s food_visual=%s water_id=%s water=%s water_visual=%s" % [str(food_pickup.get("persistent_id")), str(food_pickup.get("collected")), str(food_pickup.get_node("Visual").visible), str(water_pickup.get("persistent_id")), str(water_pickup.get("collected")), str(water_pickup.get_node("Visual").visible)])
 		_check(save_manager.call("load_game", player), "Versioned save restores the MVP world-state snapshot")
+		print("PICKUP_POSTLOAD_DIAG: food_id=%s food=%s food_visual=%s water_id=%s water=%s water_visual=%s" % [str(food_pickup.get("persistent_id")), str(food_pickup.get("collected")), str(food_pickup.get_node("Visual").visible), str(water_pickup.get("persistent_id")), str(water_pickup.get("collected")), str(water_pickup.get_node("Visual").visible)])
 		await process_frame
 		_check(inventory_manager.get_count(&"food") == 1 and inventory_manager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
 		_check(inventory_manager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
