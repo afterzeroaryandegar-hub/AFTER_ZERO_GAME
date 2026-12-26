@@ -563,8 +563,11 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if uses_legacy_payload_encoding:
 		if _legacy_canonical_json(payload) != str(record_bytes_text) and _canonical_json(payload) != str(record_bytes_text):
 			return _decode_diagnostic_fail("D16")
-	elif _canonical_json(payload) != str(record_bytes_text):
-		return _decode_diagnostic_fail("D17")
+	else:
+		var canonical_payload_text: String = _canonical_json(payload)
+		if canonical_payload_text != str(record_bytes_text):
+			_log_canonical_mismatch(str(record_bytes_text), canonical_payload_text)
+			return _decode_diagnostic_fail("D17")
 	if uses_legacy_payload_encoding:
 		payload = _normalize_legacy_payload(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
@@ -577,6 +580,21 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 func _decode_diagnostic_fail(stage: String) -> Variant:
 	print("SAVE_DECODE_DIAG: rejected at " + stage)
 	return null
+
+
+func _log_canonical_mismatch(original_text: String, canonical_text: String) -> void:
+	var shared_length: int = mini(original_text.length(), canonical_text.length())
+	var first_difference: int = 0
+	while first_difference < shared_length and original_text.substr(first_difference, 1) == canonical_text.substr(first_difference, 1):
+		first_difference += 1
+	var context_start: int = maxi(0, first_difference - 48)
+	var original_end: int = mini(original_text.length(), first_difference + 80)
+	var canonical_end: int = mini(canonical_text.length(), first_difference + 80)
+	var original_context: String = original_text.substr(context_start, original_end - context_start)
+	var canonical_context: String = canonical_text.substr(context_start, canonical_end - context_start)
+	print("SAVE_CANONICAL_DIFF: original_length=%d canonical_length=%d first_difference=%d" % [original_text.length(), canonical_text.length(), first_difference])
+	print("SAVE_CANONICAL_DIFF_ORIGINAL_CONTEXT: " + original_context)
+	print("SAVE_CANONICAL_DIFF_REBUILT_CONTEXT: " + canonical_context)
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 	var record_schema_version: int = int(payload.get("version", -1))
