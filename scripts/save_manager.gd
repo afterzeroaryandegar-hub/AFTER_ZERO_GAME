@@ -241,6 +241,12 @@ func load_game(player: Node3D) -> bool:
 	if not _commit_prepared_world_state(prepared["world_nodes"], data):
 		_rollback_restore(generation, prior, player)
 		return false
+	# Safehouse progress restoration refreshes derived medical support. The saved
+	# medical participant is authoritative for this load, so reapply it after the
+	# world-node adapters have finished restoring their derived state.
+	if not TreatmentSystem.commit_prepared_medical_restore(prepared["participants"]["treatment_medical"]):
+		_rollback_restore(generation, prior, player)
+		return false
 	if _should_inject_commit_failure(&"world_state"):
 		return _rollback_and_fail(generation, prior, player)
 
