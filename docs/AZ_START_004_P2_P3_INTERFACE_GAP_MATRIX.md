@@ -150,7 +150,7 @@ Authored fixtures do not pass themselves. Every unexecuted case remains NOT RUN.
 | P3-A | Contract baseline recorded; sampling/tuning details remain open | Blocked by entity-payload + event transaction capability | Not authorized by DEC-095 alone |
 | P3-B | State/transition and attack-intent boundaries recorded | Blocked for integrated acceptance by physics/attack idempotency and EncounterCoordinator mapping | Not authorized by DEC-095 alone |
 | P3-C | Stateless group coordinator and overlay contract recorded | Blocked by staged optional-record updates | Not authorized by DEC-095 alone |
-| P3-D | Ownership and cohort policy recorded | Blocked by v7 migration and composite P2 transaction | Not authorized by DEC-095 alone |
+| P3-D | Ownership and cohort policy recorded | Blocked by the pending Save v8 zombie-map migration and composite P2 transaction | Not authorized by DEC-095 alone |
 | P3-E | Aggregate/reducer ownership recorded | Blocked by P3-D cohort/handoff contract and bounded adapter integration | Not authorized by DEC-095 alone |
 
 ## 8. Next controlled sequence
