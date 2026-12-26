@@ -709,6 +709,9 @@ func _run() -> void:
 	_check(P2WorldSession.create_from_macro_model(landmark_session_model, "catalog_v1", ["building.municipal_hall"]).get("ok", false), "World session factory accepts landmarks only after archetype resolution")
 	_check(not world_session_coordinator.create_and_attach_world_session(landmark_session_model).get("ok", true), "World coordinator refuses unresolved landmark archetypes")
 	var resolved_landmark_session: Dictionary = world_session_coordinator.create_and_attach_world_session(landmark_session_model, "catalog_v1", ["building.municipal_hall"])
+	if not resolved_landmark_session.get("ok", false):
+		print("P2_CHUNK_DIAGNOSTIC: resolved_landmark_session=", JSON.stringify(resolved_landmark_session))
+		print("P2_CHUNK_DIAGNOSTIC: coordinator_lifecycle=", world_session_coordinator.lifecycle, " active_session=", world_session_coordinator.get_active_world_session() != null)
 	_check(resolved_landmark_session.get("ok", false), "World coordinator forwards catalog resolution before publishing a landmark session")
 	_check(world_session_coordinator.clear_active_world_session(), "Catalog-resolved test session can be detached cleanly")
 	var startup_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
