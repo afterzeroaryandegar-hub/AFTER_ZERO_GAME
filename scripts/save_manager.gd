@@ -414,6 +414,7 @@ func _commit_prepared_world_state(world_nodes: Dictionary, data: Dictionary) -> 
 			return false
 		node.call("restore_searched", bool(searched.get(str(entry["id"]), false)))
 	var collected: Dictionary = data["collected_pickups"]
+	print("PICKUP_COMMIT_DIAG: payload=%s nodes=%s" % [str(collected), str(world_nodes["scavenge_pickups"].map(func(entry): return str(entry["id"])))])
 	for entry in world_nodes["scavenge_pickups"]:
 		var node: Node = entry["node"]
 		if not is_instance_valid(node):
