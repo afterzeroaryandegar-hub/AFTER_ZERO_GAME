@@ -560,14 +560,12 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	if not (payload is Dictionary):
 		return _decode_diagnostic_fail("D15")
 	var uses_legacy_payload_encoding: bool = typeof(payload.get("version", null)) == TYPE_FLOAT
+	# The record hash and byte length above authenticate the exact stored text.
+	# Re-serializing parsed floats can change their decimal spelling by one ULP,
+	# so textual canonical equality would reject valid current-format save records.
 	if uses_legacy_payload_encoding:
 		if _legacy_canonical_json(payload) != str(record_bytes_text) and _canonical_json(payload) != str(record_bytes_text):
 			return _decode_diagnostic_fail("D16")
-	else:
-		# The record hash and byte length above authenticate the exact stored text.
-		# Re-serializing parsed floats can change their decimal spelling by one ULP,
-		# so textual canonical equality here would reject valid save records.
-		pass
 	if uses_legacy_payload_encoding:
 		payload = _normalize_legacy_payload(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
