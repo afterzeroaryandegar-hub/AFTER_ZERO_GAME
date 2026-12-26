@@ -115,7 +115,7 @@ class P1PersistenceReadinessContracts(unittest.TestCase):
         cls.clock = read("scripts/simulation_clock.gd")
 
     def test_save_schema_and_supported_migration_versions_are_explicit(self):
-        self.assertRegex(self.save, r"const SAVE_VERSION:\\s*int\\s*=\\s*8")
+        self.assertRegex(self.save, r"const SAVE_VERSION:\s*int\s*=\s*8")
         self.assertIn("func _migrate_to_v8(payload: Dictionary)", self.save)
         self.assertIn("func _migrate_to_v7(payload: Dictionary)", self.save)
         self.assertIn("func _migrate_to_v6(payload: Dictionary)", self.save)
