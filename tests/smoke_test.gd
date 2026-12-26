@@ -114,6 +114,7 @@ func _run_tests() -> void:
 			await physics_frame
 			_check(str(zombie.get("state")) == "attack", "Zombie enters attack range")
 			_check(int(player.get("health")) == 90, "Zombie attack applies configured player damage")
+			print("DAMAGE_DIAG: health=%s interaction_message=%s zombie_state=%s" % [str(player.get("health")), str(player.get("interaction_message")), str(zombie.get("state"))])
 			_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 10", "Player receives clear damage feedback after zombie attack")
 			player.set("health", 100)
 			player.set("is_blocking", true)
