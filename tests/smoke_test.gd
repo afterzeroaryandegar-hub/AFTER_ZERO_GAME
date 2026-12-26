@@ -188,6 +188,7 @@ func _run_tests() -> void:
 
 		if safehouse != null:
 			safehouse.call("interact", player)
+			_diagnose_save_artifact("after_safehouse_interaction")
 			_check(str(player.get("interaction_message")).contains("GAME SAVED"), "Safehouse interaction saves player state")
 
 		player.set("health", 73.25)
@@ -204,7 +205,9 @@ func _run_tests() -> void:
 		var saved_infection_deadline_usec: int = zombie_infection_system.get_active_deadline_usec()
 		treatment_system.configure_medical_support(1, true)
 		_check(treatment_system.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
-		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v8 save with P1 state")
+		var diagnostic_save_ok: bool = bool(save_manager.call("save_game", player))
+		_diagnose_save_artifact("after_p1_save_attempt")
+		_check(diagnostic_save_ok, "SaveManager writes a v8 save with P1 state")
 		player.set("health", 10)
 		player.set("hunger", 1.0)
 		player.set("thirst", 2.0)
@@ -596,6 +599,31 @@ func _run_tests() -> void:
 	else:
 		push_error("AFTER ZERO SMOKE TEST: %d CHECK(S) FAILED" % failures)
 		quit(1)
+
+
+func _diagnose_save_artifact(label: String) -> void:
+	print("SAVE_DIAG_BEGIN: " + label)
+	print("SAVE_DIAG_CLOCK: " + str(simulation_clock.snapshot()))
+	print("SAVE_DIAG_LIFECYCLE: " + str(world_session_coordinator.lifecycle))
+	if not FileAccess.file_exists(TEMP_PATH):
+		print("SAVE_DIAG_TEMP: missing")
+		return
+	var diagnostic_file := FileAccess.open(TEMP_PATH, FileAccess.READ)
+	if diagnostic_file == null:
+		print("SAVE_DIAG_TEMP: open_failed")
+		return
+	var raw: String = diagnostic_file.get_as_text()
+	diagnostic_file.close()
+	var envelope: Variant = JSON.parse_string(raw)
+	print("SAVE_DIAG_TEMP: bytes=%d json_valid=%s decoded_type=%s" % [raw.to_utf8_buffer().size(), str(envelope != null), type_string(typeof(save_manager.call("_decode_save_artifact", raw)))])
+	if envelope is Dictionary:
+		var record_text: String = str(envelope.get("record_bytes", ""))
+		var record_variant: Variant = JSON.parse_string(record_text)
+		var preserved_variant: Variant = save_manager.call("_parse_json_preserving_integers", record_text)
+		print("SAVE_DIAG_ENVELOPE: keys=%s schema=%s length=%s record_bytes=%d record_json_valid=%s preserved_type=%s" % [str(envelope.keys()), str(envelope.get("record_schema_version", null)), str(envelope.get("record_length", null)), record_text.to_utf8_buffer().size(), str(record_variant != null), type_string(typeof(preserved_variant))])
+		if record_variant is Dictionary:
+			print("SAVE_DIAG_PAYLOAD: version=%s sim_time=%s pending=%s remainder=%s" % [str(record_variant.get("version", null)), str(record_variant.get("simulation_time_usec", null)), str(record_variant.get("pending_simulation_usec", null)), str(record_variant.get("simulation_step_remainder_usec", null))])
+	print("SAVE_DIAG_END: " + label)
 
 
 func _check(condition: bool, description: String) -> void:
