@@ -36,7 +36,7 @@ def main() -> int:
         print(f"ERROR: Godot 4.8 required; found {version_text or 'unknown version'}.", file=sys.stderr)
         return 2
     import_result = subprocess.run(
-        [executable, "--headless", "--editor", "--path", str(root), "--quit"],
+        [executable, "--headless", "--editor", "--path", str(root), "--import"],
         cwd=root,
         text=True,
         capture_output=True,
@@ -49,15 +49,23 @@ def main() -> int:
     if import_result.returncode != 0:
         print("FAIL: Godot project import/parser stage.", file=sys.stderr)
         return 1
+    requested_test = os.environ.get("GODOT_TEST_FILTER", "").strip()
+    selected_tests = tuple(
+        item for item in TESTS
+        if not requested_test or requested_test in item[0]
+    )
+    if not selected_tests:
+        print(f"ERROR: GODOT_TEST_FILTER matched no fixture: {requested_test}", file=sys.stderr)
+        return 2
     failures = []
-    for relative_path, main_loop_class in TESTS:
+    for relative_path, main_loop_class in selected_tests:
         test_path = root / relative_path
         if not test_path.is_file():
             failures.append((relative_path, "MISSING_TEST_FILE"))
             continue
         try:
             result = subprocess.run(
-                [executable, "--headless", "--path", str(root), "--script", f"res://{relative_path}"],
+                [executable, "--headless", "--path", str(root), "--main-loop", main_loop_class],
                 cwd=root,
                 text=True,
                 capture_output=True,
@@ -67,7 +75,7 @@ def main() -> int:
         except subprocess.TimeoutExpired as exc:
             stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
             stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-            print(f"=== {relative_path} via --script (TIMEOUT after 180s) ===")
+            print(f"=== {relative_path} via --main-loop {main_loop_class} (TIMEOUT after 180s) ===")
             if stdout:
                 print(stdout)
             if stderr:
@@ -75,16 +83,18 @@ def main() -> int:
             failures.append((relative_path, "TIMEOUT_180S"))
             continue
         output = (result.stdout + result.stderr).strip()
-        print(f"=== {relative_path} via --script (exit {result.returncode}) ===")
+        print(f"=== {relative_path} via --main-loop {main_loop_class} (exit {result.returncode}) ===")
         if output:
             print(output)
-        if result.returncode != 0:
-            failures.append((relative_path, f"EXIT_{result.returncode}"))
+        has_script_error = "SCRIPT ERROR:" in output or "\nERROR:" in output
+        if result.returncode != 0 or has_script_error:
+            reason = f"EXIT_{result.returncode}" if result.returncode != 0 else "GODOT_SCRIPT_ERROR"
+            failures.append((relative_path, reason))
     if failures:
         for path, reason in failures:
             print(f"FAIL: {path}: {reason}", file=sys.stderr)
         return 1
-    print(f"PASS: {len(TESTS)} combined P1/P2 Godot SceneTree fixtures.")
+    print(f"PASS: {len(selected_tests)} selected P1/P2 Godot SceneTree fixtures.")
     return 0
 
 
