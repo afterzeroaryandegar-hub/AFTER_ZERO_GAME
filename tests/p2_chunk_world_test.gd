@@ -678,6 +678,7 @@ func _run() -> void:
 	legacy_world.erase("integrity_hash")
 	legacy_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_world).to_utf8_buffer())
 	var migrated_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_world))
+	print("CHUNK_V1_MIGRATION_DIAG=" + P2MacroWorld._canonical_json(migrated_world))
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].event_queue.events.is_empty(), "Legacy world snapshot migrates with an explicit empty event queue")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].region_aggregate_store.aggregates.is_empty(), "Legacy world snapshot migrates with an empty domain aggregate registry")
