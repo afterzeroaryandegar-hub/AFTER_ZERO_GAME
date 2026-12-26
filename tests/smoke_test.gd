@@ -204,7 +204,7 @@ func _run_tests() -> void:
 		var saved_infection_deadline_usec: int = zombie_infection_system.get_active_deadline_usec()
 		treatment_system.configure_medical_support(1, true)
 		_check(treatment_system.start_all_eligible_injury_treatments(true) == 1, "Save fixture starts one persistent background injury treatment")
-		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v6 save with P1 state")
+		_check(save_manager.call("save_game", player) == true, "SaveManager writes a v8 save with P1 state")
 		player.set("health", 10)
 		player.set("hunger", 1.0)
 		player.set("thirst", 2.0)
@@ -235,7 +235,7 @@ func _run_tests() -> void:
 		_check(world_session_coordinator.is_active(), "Test harness explicitly resets fail-closed coordinator after assertion")
 		health_authority.reset()
 		player.set("health", 100.0)
-		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v6 save after rollback tests")
+		_check(save_manager.call("load_game", player) == true, "SaveManager loads a compatible v8 save after rollback tests")
 
 		var rollback_health_before: float = health_authority.current_health
 		var rollback_position_before: Vector3 = player.global_position

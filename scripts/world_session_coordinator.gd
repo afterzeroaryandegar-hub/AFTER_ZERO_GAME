@@ -62,8 +62,12 @@ func create_and_attach_from_authored_catalog(
 		authored_catalog["anchors"], authored_catalog["constraints"], catalog_hash,
 		authored_catalog["landmarks"]
 	)
-	if not model.get("ok", false):
-		return model
+	# Successful macro generation returns the validated model directly; failures use an error envelope.
+	if not model.has("canonical_model_hash"):
+		return {"ok": false, "error": str(model.get("error", "MACRO_GENERATION_FAILED")), "refs": model.get("refs", [])}
+	var model_validation: Dictionary = P2MacroWorld.validate_model(model)
+	if not model_validation.get("ok", false):
+		return model_validation
 	var resolution: Dictionary = P2MacroWorld.validate_content_catalog_references(model, content_version, archetype_ids)
 	if not resolution.get("ok", false):
 		return resolution
