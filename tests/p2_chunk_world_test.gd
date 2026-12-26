@@ -488,6 +488,7 @@ func _run() -> void:
 		"region_id": "region_default_catchup", "aggregate_schema_version": 1,
 		"revision": 1, "last_simulation_time_usec": 0, "payload": {"ticks": 0}
 	})
+	default_catchup_store.commit_region_aggregate(default_catchup_initial, 0)
 	var default_catchup_coordinator := P2DistantSimulationCoordinator.new(default_catchup_store)
 	var default_catchup_handler: Callable = func(current: Dictionary, target_usec: int, budget: int) -> Dictionary:
 		var steps: int = mini(budget, floori(float(target_usec - int(current["last_simulation_time_usec"])) / 100.0))
@@ -627,8 +628,8 @@ func _run() -> void:
 	forged_snapshot_descriptor.erase("descriptor_hash")
 	forged_snapshot_descriptor["descriptor_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot_descriptor).to_utf8_buffer())
 	forged_snapshot.erase("integrity_hash")
-	forged_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot).to_utf8_buffer())
 	forged_snapshot["record_manifest"] = P2WorldPersistence._build_record_manifest(forged_snapshot)
+	forged_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot).to_utf8_buffer())
 	var forged_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(forged_snapshot))
 	_check(str(forged_restore.get("error", "")) == "STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", "World restore rejects a rehashed descriptor that is not derived from its stored macro")
 	var legacy_v2_world: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(world_snapshot), world_snapshot)
