@@ -1115,6 +1115,8 @@ func _run() -> void:
 
 func _check(condition: bool, label: String) -> void:
 	checks += 1
+	if checks % 10 == 0:
+		print("P2_CHUNK_PROGRESS: checks=%d last=%s" % [checks, label])
 	if not condition:
 		failures += 1
 		push_error("FAIL: " + label)
