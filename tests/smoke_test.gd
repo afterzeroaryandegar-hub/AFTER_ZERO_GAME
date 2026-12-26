@@ -341,9 +341,6 @@ func _run_tests() -> void:
 		player.set("hunger", 22.0)
 		player.set("thirst", 33.0)
 		_check(save_manager.call("save_game", player) == true, "Second save rotates the previous save to backup")
-		var pickup_save_payload: Variant = save_manager.call("_read_normalized_payload", SAVE_PATH)
-		var pickup_save_states: Dictionary = pickup_save_payload.get("collected_pickups", {}) if pickup_save_payload is Dictionary else {}
-		print("PICKUP_SAVE_DIAG: ids=%s states=%s" % [str([str(food_pickup.get("persistent_id")), str(water_pickup.get("persistent_id"))]), str(pickup_save_states)])
 		var corrupt_file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 		_check(corrupt_file != null, "Primary save can be opened for corruption-recovery test")
 		if corrupt_file != null:
@@ -429,6 +426,13 @@ func _run_tests() -> void:
 		player.set("thirst", 100.0)
 		inventory_manager.clear()
 		session_controller.reset_run()
+		# The corruption-fallback test above correctly restored the older backup, which predates
+		# loose-pickup collection. Re-collect both pickups before testing the next save/load cycle.
+		player.set("hunger", 50.0)
+		player.set("thirst", 50.0)
+		_check(bool(food_pickup.call("collect", player)), "Food pickup can be collected again after restoring the older backup")
+		_check(bool(water_pickup.call("collect", player)), "Water pickup can be collected again after restoring the older backup")
+		_check(bool(food_pickup.get("collected")) and bool(water_pickup.get("collected")), "Re-collected pickups are ready for the final persistence snapshot")
 		_check(not session_controller.complete_at_safehouse(), "Supply objective cannot complete without food and water")
 		_check(not inventory_manager.is_valid_snapshot({"food": 100}), "Inventory rejects save snapshots above the stack limit")
 		var legacy_v1 := {"version": 1, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0]}
@@ -554,8 +558,6 @@ func _run_tests() -> void:
 		_check(status_label.text.contains("OBJECTIVE COMPLETE"), "HUD displays the completed supply-run objective")
 		safehouse.call("interact", player)
 		_check(str(player.get("interaction_message")).contains("SUPPLY RUN COMPLETE"), "Safehouse return reports the completed supply run")
-		var final_pickup_payload: Variant = save_manager.call("_read_normalized_payload", SAVE_PATH)
-		print("PICKUP_FINAL_SAVE_DIAG: payload=%s live_food=%s live_water=%s" % [str(final_pickup_payload.get("collected_pickups", {}) if final_pickup_payload is Dictionary else {}), str(food_pickup.get("collected")), str(water_pickup.get("collected"))])
 		zombie.call("take_damage", 100)
 		_check(bool(zombie.get("is_dead")), "Zombie can enter its defeated state before persistence restore")
 
@@ -575,9 +577,7 @@ func _run_tests() -> void:
 		scrap_cache.call("restore_searched", false)
 		food_pickup.call("restore_collected", false)
 		water_pickup.call("restore_collected", false)
-		print("PICKUP_PRELOAD_DIAG: food_id=%s food=%s food_visual=%s water_id=%s water=%s water_visual=%s" % [str(food_pickup.get("persistent_id")), str(food_pickup.get("collected")), str(food_pickup.get_node("Visual").visible), str(water_pickup.get("persistent_id")), str(water_pickup.get("collected")), str(water_pickup.get_node("Visual").visible)])
 		_check(save_manager.call("load_game", player), "Versioned save restores the MVP world-state snapshot")
-		print("PICKUP_POSTLOAD_DIAG: food_id=%s food=%s food_visual=%s water_id=%s water=%s water_visual=%s" % [str(food_pickup.get("persistent_id")), str(food_pickup.get("collected")), str(food_pickup.get_node("Visual").visible), str(water_pickup.get("persistent_id")), str(water_pickup.get("collected")), str(water_pickup.get_node("Visual").visible)])
 		await process_frame
 		_check(inventory_manager.get_count(&"food") == 1 and inventory_manager.get_count(&"water") == 1, "Save/load restores remaining inventory quantities")
 		_check(inventory_manager.get_count(&"scrap") == 0, "Save/load preserves consumed shelter upgrade materials")
