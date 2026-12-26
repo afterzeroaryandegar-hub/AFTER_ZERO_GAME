@@ -622,7 +622,8 @@ func _run() -> void:
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
 	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
-	var forged_snapshot: Dictionary = JSON.parse_string(semantic_store.snapshot())
+	var semantic_snapshot: String = semantic_store.snapshot()
+	var forged_snapshot: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(semantic_snapshot), semantic_snapshot)
 	var forged_snapshot_descriptor: Dictionary = forged_snapshot["chunk_descriptors"][0]
 	forged_snapshot_descriptor["district_refs"].append("forged_district")
 	forged_snapshot_descriptor.erase("descriptor_hash")
