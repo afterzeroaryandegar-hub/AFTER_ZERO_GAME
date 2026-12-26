@@ -497,46 +497,47 @@ func _read_payload(path: String) -> Variant:
 
 
 func _decode_save_artifact(raw_text: String) -> Variant:
+	print("SAVE_DECODE_DIAG: begin bytes=%d" % raw_text.to_utf8_buffer().size())
 	var parsed: Variant = _parse_json_preserving_integers(raw_text)
 	if not (parsed is Dictionary):
-		return null
+		return _decode_diagnostic_fail("D01")
 	if not parsed.has("format"):
 		return _normalize_legacy_payload(parsed)
 	if str(parsed.get("format", "")) != "AFZERO_SAVE_ENVELOPE":
-		return null
+		return _decode_diagnostic_fail("D02")
 	# Accept both the exact-integer canonical format and older envelopes written
 	# by JSON.stringify, which encoded integral values as floating-point tokens.
 	var uses_legacy_envelope_encoding: bool = typeof(parsed.get("envelope_version", null)) == TYPE_FLOAT
 	if parsed.size() != 10:
-		return null
+		return _decode_diagnostic_fail("D03")
 	if uses_legacy_envelope_encoding:
 		if _legacy_canonical_json(parsed) != raw_text and _canonical_json(parsed) != raw_text:
-			return null
+			return _decode_diagnostic_fail("D04")
 	elif _canonical_json(parsed) != raw_text:
-		return null
+		return _decode_diagnostic_fail("D05")
 	for key in ["envelope_version", "record_schema_version", "record_revision", "record_length"]:
 		var numeric_value: Variant = parsed.get(key, null)
 		if typeof(numeric_value) == TYPE_FLOAT:
 			if not is_finite(float(numeric_value)) or float(numeric_value) != floor(float(numeric_value)) or absf(float(numeric_value)) > 9_007_199_254_740_991.0:
-				return null
+				return _decode_diagnostic_fail("D06")
 			parsed[key] = int(numeric_value)
 		elif typeof(numeric_value) != TYPE_INT:
-			return null
+			return _decode_diagnostic_fail("D07")
 	if int(parsed["envelope_version"]) != 1:
-		return null
+		return _decode_diagnostic_fail("D08")
 	if str(parsed.get("record_type", "")) != "session_snapshot" or str(parsed.get("record_key", "")) != "active_session":
-		return null
+		return _decode_diagnostic_fail("D09")
 	if int(parsed.get("record_schema_version", -1)) not in [6, 7, SAVE_VERSION] or int(parsed.get("record_revision", -1)) != 0:
-		return null
+		return _decode_diagnostic_fail("D10")
 	var record_bytes_text: Variant = parsed.get("record_bytes", null)
 	if typeof(record_bytes_text) != TYPE_STRING:
-		return null
+		return _decode_diagnostic_fail("D11")
 	var record_bytes: PackedByteArray = str(record_bytes_text).to_utf8_buffer()
 	if int(parsed["record_length"]) != record_bytes.size():
-		return null
+		return _decode_diagnostic_fail("D12")
 	var record_hash: String = _sha256_hex(record_bytes)
 	if record_hash.is_empty() or str(parsed.get("record_sha256", "")) != record_hash:
-		return null
+		return _decode_diagnostic_fail("D13")
 	var inventory_entry := {
 		"record_type": "session_snapshot",
 		"stable_record_key": "active_session",
@@ -554,23 +555,28 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 	var legacy_expected_root: String = _sha256_hex(_legacy_canonical_json(manifest_header).to_utf8_buffer())
 	var expected_manifest_root: String = legacy_expected_root if uses_legacy_envelope_encoding else expected_root
 	if str(parsed.get("manifest_root", "")) != expected_manifest_root:
-		return null
+		return _decode_diagnostic_fail("D14")
 	var payload: Variant = _parse_json_preserving_integers(str(record_bytes_text))
 	if not (payload is Dictionary):
-		return null
+		return _decode_diagnostic_fail("D15")
 	var uses_legacy_payload_encoding: bool = typeof(payload.get("version", null)) == TYPE_FLOAT
 	if uses_legacy_payload_encoding:
 		if _legacy_canonical_json(payload) != str(record_bytes_text) and _canonical_json(payload) != str(record_bytes_text):
-			return null
+			return _decode_diagnostic_fail("D16")
 	elif _canonical_json(payload) != str(record_bytes_text):
-		return null
+		return _decode_diagnostic_fail("D17")
 	if uses_legacy_payload_encoding:
 		payload = _normalize_legacy_payload(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
-		return null
+		return _decode_diagnostic_fail("D18")
 	if int(payload["version"]) != int(parsed["record_schema_version"]):
-		return null
+		return _decode_diagnostic_fail("D19")
+	print("SAVE_DECODE_DIAG: success version=%s" % str(payload.get("version", null)))
 	return payload
+
+func _decode_diagnostic_fail(stage: String) -> Variant:
+	print("SAVE_DECODE_DIAG: rejected at " + stage)
+	return null
 
 func _build_integrity_envelope(payload: Dictionary) -> Dictionary:
 	var record_schema_version: int = int(payload.get("version", -1))
