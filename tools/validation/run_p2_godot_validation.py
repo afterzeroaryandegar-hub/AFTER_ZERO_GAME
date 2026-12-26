@@ -49,8 +49,16 @@ def main() -> int:
     if import_result.returncode != 0:
         print("FAIL: Godot project import/parser stage.", file=sys.stderr)
         return 1
+    requested_test = os.environ.get("GODOT_TEST_FILTER", "").strip()
+    selected_tests = tuple(
+        item for item in TESTS
+        if not requested_test or requested_test in item[0]
+    )
+    if not selected_tests:
+        print(f"ERROR: GODOT_TEST_FILTER matched no fixture: {requested_test}", file=sys.stderr)
+        return 2
     failures = []
-    for relative_path, main_loop_class in TESTS:
+    for relative_path, main_loop_class in selected_tests:
         test_path = root / relative_path
         if not test_path.is_file():
             failures.append((relative_path, "MISSING_TEST_FILE"))
@@ -78,13 +86,15 @@ def main() -> int:
         print(f"=== {relative_path} via --main-loop {main_loop_class} (exit {result.returncode}) ===")
         if output:
             print(output)
-        if result.returncode != 0:
-            failures.append((relative_path, f"EXIT_{result.returncode}"))
+        has_script_error = "SCRIPT ERROR:" in output or "\nERROR:" in output
+        if result.returncode != 0 or has_script_error:
+            reason = f"EXIT_{result.returncode}" if result.returncode != 0 else "GODOT_SCRIPT_ERROR"
+            failures.append((relative_path, reason))
     if failures:
         for path, reason in failures:
             print(f"FAIL: {path}: {reason}", file=sys.stderr)
         return 1
-    print(f"PASS: {len(TESTS)} combined P1/P2 Godot SceneTree fixtures.")
+    print(f"PASS: {len(selected_tests)} selected P1/P2 Godot SceneTree fixtures.")
     return 0
 
 
