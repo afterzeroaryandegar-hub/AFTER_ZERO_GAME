@@ -115,7 +115,7 @@ func _run_tests() -> void:
 			_check(str(zombie.get("state")) == "attack", "Zombie enters attack range")
 			_check(int(player.get("health")) == 90, "Zombie attack applies configured player damage")
 			print("DAMAGE_DIAG: health=%s interaction_message=%s zombie_state=%s" % [str(player.get("health")), str(player.get("interaction_message")), str(zombie.get("state"))])
-			_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 10", "Player receives clear damage feedback after zombie attack")
+			_check(str(player.get("interaction_message")) == "ZOMBIE BITE  •  INFECTION RISK", "Zombie bite displays contextual infection-risk feedback after applying damage")
 			player.set("health", 100)
 			player.set("is_blocking", true)
 			if hud != null and status_label != null:
@@ -199,6 +199,8 @@ func _run_tests() -> void:
 		survival_state.environmental_exposure_index = 12.25
 		simulation_clock.simulation_time_usec = 987_000_000
 		simulation_clock.simulation_step_remainder_usec = 123_456
+		# Isolate this persistence fixture from the earlier combat bite in this smoke run.
+		injury_system.reset()
 		injury_system.add_injury("smoke_save_injury", "impact", "minor", "leg")
 		zombie_infection_system.reset()
 		zombie_infection_system.register_bite("smoke_save_bite_1")
@@ -257,7 +259,8 @@ func _run_tests() -> void:
 		_check(simulation_clock.simulation_step_remainder_usec == 123_456, "Fixed-step fractional remainder round-trips")
 		_check(injury_system.get_active_injuries().size() == 1, "P1 injury cases round-trip")
 		_check(treatment_system.get_active_treatment_count() == 1, "P1 background treatments round-trip")
-		_check(treatment_system.facility_level == 1 and treatment_system.doctor_present, "P1 medical facility state round-trips")
+		_check(int(safehouse.get("progress_level")) == 0, "P1 medical restore keeps independent safehouse progression")
+		_check(treatment_system.facility_level == 1 and treatment_system.doctor_present, "P1 medical facility state round-trips after safehouse restoration")
 		_check(zombie_infection_system.get_stage() == &"active", "P1 active zombie-infection case round-trips")
 		_check(zombie_infection_system.get_active_deadline_usec() == saved_infection_deadline_usec, "P1 infection treatment deadline round-trips exactly")
 
@@ -267,6 +270,10 @@ func _run_tests() -> void:
 			var safehouse_node := safehouse as Node3D
 			var original_safehouse_position: Vector3 = safehouse_node.global_position
 			var original_water_position: Vector3 = water_node.global_position
+			var food_cache_node := food_cache as Node3D
+			var water_cache_node := water_cache as Node3D
+			var original_food_cache_position: Vector3 = food_cache_node.global_position
+			var original_water_cache_position: Vector3 = water_cache_node.global_position
 
 			player.global_position = food_node.global_position + Vector3(10.0, 0.0, 0.0)
 			player.set("hunger", 44.5)
@@ -275,6 +282,8 @@ func _run_tests() -> void:
 			_check(is_instance_valid(food_pickup), "Out-of-range interaction preserves the food pickup")
 			_check(str(player.get("interaction_message")) == "NOTHING IN REACH", "Out-of-range interaction reports no resource in reach")
 
+			# Keep the nearby food cache out of range so this fixture exercises the pickup only.
+			food_cache_node.global_position = food_node.global_position + Vector3(10.0, 0.0, 0.0)
 			player.global_position = food_node.global_position
 			player.set("is_dead", true)
 			player.set("hunger", 44.5)
@@ -316,6 +325,8 @@ func _run_tests() -> void:
 			_check(is_instance_valid(water_pickup), "Non-selected water pickup remains available")
 
 			water_node.global_position = original_water_position
+			# Keep the nearby water cache out of range so this fixture exercises the loose pickup only.
+			water_cache_node.global_position = water_node.global_position + Vector3(10.0, 0.0, 0.0)
 			player.global_position = water_node.global_position
 			player.set("thirst", 50.0)
 			player.call("_try_interact")
@@ -323,6 +334,8 @@ func _run_tests() -> void:
 			_check(str(player.get("interaction_message")) == "RESOURCE COLLECTED", "Water collection provides contextual interaction feedback")
 			await process_frame
 			_check(is_instance_valid(water_pickup) and bool(water_pickup.get("collected")) and not water_pickup.get_node("Visual").visible, "Collected water pickup remains persisted but hidden")
+			water_cache_node.global_position = original_water_cache_position
+			food_cache_node.global_position = original_food_cache_position
 
 		player.set("health", 66)
 		player.set("hunger", 22.0)
@@ -342,6 +355,7 @@ func _run_tests() -> void:
 		player.set("is_dead", false)
 		player.set("hunger", 50.0)
 		player.set("thirst", 50.0)
+		survival_state.fatigue = 100.0
 		survival_state._on_simulation_step(3_600_000_000)
 		_check(is_equal_approx(float(player.get("hunger")), 49.0), "Hunger drains by one point per in-game hour")
 		_check(is_equal_approx(float(player.get("thirst")), 48.0), "Thirst drains by two points per in-game hour")
@@ -382,6 +396,14 @@ func _run_tests() -> void:
 			_check(status_label.text.contains("STARVING") and status_label.text.contains("THIRSTY"), "HUD warns about critical hunger and low thirst")
 			player.set("hunger", 100.0)
 			player.set("thirst", 100.0)
+			# Isolate the stable-needs HUD assertion from earlier combat and fatigue fixtures.
+			survival_state.fatigue = 100.0
+			survival_state.environmental_exposure_index = 0.0
+			survival_state.general_illness.clear()
+			survival_state.is_resting = false
+			survival_state.is_sleeping = false
+			injury_system.reset()
+			zombie_infection_system.reset()
 			hud.call("_refresh_status")
 			_check(status_label.text.contains("SURVIVAL  STABLE"), "HUD reports stable survival needs after recovery")
 		health_authority.reset()
@@ -404,6 +426,13 @@ func _run_tests() -> void:
 		player.set("thirst", 100.0)
 		inventory_manager.clear()
 		session_controller.reset_run()
+		# The corruption-fallback test above correctly restored the older backup, which predates
+		# loose-pickup collection. Re-collect both pickups before testing the next save/load cycle.
+		player.set("hunger", 50.0)
+		player.set("thirst", 50.0)
+		_check(bool(food_pickup.call("collect", player)), "Food pickup can be collected again after restoring the older backup")
+		_check(bool(water_pickup.call("collect", player)), "Water pickup can be collected again after restoring the older backup")
+		_check(bool(food_pickup.get("collected")) and bool(water_pickup.get("collected")), "Re-collected pickups are ready for the final persistence snapshot")
 		_check(not session_controller.complete_at_safehouse(), "Supply objective cannot complete without food and water")
 		_check(not inventory_manager.is_valid_snapshot({"food": 100}), "Inventory rejects save snapshots above the stack limit")
 		var legacy_v1 := {"version": 1, "health": 80, "hunger": 55.0, "thirst": 60.0, "player_position": [1.0, 0.0, 2.0]}
@@ -488,9 +517,15 @@ func _run_tests() -> void:
 		_check(inventory_manager.get_count(&"food") == 2, "Player interaction searches a food container and adds its loot")
 		_check(bool(food_cache.get("searched")), "Successful container search marks the container searched")
 		_check(str(player.get("interaction_message")) == "FOUND 2 FOOD", "Container search reports the found item and quantity")
+		# The loose food pickup is only sqrt(5) units from this cache, inside the 2.25 interaction radius.
+		# Move it temporarily so this assertion exercises the searched-container response, not pickup priority.
+		var food_pickup_node := food_pickup as Node3D
+		var original_food_pickup_position: Vector3 = food_pickup_node.global_position
+		food_pickup_node.global_position = (food_cache as Node3D).global_position + Vector3(10.0, 0.0, 0.0)
 		player.call("_try_interact")
 		_check(inventory_manager.get_count(&"food") == 2, "A searched container cannot duplicate its loot")
 		_check(str(player.get("interaction_message")) == "ALREADY SEARCHED", "Repeated search reports the searched state")
+		food_pickup_node.global_position = original_food_pickup_position
 
 		player.global_position = (water_cache as Node3D).global_position
 		player.call("_try_interact")
@@ -561,7 +596,7 @@ func _run_tests() -> void:
 		zombie.call("_physics_process", 0.1)
 		_check(encounter_coordinator.get_current_encounter_id() > 0, "Zombie attack starts a tracked encounter before bite registration")
 		_check(zombie_infection_system.get_stage() == &"active", "Two successful bite events create an active unresolved infection case")
-		_check(injury_system.get_active_injuries().size() == 3, "Each bite creates its own independent persistent physical wound")
+		_check(injury_system.get_active_injuries().size() == 2, "Each bite creates its own independent persistent physical wound")
 		var bite_defaults_valid: bool = true
 		var bite_default_count: int = 0
 		for injury in injury_system.get_active_injuries():
@@ -579,8 +614,8 @@ func _run_tests() -> void:
 		inventory_manager.add_item(&"zombie_antibiotic", 1)
 		_check(treatment_system.use_special_anti_infection_medicine(), "Special anti-infection medicine can clear active infection")
 		_check(zombie_infection_system.get_stage() == &"clear", "Anti-infection medicine clears infection without erasing physical bite wounds")
-		_check(injury_system.get_active_injuries().size() == 3, "Clearing infection leaves independent physical injury cases intact")
-		_check(treatment_system.get_active_treatment_count() == 3, "Clearing infection cancels only its doctor treatment, not wound treatments")
+		_check(injury_system.get_active_injuries().size() == 2, "Clearing infection leaves independent physical injury cases intact")
+		_check(treatment_system.get_active_treatment_count() == 2, "Clearing infection cancels only its doctor treatment, not wound treatments")
 		_check(_has_physical_key_binding(&"start_rest", KEY_J), "Rest action is bound to J")
 		_check(_has_physical_key_binding(&"start_sleep", KEY_K), "Safe sleep action is bound to K")
 		_check(_has_physical_key_binding(&"start_treatment", KEY_T), "Medical treatment action is bound to T")
