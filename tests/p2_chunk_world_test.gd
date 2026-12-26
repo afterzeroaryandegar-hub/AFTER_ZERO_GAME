@@ -677,6 +677,8 @@ func _run() -> void:
 		legacy_descriptor["descriptor_hash"] = P2ChunkWorld._sha256_hex(P2ChunkWorld._canonical_json(legacy_descriptor).to_utf8_buffer())
 	legacy_world.erase("integrity_hash")
 	legacy_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_world).to_utf8_buffer())
+	for legacy_descriptor_diag in legacy_world["chunk_descriptors"]:
+		print("CHUNK_V1_DESCRIPTOR_DIAG=" + P2MacroWorld._canonical_json(P2ChunkWorld.validate_chunk_descriptor(legacy_descriptor_diag)))
 	var migrated_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_world))
 	print("CHUNK_V1_MIGRATION_DIAG=" + P2MacroWorld._canonical_json(migrated_world))
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
