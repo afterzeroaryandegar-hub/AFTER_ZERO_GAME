@@ -92,8 +92,17 @@ func unregister_distant_catch_up_adapter(domain_namespace: String) -> bool:
 	return distant_simulation != null and distant_simulation.unregister_catch_up_adapter(domain_namespace)
 
 
+func _is_authoritative_clock_dispatching_step() -> bool:
+	var main_loop: MainLoop = Engine.get_main_loop()
+	if not (main_loop is SceneTree):
+		return false
+	var scene_tree: SceneTree = main_loop as SceneTree
+	var clock: Node = scene_tree.root.get_node_or_null("SimulationClock")
+	return clock != null and clock.has_method("is_dispatching_step") and bool(clock.call("is_dispatching_step"))
+
+
 func reconcile_distant_region_default(domain_namespace: String, region_id: String, target_time_usec: int) -> Dictionary:
-	if not SimulationClock.is_dispatching_step():
+	if not _is_authoritative_clock_dispatching_step():
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
 	if distant_simulation == null:
 		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
@@ -101,7 +110,7 @@ func reconcile_distant_region_default(domain_namespace: String, region_id: Strin
 
 
 func reconcile_distant_region(domain_namespace: String, region_id: String, target_time_usec: int, max_steps: int) -> Dictionary:
-	if not SimulationClock.is_dispatching_step():
+	if not _is_authoritative_clock_dispatching_step():
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
 	if distant_simulation == null:
 		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
@@ -109,7 +118,7 @@ func reconcile_distant_region(domain_namespace: String, region_id: String, targe
 
 
 func process_distant_events_default(simulation_time_usec: int) -> Dictionary:
-	if not SimulationClock.is_dispatching_step():
+	if not _is_authoritative_clock_dispatching_step():
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
 	if distant_simulation == null:
 		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
@@ -117,7 +126,7 @@ func process_distant_events_default(simulation_time_usec: int) -> Dictionary:
 
 
 func process_distant_events(simulation_time_usec: int, max_events: int) -> Dictionary:
-	if not SimulationClock.is_dispatching_step():
+	if not _is_authoritative_clock_dispatching_step():
 		return {"ok": false, "error": "DISTANT_SIMULATION_REQUIRES_FIXED_STEP"}
 	if distant_simulation == null:
 		return {"ok": false, "error": "DISTANT_SIMULATION_NOT_INITIALIZED"}
