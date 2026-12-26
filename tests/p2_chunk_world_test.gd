@@ -486,7 +486,7 @@ func _run() -> void:
 	var default_catchup_initial := P2RegionAggregateStore.seal_aggregate({
 		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
 		"region_id": "region_default_catchup", "aggregate_schema_version": 1,
-		"revision": 0, "last_simulation_time_usec": 0, "payload": {"ticks": 0}
+		"revision": 1, "last_simulation_time_usec": 0, "payload": {"ticks": 0}
 	})
 	default_catchup_store.commit_region_aggregate(default_catchup_initial, 0)
 	var default_catchup_coordinator := P2DistantSimulationCoordinator.new(default_catchup_store)
@@ -509,7 +509,7 @@ func _run() -> void:
 	var parity_initial := P2RegionAggregateStore.seal_aggregate({
 		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
 		"region_id": "region_parity_fixture", "aggregate_schema_version": 1,
-		"revision": 0, "last_simulation_time_usec": 0, "payload": {"counter": 10}
+		"revision": 1, "last_simulation_time_usec": 0, "payload": {"counter": 10}
 	})
 	parity_active_store.commit_region_aggregate(parity_initial, 0)
 	parity_distant_store.commit_region_aggregate(parity_initial, 0)
@@ -520,10 +520,10 @@ func _run() -> void:
 	var parity_active_candidate := P2RegionAggregateStore.seal_aggregate({
 		"world_id": "fixture-world", "domain_namespace": "p3.zombie_ecology",
 		"region_id": "region_parity_fixture", "aggregate_schema_version": 1,
-		"revision": 1, "last_simulation_time_usec": 100,
+		"revision": 2, "last_simulation_time_usec": 100,
 		"payload": parity_reducer.call(parity_initial["payload"], 3)
 	})
-	parity_active_store.commit_region_aggregate(parity_active_candidate, 0)
+	parity_active_store.commit_region_aggregate(parity_active_candidate, 1)
 	var parity_event: Dictionary = event_record.duplicate(true)
 	parity_event["event_id"] = "active_distant_parity_event"
 	parity_event["event_type_namespace"] = "p3.zombie_ecology"
@@ -622,16 +622,18 @@ func _run() -> void:
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot + "\n").get("ok", true), "Noncanonical world snapshot framing is rejected")
 	var semantic_store := P2WorldPersistence.new("fixture-world", macro)
 	semantic_store.load_chunk({"x": 0, "z": 0}, 4.0, 4.0)
-	var forged_snapshot: Dictionary = JSON.parse_string(semantic_store.snapshot())
+	var semantic_snapshot: String = semantic_store.snapshot()
+	var forged_snapshot: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(semantic_snapshot), semantic_snapshot)
 	var forged_snapshot_descriptor: Dictionary = forged_snapshot["chunk_descriptors"][0]
 	forged_snapshot_descriptor["district_refs"].append("forged_district")
 	forged_snapshot_descriptor.erase("descriptor_hash")
 	forged_snapshot_descriptor["descriptor_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot_descriptor).to_utf8_buffer())
 	forged_snapshot.erase("integrity_hash")
+	forged_snapshot["record_manifest"] = P2WorldPersistence._build_record_manifest(forged_snapshot)
 	forged_snapshot["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(forged_snapshot).to_utf8_buffer())
 	var forged_restore: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(forged_snapshot))
 	_check(str(forged_restore.get("error", "")) == "STORED_CHUNK_DESCRIPTOR_MACRO_MISMATCH", "World restore rejects a rehashed descriptor that is not derived from its stored macro")
-	var legacy_v2_world: Dictionary = JSON.parse_string(world_snapshot)
+	var legacy_v2_world: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(world_snapshot), world_snapshot)
 	legacy_v2_world["snapshot_schema_version"] = 2
 	legacy_v2_world.erase("region_aggregates")
 	legacy_v2_world.erase("district_region_catalog")
@@ -644,7 +646,7 @@ func _run() -> void:
 	_check(migrated_v2_world.get("ok", false) and migrated_v2_world["store"].region_aggregate_store.aggregates.is_empty(), "World snapshot v2 migration initializes empty region aggregates")
 	_check(migrated_v2_world.get("ok", false) and int(JSON.parse_string(migrated_v2_world["store"].snapshot())["snapshot_schema_version"]) == 5, "World snapshot v2 migrates to schema v5")
 
-	var legacy_v3_world: Dictionary = JSON.parse_string(world_snapshot)
+	var legacy_v3_world: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(world_snapshot), world_snapshot)
 	legacy_v3_world["snapshot_schema_version"] = 3
 	legacy_v3_world.erase("district_region_catalog")
 	legacy_v3_world.erase("optional_records")
@@ -653,8 +655,9 @@ func _run() -> void:
 	legacy_v3_world["integrity_hash"] = P2WorldPersistence._sha256_hex(P2WorldPersistence._canonical_json(legacy_v3_world).to_utf8_buffer())
 	var migrated_v3_world: Dictionary = P2WorldPersistence.restore_snapshot(P2WorldPersistence._canonical_json(legacy_v3_world))
 	_check(migrated_v3_world.get("ok", false) and migrated_v3_world["store"].district_region_catalog.is_empty() and int(JSON.parse_string(migrated_v3_world["store"].snapshot())["snapshot_schema_version"]) == 5, "World snapshot v3 migrates to schema v5 with an empty optional region catalog")
-	var legacy_world: Dictionary = JSON.parse_string(world_snapshot)
-	var legacy_macro_envelope: Dictionary = JSON.parse_string(str(legacy_world["macro_snapshot"]))
+	var legacy_world: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(world_snapshot), world_snapshot)
+	var legacy_macro_raw: String = str(legacy_world["macro_snapshot"])
+	var legacy_macro_envelope: Dictionary = P2RawJson.restore_numeric_types(JSON.parse_string(legacy_macro_raw), legacy_macro_raw)
 	var legacy_macro_model: Dictionary = legacy_macro_envelope["model"]
 	legacy_macro_model["macro_schema_version"] = 1
 	legacy_macro_model.erase("canonical_model_hash")
@@ -669,6 +672,7 @@ func _run() -> void:
 	legacy_world["macro_snapshot"] = P2MacroWorld._canonical_json(legacy_macro_envelope)
 	legacy_world["macro_model_hash"] = str(legacy_macro_model["canonical_model_hash"])
 	for legacy_descriptor in legacy_world["chunk_descriptors"]:
+		legacy_descriptor["macro_model_hash"] = str(legacy_macro_model["canonical_model_hash"])
 		legacy_descriptor.erase("landmark_descriptors")
 		legacy_descriptor.erase("descriptor_hash")
 		legacy_descriptor["descriptor_hash"] = P2ChunkWorld._sha256_hex(P2ChunkWorld._canonical_json(legacy_descriptor).to_utf8_buffer())
@@ -678,8 +682,10 @@ func _run() -> void:
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].event_queue.events.is_empty(), "Legacy world snapshot migrates with an explicit empty event queue")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].region_aggregate_store.aggregates.is_empty(), "Legacy world snapshot migrates with an empty domain aggregate registry")
-	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 5, "Migrated world snapshot upgrades to schema v5")
-	_check(migrated_world.get("ok", false) and migrated_world["store"].snapshot().contains('"macro_schema_version":2'), "Migrated world reserializes as macro schema v2")
+	var migrated_snapshot_data: Dictionary = JSON.parse_string(migrated_world["store"].snapshot())
+	var migrated_macro_snapshot: Dictionary = JSON.parse_string(str(migrated_snapshot_data.get("macro_snapshot", "")))
+	_check(migrated_world.get("ok", false) and int(migrated_snapshot_data.get("snapshot_schema_version", -1)) == 5, "Migrated world snapshot upgrades to schema v5")
+	_check(migrated_world.get("ok", false) and int(migrated_macro_snapshot.get("macro_schema_version", -1)) == P2MacroWorld.MACRO_SCHEMA_VERSION, "Migrated world reserializes as macro schema v2")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
 
 	# Coordinator-owned world persistence is prepared without publishing, then committed
@@ -800,7 +806,13 @@ func _run() -> void:
 				for fake_record in cap_runtime.active_nodes.values():
 					(fake_record["node"] as Node3D).free()
 		_check(world_session_coordinator.clear_active_world_session(), "Six-district authored startup session detaches cleanly")
-	var prior_session_result: Dictionary = world_session_coordinator.create_and_attach_world_session(macro)
+	var coordinator_catalog: Dictionary = P2MacroWorld.sample_fixture_catalog()
+	var coordinator_macro: Dictionary = P2MacroWorld.generate(
+		"fixture-world", "00000000000000000000000000000001", "macro_ref_v1",
+		P2PlaceholderContentCatalog.catalog_version(), str(coordinator_catalog["catalog_version"]),
+		coordinator_catalog["anchors"], coordinator_catalog["constraints"]
+	)
+	var prior_session_result: Dictionary = world_session_coordinator.create_and_attach_world_session(coordinator_macro)
 	_check(prior_session_result.get("ok", false), "Coordinator creates and attaches a coherent session from a validated macro model")
 	var prior_world_session: P2WorldSession = prior_session_result["session"]
 	_check(world_session_coordinator.get_active_world_session() == prior_world_session, "Coordinator exposes the single active world-session owner")
