@@ -63,3 +63,20 @@ This audit records the actual execution options available for the mandatory Godo
 - Recounted test assertion call sites directly from the current committed files, excluding helper definitions and comments: `tests/smoke_test.gd` = **193**; `tests/p1_foundation_test.gd` = **153**. Both remain **NOT RUN**. The previously documented smoke count of 196 was an overcount and must not be used as the current count.
 - The latest listed Actions run (#80) is for a different head and failed before observable runner steps; it is not a test result for current head `b9c602d`. The current head has no Actions run.
 - **P0 pre-Godot source/configuration readiness checks: COMPLETE. P0 runtime gate: OPEN / ENVIRONMENT-BLOCKED.** The next valid gate is an actual Godot 4.8 environment; no parser, main-scene, test, Save/Load, Windows export or performance pass is claimed.
+
+
+## Windows-local Godot evidence reconciliation — 2026-12-26
+
+The environment statements above describe the assistant's execution container and remain valid for that environment. They must not be interpreted as proof that the user's Windows laptop has no Godot runtime.
+
+The user subsequently reported the following local Windows evidence from Godot 4.8:
+
+- Project import/parser completed successfully.
+- The targeted `tests/p2_save_integrity_test.gd` fixture completed **31 checks with 0 failures**.
+
+Evidence boundary:
+
+- These results establish the reported import/parser pass and the targeted P2 save-integrity fixture only for the revision actually executed at that time. They are not represented as a fresh execution against every later commit, including the current documentation-reconciliation base.
+- They do not establish main-scene startup, the full P0/P1/P2 Godot fixture set, Windows export, exported clean launch, Navigation correctness, or target-device frame-time/memory performance.
+- The P0 runtime/export/performance gate therefore remains **OPEN**, but the specific parser/import and targeted save-integrity checks should not be described as universally unrun on the user's Windows machine.
+- No paid runner, service, or cloud compute is required or introduced by this evidence update.

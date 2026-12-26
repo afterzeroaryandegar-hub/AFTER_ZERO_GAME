@@ -51,7 +51,7 @@ The connected P2 sample now has selected source-level engineering baselines. The
 - 40×40 world-space chunk dimensions with mathematical-floor coordinate ownership and half-open chunk bounds.
 - 60-unit enter / 80-unit release hysteresis, 24 active chunks, 128 materialized nodes per chunk, and at most 2 loads / 2 unloads per streaming pass.
 - Distant event dispatch capped at 8 events per pass and domain-owned catch-up capped at 4 steps per pass.
-- One atomic SaveManager v7 artifact containing the P2 world snapshot schema v5; the record-manifest sub-schema is v2, with v1 compatibility restore.
+- One atomic SaveManager v8 artifact containing the P2 world snapshot schema v5; the record-manifest sub-schema is v2, with v1 compatibility restore.
 - Macro schema v2, six-family authored macro catalog, district-region catalog v2, site generation v2 and local-street generation v2. The local-street corridor algorithm uses the main-road tangent for corridor width and rejects malformed/self-intersecting region polygons.
 - P2 world time presentation baseline v1 derives a 24-hour simulation day and normalized intensity values; it does not itself certify final lighting or gameplay effects.
 

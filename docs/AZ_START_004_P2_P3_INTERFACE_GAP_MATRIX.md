@@ -16,7 +16,7 @@ The material gaps are:
 1. No generic canonical entity-payload update operation with expected-revision semantics.
 2. No staged optional-record/group-record mutation API, despite the persistence object carrying an `optional_records` collection.
 3. No single staged transaction spanning canonical entities, optional records, region aggregates, event outbox/inbox receipts and event resolution.
-4. SaveManager v7 still carries a separate zombie map containing health/death flags but no zombie transforms; migration must reconcile this with P2 canonical entity records without inventing positions or discarding conflicts.
+4. SaveManager v8 still carries a separate zombie map containing health/death flags but no zombie transforms; migration must reconcile this with P2 canonical entity records without inventing positions or discarding conflicts.
 
 P3-A, P3-C and P3-D runtime persistence therefore remain blocked. The existing aggregate/event transactions are useful foundations, but they are not substitutes for the missing combined transaction.
 
@@ -27,8 +27,8 @@ P3-A, P3-C and P3-D runtime persistence therefore remain blocked. The existing a
 | `scripts/p2_world_persistence.gd` — blob `581b6808d48c5261edb6fb6b80925d584dd0e38b` | Snapshot schema v5; owns `entity_registry`, `entity_spatial_index`, `optional_records`, event queue and region aggregate store. Public entity methods include `register_entity` and `move_entity`. | Canonical identity and movement exist, but no generic payload update or optional-record transaction is exposed. |
 | Same P2 persistence source | `commit_region_aggregate_and_event` stages aggregate and event-queue copies before publication. `commit_region_aggregate_and_receipt` stages aggregate plus inbox receipt and event resolution. | These operations establish useful aggregate-specific atomic boundaries, not an entity + optional + aggregate + event composite transaction. |
 | `scripts/p2_world_event_queue.gd` — blob `7b989df45fbda5f29c323d4e1bcbbfe8757c9646` | Generic at-least-once event transport; exposes scheduling, due/redelivery batches, dispatch state, inbox receipts and resolution. Its source comment explicitly leaves consumer domain mutation + inbox-receipt atomicity to the adapter. | Event transport is not itself an atomic domain transaction. The consuming domain adapter needs a P2 transaction boundary. |
-| `scripts/save_manager.gd` — blob `1704f6a0f0adcd0870d2439a3ebb2ecff80ba3dd` | Save schema v7; stores `p2_world_snapshot` and a separate `zombies` map. Each zombie map entry stores only `health` and `is_dead`. | The legacy map is not a canonical entity record and does not contain zombie position/transform. |
-| `docs/P3_PACKAGE_CONTRACT_COMPLETION_REGISTER.md` — blob `20c0d09ca9fd11119740871115b2ebda1805825e` on P3 branch | P3-A requires staged entity mutation and atomic entity + event participation; P3-C requires staged optional-record updates; P3-D requires Save v7 migration and a transaction spanning entity/optional records, aggregates, outbox/inbox and event resolution. | These are explicit package gates, not speculative future enhancements. |
+| `scripts/save_manager.gd` — blob `b8d01501b3434b2976dc4ba5b3c7624b2d6f230f` | Save schema v8; stores `p2_world_snapshot` and a separate `zombies` map. Each zombie map entry stores only `health` and `is_dead`. | The legacy map is not a canonical entity record and does not contain zombie position/transform. |
+| `docs/P3_PACKAGE_CONTRACT_COMPLETION_REGISTER.md` — blob `20c0d09ca9fd11119740871115b2ebda1805825e` on P3 branch | P3-A requires staged entity mutation and atomic entity + event participation; P3-C requires staged optional-record updates; P3-D requires Save v8 zombie-map migration and a transaction spanning entity/optional records, aggregates, outbox/inbox and event resolution. | These are explicit package gates, not speculative future enhancements. |
 
 Additional field-level inspection:
 
@@ -49,7 +49,7 @@ The source references above were fetched from GitHub during this review. This is
 | Aggregate + event | Aggregate/event scheduling transaction exists | Does not include canonical entity or optional records | P3-D |
 | Aggregate + receipt + resolution | Aggregate, inbox receipt and event acknowledgement can be staged together | Does not include canonical entity or optional/group records | P3-D |
 | Composite world transaction | Coordinator and snapshot/restore barriers exist | No shared prepare/validate/commit boundary for entity + optional + aggregate + queue/receipts | P3-D |
-| Save v7 zombie migration | SaveManager v7 preserves zombie health/death flags and P2 snapshot | Need explicit reconciliation of legacy zombie map with canonical entity registry; no transform may be fabricated | P3-D |
+| Save v8 zombie-map migration | SaveManager v8 preserves zombie health/death flags and P2 snapshot | Need explicit reconciliation of legacy zombie map with canonical entity registry; no transform may be fabricated | P3-D |
 | Bounded distant-event orchestration | P2 event queue, bounded dispatch/reconciliation and authoritative clock integration are source-integrated | P3 still needs its domain-specific reducer and catch-up semantics to use those generic hooks | P3-E |
 
 ## 4. Required P2 capability contracts
@@ -101,9 +101,9 @@ Required transaction semantics:
 
 The existing aggregate+event and aggregate+receipt methods should be reused where appropriate, but the composite transaction must not be implemented by sequentially calling live-mutating public methods.
 
-## 5. SaveManager v7 zombie migration constraints
+## 5. SaveManager v8 zombie-map migration constraints
 
-Current v7 source facts:
+Current v8 source facts:
 
 - The save payload contains a separate `zombies` dictionary keyed by persistent zombie ID.
 - Each entry contains `health` and `is_dead`; it does not contain a world position or transform.
@@ -111,7 +111,7 @@ Current v7 source facts:
 
 Mandatory migration behavior:
 
-1. Read and integrity-validate the original v7 artifact before attempting migration.
+1. Read and integrity-validate the original v8 artifact before attempting migration.
 2. Reconcile zombie IDs against canonical P2 entity records; compare overlapping health/death values and detect mismatches.
 3. Never synthesize a missing transform, position, owner chunk or canonical entity identity from guesswork.
 4. Never silently overwrite one authority with another. Conflicts require a typed migration failure and retained recovery data.
@@ -128,7 +128,7 @@ This report does not choose which conflicting record wins and does not authorize
 | Entity-payload update | Valid update; unknown entity; stale expected revision; wrong world; invalid schema; invalid numeric payload; duplicate/conflicting event ID; spatial-index rebuild; snapshot/restore round-trip |
 | Optional records | Create/update/delete; duplicate ID; stale revision; wrong namespace; unsupported schema; tombstone persistence; deterministic manifest ordering; restore round-trip |
 | Composite transaction | Success path; failure during each participant prepare; failure during each commit boundary; rollback success/failure; snapshot during transaction; duplicate delivery; conflicting receipt; restart/replay idempotency |
-| Save v7 migration | Matching legacy/canonical zombie; health mismatch; death-state mismatch; legacy zombie with no canonical entity; canonical entity with no legacy map entry; duplicate ID; corrupted v7 artifact; backup recovery; repeated migration |
+| Save v8 zombie-map migration | Matching legacy/canonical zombie; health mismatch; death-state mismatch; legacy zombie with no canonical entity; canonical entity with no legacy map entry; duplicate ID; corrupted v8 artifact; backup recovery; repeated migration |
 | P3-A integration | Recorded vision/hearing observations; expected entity revision; threat-memory payload update; event outbox atomicity; deterministic arbitration and decay |
 | P3-C integration | Group record creation/update/removal; canonical member identity; duplicate/conflicting membership; deterministic merge/split decisions |
 | P3-D integration | Individual-to-cohort handoff; one-owner invariant at snapshot boundary; crash/restart between every transaction stage; count reconciliation; no implicit cohort-to-individual transform invention |
@@ -150,7 +150,7 @@ Authored fixtures do not pass themselves. Every unexecuted case remains NOT RUN.
 | P3-A | Contract baseline recorded; sampling/tuning details remain open | Blocked by entity-payload + event transaction capability | Not authorized by DEC-095 alone |
 | P3-B | State/transition and attack-intent boundaries recorded | Blocked for integrated acceptance by physics/attack idempotency and EncounterCoordinator mapping | Not authorized by DEC-095 alone |
 | P3-C | Stateless group coordinator and overlay contract recorded | Blocked by staged optional-record updates | Not authorized by DEC-095 alone |
-| P3-D | Ownership and cohort policy recorded | Blocked by v7 migration and composite P2 transaction | Not authorized by DEC-095 alone |
+| P3-D | Ownership and cohort policy recorded | Blocked by the pending Save v8 zombie-map migration and composite P2 transaction | Not authorized by DEC-095 alone |
 | P3-E | Aggregate/reducer ownership recorded | Blocked by P3-D cohort/handoff contract and bounded adapter integration | Not authorized by DEC-095 alone |
 
 ## 8. Next controlled sequence
