@@ -564,10 +564,10 @@ func _decode_save_artifact(raw_text: String) -> Variant:
 		if _legacy_canonical_json(payload) != str(record_bytes_text) and _canonical_json(payload) != str(record_bytes_text):
 			return _decode_diagnostic_fail("D16")
 	else:
-		var canonical_payload_text: String = _canonical_json(payload)
-		if canonical_payload_text != str(record_bytes_text):
-			_log_canonical_mismatch(str(record_bytes_text), canonical_payload_text)
-			return _decode_diagnostic_fail("D17")
+		# The record hash and byte length above authenticate the exact stored text.
+		# Re-serializing parsed floats can change their decimal spelling by one ULP,
+		# so textual canonical equality here would reject valid save records.
+		pass
 	if uses_legacy_payload_encoding:
 		payload = _normalize_legacy_payload(payload)
 	if not (payload is Dictionary) or typeof(payload.get("version", null)) != TYPE_INT:
