@@ -323,7 +323,6 @@ func _run_tests() -> void:
 			await process_frame
 			_check(is_instance_valid(food_pickup) and bool(food_pickup.get("collected")) and not food_pickup.get_node("Visual").visible, "Collected food pickup remains persisted but hidden")
 			_check(is_instance_valid(water_pickup), "Non-selected water pickup remains available")
-			food_cache_node.global_position = original_food_cache_position
 
 			water_node.global_position = original_water_position
 			# Keep the nearby water cache out of range so this fixture exercises the loose pickup only.
@@ -336,6 +335,7 @@ func _run_tests() -> void:
 			await process_frame
 			_check(is_instance_valid(water_pickup) and bool(water_pickup.get("collected")) and not water_pickup.get_node("Visual").visible, "Collected water pickup remains persisted but hidden")
 			water_cache_node.global_position = original_water_cache_position
+			food_cache_node.global_position = original_food_cache_position
 
 		player.set("health", 66)
 		player.set("hunger", 22.0)
