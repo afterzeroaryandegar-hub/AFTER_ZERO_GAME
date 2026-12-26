@@ -682,8 +682,10 @@ func _run() -> void:
 	_check(migrated_world.get("ok", false), "Legacy v1 world snapshot migrates with descriptor and integrity hashes rebuilt")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].event_queue.events.is_empty(), "Legacy world snapshot migrates with an explicit empty event queue")
 	_check(migrated_world.get("ok", false) and migrated_world["store"].region_aggregate_store.aggregates.is_empty(), "Legacy world snapshot migrates with an empty domain aggregate registry")
-	_check(migrated_world.get("ok", false) and int(JSON.parse_string(migrated_world["store"].snapshot())["snapshot_schema_version"]) == 5, "Migrated world snapshot upgrades to schema v5")
-	_check(migrated_world.get("ok", false) and migrated_world["store"].snapshot().contains('"macro_schema_version":2'), "Migrated world reserializes as macro schema v2")
+	var migrated_snapshot_data: Dictionary = JSON.parse_string(migrated_world["store"].snapshot())
+	var migrated_macro_snapshot: Dictionary = JSON.parse_string(str(migrated_snapshot_data.get("macro_snapshot", "")))
+	_check(migrated_world.get("ok", false) and int(migrated_snapshot_data.get("snapshot_schema_version", -1)) == 5, "Migrated world snapshot upgrades to schema v5")
+	_check(migrated_world.get("ok", false) and int(migrated_macro_snapshot.get("macro_schema_version", -1)) == P2MacroWorld.MACRO_SCHEMA_VERSION, "Migrated world reserializes as macro schema v2")
 	_check(not P2WorldPersistence.restore_snapshot(world_snapshot, "another-world").get("ok", true), "World snapshot rejects a mismatched world identity")
 
 	# Coordinator-owned world persistence is prepared without publishing, then committed
