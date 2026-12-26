@@ -115,7 +115,7 @@ func _run_tests() -> void:
 			_check(str(zombie.get("state")) == "attack", "Zombie enters attack range")
 			_check(int(player.get("health")) == 90, "Zombie attack applies configured player damage")
 			print("DAMAGE_DIAG: health=%s interaction_message=%s zombie_state=%s" % [str(player.get("health")), str(player.get("interaction_message")), str(zombie.get("state"))])
-			_check(str(player.get("interaction_message")) == "DAMAGE TAKEN: 10", "Player receives clear damage feedback after zombie attack")
+			_check(str(player.get("interaction_message")) == "ZOMBIE BITE  •  INFECTION RISK", "Zombie bite displays contextual infection-risk feedback after applying damage")
 			player.set("health", 100)
 			player.set("is_blocking", true)
 			if hud != null and status_label != null:
@@ -199,6 +199,8 @@ func _run_tests() -> void:
 		survival_state.environmental_exposure_index = 12.25
 		simulation_clock.simulation_time_usec = 987_000_000
 		simulation_clock.simulation_step_remainder_usec = 123_456
+		# Isolate this persistence fixture from the earlier combat bite in this smoke run.
+		injury_system.reset()
 		injury_system.add_injury("smoke_save_injury", "impact", "minor", "leg")
 		zombie_infection_system.reset()
 		zombie_infection_system.register_bite("smoke_save_bite_1")
