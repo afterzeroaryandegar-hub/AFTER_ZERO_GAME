@@ -2,7 +2,6 @@ extends SceneTree
 class_name P2ChunkWorldTestLoop
 ## GDScript fixtures for chunk identity, descriptor/delta integrity and entity index transactions.
 
-const P2_STARTUP_BOOTSTRAP_SCRIPT = preload("res://scripts/p2_startup_bootstrap.gd")
 
 var checks: int = 0
 var failures: int = 0
@@ -714,8 +713,14 @@ func _run() -> void:
 	_check(not world_session_coordinator.create_and_attach_world_session(macro).get("ok", true), "Coordinator rejects a second active world session")
 	_check(world_session_coordinator.clear_active_world_session(), "Authored-catalog startup test session can be detached")
 
-	var authored_bootstrap: Node = P2_STARTUP_BOOTSTRAP_SCRIPT.new()
-	var six_world_result: Dictionary = authored_bootstrap.call("create_authored_sample_world")
+	# Load after the project autoloads are initialized; preloading this scene adapter
+	# compiles its autoload references too early in --script SceneTree fixtures.
+	var startup_bootstrap_script: Script = load("res://scripts/p2_startup_bootstrap.gd") as Script
+	_check(startup_bootstrap_script != null, "P2 startup bootstrap script loads after autoload initialization")
+	var six_world_result: Dictionary = {"ok": false, "error": "STARTUP_BOOTSTRAP_SCRIPT_UNAVAILABLE"}
+	if startup_bootstrap_script != null:
+		var authored_bootstrap: Node = startup_bootstrap_script.new()
+		six_world_result = authored_bootstrap.call("create_authored_sample_world")
 	_check(six_world_result.get("ok", false), "P2-B explicit startup entry point creates the six-district authored world")
 	if six_world_result.get("ok", false):
 		var six_world_session: P2WorldSession = six_world_result["session"]
